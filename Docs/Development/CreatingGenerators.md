@@ -88,7 +88,7 @@ Helpers must match the semantic contract documented in `Docs/Architecture/EarlyE
 
 Provide an indirection for string comparison and switch between case-sensitive and case-insensitive matching depending on `Config.IgnoreCase`.
 
-Case-insensitive matching is ordinal ignore-case. ASCII-only helper paths must not be used as general Unicode case folding. If a target language has no safe equivalent for a specific case-insensitive structure or branch style, reject that configuration explicitly.
+Case-insensitive matching is ordinal ignore-case for ASCII key sets. Core generation rejects non-ASCII stored keys when `IgnoreCase` is enabled. ASCII-only helper paths must not be used as general Unicode case folding. If a target language has no safe equivalent for a specific case-insensitive structure or branch style, reject that configuration explicitly.
 
 ### Key And Value Types
 
@@ -103,7 +103,7 @@ The data structure selection logic validates required functions and chooses a co
 Required function values are:
 
 - `None`: no additional generated capabilities are required.
-- `Membership`: generated code must support exact membership checks.
+- `Membership`: generated code must support membership checks; exactness is controlled separately by whether approximate matching is allowed.
 - `KeyValueLookup`: generated code must support key/value lookups.
 - `Enumeration`: generated code must support lazy or native target-language iteration over exact keys and values.
 - `DirectAccess`: generated code must support direct contiguous access to exact generated keys and values.

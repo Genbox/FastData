@@ -4,25 +4,35 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 
 ## Projects
 
-* `Src/FastData`: Core API, data analysis, structure selection, early exits, and structure contexts.
+* `Src/FastData`: Core generation API, structure selection, early exits, and structure contexts.
+* `Src/FastData.Analyzer`: Strict text-file transcoding, line loading and type classification, dataset preparation, integer/floating-point segment analysis, whole-set string analysis, and integer merged-region analysis.
 * `Src/FastData.Generator`: Shared language abstractions such as type maps and expression rendering.
 * `Src/FastData.Generator.Template`: T4 template rendering and template data models.
 * `Src/FastData.Generator.CSharp`: C# language definition, expression compiler, config, and templates.
 * `Src/FastData.Generator.CPlusPlus`: C++ language definition, expression compiler, config, and templates.
 * `Src/FastData.Generator.Rust`: Rust language definition, expression compiler, config, and templates.
 * `Src/FastData.Cli`: Command-line frontend for file-based generation.
+* `Src/FastData.Analyzer.UI`: Avalonia desktop application with feature-local projectors and view models for inspecting integer, floating-point, and string datasets.
+* `Src/FastData.Analyzer.Shared`: Deterministic statistical-model datasets shared by analyzer tests and benchmarks.
+* `Src/FastData.Analyzer.UI.Snapshot`: Headless light/dark screenshot gallery generator with committed fixture definitions for reviewing the Analyzer UI.
+* `Src/FastData.Analyzer.UI.BenchmarkWorker`: Isolated generation, planning, and C# membership benchmark process.
+* `Src/FastData.Ir`: Typed portable intermediate representation, validation, and interpreter.
+* `Src/FastData.Generator.Ir`: Structure-context lowering, backend preparation, and shared IR source emission.
+* `Src/FastData.Generator.Ir.CSharp`, `Src/FastData.Generator.Ir.CPlusPlus`, and `Src/FastData.Generator.Ir.Rust`: IR-based language backends.
+* `Src/FastData.Generator.Ir.Harness` and `Src/FastData.Ir.*Harness.Runner`: Shared IR harness support and cross-language runners.
 * `Src/FastData.SourceGenerator`: Roslyn incremental source generator frontend.
 * `Src/FastData.SourceGenerator.Attributes`: Assembly-level attribute API consumed by the source generator.
 * `Src/*Tests`: xUnit tests, snapshot outputs, and source generator verification.
-* `Src/*Benchmarks`: BenchmarkDotNet projects and generated benchmark fixtures.
+* `Src/*Benchmarks`: BenchmarkDotNet projects, including focused data-analysis and generator benchmarks.
 
 ## Documentation
 
 * `Docs/Index.md`: High-level overview of FastData and the generation pipeline.
 * `Docs/Architecture/`: Architecture docs, data-structure docs, and early-exit docs.
 * `Docs/Development/`: Development-oriented documentation for contributors.
+* `Docs/Development/AnalyzerSnapshots.md`: Snapshot tool usage, gallery contents, and artifact format.
 * `Docs/Diagrams/`: Architecture and structure diagrams.
-* `Docs/Optimizations.md`: Optimization notes and links to detailed optimization docs.
+* `Docs/Misc/Optimizations.md`: Optimization notes and links to detailed optimization docs.
 
 ## Supporting Folders
 

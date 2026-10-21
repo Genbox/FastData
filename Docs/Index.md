@@ -1,11 +1,13 @@
 # FastData
 
-FastData generates data-dependent lookup code for static, read-only datasets. Because the complete key set is known before the generated code runs, FastData spends time on analysis and emit a specialized structure instead of a general-purpose runtime collection.
+FastData generates data-dependent lookup code for static, read-only datasets. Because the complete key set is known before the generated code runs, FastData spends time on analysis and emits a specialized structure instead of a general-purpose runtime collection.
 
-The generated code supports two query shapes:
+The primary query shapes are:
 
 * Membership: Returns whether a key exists.
 * Key/value lookup: Maps a key to a value.
+
+Compatible structures can additionally expose enumeration and direct contiguous access when requested through `RequiredCapability`. Approximate membership must be enabled explicitly.
 
 # Data types
 
@@ -22,7 +24,7 @@ Numeric key generation supports these key types:
 
 Floating-point keys must be finite. `NaN`, positive infinity, and negative infinity are rejected during validation because exact generated lookup code cannot treat them as ordinary ordered keys.
 
-String key generation supports `string` keys. String lookups are ordinal by default and can be configured for ordinal ignore-case matching with `IgnoreCase`. Ignore-case support is only valid for string keys.
+String key generation supports `string` keys. String lookups are ordinal by default. `IgnoreCase` enables ordinal-ignore-case matching for ASCII string key sets; non-ASCII keys are rejected when it is enabled.
 
 Key/value generation supports a value array alongside the key array. Value support depends on the selected target-language generator because values must be representable as generated source literals or generated data in that language.
 
@@ -51,6 +53,8 @@ The public entry point is `FastDataGenerator`.
 * Whether zero appears in the dataset.
 * Missing-bit masks used by early exits.
 
+See [DataAnalysis.md](Architecture/DataAnalysis.md) for prepared-input contracts, target-segment analysis, byte-oriented file loading, and integer region-merging semantics.
+
 ## String keys analysis
 
 * Minimum and maximum character length.
@@ -58,7 +62,7 @@ The public entry point is `FastDataGenerator`.
 * Character classes and ASCII compatibility.
 * First-character and last-character distributions.
 
-When string hash analysis is enabled, FastData benchmarks candidate hash expressions against the actual key set.
+When string hash analysis is enabled, FastData evaluates collisions across the actual key set. Unless timing is disabled, it also times candidate hash evaluation on the encoded key at the middle dataset index.
 
 # Early exits
 
@@ -68,7 +72,7 @@ See [EarlyExits.md](Architecture/EarlyExits.md) for details.
 
 # Data structures
 
-FastData selects a lookup structure from the analyzed shape of the key set. Dense numeric ranges might use compact range or bit-set structures, while sparse or irregular data might use binary search, hash tables, perfect hashing, or conditional branches. String data can also use length-based structures or hash strategies when those are a better fit.
+FastData selects a lookup structure from the analyzed shape of the key set. Dense integral ranges might use compact range or bit-set structures, while other datasets can use conditional branches, succinct integral encodings, or hash-based structures. Binary search and linear arrays remain available explicitly or as fallbacks when earlier choices are disabled or incompatible. String data can also use length-based structures or hash strategies when those are a better fit.
 
 The selected structure determines the data stored in the generated code and the final lookup path after early exits have run. Users can let FastData choose automatically or force a structure through configuration when they know which tradeoff they want.
 
@@ -76,7 +80,7 @@ See [DataStructures.md](Architecture/DataStructures.md) for details.
 
 # Hashing
 
-Hashing is used when a hash-based structure is the best fit for the analyzed key set. For strings, FastData can benchmark candidate hash expressions against the actual keys and choose a hash strategy that reduces collisions for the generated lookup.
+Hashing is used when a hash-based structure is the best fit for the analyzed key set. For strings, FastData evaluates candidate collisions across the actual keys and can time representative hash evaluations to choose a strategy for the generated lookup.
 
 Hashing decisions are still compile-time work: the generated code only contains the selected hash calculation and the prepared lookup data needed by the chosen structure.
 

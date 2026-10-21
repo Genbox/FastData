@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/github/license/Genbox/FastData)](https://github.com/Genbox/FastData/blob/master/LICENSE.txt)
 
-![Docs/Architecture/FastData.png](./Docs/Architecture/FastData.png)
+![FastData](./Docs/FastData.png)
 
 ## Description
 
@@ -85,7 +85,7 @@ if (dogs.Contains("Beagle"))
 
 We know our data at compile-time, so why not let a program analyze it and come up with a better way?
 
-FastData produces the following code:
+The generated lookup specializes the known set. The following illustrates the membership check; exact output depends on the selected structure and generator settings:
 ```csharp
 internal static class Dogs
 {
@@ -144,7 +144,7 @@ Common CLI options include:
 * `--values-file`, `-v`: input values file for key/value lookup generation.
 * `--value-type`: input value type. Defaults to `string`.
 * `--structure-type`, `-s`: force a structure instead of automatic selection.
-* `--ignore-case`, `-ic`: enable ordinal-ignore-case lookups for string keys.
+* `--ignore-case`, `-ic`: enable ordinal-ignore-case lookups for ASCII string keys; non-ASCII key sets are rejected with this option.
 * `--analysis-level`: string-hash analysis level. Use `disabled`, `fast`, `balanced`, or `aggressive`.
 * `--allow-approximate`: allow approximate membership lookups such as Bloom filters, which can return false positives.
 * `--required-functions`: require generated support for `membership`, `key-value-lookup`, `enumeration`, or `directaccess`.
@@ -159,7 +159,7 @@ FastData analyzes the input before emitting code. Numeric keys are analyzed for 
 
 The selected structure depends on that analysis and on the configured limits. Small sets often become direct conditionals or single-value checks, dense integer ranges can become range or bitset lookups, sparse integer sets can use succinct bit vectors, and larger or irregular sets fall back to hash-table variants.
 
-For a deeper explanation, see [how it works](Docs/Index.md), [data structures](Docs/Architecture/DataStructures.md), and [optimizations](Docs/Optimizations.md).
+For a deeper explanation, see [how it works](Docs/Index.md), [data structures](Docs/Architecture/DataStructures.md), and [optimizations](Docs/Misc/Optimizations.md).
 
 ## Benchmarks
 

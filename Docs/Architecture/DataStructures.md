@@ -16,7 +16,10 @@ Numeric keys are considered in this order:
 6. `RrrBitVector`
 7. `EliasFano`
 8. `HashTablePerfect`
-9. `HashTable`
+9. `Hyble`
+10. `HashTable`
+11. `BinarySearch`
+12. `Array`
 
 String keys are considered in this order:
 
@@ -25,13 +28,16 @@ String keys are considered in this order:
 3. `KeyLength`
 4. `Conditional`
 5. `HashTablePerfect`
-6. `HashTable`
+6. `Hyble`
+7. `HashTable`
+8. `BinarySearch`
+9. `Array`
 
-`StructureConfig.Default` controls most automatic thresholds. The defaults favor simple branch-based code for small datasets, dense bit-level structures for suitable integral data, and hash tables for larger or irregular data.
+These lists describe selection priority, subject to enabled structures, required capabilities, and applicability limits. If construction fails during automatic generation, that structure is disabled and selection continues. `StructureConfig.Default` controls most automatic thresholds. The defaults favor simple branch-based code for small datasets, dense bit-level structures for suitable integral data, and hash tables for larger or irregular data.
 
 ## Complexity and memory model
 
-Complexity below is the amortized time for a single query after generated code has been loaded. Memory describes the generated lookup data for keys and lookup metadata only. Value storage is intentionally ignored, even for structures that support key/value lookup. The formulas also ignore executable instructions, method metadata, array/object headers, alignment padding, and target-runtime string/object overhead. Those costs differ by language and runtime, but the listed fields are the actual data emitted by the current structures/templates.
+Complexity below is the amortized time for a single query after generated code has been loaded. Memory describes the generated lookup data for keys and lookup metadata only. Value storage is intentionally ignored, even for structures that support key/value lookup. The formulas also ignore executable instructions, method metadata, array/object headers, alignment padding, and target-runtime string/object overhead. Those costs differ by language and runtime. Packed-word formulas below use canonical storage widths; type reduction can further shrink emitted metadata.
 
 `n` means the number of stored keys. Average memory assumes large `n`, so word-rounding effects such as `ceil(... / 64)` are ignored. For fixed-width numeric keys, one key slot is 8 bits for `byte`/`sbyte`, 16 bits for `char`/`short`/`ushort`, 32 bits for `int`/`uint`/`float`, and 64 bits for `long`/`ulong`/`double`. For strings on a 64-bit target, use 64 bits/key for a C# string reference or 128 bits/key for a C++ `std::string_view` / Rust `&str`, then add string literal payload bits.
 
@@ -71,7 +77,7 @@ Complexity below is the amortized time for a single query after generated code h
 * Complexity: O(1)
 * Compressed: Yes: `64 * ceil(R / 64)` bits, where `R = (max - min) + 1`
 
-`BitSet` maps a key to a bit position inside the observed numeric range. With values, the generated table also stores a dense value array indexed by numeric offset, but value memory is not included in the formula above.
+`BitSet` maps a key to a bit position inside the observed numeric range. With values, the generated table also stores a dense value array indexed by numeric offset, but value memory is not included in the formula above. Consecutive key/value datasets omit the occupancy bitmap and use embedded range bounds.
 
 ## BloomFilter
 
@@ -80,7 +86,7 @@ Complexity below is the amortized time for a single query after generated code h
 * Complexity: O(1)
 * Compressed: Yes: `64 * ceil((10 * n) / 64)` bits
 
-`BloomFilter` is selected only when approximate matching is allowed. The current implementation allocates about 10 bits per key, then sets two bits inside one selected 64-bit word. The word index and both bit positions are derived from the same hash value, so the false-positive rate is closer to 3-5% on typical large sets than the roughly 1% expected from an optimal 10-bit/key Bloom filter. It is valid for compact membership pre-filtering when false positives are acceptable, but not for exact key/value lookup or callers that require a specific false-positive bound. `RoundModuloToPowerOfTwo` is enabled by default, so the bitset word length can be rounded up to the next power of two if the extra word count is within `RoundModuloToPowerOfTwoThreshold`. The threshold is a ratio, so the default `0.125` allows up to 12.5% extra slots.
+`BloomFilter` is selected only when approximate matching is allowed. The current implementation allocates about 10 bits per key, then sets two bits inside one selected 64-bit word. The word index and both bit positions are derived from the same hash value, so the false-positive rate is closer to 3-5% on typical large sets than the roughly 1% expected from an optimal 10-bit/key Bloom filter. It is valid for compact membership pre-filtering when false positives are acceptable, but not for exact key/value lookup or callers that require a specific false-positive bound. `RoundModuloToPowerOfTwo` is enabled by default, so the bitset word length can be rounded up to the next power of two if the extra word count is within `RoundModuloToPowerOfTwoThreshold`. The threshold compares `(rounded - original) / rounded`, so the default `0.125` allows the added slots to occupy at most 12.5% of the rounded table (about 14.3% growth relative to the original size).
 
 ## Conditional
 
@@ -111,7 +117,7 @@ Construction is deterministic and retries bounded seeds when the binary-fuse gra
 * Complexity: O(1 + local high-bucket scan), with samples bounding zero-selection work; worst-case O(n) for highly clustered values
 * Compressed: Yes. `64 * ceil(upperBitLength / 64) + 64 * ceil((n * lowerBitCount) / 64) + (32 * sampleCount)` bits
 
-`EliasFano` stores sparse monotonic integer sets in a compressed representation. SkipQuantum` is 128 by default. It stores upper bits, optional lower bits, and 32-bit sample positions.
+`EliasFano` stores sparse monotonic integer sets in a compressed representation. `SkipQuantum` is 128 by default. It stores upper bits, optional lower bits, and 32-bit sample positions.
 
 ## HashTable
 
@@ -120,7 +126,7 @@ Construction is deterministic and retries bounded seeds when the binary-fuse gra
 * Complexity: O(1) amortized; worst-case O(n) if all entries collide into one bucket
 * Compressed: No
 
-`HashTable` is the general fallback for large or irregular datasets. It emits a bucket array and an entry array. Bucket indexes use the smallest unsigned type covering the actual bucket values, while `Next` uses the smallest signed type covering its actual values and the `-1` sentinel. Cached hashes use the smallest unsigned type covering the generated hashes. FastData first computes the base bucket length as `ceil(n * HashTableCapacityFactor)`. `OptimizeHashTableBucketSize` is enabled by default; when enabled, FastData treats the base length as a starting point and scans a bounded set of larger candidate bucket counts, choosing a size with fewer or acceptable collisions. `RoundModuloToPowerOfTwo` is enabled by default and runs after bucket-size optimization, so `B` can be rounded up to the next power of two if the extra bucket count is within `RoundModuloToPowerOfTwoThreshold` and rounding does not increase collisions. Each entry stores the key, a `Next` index for separate chaining, and an optional hash code. Numeric keys use identity-style hashing where possible. String keys use either the default string hash or a dataset-specific hash expression when analysis is enabled.
+`HashTable` is the chained fallback after `Hyble` in automatic selection. It emits a bucket array and an entry array. Bucket indexes use the smallest unsigned type covering the actual bucket values, while `Next` uses the smallest signed type covering its actual values and the `-1` sentinel. Cached hashes use the smallest unsigned type covering the generated hashes. FastData first computes the base bucket length as `ceil(n * HashTableCapacityFactor)`. `OptimizeHashTableBucketSize` is enabled by default; when enabled, FastData treats the base length as a starting point and scans a bounded set of larger candidate bucket counts, choosing a size with fewer or acceptable collisions. `RoundModuloToPowerOfTwo` is enabled by default and runs after bucket-size optimization, so `B` can be rounded up to the next power of two if the extra bucket count is within `RoundModuloToPowerOfTwoThreshold` and rounding does not increase collisions. Each entry stores the key, a `Next` index for separate chaining, and an optional hash code. Numeric keys use identity-style hashing where possible. String keys use either the default string hash or a dataset-specific hash expression when analysis is enabled.
 
 ## HashTableCompact
 
@@ -129,7 +135,7 @@ Construction is deterministic and retries bounded seeds when the binary-fuse gra
 * Complexity: O(1) amortized; worst-case O(n) if one bucket contains all entries
 * Compressed: No
 
-`HashTableCompact` stores two bucket arrays, `bucketStarts` and `bucketCounts`, then stores all entries for a bucket contiguously. Here `B`, `I(x)`, and `H` have the same meaning as in `HashTable`. Entries do not need a `Next` index, so this saves per-entry memory when the two bucket arrays are cheaper than storing one next pointer per entry.
+`HashTableCompact` stores two bucket arrays, `bucketStarts` and `bucketCounts`, then stores all entries for a bucket contiguously. Bucket starts, counts, and cached hashes use type-reduced metadata when enabled. Entries do not need a `Next` index, so this saves per-entry memory when the two bucket arrays are cheaper than storing one next pointer per entry.
 
 ## HashTablePerfect
 
@@ -138,7 +144,16 @@ Construction is deterministic and retries bounded seeds when the binary-fuse gra
 * Complexity: O(1)
 * Compressed: No
 
-`HashTablePerfect` is selected when all generated hash codes are unique for the dataset. Here `B` is the entry table length, normally `n * HashTableCapacityFactor`, with the same optional power-of-two rounding as `HashTable`. It emits one entry array indexed directly by `hash % B`, with no bucket array and no collision-chain metadata. If `HashTableCapacityFactor` or modulo rounding creates empty slots, or the key type does not use identity hashing, entries also store a cached hash using the smallest unsigned type that covers all hashes and the empty-slot sentinel.
+`HashTablePerfect` is selected when no keys collide after applying the final table modulo. Its entry table length starts at `ceil(n * HashTableCapacityFactor)` and uses the same optional bucket-size optimization and power-of-two rounding as `HashTable`. It emits one entry array indexed directly by `hash % B`, with no bucket array and no collision-chain metadata. If `HashTableCapacityFactor` or modulo rounding creates empty slots, or the key type does not use identity hashing, entries also store a cached hash using the smallest unsigned type that covers all hashes and the empty-slot sentinel.
+
+## Hyble
+
+* Supports: Numeric and string keys
+* Values: Yes
+* Complexity: O(1)
+* Compressed: No
+
+`Hyble` constructs a displacement-based perfect placement from base hashes, a seed, and per-bucket displacements. It emits keys in their final positions, optional values, and cached hashes for string keys. Lookup computes the candidate position and verifies the stored key. Construction retries a bounded set of seeds and can fail; automatic generation then disables that structure and tries the next compatible choice. Hyble does not advertise enumeration or direct-access capabilities.
 
 ## KeyLength
 
@@ -147,11 +162,11 @@ Construction is deterministic and retries bounded seeds when the binary-fuse gra
 * Complexity: O(1)
 * Compressed: No
 
-`KeyLength` uses string length as the index when every key length is unique and the length range is dense enough. The generated key table has one slot for every length in `[minLength, maxLength]`, so gaps still consume key slots. Empty length slots do not add string payload. With values, it also emits a type-reduced unsigned offset array of length `L` and a compact value array of length `n`, but value-related storage is not included above.
+`KeyLength` uses string length as the index when every key length is unique and the length range is dense enough. The generated key table has one slot for every length in `[minLength, maxLength]`, so gaps still consume key slots. Empty length slots do not add string payload. With values, it also emits a type-reduced unsigned offset array of length `L = maxLength - minLength + 1` and a compact value array of length `n`, but value-related storage is not included above.
 
 ## Range
 
-* Supports: Numeric keys
+* Supports: Integral numeric keys
 * Values: No
 * Complexity: O(r) for fewer than eight ranges; O(log r) otherwise
 * Compressed: Yes. `2 * r * boundaryBits` where `r` is the number of ranges and `boundaryBits` is the emitted boundary width (`keyBits` when type reduction is disabled)
@@ -182,6 +197,6 @@ Automatic selection requires membership-only integral data and applies the confi
 
 The graph below shows which data structure is the fastest for a given number of keys in one benchmark scenario. The Y-axis is the number of queries per second (QPS). The X-axis is the number of keys.
 
-![StructuresGraph.png](StructuresGraph.png)
+![StructuresGraph.png](../StructuresGraph.png)
 
 Use the graph as a broad intuition, not a fixed rule. FastData's automatic selection also accounts for data shape, key type, density, ranges, values, and configured limits.

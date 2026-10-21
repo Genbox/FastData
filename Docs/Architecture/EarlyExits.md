@@ -32,7 +32,7 @@ The default configuration uses:
 - `Optimize = true`
 - `MinRejectionRatio = 0.05f`
 - generated early exits disabled for `RangeStructure` and `SingleValueStructure`
-- density limits for value bitmasks, length bitmaps, and unit-at bitmaps
+- density limits of `0.25` for value bitmasks, `0.50` for low-byte bitmaps, and `0.45` for length and unit-at bitmaps
 
 There are two different kinds of early exits:
 
@@ -43,7 +43,7 @@ There are two different kinds of early exits:
 
 Analysis-generated early exit candidates are filtered by a rejection ratio threshold. The default is `EarlyExitConfig.MinRejectionRatio = 0.05`, meaning a candidate must reject at least 5% of the measured keyspace to be kept. Numeric candidates are measured against the analyzed numeric range. String candidates are measured against the observed length span, first-unit span, or last-unit span, depending on the exit.
 
-Only the best candidates are kept. The default is `EarlyExitConfig.MaxCandidates = 4`, sorted by rejected keyspace size divided by estimated cost. Candidates can also be disabled globally, per structure, per early-exit type, or by type-specific density limits. The defaults only allow value bitmasks with density up to `0.25`, and length/character bitmaps with density up to `0.45`. Numeric analysis is skipped when the item count is less than or equal to `EarlyExitConfig.MinItemCount`; string analysis does not use that item-count gate.
+Only the best candidates are kept. The default is `EarlyExitConfig.MaxCandidates = 4`, sorted by rejection ratio divided by estimated cost. Candidates can also be disabled globally, per structure, per early-exit type, or by type-specific density limits. Both numeric and string candidate analysis are skipped when the item count is less than or equal to `EarlyExitConfig.MinItemCount`.
 
 After mandatory and analysis-generated exits are combined, FastData removes duplicate exits and, when expression optimization is enabled, removes weaker overlapping bounds. For example, `Length(input) < 3` is removed if `Length(input) < 5` is also present.
 
@@ -124,6 +124,10 @@ if ((value & 1) != 0)
     return false;
 ```
 
+#### Value Low-Byte Bitmap
+
+`ValueLowByteBitmapEarlyExit` records the observed low bytes of integral keys in four 64-bit words. It rejects a key when its low byte is absent, but still lets non-members through when they share a low byte with an observed key. It is not generated for `BitSet`, and the default density limit requires at most half of the 256 low-byte values to be present.
+
 `ValueNotEqualEarlyExit<TKey>` is implemented as an expression type, but it is not currently produced by the numeric early-exit analyzer.
 
 ## String Flow
@@ -164,7 +168,7 @@ Offsets are compile-time constants in generated code. `offset >= 0` indexes from
 
 `AsciiLower` means ASCII-only normalization of `A-Z` to `a-z`. It is not Unicode case folding and it is not culture-sensitive. Implementations should use branch-light ASCII lowering, such as `candidate = unit | 0x20` followed by an unsigned ASCII range check.
 
-Because `AsciiLower` is intentionally ASCII-only, FastData avoids unit and fixed-position string early exits for case-insensitive non-ASCII datasets. Those lookups still use length exits and the final ordinal-ignore-case equality logic.
+FastData rejects case-insensitive generation for non-ASCII key sets. Case-sensitive non-ASCII generation remains supported, but current character-position candidates are produced only for ASCII data; length exits can still apply.
 
 `EqualsAt` and `EqualsAtAsciiLower` are fixed-position region comparisons used for prefix, suffix, or fragment checks.
 
@@ -280,9 +284,9 @@ When ignore-case is enabled this uses `EqualsAtAsciiLower`.
 
 ## UnitAt Safety Guard
 
-`UnitAt` exits read a first or last string unit. They are only safe when an earlier length check has rejected empty or too-short inputs.
+Fixed-position `UnitAt` and `EqualsAt` exits read string units. They are only safe when an earlier length check has rejected inputs that are too short for the requested offset or fragment.
 
-`StringEarlyExits.EnsureUnitAtLengthGuard()` enforces this rule. If any selected exit needs non-empty input, the function ensures a rejecting length guard is placed before those unit exits. If it cannot add such a guard, it removes the unsafe unit exits.
+`StringEarlyExits.EnsureUnitAtLengthGuard()` enforces this rule. If any selected exit needs a minimum input length, the function ensures a sufficient rejecting length guard is placed before the fixed-position exits. If it cannot add such a guard, it removes the unsafe exits.
 
 This ordering is important because later pipeline stages preserve the relative order of generated checks.
 

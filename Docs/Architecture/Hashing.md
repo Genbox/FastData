@@ -46,17 +46,17 @@ Each analyzer returns one or more `Candidate` objects. A candidate contains the 
 
 `Simulator` evaluates a candidate by compiling its expression and inserting every encoded key into a bucket array without doing equality checks. A second item landing in an occupied bucket counts as a collision. Fitness starts as `(capacity - collisions) / capacity`, where capacity is the simulated bucket count. Brute-force and genetic candidates also add an extra fitness term from `FitnessHelper` that favors shorter byte segments and smaller expressions.
 
-Selection considers perfect candidates first but still measures speed:
+Selection prefers perfect candidates but still measures hash-evaluation speed:
 
 1. candidates are split into collision-free and colliding groups.
-2. each perfect candidate is benchmarked by repeatedly hashing a byte buffer.
-3. the best colliding candidate is benchmarked too, when one exists.
+2. each perfect candidate is benchmarked by repeatedly hashing the encoded key at the middle dataset index.
+3. the highest-fitness colliding candidate is benchmarked too, when one exists.
 4. the fastest perfect candidate wins if it is at least as fast as the best colliding candidate.
-5. otherwise, the colliding candidate wins only when its measured time is below `perfectTime * (1 - PerfectHashThreshold)`.
+5. otherwise, the colliding candidate wins only when its time is below `perfectTime * (1 - PerfectHashThreshold)`.
 
-The default `PerfectHashThreshold` is `0.25`, so a colliding candidate must be more than 25% faster to win over a perfect candidate.
+With the fixed `PerfectHashThreshold` of `0.25`, a colliding candidate must be more than 25% faster, strictly below 75% of the perfect candidate's time, to displace it. If no perfect candidate exists, every colliding candidate is benchmarked and the fastest wins. This candidate timing measures one hash function on one representative input; it is not the Analyzer's generated lookup benchmark.
 
-After selection, `HashData.Create()` computes final hash codes and the final table size using `HashTableCapacityFactor` and optional power-of-two modulo rounding. `HashData.HashCodesPerfect` means there are no collisions after applying the final table modulo, which allows `StringStructures` to choose `HashTablePerfect`.
+After selection, `HashData.Create()` computes final hash codes and the final table size using `HashTableCapacityFactor`, optional bucket-size optimization, and optional power-of-two modulo rounding. `HashData.HashCodesPerfect` means there are no collisions after applying the final table modulo, which allows `StringStructures` to choose `HashTablePerfect`.
 
 ## Default Hash
 
@@ -171,7 +171,7 @@ Hash structures call this generated `Hash()` method and then apply the structure
 
 `StringAnalyzerConfig` enables all four analyzers by default and controls final benchmarking:
 
-* `BenchmarkIterations`: number of repeated hash calls used for timing candidates.
+* `BenchmarkIterations`: number of repeated hash calls used for timing candidates. Setting it to zero disables timing and selects the highest-fitness collision-free candidate, or the highest-fitness colliding candidate when none is collision-free.
 * `PerfectHashThreshold`: fixed at `0.25` in the current public config.
 * analyzer-specific config objects can be set to `null` to disable individual analyzers.
 
