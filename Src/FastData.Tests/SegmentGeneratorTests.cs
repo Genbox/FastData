@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Internal.Abstracts;
@@ -12,7 +11,6 @@ using Genbox.FastData.InternalShared.Helpers;
 
 namespace Genbox.FastData.Tests;
 
-[SuppressMessage("Usage", "xUnit1016:MemberData must reference a public member")]
 public class SegmentGeneratorTests(ITestOutputHelper o)
 {
     [Theory][MemberData(nameof(GetGenerators))]

@@ -1,10 +1,8 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Genbox.FastData.Internal.Encodings;
 
 namespace Genbox.FastData.Tests;
 
-[SuppressMessage("Usage", "xUnit1016:MemberData must reference a public member")]
 public class IntegerEncodingTests(ITestOutputHelper output)
 {
     private static readonly IIntegerEncoding[] Encodings =

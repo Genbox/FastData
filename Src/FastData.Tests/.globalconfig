@@ -1,0 +1,4 @@
+is_global = true
+
+dotnet_diagnostic.CA1515.severity = none # CA1515: Because a test assembly's API is not consumed externally, types can remain public
+dotnet_diagnostic.xUnit1016.severity = none # xUnit1016: Internal member data is supported by the test runner
