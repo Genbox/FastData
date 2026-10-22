@@ -32,26 +32,26 @@ internal sealed class ResultStore(string resultsDirectory)
         return entries.ToArray();
     }
 
-    public async Task<ResultEntry?> ReadPreviousResultAsync(string benchmarkName, CancellationToken cancellationToken)
+    public async Task<ResultEntry?> ReadPreviousResultAsync(string benchmarkName, CancellationToken token)
     {
         string path = GetResultPath(benchmarkName);
 
         if (!File.Exists(path))
             return null;
 
-        string? lastLine = await Utf8LastLineReader.ReadAsync(path, cancellationToken);
+        string? lastLine = await Utf8LastLineReader.ReadAsync(path, token).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(lastLine))
             return null;
 
         return DeserializeEntry(lastLine);
     }
 
-    public async Task AppendResultAsync(string benchmarkName, BenchmarkResult result, CancellationToken cancellationToken)
+    public async Task AppendResultAsync(string benchmarkName, BenchmarkResult result, CancellationToken token)
     {
         Directory.CreateDirectory(resultsDirectory);
         ResultEntry entry = new ResultEntry(benchmarkName, result.Min, result.Median, result.Max, result.Avg, result.Error, result.StdDev, DateTimeOffset.UtcNow);
         string json = JsonSerializer.Serialize(entry, JsonOptions);
-        await File.AppendAllTextAsync(GetResultPath(benchmarkName), json + System.Environment.NewLine, cancellationToken);
+        await File.AppendAllTextAsync(GetResultPath(benchmarkName), json + System.Environment.NewLine, token).ConfigureAwait(false);
     }
 
     private static ResultEntry? DeserializeEntry(string json) => JsonSerializer.Deserialize<ResultEntry>(json, JsonOptions);

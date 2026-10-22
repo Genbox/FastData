@@ -58,10 +58,10 @@ internal sealed class CommandLine(string[] languageNames)
             _patternsArgument
         };
 
-        root.SetAction(async (parseResult, cancellationToken) =>
+        root.SetAction(async (parseResult, token) =>
         {
             Settings settings = LoadSettings(parseResult);
-            return await action(settings, cancellationToken);
+            return await action(settings, token).ConfigureAwait(false);
         });
 
         return root;

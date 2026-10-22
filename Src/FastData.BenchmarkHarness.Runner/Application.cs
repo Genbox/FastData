@@ -12,7 +12,7 @@ namespace Genbox.FastData.BenchmarkHarness.Runner;
 
 internal sealed class Application(BenchmarkCatalog catalog)
 {
-    public async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    public async Task<int> RunAsync(Settings settings, CancellationToken token)
     {
         ITestData[] structureBenchmarks = TestVectorHelper.GetBenchmarkData(settings.WarmupCount,
             settings.MinSampleCount,
@@ -39,7 +39,7 @@ internal sealed class Application(BenchmarkCatalog catalog)
             RunMode.DryRun => DryRun(benchmarkData, settings),
             RunMode.Plot => Plot(benchmarkData, settings, resultStore, false),
             RunMode.IndividualPlot => Plot(benchmarkData, settings, resultStore, true),
-            RunMode.Run => await RunBenchmarksAsync(benchmarkData, settings, resultStore, cancellationToken),
+            RunMode.Run => await RunBenchmarksAsync(benchmarkData, settings, resultStore, token).ConfigureAwait(false),
             _ => throw new InvalidOperationException($"Unsupported benchmark mode '{settings.Mode}'.")
         };
     }
@@ -77,15 +77,14 @@ internal sealed class Application(BenchmarkCatalog catalog)
         return 0;
     }
 
-    private async Task<int> RunBenchmarksAsync(ITestData[] benchmarkData, Settings settings, ResultStore resultStore, CancellationToken cancellationToken)
+    private async Task<int> RunBenchmarksAsync(ITestData[] benchmarkData, Settings settings, ResultStore resultStore, CancellationToken token)
     {
         Selection[] selections = catalog.Select(benchmarkData, settings);
 
         if (selections.Length == 0)
             return WriteNoBenchmarksMatched(settings);
 
-        string? dockerAvailabilityError = await DockerManager.GetAvailabilityErrorAsync(cancellationToken);
-
+        string? dockerAvailabilityError = await DockerManager.GetAvailabilityErrorAsync(token).ConfigureAwait(false);
         if (dockerAvailabilityError != null)
         {
             ConsoleOutput.WriteWarning(dockerAvailabilityError + " Start Docker and rerun the benchmark.");
@@ -112,9 +111,10 @@ internal sealed class Application(BenchmarkCatalog catalog)
 
                 try
                 {
-                    ResultEntry? previousResult = await resultStore.ReadPreviousResultAsync(benchmarkName, cancellationToken);
-                    BenchmarkResult result = await harness.RunAsync(data, cancellationToken);
-                    ResultLine resultLine = new ResultLine(harness.Name,
+                    ResultEntry? previousResult = await resultStore.ReadPreviousResultAsync(benchmarkName, token).ConfigureAwait(false);
+                    BenchmarkResult result = await harness.RunAsync(data, token).ConfigureAwait(false);
+                    ResultLine resultLine = new ResultLine(
+                        harness.Name,
                         data.Identifier,
                         result.Min,
                         result.Max,
@@ -129,7 +129,7 @@ internal sealed class Application(BenchmarkCatalog catalog)
 
                     ConsoleOutput.WriteBenchmarkResult(resultLine, settings.WarningThresholdPercent);
 
-                    await resultStore.AppendResultAsync(benchmarkName, result, cancellationToken);
+                    await resultStore.AppendResultAsync(benchmarkName, result, token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {

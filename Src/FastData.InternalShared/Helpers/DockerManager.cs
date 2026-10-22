@@ -36,11 +36,11 @@ internal sealed class DockerManager : IAsyncDisposable
         _configuration.Dispose();
     }
 
-    public static async Task<string?> GetAvailabilityErrorAsync(CancellationToken cancellationToken = default)
+    public static async Task<string?> GetAvailabilityErrorAsync(CancellationToken token = default)
     {
         using DockerClientConfiguration configuration = new DockerClientConfiguration();
         using DockerClient client = configuration.CreateClient();
-        using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeoutSource.CancelAfter(TimeSpan.FromSeconds(5));
 
         try
@@ -48,7 +48,7 @@ internal sealed class DockerManager : IAsyncDisposable
             await client.System.PingAsync(timeoutSource.Token);
             return null;
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
             return "Docker daemon did not respond within 5 seconds.";
         }
@@ -58,21 +58,21 @@ internal sealed class DockerManager : IAsyncDisposable
         }
     }
 
-    public async Task<ProcessResult> RunInContainerAsync(string imageId, string workDir, string command, CancellationToken cancellationToken = default)
+    public async Task<ProcessResult> RunInContainerAsync(string imageId, string workDir, string command, CancellationToken token = default)
     {
-        await EnsureImageAsync(imageId, cancellationToken);
+        await EnsureImageAsync(imageId, token).ConfigureAwait(false);
 
-        string containerId = await GetOrCreateContainerAsync(imageId, workDir, cancellationToken);
-        (string standardOutput, string standardError, int exitCode) = await ExecInContainerAsync(containerId, command, cancellationToken);
+        string containerId = await GetOrCreateContainerAsync(imageId, workDir, token).ConfigureAwait(false);
+        (string standardOutput, string standardError, int exitCode) = await ExecInContainerAsync(containerId, command, token).ConfigureAwait(false);
 
         return new ProcessResult(exitCode, standardOutput, standardError);
     }
 
-    private async Task EnsureImageAsync(string imageId, CancellationToken cancellationToken)
+    private async Task EnsureImageAsync(string imageId, CancellationToken token)
     {
         try
         {
-            await _client.Images.InspectImageAsync(imageId, cancellationToken);
+            await _client.Images.InspectImageAsync(imageId, token).ConfigureAwait(false);
         }
         catch (DockerApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
@@ -85,21 +85,21 @@ internal sealed class DockerManager : IAsyncDisposable
             if (tag != null)
                 parameters.Tag = tag;
 
-            await _client.Images.CreateImageAsync(parameters, null, new Progress<JSONMessage>(), cancellationToken);
+            await _client.Images.CreateImageAsync(parameters, null, new Progress<JSONMessage>(), token).ConfigureAwait(false);
         }
     }
 
-    private async Task<string> GetOrCreateContainerAsync(string imageId, string workDir, CancellationToken cancellationToken)
+    private async Task<string> GetOrCreateContainerAsync(string imageId, string workDir, CancellationToken token)
     {
         if (_containersByImage.TryGetValue(imageId, out string? containerId))
             return containerId;
 
-        string newContainerId = await CreatePersistentContainerAsync(imageId, workDir, cancellationToken);
+        string newContainerId = await CreatePersistentContainerAsync(imageId, workDir, token).ConfigureAwait(false);
         _containersByImage.TryAdd(imageId, newContainerId);
         return newContainerId;
     }
 
-    private async Task<string> CreatePersistentContainerAsync(string imageId, string workDir, CancellationToken cancellationToken)
+    private async Task<string> CreatePersistentContainerAsync(string imageId, string workDir, CancellationToken token)
     {
         string name = _containerPrefix + "-" + _runId + "-" + Guid.NewGuid().ToString("N");
         CreateContainerResponse created = await _client.Containers.CreateContainerAsync(new CreateContainerParameters
@@ -122,14 +122,14 @@ internal sealed class DockerManager : IAsyncDisposable
                 Binds = new List<string> { $"{workDir}:{WorkDir}" },
                 CpusetCpus = _cpuSet
             }
-        }, cancellationToken);
+        }, token).ConfigureAwait(false);
 
-        await _client.Containers.StartContainerAsync(created.ID, new ContainerStartParameters(), cancellationToken);
+        await _client.Containers.StartContainerAsync(created.ID, new ContainerStartParameters(), token).ConfigureAwait(false);
 
         return created.ID;
     }
 
-    private async Task<(string StandardOutput, string StandardError, int ExitCode)> ExecInContainerAsync(string containerId, string command, CancellationToken cancellationToken)
+    private async Task<(string StandardOutput, string StandardError, int ExitCode)> ExecInContainerAsync(string containerId, string command, CancellationToken token)
     {
         ContainerExecCreateParameters execCreateParameters = new ContainerExecCreateParameters
         {
@@ -139,31 +139,29 @@ internal sealed class DockerManager : IAsyncDisposable
             WorkingDir = WorkDir
         };
 
-        ContainerExecCreateResponse created = await _client.Exec.ExecCreateContainerAsync(containerId, execCreateParameters, cancellationToken);
-        using MultiplexedStream stream = await _client.Exec.StartAndAttachContainerExecAsync(created.ID, false, cancellationToken);
+        ContainerExecCreateResponse created = await _client.Exec.ExecCreateContainerAsync(containerId, execCreateParameters, token).ConfigureAwait(false);
+        using MultiplexedStream stream = await _client.Exec.StartAndAttachContainerExecAsync(created.ID, false, token).ConfigureAwait(false);
 
-        MemoryStream stdOut = new MemoryStream();
-        await using MemoryStream stdOutDisposable = stdOut;
-        MemoryStream stdErr = new MemoryStream();
-        await using MemoryStream stdErrDisposable = stdErr;
-        await stream.CopyOutputToAsync(Stream.Null, stdOut, stdErr, cancellationToken);
+        await using MemoryStream stdOut = new MemoryStream();
+        await using MemoryStream stdErr = new MemoryStream();
+        await stream.CopyOutputToAsync(Stream.Null, stdOut, stdErr, token).ConfigureAwait(false);
 
-        ContainerExecInspectResponse execInspect = await _client.Exec.InspectContainerExecAsync(created.ID, cancellationToken);
+        ContainerExecInspectResponse execInspect = await _client.Exec.InspectContainerExecAsync(created.ID, token).ConfigureAwait(false);
 
         string standardOutput = Encoding.UTF8.GetString(stdOut.ToArray());
         string standardError = Encoding.UTF8.GetString(stdErr.ToArray());
         return (standardOutput, standardError, checked((int)execInspect.ExitCode));
     }
 
-    private async Task RemoveCreatedContainersAsync(CancellationToken cancellationToken)
+    private async Task RemoveCreatedContainersAsync(CancellationToken token)
     {
         // Do not delete by name prefix: tests and benchmark runs can share prefixes concurrently.
         // Only containers created by this instance are safe to remove here.
         foreach (string containerId in _containersByImage.Values)
-            await RemoveContainerAsync(containerId, cancellationToken);
+            await RemoveContainerAsync(containerId, token).ConfigureAwait(false);
     }
 
-    private async Task RemoveContainerAsync(string containerId, CancellationToken cancellationToken)
+    private async Task RemoveContainerAsync(string containerId, CancellationToken token)
     {
         try
         {
@@ -171,7 +169,7 @@ internal sealed class DockerManager : IAsyncDisposable
             {
                 Force = true,
                 RemoveVolumes = true
-            }, cancellationToken);
+            }, token).ConfigureAwait(false);
         }
         catch
         {

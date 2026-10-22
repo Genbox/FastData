@@ -15,7 +15,7 @@ internal abstract class HarnessBase(BootstrapBase bootstrap, DockerManager docke
     public string Name => BootstrapInstance.Name;
     public ICodeGenerator Generator => BootstrapInstance.Generator;
 
-    protected async Task<ProcessResult> RunAsync(string program, string id, bool useCache, CancellationToken cancellationToken = default)
+    protected async Task<ProcessResult> RunAsync(string program, string id, bool useCache, CancellationToken token = default)
     {
         string fileName = id + BootstrapInstance.Ext;
         string fullPath = Path.Combine(BootstrapInstance.RootDir, fileName);
@@ -31,47 +31,47 @@ internal abstract class HarnessBase(BootstrapBase bootstrap, DockerManager docke
             hashFile = fullPath + ".fastdata.hash";
             programHash = ComputeHash(program);
 
-            if (File.Exists(fullPath) && await HashMatchesAsync(hashFile, programHash, cancellationToken))
+            if (File.Exists(fullPath) && await HashMatchesAsync(hashFile, programHash, token).ConfigureAwait(false))
                 return new ProcessResult(1, string.Empty, string.Empty);
         }
 
-        await File.WriteAllTextAsync(fullPath, program, cancellationToken);
+        await File.WriteAllTextAsync(fullPath, program, token).ConfigureAwait(false);
 
-        ProcessResult res = await dockerManager.RunInContainerAsync(BootstrapInstance.DockerImage, BootstrapInstance.RootDir, command, cancellationToken);
+        ProcessResult res = await dockerManager.RunInContainerAsync(BootstrapInstance.DockerImage, BootstrapInstance.RootDir, command, token).ConfigureAwait(false);
 
         if (res.ExitCode != 0 && (res.ExitCode != 1 || HasError(res.StandardError)))
             throw new InvalidOperationException($"Failed to compile or run. Exit code: {res.ExitCode}\nSTDOUT:\n{res.StandardOutput}\nSTDERR:\n{res.StandardError}");
 
         if (cacheEnabled && res.ExitCode == 1)
-            await File.WriteAllTextAsync(hashFile, programHash, cancellationToken);
+            await File.WriteAllTextAsync(hashFile, programHash, token).ConfigureAwait(false);
 
         return res;
     }
 
-    protected async Task BuildProgramAsync(string program, string id, CancellationToken cancellationToken = default)
+    protected async Task BuildProgramAsync(string program, string id, CancellationToken token = default)
     {
         string fileName = id + BootstrapInstance.Ext;
         string fullPath = Path.Combine(BootstrapInstance.RootDir, fileName);
-        await File.WriteAllTextAsync(fullPath, program, cancellationToken);
+        await File.WriteAllTextAsync(fullPath, program, token).ConfigureAwait(false);
 
         if (BootstrapInstance.BuildCommandTemplate == null)
             return;
 
         string command = string.Format(CultureInfo.InvariantCulture, BootstrapInstance.BuildCommandTemplate, fileName, id);
-        ProcessResult res = await dockerManager.RunInContainerAsync(BootstrapInstance.DockerImage, BootstrapInstance.RootDir, command, cancellationToken);
+        ProcessResult res = await dockerManager.RunInContainerAsync(BootstrapInstance.DockerImage, BootstrapInstance.RootDir, command, token).ConfigureAwait(false);
 
         if (res.ExitCode != 0)
             throw new InvalidOperationException($"Failed to compile benchmark. Exit code: {res.ExitCode}\nSTDERR:\n{res.StandardError}");
     }
 
-    protected async Task<ProcessResult> RunProgramAsync(string id, string arguments, CancellationToken cancellationToken = default)
+    protected async Task<ProcessResult> RunProgramAsync(string id, string arguments, CancellationToken token = default)
     {
         if (BootstrapInstance.RunCommandTemplate == null)
             throw new InvalidOperationException("The bootstrap does not define a benchmark run command.");
 
         string fileName = id + BootstrapInstance.Ext;
         string command = string.Format(CultureInfo.InvariantCulture, BootstrapInstance.RunCommandTemplate, fileName, id, arguments);
-        ProcessResult res = await dockerManager.RunInContainerAsync(BootstrapInstance.DockerImage, BootstrapInstance.RootDir, command, cancellationToken);
+        ProcessResult res = await dockerManager.RunInContainerAsync(BootstrapInstance.DockerImage, BootstrapInstance.RootDir, command, token).ConfigureAwait(false);
 
         if (res.ExitCode != 0)
             throw new InvalidOperationException($"Failed to run benchmark. Exit code: {res.ExitCode}\nSTDERR:\n{res.StandardError}");
@@ -89,12 +89,12 @@ internal abstract class HarnessBase(BootstrapBase bootstrap, DockerManager docke
         return standardError.Contains("error", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static async Task<bool> HashMatchesAsync(string hashFile, string programHash, CancellationToken cancellationToken)
+    private static async Task<bool> HashMatchesAsync(string hashFile, string programHash, CancellationToken token)
     {
         if (!File.Exists(hashFile))
             return false;
 
-        string storedHash = await File.ReadAllTextAsync(hashFile, cancellationToken);
+        string storedHash = await File.ReadAllTextAsync(hashFile, token).ConfigureAwait(false);
         return string.Equals(storedHash, programHash, StringComparison.Ordinal);
     }
 

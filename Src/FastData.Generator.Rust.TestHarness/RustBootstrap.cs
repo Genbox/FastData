@@ -6,10 +6,9 @@ using Genbox.FastData.InternalShared.Harness.Enums;
 
 namespace Genbox.FastData.Generator.Rust.TestHarness;
 
-internal sealed class RustBootstrap : BootstrapBase
+internal sealed class RustBootstrap(HarnessType type) : BootstrapBase("Rust", ".rs", type, CreateMap(), "rust:1.96.0-bookworm@sha256:19817ead3289c8c631c73df281e18b59b172f6a31f4f563290f69cddd06c30e9", GetCommandTemplate(type), GetBuildCommandTemplate(type), GetRunCommandTemplate(type))
 {
     // Benchmarks pin exact image digests so compiler/runtime updates do not silently change results.
-    public RustBootstrap(HarnessType type) : base("Rust", ".rs", type, CreateMap(), "rust:1.96.0-bookworm@sha256:19817ead3289c8c631c73df281e18b59b172f6a31f4f563290f69cddd06c30e9", GetCommandTemplate(type), GetBuildCommandTemplate(type), GetRunCommandTemplate(type)) {}
 
     public override ICodeGenerator Generator => new RustCodeGenerator(new RustCodeGeneratorConfig("fastdata"));
 

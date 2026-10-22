@@ -35,29 +35,29 @@ internal abstract class BenchmarkBase(BootstrapBase bootstrap, DockerManager doc
 
     protected abstract string Render(ITestData data);
 
-    public async Task<BenchmarkResult> RunAsync(ITestData data, CancellationToken cancellationToken = default)
+    public async Task<BenchmarkResult> RunAsync(ITestData data, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(data);
 
         string source = Render(data);
         WriteDebug(data, $"build start, queryCount={FormatCount(data.QueryCount)}, target={data.TargetIterationTimeMs.ToString(NumberFormatInfo.InvariantInfo)}ms, warmups={data.WarmupCount.ToString(NumberFormatInfo.InvariantInfo)}, minSamples={data.MinSampleCount.ToString(NumberFormatInfo.InvariantInfo)}, maxSamples={data.MaxSampleCount.ToString(NumberFormatInfo.InvariantInfo)}, maxError={data.MaxErrorPercent.ToString(NumberFormatInfo.InvariantInfo)}%");
-        await BuildProgramAsync(source, data.Identifier, cancellationToken);
+        await BuildProgramAsync(source, data.Identifier, token).ConfigureAwait(false);
         WriteDebug(data, "build complete");
 
-        long invocations = await TuneInvocationsAsync(data, cancellationToken);
-        BenchmarkResult result = await MeasureAdaptiveAsync(data, invocations, cancellationToken);
+        long invocations = await TuneInvocationsAsync(data, token).ConfigureAwait(false);
+        BenchmarkResult result = await MeasureAdaptiveAsync(data, invocations, token).ConfigureAwait(false);
         ValidateFoundCount(data, result, invocations);
         return result;
     }
 
-    private async Task<BenchmarkResult> MeasureAdaptiveAsync(ITestData data, long invocations, CancellationToken cancellationToken)
+    private async Task<BenchmarkResult> MeasureAdaptiveAsync(ITestData data, long invocations, CancellationToken token)
     {
         List<MeasurementSample> allSamples = [];
         int sampleCount = data.MinSampleCount;
 
         while (true)
         {
-            MeasurementSample[] batch = await RunMeasurementAsync(data, invocations, sampleCount, cancellationToken);
+            MeasurementSample[] batch = await RunMeasurementAsync(data, invocations, sampleCount, token).ConfigureAwait(false);
             allSamples.AddRange(batch);
 
             BenchmarkResult result = ParseResult(data, allSamples.ToArray(), invocations);
@@ -76,11 +76,11 @@ internal abstract class BenchmarkBase(BootstrapBase bootstrap, DockerManager doc
         }
     }
 
-    private async Task<MeasurementSample[]> RunMeasurementAsync(ITestData data, long invocations, int sampleCount, CancellationToken cancellationToken)
+    private async Task<MeasurementSample[]> RunMeasurementAsync(ITestData data, long invocations, int sampleCount, CancellationToken token)
     {
         int benchmarkIterations = checked((data.WarmupCount * 2) + (sampleCount * 2));
         TimeSpan timeout = TimeSpan.FromTicks(checked(TimeoutPerSample.Ticks * Math.Max(1, benchmarkIterations)));
-        using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeoutSource.CancelAfter(timeout);
         WriteDebug(data, $"measurement run, invocations={FormatCount(invocations)}, warmups={data.WarmupCount.ToString(NumberFormatInfo.InvariantInfo)}, samples={sampleCount.ToString(NumberFormatInfo.InvariantInfo)}, timeout={timeout}");
 
@@ -89,13 +89,13 @@ internal abstract class BenchmarkBase(BootstrapBase bootstrap, DockerManager doc
             ProcessResult res = await RunProgramAsync(data.Identifier, FormatArguments(invocations, data.WarmupCount, sampleCount), timeoutSource.Token);
             return ParseMeasurement(res, sampleCount);
         }
-        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException ex) when (!token.IsCancellationRequested)
         {
             throw new TimeoutException($"Benchmark '{data.Identifier}' timed out after {timeout}.", ex);
         }
     }
 
-    private async Task<long> TuneInvocationsAsync(ITestData data, CancellationToken cancellationToken)
+    private async Task<long> TuneInvocationsAsync(ITestData data, CancellationToken token)
     {
         long queryCount = data.QueryCount;
         long invocations = queryCount;
@@ -104,7 +104,7 @@ internal abstract class BenchmarkBase(BootstrapBase bootstrap, DockerManager doc
 
         for (int i = 0; i < MaxPilotIterations; i++)
         {
-            using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeoutSource.CancelAfter(TimeoutPerSample);
 
             MeasurementSample[] samples;
@@ -114,7 +114,7 @@ internal abstract class BenchmarkBase(BootstrapBase bootstrap, DockerManager doc
                 ProcessResult res = await RunProgramAsync(data.Identifier, FormatArguments(invocations, 1, 1), timeoutSource.Token);
                 samples = ParseMeasurement(res, 1);
             }
-            catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException ex) when (!token.IsCancellationRequested)
             {
                 throw new TimeoutException($"Benchmark '{Name}.{data.Identifier}' pilot run timed out after {TimeoutPerSample} with {FormatCount(invocations)} invocations.", ex);
             }

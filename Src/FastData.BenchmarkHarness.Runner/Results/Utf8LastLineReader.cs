@@ -6,7 +6,7 @@ internal static class Utf8LastLineReader
 {
     private const int BufferSize = 4096;
 
-    public static async Task<string?> ReadAsync(string path, CancellationToken cancellationToken)
+    public static async Task<string?> ReadAsync(string path, CancellationToken token)
     {
         FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, BufferSize, FileOptions.Asynchronous);
         await using FileStream streamScope = stream;
@@ -24,7 +24,7 @@ internal static class Utf8LastLineReader
             remaining -= readLength;
 
             stream.Seek(remaining, SeekOrigin.Begin);
-            await stream.ReadExactlyAsync(buffer.AsMemory(0, readLength), cancellationToken);
+            await stream.ReadExactlyAsync(buffer.AsMemory(0, readLength), token).ConfigureAwait(false);
 
             ReadOnlySpan<byte> span = buffer.AsSpan(0, readLength);
 
@@ -37,10 +37,10 @@ internal static class Utf8LastLineReader
 
             int lineBreakIndex = span.LastIndexOfAny((byte)'\r', (byte)'\n');
             if (lineBreakIndex >= 0)
-                return await ReadRangeAsync(stream, remaining + lineBreakIndex + 1, lineEnd.Value, cancellationToken);
+                return await ReadRangeAsync(stream, remaining + lineBreakIndex + 1, lineEnd.Value, token).ConfigureAwait(false);
 
             if (remaining == 0)
-                return await ReadRangeAsync(stream, 0, lineEnd.Value, cancellationToken);
+                return await ReadRangeAsync(stream, 0, lineEnd.Value, token).ConfigureAwait(false);
         }
 
         return null;
@@ -62,7 +62,7 @@ internal static class Utf8LastLineReader
         return span[..contentEnd];
     }
 
-    private static async Task<string?> ReadRangeAsync(FileStream stream, long start, long end, CancellationToken cancellationToken)
+    private static async Task<string?> ReadRangeAsync(FileStream stream, long start, long end, CancellationToken token)
     {
         long length = end - start;
 
@@ -74,7 +74,7 @@ internal static class Utf8LastLineReader
 
         byte[] line = new byte[(int)length];
         stream.Seek(start, SeekOrigin.Begin);
-        await stream.ReadExactlyAsync(line.AsMemory(), cancellationToken);
+        await stream.ReadExactlyAsync(line.AsMemory(), token).ConfigureAwait(false);
         return Encoding.UTF8.GetString(line);
     }
 }

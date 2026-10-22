@@ -6,7 +6,7 @@ using Genbox.FastData.InternalShared.Harness.Enums;
 
 namespace Genbox.FastData.Generator.CSharp.TestHarness;
 
-internal sealed class CSharpBootstrap : BootstrapBase
+internal sealed class CSharpBootstrap(HarnessType type) : BootstrapBase("CSharp", ".cs", type, CreateMap(), "mcr.microsoft.com/dotnet/sdk:10@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3", GetCommandTemplate(type), GetBuildCommandTemplate(type), GetRunCommandTemplate(type))
 {
     // Correctness tests compile hundreds of independent programs. Invoke Roslyn directly to avoid
     // running MSBuild and restore for every file-based app.
@@ -16,7 +16,6 @@ internal sealed class CSharpBootstrap : BootstrapBase
                                        "dotnet exec --runtimeconfig /usr/share/dotnet/sdk/10.0.301/Roslyn/bincore/csc.runtimeconfig.json /tmp/{1}.dll";
 
     // Benchmarks pin exact image digests so compiler/runtime updates do not silently change results.
-    public CSharpBootstrap(HarnessType type) : base("CSharp", ".cs", type, CreateMap(), "mcr.microsoft.com/dotnet/sdk:10@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3", GetCommandTemplate(type), GetBuildCommandTemplate(type), GetRunCommandTemplate(type)) {}
 
     public override ICodeGenerator Generator => new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("FastData"));
 
