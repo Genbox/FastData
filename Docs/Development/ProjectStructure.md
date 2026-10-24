@@ -6,6 +6,9 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 
 * `Src/FastData`: Core generation API, structure selection, early exits, and structure contexts.
 * `Src/FastData.Analyzer`: Strict text-file transcoding, line loading and type classification, dataset preparation, integer/floating-point segment analysis, whole-set string analysis, and integer merged-region analysis.
+* `Src/FastData.Data.Import`: Strict text-file transcoding, line loading, value parsing, and storage-type classification shared by the Analyzer and its UI; see [Import](../Architecture/Import.md).
+* `Src/FastData.Data.Import.Tests`: Functional coverage for classification, line loading, value parsing, transcoding, and file imports.
+* `Src/FastData.Data.Import.Benchmarks`: BenchmarkDotNet coverage for type classification, line loading, value parsing, and Unicode transcoding.
 * `Src/FastData.Generator`: Shared language abstractions such as type maps and expression rendering.
 * `Src/FastData.Generator.Template`: T4 template rendering and template data models.
 * `Src/FastData.Generator.CSharp`: C# language definition, expression compiler, config, and templates.
@@ -29,8 +32,9 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 
 * `Docs/Index.md`: High-level overview of FastData and the generation pipeline.
 * `Docs/Architecture/`: Architecture docs, data-structure docs, and early-exit docs.
+* `Docs/Architecture/Import.md`: File encodings, line loading, value parsing, classification, and import benchmarks.
+* `Docs/Architecture/ExpressionCompilation.md`: Expression lowering and target-language rendering contracts.
 * `Docs/Development/`: Development-oriented documentation for contributors.
-* `Docs/Development/AnalyzerSnapshots.md`: Snapshot tool usage, gallery contents, and artifact format.
 * `Docs/Diagrams/`: Architecture and structure diagrams.
 * `Docs/Misc/Optimizations.md`: Optimization notes and links to detailed optimization docs.
 

@@ -1,0 +1,3 @@
+is_global = true
+
+dotnet_diagnostic.CA1515.severity = none # BenchmarkDotNet requires public benchmark types

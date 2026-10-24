@@ -4,6 +4,11 @@
         <Platform Name="x64" />
         <Platform Name="x86" />
     </Configurations>
+    <Folder Name="/Analyzer/">
+        <Project Path="Src/FastData.Data.Import.Benchmarks/FastData.Data.Import.Benchmarks.csproj" />
+        <Project Path="Src/FastData.Data.Import.Tests/FastData.Data.Import.Tests.csproj" />
+        <Project Path="Src/FastData.Data.Import/FastData.Data.Import.csproj" />
+    </Folder>
     <Folder Name="/Cli/">
         <Project Path="Src/FastData.Cli.Tests/FastData.Cli.Tests.csproj" />
         <Project Path="Src/FastData.Cli/FastData.Cli.csproj" />
@@ -45,8 +50,10 @@
     <Folder Name="/_Docs/Architecture/">
         <File Path="Docs/Architecture/DataStructures.md" />
         <File Path="Docs/Architecture/EarlyExits.md" />
+        <File Path="Docs/Architecture/ExpressionCompilation.md" />
         <File Path="Docs/Architecture/Generators.md" />
         <File Path="Docs/Architecture/Hashing.md" />
+        <File Path="Docs/Architecture/Import.md" />
     </Folder>
     <Folder Name="/_Docs/Development/">
         <File Path="Docs/Development/CreatingEarlyExits.md" />

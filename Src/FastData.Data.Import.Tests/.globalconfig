@@ -1,0 +1,4 @@
+is_global = true
+
+dotnet_diagnostic.CA1515.severity = none # Because a test assembly's API is not consumed externally, types can remain public
+dotnet_diagnostic.CA1062.severity = none # Validate arguments of public methods
