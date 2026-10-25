@@ -1,13 +1,11 @@
-using System.Buffers;
-using System.Buffers.Text;
 using System.CommandLine;
 using System.CommandLine.Help;
 using System.CommandLine.Invocation;
-using System.IO.Pipelines;
 using System.Reflection;
-using System.Text;
 using Genbox.FastData.Config;
 using Genbox.FastData.Config.Analysis;
+using Genbox.FastData.Data.Import;
+using Genbox.FastData.Data.Import.Enums;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.CPlusPlus;
 using Genbox.FastData.Generator.CSharp;
@@ -20,17 +18,17 @@ namespace Genbox.FastData.Cli;
 
 internal static class Program
 {
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
+    private static readonly FileImportService _importer = new FileImportService();
 
     internal static async Task<int> Main(string[] args)
     {
         // Common options
         Option<FileInfo?> outputFileOpt = new Option<FileInfo?>("--output-file", "-o") { Description = "The file to write the generated code to.", Recursive = true };
-        Option<KeyType> keyTypeOpt = new Option<KeyType>("--key-type", "-k") { Description = "The type of data in the input file.", DefaultValueFactory = _ => KeyType.String, HelpName = "char|double|int16|int32|int64|int8|single|string|uint16|uint32|uint64|uint8", Recursive = true };
+        Option<StorageType> keyTypeOpt = new Option<StorageType>("--key-type", "-k") { Description = "The type of data in the input file.", DefaultValueFactory = _ => StorageType.String, HelpName = "byte|char|double|int16|int32|int64|sbyte|single|string|uint16|uint32|uint64", Recursive = true };
         Option<StructureType> structureTypeOpt = new Option<StructureType>("--structure-type", "-s") { Description = "The type of data structure to produce.", DefaultValueFactory = _ => StructureType.Auto, Recursive = true };
         Option<bool> ignoreCaseOpt = new Option<bool>("--ignore-case", "-ic") { Description = "Use case-insensitive lookups for ASCII string keys.", Recursive = true };
         Option<FileInfo?> valuesFileOpt = new Option<FileInfo?>("--values-file", "-v") { Description = "The file to read values from. The number of values must match the number of keys.", Recursive = true };
-        Option<KeyType> valueTypeOpt = new Option<KeyType>("--value-type") { Description = "The type of data in the values file.", DefaultValueFactory = _ => KeyType.String, HelpName = "char|double|int16|int32|int64|int8|single|string|uint16|uint32|uint64|uint8", Recursive = true };
+        Option<StorageType> valueTypeOpt = new Option<StorageType>("--value-type") { Description = "The type of data in the values file.", DefaultValueFactory = _ => StorageType.String, HelpName = "byte|char|double|int16|int32|int64|sbyte|single|string|uint16|uint32|uint64", Recursive = true };
         Option<StructureCapability> requiredFunctionsOpt = new Option<StructureCapability>("--required-functions") { Description = "Capabilities required from the generated data structure.", DefaultValueFactory = _ => StructureCapability.None, HelpName = "membership|keyvaluelookup|enumeration|directaccess", Recursive = true };
         Option<AnalysisLevel> analysisLevelOpt = new Option<AnalysisLevel>("--analysis-level") { Description = "The amount of string-hash analysis to perform.", DefaultValueFactory = _ => AnalysisLevel.Disabled, HelpName = "disabled|fast|balanced|aggressive", Recursive = true };
         Option<bool> allowApproximateOpt = new Option<bool>("--allow-approximate") { Description = "Allow approximate membership lookups, such as Bloom filters, that may return false positives.", Recursive = true };
@@ -132,7 +130,7 @@ internal static class Program
 
         Array keys = await ParseFileAsync(opts.InputFile.FullName, opts.KeyType, token);
         Array? values = opts.ValuesFile == null ? null : await ParseFileAsync(opts.ValuesFile.FullName, opts.ValueType, token);
-        DataConfig config = opts.KeyType == KeyType.String ? stringConfig : numericConfig;
+        DataConfig config = opts.KeyType == StorageType.String ? stringConfig : numericConfig;
         string source = GenerateSource(keys, values, config, generator);
 
         if (opts.OutputFile == null)
@@ -141,12 +139,12 @@ internal static class Program
             await File.WriteAllTextAsync(opts.OutputFile.FullName, source, token);
     }
 
-    private static void ValidateOptions(KeyType keyType, bool hasValues, StructureType structureType, StructureCapability requiredCapability, bool ignoreCase, AnalysisLevel analysisLevel, bool allowApproximate)
+    private static void ValidateOptions(StorageType keyType, bool hasValues, StructureType structureType, StructureCapability requiredCapability, bool ignoreCase, AnalysisLevel analysisLevel, bool allowApproximate)
     {
-        if (ignoreCase && keyType != KeyType.String)
+        if (ignoreCase && keyType != StorageType.String)
             throw new InvalidOperationException("IgnoreCase is only supported for string keys.");
 
-        if (analysisLevel != AnalysisLevel.Disabled && keyType != KeyType.String)
+        if (analysisLevel != AnalysisLevel.Disabled && keyType != StorageType.String)
             throw new InvalidOperationException("AnalysisLevel is only supported for string keys.");
 
         if (allowApproximate && hasValues)
@@ -158,7 +156,7 @@ internal static class Program
         if (structureType == StructureType.BloomFilter && !allowApproximate)
             throw new InvalidOperationException("BloomFilter is approximate and requires --allow-approximate.");
 
-        if (keyType == KeyType.String)
+        if (keyType == StorageType.String)
         {
             if (!IsStringStructureSupported(structureType))
                 throw new InvalidOperationException($"Structure '{structureType}' is not supported for string keys.");
@@ -268,157 +266,34 @@ internal static class Program
         return exception;
     }
 
-    private static async Task<Array> ParseFileAsync(string filePath, KeyType keyType, CancellationToken token) => keyType switch
+    private static async Task<Array> ParseFileAsync(string filePath, StorageType keyType, CancellationToken token) => keyType switch
     {
-        KeyType.String => await ParseFileCoreAsync<string>(filePath, static (x, y) => x.Add(StrictUtf8.GetString(y)), token),
-        KeyType.Int8 => await ParseFileCoreAsync<sbyte>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.UInt8 => await ParseFileCoreAsync<byte>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.Int16 => await ParseFileCoreAsync<short>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.UInt16 => await ParseFileCoreAsync<ushort>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.Int32 => await ParseFileCoreAsync<int>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.UInt32 => await ParseFileCoreAsync<uint>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.Int64 => await ParseFileCoreAsync<long>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.UInt64 => await ParseFileCoreAsync<ulong>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.Single => await ParseFileCoreAsync<float>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.Double => await ParseFileCoreAsync<double>(filePath, static (x, y) => AddParsedNumber(x, y, static (source, out value, out bytesConsumed) => Utf8Parser.TryParse(source, out value, out bytesConsumed)), token),
-        KeyType.Char => await ParseFileCoreAsync<char>(filePath, AddParsedChar, token),
+        StorageType.String => await _importer.ReadValuesAsync<string>(filePath, token),
+        StorageType.SByte => await _importer.ReadValuesAsync<sbyte>(filePath, token),
+        StorageType.Byte => await _importer.ReadValuesAsync<byte>(filePath, token),
+        StorageType.Int16 => await _importer.ReadValuesAsync<short>(filePath, token),
+        StorageType.UInt16 => await _importer.ReadValuesAsync<ushort>(filePath, token),
+        StorageType.Int32 => await _importer.ReadValuesAsync<int>(filePath, token),
+        StorageType.UInt32 => await _importer.ReadValuesAsync<uint>(filePath, token),
+        StorageType.Int64 => await _importer.ReadValuesAsync<long>(filePath, token),
+        StorageType.UInt64 => await _importer.ReadValuesAsync<ulong>(filePath, token),
+        StorageType.Single => await _importer.ReadValuesAsync<float>(filePath, token),
+        StorageType.Double => await _importer.ReadValuesAsync<double>(filePath, token),
+        StorageType.Char => await _importer.ReadValuesAsync<char>(filePath, token),
         _ => throw new ArgumentOutOfRangeException(nameof(keyType), keyType, null)
     };
-
-    private static void AddParsedNumber<T>(PooledArray<T> values, ReadOnlySpan<byte> source, Utf8NumberParser<T> parser)
-    {
-        if (parser(source, out T value, out int bytesConsumed) && bytesConsumed == source.Length)
-        {
-            values.Add(value);
-            return;
-        }
-
-        throw new InvalidOperationException($"Invalid {typeof(T).Name} value: '{GetDisplayValue(source)}'.");
-    }
-
-    private static void AddParsedChar(PooledArray<char> values, ReadOnlySpan<byte> source)
-    {
-        int charCount = StrictUtf8.GetCharCount(source);
-        if (charCount != 1)
-            throw new InvalidOperationException($"Invalid Char value: '{GetDisplayValue(source)}'. Expected exactly one UTF-16 character.");
-
-        Span<char> chars = stackalloc char[1];
-        StrictUtf8.GetChars(source, chars);
-        values.Add(chars[0]);
-    }
-
-    private static string GetDisplayValue(ReadOnlySpan<byte> source) => Encoding.UTF8.GetString(source);
-
-    private static async Task<T[]> ParseFileCoreAsync<T>(string filePath, Action<PooledArray<T>, ReadOnlySpan<byte>> func, CancellationToken token = default)
-    {
-        PooledArray<T> pool = new PooledArray<T>();
-        FileStream stream = File.OpenRead(filePath);
-        await using FileStream stream1 = stream;
-        PipeReader reader = PipeReader.Create(stream);
-        bool firstRecord = true;
-
-        while (true)
-        {
-            ReadResult result = await reader.ReadAsync(token);
-            ReadOnlySequence<byte> buffer = result.Buffer;
-            SequenceReader<byte> seq = new SequenceReader<byte>(buffer);
-
-            while (seq.TryReadTo(out ReadOnlySequence<byte> line, (byte)'\n'))
-            {
-                ReadOnlySpan<byte> span = line.IsSingleSegment ? line.First.Span : line.ToArray().AsSpan();
-
-                if (span.Length > 0 && span[^1] == '\r')
-                    span = span[..^1];
-
-                if (firstRecord)
-                {
-                    span = StripUtf8Bom(span);
-                    firstRecord = false;
-                }
-
-                func(pool, span);
-            }
-
-            // handle final line if no trailing '\n'
-            if (result.IsCompleted && !seq.Position.Equals(buffer.End))
-            {
-                ReadOnlySequence<byte> rem = buffer.Slice(seq.Position);
-                ReadOnlySpan<byte> span = rem.IsSingleSegment ? rem.First.Span : rem.ToArray().AsSpan();
-
-                if (span.Length > 0 && span[^1] == '\r')
-                    span = span[..^1];
-
-                if (firstRecord)
-                {
-                    span = StripUtf8Bom(span);
-                    firstRecord = false;
-                }
-
-                func(pool, span);
-            }
-
-            reader.AdvanceTo(seq.Position, buffer.End);
-            if (result.IsCompleted)
-                break;
-        }
-
-        await reader.CompleteAsync();
-        return pool.ToArray();
-    }
-
-    private static ReadOnlySpan<byte> StripUtf8Bom(ReadOnlySpan<byte> span)
-    {
-        ReadOnlySpan<byte> bom = [0xEF, 0xBB, 0xBF];
-        return span.StartsWith(bom) ? span[bom.Length..] : span;
-    }
 
     private readonly record struct CommonOptions(
         FileInfo InputFile,
         FileInfo? OutputFile,
         FileInfo? ValuesFile,
-        KeyType KeyType,
-        KeyType ValueType,
+        StorageType KeyType,
+        StorageType ValueType,
         StructureType StructureType,
         StructureCapability RequiredCapability,
         bool IgnoreCase,
         bool AllowApproximation,
         AnalysisLevel AnalysisLevel);
-
-    private delegate bool Utf8NumberParser<T>(ReadOnlySpan<byte> source, out T value, out int bytesConsumed);
-
-    private sealed class PooledArray<T>(int initialCapacity = 1024)
-    {
-        private T[]? _buffer = ArrayPool<T>.Shared.Rent(initialCapacity);
-        private int _count;
-
-        public void Add(in T item)
-        {
-            if (_buffer == null)
-                throw new ObjectDisposedException(nameof(PooledArray<T>), "Buffer has already been consumed by ToArray().");
-
-            if (_count == _buffer.Length)
-            {
-                T[] newBuf = ArrayPool<T>.Shared.Rent(_buffer.Length * 2);
-                Array.Copy(_buffer, newBuf, _buffer.Length);
-                ArrayPool<T>.Shared.Return(_buffer, true);
-                _buffer = newBuf;
-            }
-
-            _buffer[_count++] = item;
-        }
-
-        public T[] ToArray()
-        {
-            if (_buffer == null)
-                throw new ObjectDisposedException(nameof(PooledArray<T>), "Buffer has already been consumed by ToArray().");
-
-            T[] result = new T[_count];
-            Array.Copy(_buffer, result, _count);
-            ArrayPool<T>.Shared.Return(_buffer, true);
-            _buffer = null;
-            return result;
-        }
-    }
 
     private sealed class CustomHelpAction(RootCommand rootCmd) : SynchronousCommandLineAction
     {

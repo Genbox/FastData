@@ -18,13 +18,18 @@ public sealed class ValidationTests : IDisposable
 
         Assert.Equal(-1, exitCode);
         Assert.Empty(output);
-        Assert.Contains("Invalid Int32 value: '123abc'.", error, StringComparison.Ordinal);
+        Assert.Contains("Line 1 is not a valid finite Int32 value.", error, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task AcceptsUtf8BomForNumericInput()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task ImportsNumericFilesFromSupportedEncodings(int encodingCase)
     {
-        string inputFile = await WriteTempAsync("1\n2", Encoding.UTF8);
+        string inputFile = await WriteTempAsync("+1\n\n2", GetEncoding(encodingCase));
 
         (int exitCode, string output, string error) = await RunWithExitCodeAsync("csharp", "--key-type", "Int32", inputFile);
 
@@ -47,7 +52,6 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Theory]
-    [InlineData("")]
     [InlineData("ab")]
     public async Task RejectsInvalidCharInput(string value)
     {
@@ -57,7 +61,7 @@ public sealed class ValidationTests : IDisposable
 
         Assert.Equal(-1, exitCode);
         Assert.Empty(output);
-        Assert.Contains("Invalid Char value", error, StringComparison.Ordinal);
+        Assert.Contains("must contain exactly one UTF-16 character", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,7 +121,7 @@ public sealed class ValidationTests : IDisposable
         string valuesFile = await WriteTempAsync("""
                                                  1
                                                  2
-                                                 """);
+                                                 """, new UTF32Encoding(false, true, true));
 
         (int exitCode, string output, string error) = await RunWithExitCodeAsync("csharp", "--values-file", valuesFile, "--value-type", "Int32", inputFile);
 
@@ -242,6 +246,42 @@ public sealed class ValidationTests : IDisposable
         Assert.Empty(error);
         Assert.DoesNotContain("bool|", output, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public async Task GeneratesCharacterKeys()
+    {
+        string inputFile = await WriteTempAsync("a\né\n東");
+
+        (int exitCode, string output, string error) = await RunWithExitCodeAsync("csharp", "--key-type", "Char", inputFile);
+
+        Assert.Equal(0, exitCode);
+        Assert.Empty(error);
+        Assert.Contains("char", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SkipsBlankStringRecords()
+    {
+        string inputFile = await WriteTempAsync("\none\n\ntwo\n");
+
+        (int exitCode, string output, string error) = await RunWithExitCodeAsync("csharp", inputFile);
+
+        Assert.Equal(0, exitCode);
+        Assert.Empty(error);
+        Assert.Contains("\"one\"", output, StringComparison.Ordinal);
+        Assert.Contains("\"two\"", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"\"", output, StringComparison.Ordinal);
+    }
+
+    private static Encoding GetEncoding(int encodingCase) => encodingCase switch
+    {
+        0 => new UTF8Encoding(true, true),
+        1 => new UnicodeEncoding(false, true, true),
+        2 => new UnicodeEncoding(true, true, true),
+        3 => new UTF32Encoding(false, true, true),
+        4 => new UTF32Encoding(true, true, true),
+        _ => throw new ArgumentOutOfRangeException(nameof(encodingCase))
+    };
 
     private Task<string> WriteTempAsync(string content) => WriteTempFileAsync(_tempFiles, content);
 

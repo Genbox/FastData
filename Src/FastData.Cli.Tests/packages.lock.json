@@ -219,11 +219,6 @@
         "resolved": "6.0.0",
         "contentHash": "CPc6tWO1LAer3IzfZufDBRL+UZQcj5uS207NHALQzP84Vp/z6wF0Aa0YZImOQY8iStY0A2zI/e3ihKNPfUm8XA=="
       },
-      "System.Interactive.Async": {
-        "type": "Transitive",
-        "resolved": "7.0.1",
-        "contentHash": "oL1iox7sAJL8i+muGzVMQjDB0axQgOoT5CkwYdap8cQJMkWDWMRErNqhOcZkn31+aKr/uCfgMEdhUARCU4G7gg=="
-      },
       "System.Security.AccessControl": {
         "type": "Transitive",
         "resolved": "6.0.1",
@@ -298,13 +293,16 @@
       "Genbox.FastData.Cli": {
         "type": "Project",
         "dependencies": {
+          "Genbox.FastData.Data.Import": "[1.0.0, )",
           "Genbox.FastData.Generator.CPlusPlus": "[1.0.0, )",
           "Genbox.FastData.Generator.CSharp": "[1.0.0, )",
           "Genbox.FastData.Generator.Rust": "[1.0.0, )",
           "Spectre.Console": "[0.57.2, )",
-          "System.CommandLine": "[2.0.13, )",
-          "System.Linq.Async": "[7.0.1, )"
+          "System.CommandLine": "[2.0.13, )"
         }
+      },
+      "Genbox.FastData.Data.Import": {
+        "type": "Project"
       },
       "Genbox.FastData.Generator": {
         "type": "Project",
@@ -386,15 +384,6 @@
         "requested": "[2.0.13, )",
         "resolved": "2.0.13",
         "contentHash": "TIO2lMV+sSP7WW7pD/oCRHD9ENWY+jqwXmYzgks3R46cEdDzwjQOAhsiBn+M3EegfGjgTpa2h+eIrcU+AM2k6A=="
-      },
-      "System.Linq.Async": {
-        "type": "CentralTransitive",
-        "requested": "[7.0.1, )",
-        "resolved": "7.0.1",
-        "contentHash": "gwQtBHVY/WgqWgAYSe4JspXR+f1FvMbVIW4ixsJpGV/Kj8Nun3zp1ajIdvCWfmac8ektJGVLiJ/OR8JU9nZnMg==",
-        "dependencies": {
-          "System.Interactive.Async": "7.0.1"
-        }
       },
       "xunit.v3.extensibility.core": {
         "type": "CentralTransitive",
