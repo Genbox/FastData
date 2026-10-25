@@ -53,7 +53,7 @@ The public entry point is `FastDataGenerator`.
 * Whether zero appears in the dataset.
 * Missing-bit masks used by early exits.
 
-See [DataAnalysis.md](Architecture/DataAnalysis.md) for prepared-input contracts, target-segment analysis, byte-oriented file loading, and integer region-merging semantics.
+See [Analyzer](Architecture/Analyzer.md) for file loading, prepared-input contracts, statistics, model selection, segmentation, and integer region merging.
 
 ## String keys analysis
 
