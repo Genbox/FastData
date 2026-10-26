@@ -10,6 +10,22 @@ public abstract class GeneratorConfigBase(StructureType structureType, Annotated
     /// <summary>Gets the structure being generated.</summary>
     public StructureType StructureType { get; } = structureType;
 
+    /// <summary>Gets metadata for the lookup hash, or null when the structure does not use one.</summary>
+    public HashFunctionMetadata? HashFunction
+    {
+        get
+        {
+            if (StructureType is not (StructureType.BloomFilter or StructureType.HashTable or StructureType.HashTableCompact or StructureType.HashTablePerfect or StructureType.Hyble or StructureType.ConstMap))
+                return null;
+            return this switch
+            {
+                StringGeneratorConfig { HashInfo: {} hash } strings => new HashFunctionMetadata(hash.Name, hash.ExpressionOperationCount, true, strings.Encoding == GeneratorEncoding.Utf16CodeUnits ? sizeof(char) : 1),
+                NumericGeneratorConfig numeric => new HashFunctionMetadata(numeric.HashName, null, false, 1),
+                _ => null
+            };
+        }
+    }
+
     /// <summary>Gets the set of early exit strategies used by the generator to optimize code generation.</summary>
     public AnnotatedExpr[] EarlyExits { get; } = earlyExits;
 

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
+using Genbox.FastData.Internal.Analysis.Expressions;
 
 namespace Genbox.FastData.Generators.StringHash.Framework;
 
@@ -15,6 +16,9 @@ public sealed class StringHashInfo(Expression<StringHashFunc> expression, Additi
 
     /// <summary>Gets the display name supplied by the hash strategy.</summary>
     public string Name { get; } = name;
+
+    /// <summary>Gets the static operation count, including conversions, reads, calls and control flow, excluding containers, parameters and constants. Calls count once and loop bodies are not multiplied by iteration count.</summary>
+    public int ExpressionOperationCount { get; } = ExpressionOperationCounter.Count(expression);
 
     /// <summary>Gets metadata for arrays captured by the expression.</summary>
     public AdditionalData[]? AdditionalData { get; } = additionalData;

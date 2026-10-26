@@ -1,22 +1,27 @@
 ﻿[
   {
     Expression: (length = Length(inputKey)),
-    Kind: Assignment
+    Kind: Assignment,
+    ExpressionOperationCount: 2
   },
   {
     Expression: (length < 4),
-    Kind: EarlyExit
+    Kind: EarlyExit,
+    ExpressionOperationCount: 1
   },
   {
     Expression: (length > 9),
-    Kind: EarlyExit
+    Kind: EarlyExit,
+    ExpressionOperationCount: 1
   },
   {
     Expression: (unitAt0 = UnitAt(inputKey, 0)),
-    Kind: Assignment
+    Kind: Assignment,
+    ExpressionOperationCount: 2
   },
   {
     Expression: (unitAt0 < 97),
-    Kind: EarlyExit
+    Kind: EarlyExit,
+    ExpressionOperationCount: 1
   }
 ]

@@ -1,14 +1,17 @@
 ﻿[
   {
     Expression: (Length(inputKey) < 4),
-    Kind: EarlyExit
+    Kind: EarlyExit,
+    ExpressionOperationCount: 2
   },
   {
     Expression: (Length(inputKey) > 9),
-    Kind: EarlyExit
+    Kind: EarlyExit,
+    ExpressionOperationCount: 2
   },
   {
     Expression: (UnitAt(inputKey, 0) < 97),
-    Kind: EarlyExit
+    Kind: EarlyExit,
+    ExpressionOperationCount: 2
   }
 ]
