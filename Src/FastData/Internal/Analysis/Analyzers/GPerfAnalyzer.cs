@@ -34,9 +34,12 @@ namespace Genbox.FastData.Internal.Analysis.Analyzers;
  */
 
 /// <summary>Finds the least number of positions in a string that hashes to a unique value for all inputs.</summary>
+/// <remarks>Limited to 50,000 keys to bound search costs.</remarks>
 [SuppressMessage("Correctness", "SS004:Implement Equals() and GetHashcode() methods for a type used in a collection.")]
 internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
 {
+    private const int MaxItemCount = 50_000;
+
     private static readonly KeywordSelectedCharsComparer _selectedCharsComparer = new KeywordSelectedCharsComparer(false);
     private static readonly KeywordSelectedCharsComparer _selectedCharsWithLengthComparer = new KeywordSelectedCharsComparer(true);
     private readonly FastSet _emulator;
@@ -65,12 +68,12 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
             LogSizeMultipleSmall(_logger, _options.SizeMultiple);
     }
 
-    public bool IsAppropriate() => _encoding != GeneratorEncoding.Unknown && (!_ignoreCase || _props.CharacterData.AllAscii) && (_encoding != GeneratorEncoding.AsciiBytes || _props.CharacterData.AllAscii);
+    public bool IsAppropriate() => _sim.EncodedData.Length <= MaxItemCount && _encoding != GeneratorEncoding.Unknown && (!_ignoreCase || _props.CharacterData.AllAscii) && (_encoding != GeneratorEncoding.AsciiBytes || _props.CharacterData.AllAscii);
 
     public IEnumerable<Candidate> GetCandidates(ReadOnlySpan<string> data)
     {
-        // We cannot work on empty strings
-        if (_props.LengthData.MinByteLength == 0)
+        // Skip expensive searches above the practical key-count limit, and empty strings.
+        if (data.Length > MaxItemCount || _props.LengthData.MinByteLength == 0)
             return [];
 
         int minLen = int.MaxValue;
