@@ -12,13 +12,7 @@ internal static class StringEarlyExits
 {
     internal static IEarlyExit[] GetExits(StructureType structureType, StringKeyProperties props, EarlyExitConfig config, bool ignoreCase, uint itemCount)
     {
-        if (config.Disabled)
-            return [];
-
-        if (!config.IsEnabledForStructure(structureType))
-            return [];
-
-        if (itemCount <= config.MinItemCount)
+        if (config.Disabled || !config.IsEnabledForStructure(structureType) || itemCount <= config.MinItemCount)
             return [];
 
         IEarlyExit[] candidates = ProduceCandidates(props, config, ignoreCase).ToArray();

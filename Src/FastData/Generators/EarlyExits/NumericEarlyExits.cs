@@ -12,8 +12,13 @@ internal static class NumericEarlyExits<TKey>
 {
     public static IEarlyExit[] GetExits(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig config)
     {
+        // There is no point to using early exists if there is only a few items
+        // This catches SingleStructure, and indirectly the case where min == max as well, because that means there is only one item.
+        if (config.Disabled || !config.IsEnabledForStructure(structureType) || itemCount <= config.MinItemCount)
+            return [];
+
         // First we build a set of candidates.
-        IEarlyExit[] candidates = ProduceCandidates(structureType, keys, dataRanges, bitMask, itemCount, config).ToArray();
+        IEarlyExit[] candidates = ProduceCandidates(structureType, keys, dataRanges, bitMask, config).ToArray();
 
         // If the user turned off early exits, or none was produced, we exit here.
         if (candidates.Length == 0)
@@ -30,19 +35,8 @@ internal static class NumericEarlyExits<TKey>
         return GetTopExits(candidates, range, config.MaxCandidates).ToArray();
     }
 
-    private static IEnumerable<IEarlyExit> ProduceCandidates(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong bitMask, uint itemCount, EarlyExitConfig config)
+    private static IEnumerable<IEarlyExit> ProduceCandidates(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong bitMask, EarlyExitConfig config)
     {
-        if (config.Disabled)
-            yield break;
-
-        if (!config.IsEnabledForStructure(structureType))
-            yield break;
-
-        // There is no point to using early exists if there is only a few items
-        // This catches SingleStructure, and indirectly the case where min == max as well, because that means there is only one item.
-        if (itemCount <= config.MinItemCount)
-            yield break;
-
         TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
 
         if (config.IsEarlyExitEnabled(typeof(ValueLowByteBitmapEarlyExit)) && typeCode.IsIntegral() && structureType != StructureType.BitSet)
