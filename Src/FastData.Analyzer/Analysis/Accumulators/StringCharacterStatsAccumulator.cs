@@ -46,15 +46,7 @@ internal sealed class StringCharacterStatsAccumulator
         _asciiCount += asciiText.Length;
     }
 
-    public StringCharacterStats Snapshot() => new StringCharacterStats(
-        _asciiCount,
-        _counts[Letter],
-        _counts[Digit],
-        _counts[WhiteSpace],
-        _counts[Punctuation],
-        _counts[Symbol],
-        _counts[Control],
-        _counts[Other]);
+    public StringCharacterStats Snapshot() => new StringCharacterStats(_asciiCount, _counts[Letter], _counts[Digit], _counts[WhiteSpace], _counts[Punctuation], _counts[Symbol], _counts[Control], _counts[Other]);
 
     // Classify each scalar into one disjoint bucket, giving Unicode whitespace precedence.
     private static int Classify(Rune rune)

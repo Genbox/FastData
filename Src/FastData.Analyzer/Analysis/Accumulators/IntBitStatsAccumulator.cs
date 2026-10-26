@@ -14,13 +14,13 @@ namespace Genbox.FastData.Analyzer.Analysis.Accumulators;
 /// </remarks>
 internal sealed class IntBitStatsAccumulator<T> where T : struct, IBinaryInteger<T>
 {
-    private readonly int _bitWidth;
     private readonly ulong _bitMask;
+    private readonly int _bitWidth;
     private readonly int[] _byteCounts;
     private readonly int[] _popCountCounts;
-    private ulong _usedBitMask;
     private ulong _alwaysSetBitMask;
     private int _count;
+    private ulong _usedBitMask;
 
     public IntBitStatsAccumulator()
     {
@@ -52,8 +52,7 @@ internal sealed class IntBitStatsAccumulator<T> where T : struct, IBinaryInteger
             byteCounts[offset + (int)(rawValue & 0xff)]++;
             rawValue >>= 8;
             offset += AnalysisConstants.LowBitBuckets;
-        }
-        while (rawValue != 0UL);
+        } while (rawValue != 0UL);
 
         _count++;
     }

@@ -28,8 +28,8 @@ internal static class IntModelScorer
         ModelFit denseRanges = CalculateDenseRangesFit(in ranges, observationCount);
         ModelFit periodicGaps = CalculatePeriodicGapsFit(in gaps, observationCount);
 
-        double strongestStructureRecognitionScore = ModelFitHelper.MaxRecognitionScore(linear, piecewiseLinear, exponential.Fit, powerLaw.Fit, bitPattern, denseRanges, periodicGaps);
-        ModelFit uniformRandom = CalculateUniformRandomFit(in gaps, distribution, in bits, strongestStructureRecognitionScore, observationCount);
+        double structureRecognition = ModelFitHelper.MaxRecognitionScore(linear, piecewiseLinear, exponential.Fit, powerLaw.Fit, bitPattern, denseRanges, periodicGaps);
+        ModelFit uniformRandom = CalculateUniformRandomFit(in gaps, distribution, in bits, structureRecognition, observationCount);
 
         ModelFitSet models = new ModelFitSet(linear, piecewiseLinear, exponential.Fit, powerLaw.Fit, uniformRandom, bitPattern, denseRanges, periodicGaps);
         return new IntModelScores(models, exponential.Residuals, powerLaw.Residuals);
@@ -115,18 +115,20 @@ internal static class IntModelScorer
             return ModelFitHelper.NoFit(ModelType.BitPattern);
 
         double alignmentScore = MathHelper.Clamp01(bits.TrailingZeroAlignment / BitFullAlignment);
-        double lowBitStructureScore = 1.0d - bits.NormalizedLowBitsEntropy;
-        double structureScore = Math.Max(bits.ConstantBitRatio, Math.Max(alignmentScore, lowBitStructureScore));
+        double lowBitScore = 1.0d - bits.NormalizedLowBitsEntropy;
+        double structureScore = Math.Max(bits.ConstantBitRatio, Math.Max(alignmentScore, lowBitScore));
         return ModelFitHelper.Create(ModelType.BitPattern, structureScore, totalCount);
     }
 
-    private static ModelFit CalculateUniformRandomFit(in IntGapStats gaps, IntDistributionStats distribution, in IntBitStats bits, double strongestStructureRecognitionScore, int totalCount)
+    private static ModelFit CalculateUniformRandomFit(in IntGapStats gaps, IntDistributionStats distribution, in IntBitStats bits, double structureRecognition, int totalCount)
     {
         if (totalCount < 4 || !DistributionHelper.SupportsUniformity(totalCount, distribution.MaximumQuantileDeviation, distribution.OccupancyDispersion))
             return ModelFitHelper.NoFit(ModelType.UniformRandom);
 
         double entropyScore = (distribution.NormalizedEntropy * UniformBucketEntropyWeight) + (gaps.NormalizedEntropy * UniformGapEntropyWeight) + (bits.NormalizedLowBitsEntropy * UniformLowBitEntropyWeight);
-        double score = MathHelper.Clamp01(Math.Min(entropyScore, gaps.NormalizedEntropy) * (1.0d - (strongestStructureRecognitionScore * UniformStructurePenaltyWeight)));
+        double randomness = Math.Min(entropyScore, gaps.NormalizedEntropy);
+        double structureDiscount = 1.0d - (structureRecognition * UniformStructurePenaltyWeight);
+        double score = MathHelper.Clamp01(randomness * structureDiscount);
         return ModelFitHelper.Create(ModelType.UniformRandom, score, totalCount);
     }
 }

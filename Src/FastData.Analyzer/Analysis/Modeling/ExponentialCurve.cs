@@ -16,7 +16,7 @@ internal readonly struct ExponentialCurve(double slope)
             return coordinate;
 
         if (_scaled)
-            return Math.Exp(slope * (coordinate - 1.0d)) * double.ExpM1(-slope * coordinate) / _denominator;
+            return (Math.Exp(slope * (coordinate - 1.0d)) * double.ExpM1(-slope * coordinate)) / _denominator;
 
         return double.ExpM1(slope * coordinate) / _denominator;
     }

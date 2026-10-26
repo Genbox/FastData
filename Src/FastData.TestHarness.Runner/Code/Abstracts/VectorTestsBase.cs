@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Internal;
 using Genbox.FastData.InternalShared.Harness;
 using Genbox.FastData.InternalShared.TestClasses;
 using Genbox.FastData.TestHarness.Runner.Code.Theory;

@@ -7,8 +7,8 @@ namespace Genbox.FastData.Internal;
 // Candidate analysis is synchronized by the owner; hashes are published only when complete.
 internal abstract class KeyAnalysis<TKey>
 {
-    internal ReadOnlyMemory<TKey>? Keys { get; set; }
     private readonly Dictionary<HashAnalysis, HashData> _layouts = new Dictionary<HashAnalysis, HashData>();
+    internal ReadOnlyMemory<TKey>? Keys { get; set; }
 
     [SuppressMessage("Correctness", "SS004:Implement Equals() and GetHashcode() methods for a type used in a collection.", Justification = "Shared HashAnalysis instances identify cached layouts by reference, not by value.")]
     internal HashData GetHashData(HashAnalysis hash, DataConfig config)
@@ -22,6 +22,7 @@ internal abstract class KeyAnalysis<TKey>
                 config.StructureSettings.RoundModuloToPowerOfTwoThreshold);
             _layouts.Add(hash, data);
         }
+
         return data;
     }
 }

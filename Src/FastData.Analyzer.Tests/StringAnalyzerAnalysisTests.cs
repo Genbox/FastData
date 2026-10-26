@@ -72,8 +72,5 @@ public class StringAnalyzerAnalysisTests
         Assert.Equal(expectedSuffixLength, report.CommonSuffixUtf16CodeUnits);
     }
 
-    private static StringAnalysisReport Analyze(string[] values)
-    {
-        return StringAnalyzer.Analyze(values, TestContext.Current.CancellationToken);
-    }
+    private static StringAnalysisReport Analyze(string[] values) => StringAnalyzer.Analyze(values, TestContext.Current.CancellationToken);
 }

@@ -26,7 +26,7 @@ public static class SegmentMerger
             throw new ArgumentException("At least one segment is required.", nameof(segments));
 
         config ??= new SegmentMergeConfig();
-        Validator.ValidateObject(config, new ValidationContext(config), validateAllProperties: true);
+        Validator.ValidateObject(config, new ValidationContext(config), true);
 
         // Build single-link regions from adjacent pairs.
         List<int> regionStarts = CalculateRegionStarts(segments, config, token);

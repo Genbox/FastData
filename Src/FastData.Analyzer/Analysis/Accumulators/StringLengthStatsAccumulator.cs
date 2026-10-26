@@ -7,10 +7,10 @@ namespace Genbox.FastData.Analyzer.Analysis.Accumulators;
 internal sealed class StringLengthStatsAccumulator
 {
     private readonly Dictionary<long, int> _frequencies = new Dictionary<long, int>();
-    private long _min = long.MaxValue;
-    private long _max;
-    private long _total;
     private int _count;
+    private long _max;
+    private long _min = long.MaxValue;
+    private long _total;
 
     public void Update(long length)
     {

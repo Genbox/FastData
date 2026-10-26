@@ -14,6 +14,21 @@ public sealed record EarlyExitConfig
     /// <summary>Gets the default early-exit configuration.</summary>
     public static EarlyExitConfig Default { get; } = CreateDefault();
 
+    /// <summary>Gets or sets a value indicating whether generated early exits are disabled.</summary>
+    public bool Disabled { get; init; }
+
+    /// <summary>Gets or sets the minimum item count required before early exits are considered.</summary>
+    public uint MinItemCount { get; init; }
+
+    /// <summary>Gets or sets the maximum number of generated early-exit candidates to keep.</summary>
+    public int MaxCandidates { get; init; }
+
+    /// <summary>Gets or sets a value indicating whether early-exit expressions are optimized.</summary>
+    public bool Optimize { get; init; }
+
+    /// <summary>Gets or sets the minimum fraction of the observed keyspace an early exit must reject to be kept.</summary>
+    public float MinRejectionRatio { get; init; }
+
     private static EarlyExitConfig CreateDefault()
     {
         EarlyExitConfig cfg = new EarlyExitConfig { MinItemCount = 3, MaxCandidates = 4, Optimize = true, MinRejectionRatio = 0.05f };
@@ -29,21 +44,6 @@ public sealed record EarlyExitConfig
 
         return cfg;
     }
-
-    /// <summary>Gets or sets a value indicating whether generated early exits are disabled.</summary>
-    public bool Disabled { get; init; }
-
-    /// <summary>Gets or sets the minimum item count required before early exits are considered.</summary>
-    public uint MinItemCount { get; init; }
-
-    /// <summary>Gets or sets the maximum number of generated early-exit candidates to keep.</summary>
-    public int MaxCandidates { get; init; }
-
-    /// <summary>Gets or sets a value indicating whether early-exit expressions are optimized.</summary>
-    public bool Optimize { get; init; }
-
-    /// <summary>Gets or sets the minimum fraction of the observed keyspace an early exit must reject to be kept.</summary>
-    public float MinRejectionRatio { get; init; }
 
     /// <summary>Returns a configuration with a specific early-exit type disabled.</summary>
     /// <param name="earlyExitType">The early-exit type to disable.</param>
@@ -91,5 +91,4 @@ public sealed record EarlyExitConfig
             }
         }
     }
-
 }

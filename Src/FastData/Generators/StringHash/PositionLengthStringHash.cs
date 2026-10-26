@@ -11,8 +11,6 @@ namespace Genbox.FastData.Generators.StringHash;
 
 internal sealed record PositionLengthStringHash : IStringHash
 {
-    public string Name => "Position/length";
-
     private readonly bool _ignoreCase;
     private readonly int _minUnitLength;
     private readonly int _readSize;
@@ -28,6 +26,7 @@ internal sealed record PositionLengthStringHash : IStringHash
 
     internal int[] Positions { get; }
     internal bool IncludeLength { get; }
+    public string Name => "Position/length";
     public AdditionalData[]? AdditionalData => null;
 
     public IEnumerable<IEarlyExit> GetMandatoryExits() => _minUnitLength > 0 ? [new LengthLessThanEarlyExit(_minUnitLength)] : [];

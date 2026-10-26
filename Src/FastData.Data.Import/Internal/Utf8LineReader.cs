@@ -13,7 +13,7 @@ internal static class Utf8LineReader
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(config);
-        Validator.ValidateObject(config, new ValidationContext(config), validateAllProperties: true);
+        Validator.ValidateObject(config, new ValidationContext(config), true);
         if (!stream.CanRead)
             throw new ArgumentException("Stream must be readable.", nameof(stream));
 

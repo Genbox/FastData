@@ -11,8 +11,6 @@ namespace Genbox.FastData.Generators.StringHash;
 
 internal sealed record BruteForceStringHash : IStringHash
 {
-    public string Name => "Brute force";
-
     // The reuse path assigns the delegates before invoking GetExpression or ToString.
     internal BruteForceStringHash() {}
 
@@ -29,6 +27,7 @@ internal sealed record BruteForceStringHash : IStringHash
     internal Avalanche Avalanche { get; set; } = null!;
     internal bool IgnoreCase { get; set; }
     internal int UnitSize { get; set; } = 1;
+    public string Name => "Brute force";
     public AdditionalData[]? AdditionalData => null;
     public IEnumerable<IEarlyExit> GetMandatoryExits() => Segment.Length == -1 && Segment.Offset == 0 ? [] : [new LengthLessThanEarlyExit(Segment.GetRequiredLength(UnitSize))];
 

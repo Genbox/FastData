@@ -1,6 +1,4 @@
-using System;
 using System.Buffers;
-using System.IO;
 using System.Runtime.CompilerServices;
 
 namespace Genbox.FastData.Data.Import.Internal;
@@ -9,6 +7,12 @@ internal sealed class PooledArray<T> : IDisposable
 {
     private T[] _buffer = ArrayPool<T>.Shared.Rent(1024);
     private int _count;
+
+    public void Dispose()
+    {
+        ArrayPool<T>.Shared.Return(_buffer, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
+        _buffer = [];
+    }
 
     internal void Add(T value)
     {
@@ -28,10 +32,4 @@ internal sealed class PooledArray<T> : IDisposable
     }
 
     internal T[] ToArray() => _buffer.AsSpan(0, _count).ToArray();
-
-    public void Dispose()
-    {
-        ArrayPool<T>.Shared.Return(_buffer, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
-        _buffer = [];
-    }
 }

@@ -20,21 +20,16 @@ public class DatasetPreparerBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        int uniqueCount = Count * UniquePercent / 100;
+        int uniqueCount = (Count * UniquePercent) / 100;
         ulong[] uniqueValues = DataGenerator.Generate(ModelType.Linear, uniqueCount);
         _source = new int[Count];
 
         for (int i = 0; i < _source.Length; i++)
             _source[i] = int.CreateChecked(uniqueValues[i % uniqueCount]);
 
-        Random random = new Random(42);
-        random.Shuffle(_source);
+        new Random(42).Shuffle(_source);
     }
 
     [Benchmark]
-    public PreparedDataset<int> CopyAndPrepare()
-    {
-        int[] values = (int[])_source.Clone();
-        return DatasetPreparer.Prepare(values, token: CancellationToken.None);
-    }
+    public PreparedDataset<int> CopyAndPrepare() => DatasetPreparer.Prepare((int[])_source.Clone(), token: CancellationToken.None);
 }

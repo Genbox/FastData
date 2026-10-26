@@ -7,7 +7,7 @@ public static class DatasetPreparer
 {
     /// <summary>Sorts the input and compacts its unique values in place.</summary>
     /// <remarks>
-    /// This method consumes <paramref name="values"/>. The returned unique values alias the input when every value is unique;
+    /// This method consumes <paramref name="values" />. The returned unique values alias the input when every value is unique;
     /// otherwise, the compacted prefix is copied to an exact-size array.
     /// <para>
     /// Default numeric ordering uses <see cref="RadixSorter" />, ordinal strings use <see cref="OrdinalStringSorter" />, and every other ordering uses

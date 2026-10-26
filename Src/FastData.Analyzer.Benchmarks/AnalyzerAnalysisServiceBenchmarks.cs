@@ -11,7 +11,7 @@ namespace Genbox.FastData.Analyzer.Benchmarks;
 public class AnalyzerAnalysisServiceBenchmarks
 {
     private const int SegmentSize = 4_096;
-    private AnalyzerAnalysisService _service = null!;
+    private readonly AnalyzerAnalysisService _service = new AnalyzerAnalysisService();
     private ulong[] _source = null!;
 
     [Params(4_096, 65_536)]
@@ -21,16 +21,8 @@ public class AnalyzerAnalysisServiceBenchmarks
     public ModelType Shape { get; set; }
 
     [GlobalSetup]
-    public void Setup()
-    {
-        _service = new AnalyzerAnalysisService();
-        _source = DataGenerator.Generate(Shape, Count);
-    }
+    public void Setup() => _source = DataGenerator.Generate(Shape, Count);
 
     [Benchmark]
-    public AnalyzerAnalysisResult CloneAndAnalyzeValues()
-    {
-        ulong[] values = (ulong[])_source.Clone();
-        return _service.AnalyzeValues(values, SegmentSize, CancellationToken.None);
-    }
+    public AnalyzerAnalysisResult CloneAndAnalyzeValues() => _service.AnalyzeValues((ulong[])_source.Clone(), SegmentSize, CancellationToken.None);
 }

@@ -33,7 +33,15 @@ public class RadixSorterTests
         double[] values = new double[Length];
 
         for (int i = 0; i < values.Length; i++)
-            values[i] = (i % 4) switch { 0 => 0.0d, 1 => -0.0d, 2 => -i, _ => i };
+        {
+            values[i] = (i % 4) switch
+            {
+                0 => 0.0d,
+                1 => -0.0d,
+                2 => -i,
+                _ => i
+            };
+        }
 
         Assert.True(RadixSorter.TrySort(values, TestContext.Current.CancellationToken));
 
@@ -53,7 +61,12 @@ public class RadixSorterTests
         T[] fullRange = Enumerable.Range(0, Length).Select(_ => T.CreateTruncating(random.NextInt64())).ToArray();
         T[] narrowRange = Enumerable.Range(0, Length).Select(_ => T.CreateTruncating(random.Next(-50, 50))).ToArray();
         T[] constant = Enumerable.Repeat(T.CreateTruncating(7), Length).ToArray();
-        T[] extremes = Enumerable.Range(0, Length).Select(i => (i % 3) switch { 0 => T.MinValue, 1 => T.MaxValue, _ => T.Zero }).ToArray();
+        T[] extremes = Enumerable.Range(0, Length).Select(i => (i % 3) switch
+        {
+            0 => T.MinValue,
+            1 => T.MaxValue,
+            _ => T.Zero
+        }).ToArray();
         T[] presorted = fullRange.Order().ToArray();
 
         foreach (T[] values in new[] { fullRange, narrowRange, constant, extremes, presorted })

@@ -19,11 +19,11 @@ internal sealed class EqualRangeBucketAccumulator
 {
     private readonly int[] _counts;
     private readonly UInt128 _domainCardinality;
+    private UInt128 _nextSortedIntegerBucketStart;
     private int _occupiedCount;
     private int _peakCount;
     private int _peakIndex;
     private int _sortedIntegerBucketIndex;
-    private UInt128 _nextSortedIntegerBucketStart;
     private int _totalCount;
 
     public EqualRangeBucketAccumulator(int bucketCount)
@@ -125,7 +125,7 @@ internal sealed class EqualRangeBucketAccumulator
     {
         // Supported keys span at most 2^64 values, so multiplying by an int bucket index fits UInt128.
         UInt128 bucketCount = UInt128.CreateChecked(_counts.Length);
-        return ((_domainCardinality * UInt128.CreateChecked(bucketIndex)) + bucketCount - UInt128.One) / bucketCount;
+        return (((_domainCardinality * UInt128.CreateChecked(bucketIndex)) + bucketCount) - UInt128.One) / bucketCount;
     }
 
     public UInt128 GetIntegerBucketEnd(int bucketIndex) => bucketIndex == _counts.Length - 1 ? _domainCardinality - UInt128.One : GetIntegerBucketStart(bucketIndex + 1) - UInt128.One;

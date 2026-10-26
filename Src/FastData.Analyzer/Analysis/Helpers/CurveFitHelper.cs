@@ -41,8 +41,8 @@ internal static class CurveFitHelper
             return exponent;
 
         // Even-sized sets have two central ranks, neither of which is exactly one half.
-        double left = ((count - 1) / 2) / (count - 1.0d);
-        double right = (count / 2) / (count - 1.0d);
+        double left = (count - 1) / 2 / (count - 1.0d);
+        double right = count / 2 / (count - 1.0d);
         double logLeft = Math.Log(left);
         double logRight = Math.Log(right);
 

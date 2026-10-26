@@ -26,6 +26,7 @@ internal static class RrrBitVector<TKey, TValue>
             Assign(normalized, Subtract(mapped, U64(context.MinValue))),
             If(Greater(Read(normalized), U64(context.MaxValue - context.MinValue)), Return(I32(-1)))
         ];
+
         if (context.IsSparse)
         {
             IrDataId indices = lowering.Storage.Unsigned("blockIndices", context.BlockIndices);
@@ -38,6 +39,7 @@ internal static class RrrBitVector<TKey, TValue>
         }
         else
             statements.Add(Assign(block, Int(Divide(Read(normalized), U64((ulong)context.BlockSize)))));
+
         if (context.UsesRawMasks)
         {
             IrDataId masks = lowering.Builder.Program.AddData("masks", IrClrConverter.FromValue(context.Masks));
@@ -69,8 +71,7 @@ internal static class RrrBitVector<TKey, TValue>
         IrVariableId rank = lowering.Builder.FindLocal("rank", IrType.U32);
         IrVariableId bit = lowering.Builder.FindLocal("bit", IrType.I32);
         IrVariableId combination = lowering.Builder.FindLocal("combination", IrType.U32);
-        statements.AddRange(
-        [
+        statements.AddRange([
             Assign(target, Int(Mod(Read(normalized), U64((ulong)context.BlockSize)))),
             Assign(remaining, Int(Index(Read(classes), Read(block)))),
             Assign(rank, Convert(IrType.U32, Index(Read(offsets), Read(block)))),

@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 using Genbox.FastData.Data.Import.Config;
-using Genbox.FastData.Data.Import.Models;
 using Genbox.FastData.Data.Import.Enums;
+using Genbox.FastData.Data.Import.Models;
 using static Genbox.FastData.Data.Import.Tests.Code.TestData;
 
 namespace Genbox.FastData.Data.Import.Tests;

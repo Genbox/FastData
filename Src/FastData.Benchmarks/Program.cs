@@ -31,7 +31,7 @@ internal static class Program
 
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig($"{type}Structure_String_{size}"));
 
-        StringDataConfig config = new StringDataConfig() { StructureTypeOverride = type };
+        StringDataConfig config = new StringDataConfig { StructureTypeOverride = type };
 
         StringGenerationResult result = FastDataGenerator.Generate(data, config, generator);
         File.WriteAllText($"Gen-{type}Structure-{size}.cs", result.Source);

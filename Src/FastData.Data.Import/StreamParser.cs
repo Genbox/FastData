@@ -19,7 +19,7 @@ public static class StreamParser
     {
         ArgumentNullException.ThrowIfNull(stream);
         config ??= new ParserConfig();
-        Validator.ValidateObject(config, new ValidationContext(config), validateAllProperties: true);
+        Validator.ValidateObject(config, new ValidationContext(config), true);
 
         if (!stream.CanRead)
             throw new ArgumentException("Stream must be readable.", nameof(stream));

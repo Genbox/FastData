@@ -56,9 +56,11 @@ internal sealed class HarnessCase<TKey, TValue>(string name, StructureType struc
     {
         DataConfig config = keys is string[]
             ? new StringDataConfig { IgnoreCase = ignoreCase, StructureTypeOverride = Structure, AllowApproximation = Approximate, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } }
-            : new NumericDataConfig { StructureTypeOverride = Structure, AllowApproximation = Approximate,
-            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
-        };
+            : new NumericDataConfig
+            {
+                StructureTypeOverride = Structure, AllowApproximation = Approximate,
+                EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+            };
 
         return config switch
         {

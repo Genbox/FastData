@@ -15,11 +15,13 @@ public sealed class ModelFitSet
         BestCandidate = ModelFitHelper.SelectBest(_candidates);
         SelectedModel = ModelSelectionPolicy.Select(_candidates);
         double runnerUp = 0.0d;
+
         foreach (ModelFit candidate in _candidates)
         {
             if (candidate.Type != BestCandidate.Type)
                 runnerUp = Math.Max(runnerUp, candidate.RecognitionScore);
         }
+
         RecognitionMargin = Math.Max(0.0d, BestCandidate.RecognitionScore - runnerUp);
     }
 

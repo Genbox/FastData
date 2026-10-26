@@ -1,5 +1,5 @@
-using System.Runtime.InteropServices;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Genbox.FastData.Analyzer.Analysis.Helpers;
 using Genbox.FastData.Analyzer.Analysis.Modeling.Evidence;
 

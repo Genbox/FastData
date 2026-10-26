@@ -12,14 +12,14 @@ namespace Genbox.FastData.Analyzer.Analysis.Accumulators;
 internal sealed class IntRangeStatsAccumulator
 {
     private readonly Dictionary<int, int> _rangeFrequencies = new Dictionary<int, int>();
-    private int _minRange = int.MaxValue;
-    private int _maxRange;
-    private int _singletonRangeCount;
-    private int _valuesInMultiValueRanges;
     private int _currentRangeSize = 1;
+    private int _maxRange;
+    private int _minRange = int.MaxValue;
     private long _multiValueRangeLengthSum;
     private long _multiValueRangeLengthSumOfSquares;
+    private int _singletonRangeCount;
     private int _totalRangeCount;
+    private int _valuesInMultiValueRanges;
 
     public void Update(ulong gap)
     {

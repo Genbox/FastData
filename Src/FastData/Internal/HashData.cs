@@ -44,11 +44,13 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
     {
         ulong minHashCode = ulong.MaxValue;
         ulong maxHashCode = ulong.MinValue;
+
         foreach (ulong hash in hashCodes)
         {
             minHashCode = Math.Min(minHashCode, hash);
             maxHashCode = Math.Max(maxHashCode, hash);
         }
+
         return CreateLayout(hashCodes, capacityFactor, optimizeHashTableBucketSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold,
             GetBaseTableSize(hashCodes.Length, capacityFactor), minHashCode, maxHashCode);
     }

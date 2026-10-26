@@ -29,6 +29,19 @@ public sealed class IntAnalyzer<T> : IDataAnalyzer<T, IntSegmentReport<T>> where
 {
     private const int LogBlockLength = 256;
 
+    /// <inheritdoc />
+    public IntSegmentReport<T> AnalyzeSegment(ReadOnlyMemory<T> values, int segmentIndex, int startIndex, int length, CancellationToken token)
+    {
+        ReadOnlySpan<T> allSpan = values.Span;
+        IntAnalysisReport<T> report = Analyze(values.Slice(startIndex, length), token);
+        ulong? gap = null;
+        if (startIndex > 0)
+            gap = MathHelper.CalculateRange(allSpan[startIndex - 1], allSpan[startIndex]);
+
+        int endIndex = startIndex + length;
+        return new IntSegmentReport<T>(segmentIndex, startIndex, endIndex, gap, report);
+    }
+
     public static IntAnalysisReport<T> Analyze(ReadOnlyMemory<T> values, CancellationToken token = default)
     {
         ReadOnlySpan<T> span = values.Span;
@@ -105,19 +118,6 @@ public sealed class IntAnalyzer<T> : IDataAnalyzer<T, IntSegmentReport<T>> where
         IntValueStats<T> valueStats = new IntValueStats<T>(min, max, decimal.CreateChecked(sum) / count, median, count);
 
         return new IntAnalysisReport<T>(range, valueStats, ranges, gaps, distribution, bits, scores.Models, structure, rankPrediction, residuals.Linear, scores.ExponentialResiduals, scores.PowerLawResiduals);
-    }
-
-    /// <inheritdoc />
-    public IntSegmentReport<T> AnalyzeSegment(ReadOnlyMemory<T> values, int segmentIndex, int startIndex, int length, CancellationToken token)
-    {
-        ReadOnlySpan<T> allSpan = values.Span;
-        IntAnalysisReport<T> report = Analyze(values.Slice(startIndex, length), token);
-        ulong? gap = null;
-        if (startIndex > 0)
-            gap = MathHelper.CalculateRange(allSpan[startIndex - 1], allSpan[startIndex]);
-
-        int endIndex = startIndex + length;
-        return new IntSegmentReport<T>(segmentIndex, startIndex, endIndex, gap, report);
     }
 
     /// <summary>Measures the rank predictor and every applicable curve's residuals in one pass.</summary>

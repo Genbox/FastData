@@ -27,5 +27,6 @@ public readonly record struct IntBitStats(int BitWidth, ulong UsedBitMask, ulong
 
     /// <summary>Bits that were both 0 and 1 across the observed values.</summary>
     private ulong VariableBitMask => UsedBitMask & ~AlwaysSetBitMask & ValueBitMask;
+
     private ulong ValueBitMask => BitWidth >= 64 ? ulong.MaxValue : (1UL << BitWidth) - 1;
 }

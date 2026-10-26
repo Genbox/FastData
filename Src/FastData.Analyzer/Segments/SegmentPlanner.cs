@@ -42,6 +42,7 @@ public static class SegmentPlanner
             segmentSize++;
 
         segmentSize = Math.Clamp(segmentSize, SegmentAnalysisConfig.MinimumSegmentSize, MaximumSegmentSize);
-        return new SegmentSizeRecommendation(segmentSize, GetSegmentCount(valueCount, segmentSize));
+        int segmentCount = GetSegmentCount(valueCount, segmentSize);
+        return new SegmentSizeRecommendation(segmentSize, segmentCount);
     }
 }

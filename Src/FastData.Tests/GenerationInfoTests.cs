@@ -149,9 +149,10 @@ public class GenerationInfoTests
 
     private sealed class CapturingGenerator(GeneratorEncoding encoding = GeneratorEncoding.Utf16CodeUnits) : ICodeGenerator
     {
-        public GeneratorEncoding Encoding => encoding;
         internal IContext? Context { get; private set; }
         internal GeneratorConfigBase? Configuration { get; private set; }
+        public GeneratorEncoding Encoding => encoding;
+
         public string Generate<TKey, TValue>(GeneratorConfigBase genCfg, IContext context)
         {
             Context = context;

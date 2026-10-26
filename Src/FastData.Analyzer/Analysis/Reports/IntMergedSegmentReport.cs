@@ -15,7 +15,7 @@ namespace Genbox.FastData.Analyzer.Analysis.Reports;
 public readonly record struct IntMergedSegmentReport(int FirstSegmentIndex, int LastSegmentIndex, int StartIndex, int EndIndex, ModelType ModelType, double AverageRecognitionScore, double MinimumRecognitionScore)
 {
     /// <summary>Gets the number of source segments represented by the region, including absorbed isolated segments.</summary>
-    public int SegmentCount => LastSegmentIndex - FirstSegmentIndex + 1;
+    public int SegmentCount => (LastSegmentIndex - FirstSegmentIndex) + 1;
 
     /// <summary>Gets the total number of prepared input values represented by the region.</summary>
     public int ValueCount => EndIndex - StartIndex;

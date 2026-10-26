@@ -16,16 +16,16 @@ internal sealed class FloatGapStatsAccumulator
 {
     private const double MaximumBucketedGapRatio = 4.0d;
     private const double GapRatioBucketScale = 16.0d;
+    private int _count;
+    private double _first;
+    private double _last;
 
     private double _m2;
     private double _max;
     private double _mean;
     private double _min = double.MaxValue;
-    private double _first;
-    private double _last;
     private int _nonDecreasingCount;
     private int _nonIncreasingCount;
-    private int _count;
 
     public void Update(double gap)
     {

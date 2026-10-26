@@ -16,28 +16,28 @@ namespace Genbox.FastData.Analyzer.Analysis.Accumulators;
 internal sealed class IntGapStatsAccumulator
 {
     private const int MatchCountForFullScan = 4;
+    private readonly int[] _cycleMatchCounts = new int[AnalysisConstants.MaxGapCyclePeriod - 1];
+    private readonly int[] _deltaBitCounts = new int[64];
 
     private readonly IntGapEntropyAccumulator _entropyAccumulator = new IntGapEntropyAccumulator();
-    private readonly int[] _deltaBitCounts = new int[64];
     private readonly ulong[] _recentGaps = new ulong[AnalysisConstants.MaxGapCyclePeriod];
-    private readonly int[] _cycleMatchCounts = new int[AnalysisConstants.MaxGapCyclePeriod - 1];
-    private ulong _minGap = ulong.MaxValue;
-    private ulong _maxGap;
+    private int _activeRunLength;
+    private int _adjacentMatches;
     private ulong _firstGap;
-    private ulong _lastGap;
-    private int _currentRepeatedGapRunLength;
-    private int _repeatedGapRunCount;
-    private int _repeatedGapCount;
-    private int _adjacentGapMatchCount;
+    private int _gapCount;
+    private int _gapDirection;
     private ulong _gapSum;
     private UInt128 _gapSumSquares;
-    private int _totalGapCount;
-    private int _gapDirection;
+    private ulong _lastGap;
+    private ulong _maxGap;
+    private ulong _minGap = ulong.MaxValue;
     private bool _monotonicGaps = true;
+    private int _repeatedGapCount;
+    private int _repeatedGapRunCount;
 
     public void Update(ulong gapSize)
     {
-        if (_totalGapCount == 0)
+        if (_gapCount == 0)
             _firstGap = gapSize;
 
         UpdateGapBits(gapSize);
@@ -48,7 +48,7 @@ internal sealed class IntGapStatsAccumulator
         _minGap = Math.Min(_minGap, gapSize);
         _maxGap = Math.Max(_maxGap, gapSize);
 
-        _totalGapCount++;
+        _gapCount++;
 
         // Valid sorted unique 64-bit values bound the gap sum by ulong.MaxValue and the squared-gap sum by gapSum^2.
         _gapSum += gapSize;
@@ -62,13 +62,13 @@ internal sealed class IntGapStatsAccumulator
         // Finalize active-run counters and assemble immutable statistics from the accumulated summaries.
         (int cycleLength, double cycleMatchRatio) = FindDominantGapCycle();
         (double mean, double m2) = CalculateGapMoments();
-        double variance = Math.Max(0.0d, m2 / _totalGapCount);
+        double variance = Math.Max(0.0d, m2 / _gapCount);
         (int repeatedGapRunCount, int repeatedGapCount) = GetRepeatedGapTotalsWithActiveRun();
         EntropyStats entropy = _entropyAccumulator.Complete();
-        double deltaBitEntropy = MathHelper.CalculateDeltaBitEntropy(_deltaBitCounts, _totalGapCount);
-        double adjacentGapMatchRatio = _totalGapCount > 1 ? _adjacentGapMatchCount / (double)(_totalGapCount - 1) : 0.0d;
+        double deltaBitEntropy = MathHelper.CalculateDeltaBitEntropy(_deltaBitCounts, _gapCount);
+        double adjacentGapMatchRatio = _gapCount > 1 ? _adjacentMatches / (double)(_gapCount - 1) : 0.0d;
 
-        return new IntGapStats(_minGap, _maxGap, _firstGap, _lastGap, mean, variance, _totalGapCount, entropy, deltaBitEntropy, _deltaBitCounts, repeatedGapRunCount, repeatedGapCount, cycleLength, cycleMatchRatio, adjacentGapMatchRatio);
+        return new IntGapStats(_minGap, _maxGap, _firstGap, _lastGap, mean, variance, _gapCount, entropy, deltaBitEntropy, _deltaBitCounts, repeatedGapRunCount, repeatedGapCount, cycleLength, cycleMatchRatio, adjacentGapMatchRatio);
     }
 
     private void UpdateGapCycles(ulong gapSize)
@@ -76,7 +76,7 @@ internal sealed class IntGapStatsAccumulator
         // Count, for each candidate period, how often a gap repeats the gap one period earlier. A repeating
         // cycle of length p makes every gap match at period p once the ring buffer has filled.
         const int indexMask = AnalysisConstants.MaxGapCyclePeriod - 1;
-        int gapIndex = _totalGapCount;
+        int gapIndex = _gapCount;
 
         // In a monotonic sequence, a lagged equality can only occur within one constant-gap run.
         // Fold completed runs once; if direction reverses, the ring already contains the full recent history.
@@ -140,9 +140,9 @@ internal sealed class IntGapStatsAccumulator
 
     private void AccumulateMonotonicRunMatches()
     {
-        int maxPeriod = Math.Min(AnalysisConstants.MaxGapCyclePeriod, _currentRepeatedGapRunLength - 1);
+        int maxPeriod = Math.Min(AnalysisConstants.MaxGapCyclePeriod, _activeRunLength - 1);
         for (int period = 2; period <= maxPeriod; period++)
-            _cycleMatchCounts[period - 2] += _currentRepeatedGapRunLength - period;
+            _cycleMatchCounts[period - 2] += _activeRunLength - period;
     }
 
     private (int CycleLength, double MatchRatio) FindDominantGapCycle()
@@ -156,13 +156,13 @@ internal sealed class IntGapStatsAccumulator
         for (int period = 2; period <= AnalysisConstants.MaxGapCyclePeriod; period++)
         {
             // Require at least three full cycles before a period is credible.
-            if (_totalGapCount < period * 3)
+            if (_gapCount < period * 3)
                 break;
 
             int matches = _cycleMatchCounts[period - 2];
             if (_monotonicGaps)
-                matches += Math.Max(0, _currentRepeatedGapRunLength - period);
-            double ratio = matches / (double)(_totalGapCount - period);
+                matches += Math.Max(0, _activeRunLength - period);
+            double ratio = matches / (double)(_gapCount - period);
 
             if (ratio > bestRatio + AnalysisConstants.NumericalTolerance)
             {
@@ -188,21 +188,21 @@ internal sealed class IntGapStatsAccumulator
     private void UpdateRepeatedGapStats(ulong gapSize)
     {
         // Retain the active equal-gap run and fold completed runs into final counters.
-        if (_totalGapCount == 0)
+        if (_gapCount == 0)
         {
-            _currentRepeatedGapRunLength = 1;
+            _activeRunLength = 1;
             return;
         }
 
         if (gapSize == _lastGap)
         {
-            _adjacentGapMatchCount++;
-            _currentRepeatedGapRunLength++;
+            _adjacentMatches++;
+            _activeRunLength++;
             return;
         }
 
         CloseRepeatedGapRun();
-        _currentRepeatedGapRunLength = 1;
+        _activeRunLength = 1;
     }
 
     private void CloseRepeatedGapRun() => (_repeatedGapRunCount, _repeatedGapCount) = GetRepeatedGapTotalsWithActiveRun();
@@ -210,8 +210,8 @@ internal sealed class IntGapStatsAccumulator
     // An equal-gap run counts once it has at least two gaps.
     private (int RunCount, int GapCount) GetRepeatedGapTotalsWithActiveRun()
     {
-        if (_currentRepeatedGapRunLength >= 2)
-            return (_repeatedGapRunCount + 1, _repeatedGapCount + _currentRepeatedGapRunLength);
+        if (_activeRunLength >= 2)
+            return (_repeatedGapRunCount + 1, _repeatedGapCount + _activeRunLength);
 
         return (_repeatedGapRunCount, _repeatedGapCount);
     }
@@ -219,9 +219,9 @@ internal sealed class IntGapStatsAccumulator
     private (double Mean, double M2) CalculateGapMoments()
     {
         // Evaluate n*sum(x^2)-sum(x)^2 exactly, then convert only the final centered moments to double.
-        BigInteger centeredSumSquaresNumerator = (_totalGapCount * (BigInteger)_gapSumSquares) - ((BigInteger)_gapSum * _gapSum);
-        double mean = _gapSum / (double)_totalGapCount;
-        double m2 = (double)centeredSumSquaresNumerator / _totalGapCount;
+        BigInteger centeredSumSquaresNumerator = (_gapCount * (BigInteger)_gapSumSquares) - ((BigInteger)_gapSum * _gapSum);
+        double mean = _gapSum / (double)_gapCount;
+        double m2 = (double)centeredSumSquaresNumerator / _gapCount;
         return (mean, m2);
     }
 }

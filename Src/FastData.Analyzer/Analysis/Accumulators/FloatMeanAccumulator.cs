@@ -36,13 +36,14 @@ internal ref struct FloatMeanAccumulator
         }
 
         Int128 contribution = (Int128)significand << (shift & 31);
-        _bins[shift >> 5] += (bits >> 63) == 0 ? contribution : -contribution;
+        _bins[shift >> 5] += bits >> 63 == 0 ? contribution : -contribution;
     }
 
     public readonly double Complete(int count)
     {
         // BigInteger is used only at completion, never per observation. The sum is in units of 2^-1074.
         BigInteger sum = BigInteger.Zero;
+
         for (int i = 0; i < _bins.Length; i++)
         {
             if (_bins[i] != Int128.Zero)

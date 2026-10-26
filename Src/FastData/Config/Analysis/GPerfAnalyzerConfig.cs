@@ -13,10 +13,10 @@ namespace Genbox.FastData.Config.Analysis;
 [SuppressMessage("Usage", "MA0015:Specify the parameter name in ArgumentException", Justification = "Validation runs when configuration properties are materialized, so exceptions identify the invalid property rather than a helper parameter.")]
 public sealed record GPerfAnalyzerConfig : IAnalyzerConfig
 {
+    private const int MaxKeyPosition = 255;
+
     /// <summary>Gets the default configuration.</summary>
     public static GPerfAnalyzerConfig Default { get; } = new GPerfAnalyzerConfig();
-
-    private const int MaxKeyPosition = 255;
 
     /// <summary>Maximum one-based automatic key position to consider. FastData requires a value in the range 1 through 255; mandatory positions may exceed this limit.</summary>
     public uint MaxPositions { get; init; } = 255;

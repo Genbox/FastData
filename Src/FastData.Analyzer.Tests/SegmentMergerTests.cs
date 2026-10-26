@@ -91,18 +91,16 @@ public class SegmentMergerTests
     [InlineData(1.0d, 0.0d, 0.0d)]
     [InlineData(0.0d, 1.0d, 0.0d)]
     [InlineData(0.0d, 0.0d, 1.0d)]
-    public void Merge_EntropyOnlySimilarityUsesEveryEntropyDimension(
-        double normalizedGapEntropy,
-        double normalizedBucketEntropy,
-        double normalizedDeltaBitEntropy)
+    public void Merge_EntropyOnlySimilarityUsesEveryEntropyDimension(double normalizedGapEntropy,
+                                                                     double normalizedBucketEntropy,
+                                                                     double normalizedDeltaBitEntropy)
     {
         IntSegmentReport<ulong> first = CreateSegmentReport(0, valueCount: 3);
         IntSegmentReport<ulong>[] matching = [first, CreateSegmentReport(1, valueCount: 3)];
         IntSegmentReport<ulong>[] differing =
         [
             first,
-            CreateSegmentReport(
-                1,
+            CreateSegmentReport(1,
                 valueCount: 3,
                 normalizedGapEntropy: normalizedGapEntropy,
                 normalizedBucketEntropy: normalizedBucketEntropy,
@@ -161,8 +159,7 @@ public class SegmentMergerTests
             Analysis = ReplaceModels(segments[1].Analysis, CreateModels(0.1d).WithCandidate(outlierFit))
         };
 
-        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(
-            segments,
+        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments,
             AnalysisTestConfig.ZeroMergeThreshold with { AbsorbIsolatedSegments = false },
             TestContext.Current.CancellationToken);
 
@@ -213,8 +210,7 @@ public class SegmentMergerTests
             };
         }
 
-        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(
-            segments,
+        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments,
             AnalysisTestConfig.ZeroMergeThreshold,
             TestContext.Current.CancellationToken);
 
@@ -255,8 +251,7 @@ public class SegmentMergerTests
             };
         }
 
-        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(
-            segments,
+        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments,
             AnalysisTestConfig.ZeroMergeThreshold,
             TestContext.Current.CancellationToken);
 
@@ -266,21 +261,19 @@ public class SegmentMergerTests
         Assert.Equal(0.0d, mergedSegment.MinimumRecognitionScore, 12);
     }
 
-    private static IntSegmentReport<ulong>[] AnalyzeLinearSegments(int segmentCount, CancellationToken token) =>
-        DataAnalyzer.Analyze(DataGenerator.Generate(ModelType.Linear, DataGenerator.SegmentSize * segmentCount), new IntAnalyzer<ulong>(), AnalysisTestConfig.DefaultAnalysis, token);
+    private static IntSegmentReport<ulong>[] AnalyzeLinearSegments(int segmentCount, CancellationToken token) => DataAnalyzer.Analyze(DataGenerator.Generate(ModelType.Linear, DataGenerator.SegmentSize * segmentCount), new IntAnalyzer<ulong>(), AnalysisTestConfig.DefaultAnalysis, token);
 
-    private static IntSegmentReport<ulong> CreateSegmentReport(
-        int segmentIndex,
-        ModelType modelType = ModelType.Linear,
-        double recognitionScore = 0.9d,
-        double score = 0.9d,
-        ulong meanGap = 10,
-        ulong? gapFromPreviousSegment = null,
-        int valueCount = 2,
-        int? startIndex = null,
-        double normalizedGapEntropy = 0.0d,
-        double normalizedBucketEntropy = 0.0d,
-        double normalizedDeltaBitEntropy = 0.0d)
+    private static IntSegmentReport<ulong> CreateSegmentReport(int segmentIndex,
+                                                               ModelType modelType = ModelType.Linear,
+                                                               double recognitionScore = 0.9d,
+                                                               double score = 0.9d,
+                                                               ulong meanGap = 10,
+                                                               ulong? gapFromPreviousSegment = null,
+                                                               int valueCount = 2,
+                                                               int? startIndex = null,
+                                                               double normalizedGapEntropy = 0.0d,
+                                                               double normalizedBucketEntropy = 0.0d,
+                                                               double normalizedDeltaBitEntropy = 0.0d)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(valueCount, 2);
         ArgumentOutOfRangeException.ThrowIfZero(meanGap);
@@ -309,8 +302,7 @@ public class SegmentMergerTests
         IntGapStats gaps = new IntGapStats(meanGap, meanGap, meanGap, meanGap, meanGap, 0.0d, gapCount, new EntropyStats(gapEntropy, normalizedGapEntropy, EntropyEstimationMode.Exact), deltaBitEntropy, ReadOnlyMemory<int>.Empty, repeatedGapRunCount, repeatedGapCount, 0, 0.0d, adjacentMatchRatio);
         IntDistributionStats distribution = new IntDistributionStats(normalizedBucketEntropy, normalizedBucketEntropy, 0.0d, 0.0d);
         IntBitStats bits = new IntBitStats(64, usedBitMask, 0, 0.0d, 0.0d, ReadOnlyMemory<int>.Empty, ReadOnlyMemory<int>.Empty, ReadOnlyMemory<int>.Empty);
-        IntAnalysisReport<ulong> analysis = new IntAnalysisReport<ulong>(
-            range,
+        IntAnalysisReport<ulong> analysis = new IntAnalysisReport<ulong>(range,
             new IntValueStats<ulong>(0UL, range, 0.0m, 0.0m, valueCount),
             ranges,
             gaps,
@@ -325,27 +317,7 @@ public class SegmentMergerTests
 
     private static ModelFit CreateFit(ModelType type, double recognitionScore) => new ModelFit(type, recognitionScore, recognitionScore);
 
-    private static IntAnalysisReport<ulong> ReplaceModels(IntAnalysisReport<ulong> analysis, ModelFitSet models) => new IntAnalysisReport<ulong>(
-        analysis.Range,
-        analysis.Values,
-        analysis.Ranges,
-        analysis.Gaps,
-        analysis.Distribution,
-        analysis.Bits,
-        models,
-        analysis.Structure,
-        analysis.RankPrediction,
-        analysis.LinearResiduals,
-        analysis.ExponentialResiduals,
-        analysis.PowerLawResiduals);
+    private static IntAnalysisReport<ulong> ReplaceModels(IntAnalysisReport<ulong> analysis, ModelFitSet models) => new IntAnalysisReport<ulong>(analysis.Range, analysis.Values, analysis.Ranges, analysis.Gaps, analysis.Distribution, analysis.Bits, models, analysis.Structure, analysis.RankPrediction, analysis.LinearResiduals, analysis.ExponentialResiduals, analysis.PowerLawResiduals);
 
-    private static ModelFitSet CreateModels(double linearRecognitionScore) => new ModelFitSet(
-        CreateFit(ModelType.Linear, linearRecognitionScore),
-        CreateFit(ModelType.PiecewiseLinear, 0.1d),
-        CreateFit(ModelType.Exponential, 0.1d),
-        CreateFit(ModelType.PowerLaw, 0.1d),
-        CreateFit(ModelType.UniformRandom, 0.1d),
-        CreateFit(ModelType.BitPattern, 0.1d),
-        CreateFit(ModelType.DenseRanges, 0.1d),
-        CreateFit(ModelType.PeriodicGaps, 0.1d));
+    private static ModelFitSet CreateModels(double linearRecognitionScore) => new ModelFitSet(CreateFit(ModelType.Linear, linearRecognitionScore), CreateFit(ModelType.PiecewiseLinear, 0.1d), CreateFit(ModelType.Exponential, 0.1d), CreateFit(ModelType.PowerLaw, 0.1d), CreateFit(ModelType.UniformRandom, 0.1d), CreateFit(ModelType.BitPattern, 0.1d), CreateFit(ModelType.DenseRanges, 0.1d), CreateFit(ModelType.PeriodicGaps, 0.1d));
 }

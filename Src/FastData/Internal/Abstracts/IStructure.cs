@@ -1,5 +1,4 @@
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Internal.Structures;
 
 namespace Genbox.FastData.Internal.Abstracts;
 

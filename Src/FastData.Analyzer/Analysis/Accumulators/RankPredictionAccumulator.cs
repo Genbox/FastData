@@ -18,9 +18,5 @@ internal struct RankPredictionAccumulator(int count, double slope, double interc
         _maxError = Math.Max(_maxError, error);
     }
 
-    public readonly LinearRankModel Complete() => _model with
-    {
-        MeanAbsoluteError = _totalError / (double)_model.ValueCount,
-        MaximumAbsoluteError = _maxError
-    };
+    public readonly LinearRankModel Complete() => _model with { MeanAbsoluteError = _totalError / (double)_model.ValueCount, MaximumAbsoluteError = _maxError };
 }

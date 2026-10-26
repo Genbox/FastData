@@ -19,8 +19,6 @@ internal static class StringHash
         Candidate candidate = HashBenchmark.GetBestHash(keys, props, config, factory, encoding, true, ignoreCase);
         Expression<StringHashFunc> expression = candidate.StringHash.GetExpression();
 
-        // hashDetails.StringHash = new StringHashDetails(expression, candidate.StringHash.Functions, candidate.StringHash.State);
-
         return expression.Compile();
     }
 }

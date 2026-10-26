@@ -12,7 +12,7 @@ namespace Genbox.FastData.Analyzer.Analysis.Stats;
 /// <param name="Count">The number of observed gaps.</param>
 /// <param name="EntropyStats">Exact or bounded-memory hashed-bucket Shannon entropy statistics for the observed gaps.</param>
 /// <param name="DeltaBitEntropy">Measures one-bit variation across gap bit positions.</param>
-/// <param name="DeltaBitCounts">Per-bit-position counts used to compute <paramref name="DeltaBitEntropy"/>.</param>
+/// <param name="DeltaBitCounts">Per-bit-position counts used to compute <paramref name="DeltaBitEntropy" />.</param>
 /// <param name="RepeatedGapRunCount">Final count of all repeated-gap runs, including a run ending at the final gap.</param>
 /// <param name="RepeatedGapCount">Final number of gaps in repeated-gap runs, including a run ending at the final gap.</param>
 /// <param name="DominantCycleLength">The shortest gap cycle (period >= 2) with the highest repeat ratio; 0 when no credible cycle exists.</param>

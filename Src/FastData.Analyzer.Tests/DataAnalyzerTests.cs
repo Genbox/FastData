@@ -49,8 +49,7 @@ public class DataAnalyzerTests
 
         RecordingSegmentReport[] segments = DataAnalyzer.Analyze(values, new RecordingAnalyzer(), config, TestContext.Current.CancellationToken);
 
-        Assert.Equal(
-            [
+        Assert.Equal([
                 new RecordingSegmentReport(0, 0, segmentSize, 0, segmentSize - 1),
                 new RecordingSegmentReport(1, segmentSize, values.Length, segmentSize, values.Length - 1)
             ],

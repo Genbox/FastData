@@ -108,6 +108,7 @@ internal static class RadixSorter
                 continue;
 
             int position = 0;
+
             for (int bucket = 0; bucket < BucketCount; bucket++)
             {
                 positions[bucket] = position;
@@ -115,6 +116,7 @@ internal static class RadixSorter
             }
 
             int shift = pass * 8;
+
             for (int i = 0; i < source.Length; i++)
             {
                 CancellationHelper.ThrowIfCancellationRequested(i, token);

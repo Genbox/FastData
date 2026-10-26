@@ -23,6 +23,25 @@ namespace Genbox.FastData.Analyzer.Analysis;
 /// </remarks>
 public sealed class FloatAnalyzer<T> : IDataAnalyzer<T, FloatSegmentReport<T>> where T : struct, IFloatingPointIeee754<T>
 {
+    /// <inheritdoc />
+    public FloatSegmentReport<T> AnalyzeSegment(ReadOnlyMemory<T> values, int segmentIndex, int startIndex, int length, CancellationToken token)
+    {
+        ReadOnlySpan<T> allSpan = values.Span;
+        FloatAnalysisReport<T> report = Analyze(values.Slice(startIndex, length), token);
+        double? gap = null;
+
+        if (startIndex > 0)
+        {
+            FloatNormalizationContext normalizer = FloatNormalizationContext.Create(allSpan[0], allSpan[^1]);
+            double previous = double.CreateChecked(allSpan[startIndex - 1]);
+            double current = double.CreateChecked(allSpan[startIndex]);
+            gap = normalizer.NormalizedDistance(previous, current);
+        }
+
+        int endIndex = startIndex + length;
+        return new FloatSegmentReport<T>(segmentIndex, startIndex, endIndex, gap, report);
+    }
+
     public static FloatAnalysisReport<T> Analyze(ReadOnlyMemory<T> values, CancellationToken token = default)
     {
         ReadOnlySpan<T> span = values.Span;
@@ -82,6 +101,7 @@ public sealed class FloatAnalyzer<T> : IDataAnalyzer<T, FloatSegmentReport<T>> w
         EqualRangeBucketStats bucketStats = bucketAccumulator.Snapshot();
         FloatBucketStats buckets = new FloatBucketStats(bucketStats.Entropy, bucketStats.NormalizedEntropy, maximumQuantileDeviation, bucketAccumulator.CalculateOccupancyDispersion());
         FloatModelFits fits = FloatModelScorer.Score(in curveEvidence, in residuals, in gaps, buckets);
+
         // Refine only an already-selected power law; retain scores unless its fit changes.
         if (residuals.PowerLaw.RootMeanSquareError > AnalysisConstants.NumericalTolerance &&
             fits.SelectedModel.Type == ModelType.PowerLaw &&
@@ -104,24 +124,6 @@ public sealed class FloatAnalyzer<T> : IDataAnalyzer<T, FloatSegmentReport<T>> w
         double mean = meanAccumulator.Complete(count);
         FloatValueStats<T> valueStats = new FloatValueStats<T>(min, max, mean, median, count);
         return new FloatAnalysisReport<T>(valueStats, gaps, buckets, models, rankPrediction, residuals.Exponential, residuals.PowerLaw, residuals.Linear);
-    }
-
-    /// <inheritdoc />
-    public FloatSegmentReport<T> AnalyzeSegment(ReadOnlyMemory<T> values, int segmentIndex, int startIndex, int length, CancellationToken token)
-    {
-        ReadOnlySpan<T> allSpan = values.Span;
-        FloatAnalysisReport<T> report = Analyze(values.Slice(startIndex, length), token);
-        double? gap = null;
-        if (startIndex > 0)
-        {
-            FloatNormalizationContext normalizer = FloatNormalizationContext.Create(allSpan[0], allSpan[^1]);
-            double previous = double.CreateChecked(allSpan[startIndex - 1]);
-            double current = double.CreateChecked(allSpan[startIndex]);
-            gap = normalizer.NormalizedDistance(previous, current);
-        }
-
-        int endIndex = startIndex + length;
-        return new FloatSegmentReport<T>(segmentIndex, startIndex, endIndex, gap, report);
     }
 
     /// <summary>Measures the rank predictor and the linear, exponential, and power-law residuals in one pass.</summary>
@@ -163,12 +165,14 @@ public sealed class FloatAnalyzer<T> : IDataAnalyzer<T, FloatSegmentReport<T>> w
     {
         CurveResidualStats residuals = curveResiduals.PowerLaw;
         double exponent = CurveFitHelper.FitValueWeightedPowerExponent(values, in normalizer, evidence.PowerLawExponent);
+
         // Sub-part-per-million parameter changes do not justify another complete scan.
         if (exponent <= 0.0d || Math.Abs(exponent - evidence.PowerLawExponent) <= 1e-6d * Math.Max(1.0d, Math.Abs(evidence.PowerLawExponent)))
             return false;
 
         PowerCurve curve = new PowerCurve(values.Length, exponent);
         CurveResidualStats refinedResiduals = curve.MeasureResiduals(values, in normalizer, token);
+
         if (refinedResiduals.RootMeanSquareError < residuals.RootMeanSquareError &&
             CurveFitHelper.ResidualQuality(refinedResiduals) >= CurveFitHelper.ResidualQuality(residuals) &&
             FloatModelScorer.CalculatePowerLawScore(exponent, refinedResiduals) >= currentScore)
@@ -177,6 +181,7 @@ public sealed class FloatAnalyzer<T> : IDataAnalyzer<T, FloatSegmentReport<T>> w
             curveResiduals = curveResiduals with { PowerLaw = refinedResiduals };
             return true;
         }
+
         return false;
     }
 }

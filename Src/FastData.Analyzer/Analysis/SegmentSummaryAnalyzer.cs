@@ -55,6 +55,7 @@ public static class SegmentSummaryAnalyzer
 
         ModelType dominantModel = ModelType.Other;
         int dominantValueCount = 0;
+
         for (int i = 0; i < observedModelCount; i++)
         {
             ModelType model = modelObservationOrder[i];

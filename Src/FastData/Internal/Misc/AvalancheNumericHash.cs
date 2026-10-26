@@ -16,17 +16,17 @@ internal static class AvalancheNumericHash
 
     private static Expression<Func<ulong, ulong>> CreateExpression()
     {
-        ParameterExpression hash = Expression.Parameter(typeof(ulong), "hash");
-        return Expression.Lambda<Func<ulong, ulong>>(Finalize(hash), hash);
+        ParameterExpression hash = Parameter(typeof(ulong), "hash");
+        return Lambda<Func<ulong, ulong>>(Finalize(hash), hash);
     }
 
     internal static Expression Finalize(Expression hash)
     {
-        ParameterExpression mixed = Expression.Variable(typeof(ulong), "mixed");
-        return Expression.Block([mixed],
-            Expression.Assign(mixed, hash),
-            Expression.Assign(mixed, Expression.Multiply(Expression.ExclusiveOr(mixed, Expression.RightShift(mixed, Expression.Constant(30))), Expression.Constant(0xBF58476D1CE4E5B9UL))),
-            Expression.Assign(mixed, Expression.Multiply(Expression.ExclusiveOr(mixed, Expression.RightShift(mixed, Expression.Constant(27))), Expression.Constant(0x94D049BB133111EBUL))),
-            Expression.ExclusiveOr(mixed, Expression.RightShift(mixed, Expression.Constant(31))));
+        ParameterExpression mixed = Variable(typeof(ulong), "mixed");
+        return Block([mixed],
+            Assign(mixed, hash),
+            Assign(mixed, Multiply(ExclusiveOr(mixed, RightShift(mixed, Constant(30))), Constant(0xBF58476D1CE4E5B9UL))),
+            Assign(mixed, Multiply(ExclusiveOr(mixed, RightShift(mixed, Constant(27))), Constant(0x94D049BB133111EBUL))),
+            ExclusiveOr(mixed, RightShift(mixed, Constant(31))));
     }
 }

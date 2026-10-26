@@ -51,7 +51,14 @@ public static class DataGenerator
             for (int i = 0; i < segmentsPerModel; i++)
             {
                 int startIndex = segmentIndex * segmentSize;
-                ulong firstValue = startIndex == 0 ? 0UL : AlignUp(values[startIndex - 1] + boundaryGap, alignment);
+                ulong firstValue = 0UL;
+
+                if (startIndex > 0)
+                {
+                    ulong nextValue = values[startIndex - 1] + boundaryGap;
+                    firstValue = AlignUp(nextValue, alignment);
+                }
+
                 ulong offset = firstValue - block[0];
                 for (int valueIndex = 0; valueIndex < block.Length; valueIndex++)
                     values[startIndex + valueIndex] = block[valueIndex] + offset;
@@ -60,7 +67,8 @@ public static class DataGenerator
             }
         }
 
-        return new CompositeModelDataSet(values, expectedSegmentTypes, modelTypes.ToArray());
+        ModelType[] mergedModels = modelTypes.ToArray();
+        return new CompositeModelDataSet(values, expectedSegmentTypes, mergedModels);
     }
 
     public static T[] GenerateLinear<T>(int count) where T : struct, IFloatingPointIeee754<T>

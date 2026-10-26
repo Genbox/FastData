@@ -25,13 +25,20 @@ internal static class FloatModelScorer
         // Broad progression evidence can discount randomness even when the stricter linear recognizer rejects it.
         // Keep this separate from the measured quality required to label a set Linear.
         double gapStability = MathHelper.Clamp01(1.0d - gaps.CoefficientOfVariation);
-        double progressionEvidence = ((evidence.LinearRSquared + gapStability) * 0.5d) * (evidence.ObservationCount / (evidence.ObservationCount + 2.0d));
-        double strongestStructure = Math.Max(progressionEvidence, ModelFitHelper.MaxRecognitionScore(linear, exponential, powerLaw));
+        double sampleWeight = evidence.ObservationCount / (evidence.ObservationCount + 2.0d);
+        double progressionEvidence = (evidence.LinearRSquared + gapStability) * 0.5d * sampleWeight;
+        double curveRecognition = ModelFitHelper.MaxRecognitionScore(linear, exponential, powerLaw);
+        double strongestStructure = Math.Max(progressionEvidence, curveRecognition);
 
         // High value/gap entropy supports uniform randomness, discounted by detected structure.
         double randomScore;
+
         if (DistributionHelper.SupportsUniformity(evidence.ObservationCount, buckets.MaximumQuantileDeviation, buckets.OccupancyDispersion))
-            randomScore = Math.Min((buckets.NormalizedEntropy * 0.70d) + (gaps.NormalizedEntropy * 0.30d), gaps.NormalizedEntropy) * (1.0d - (strongestStructure * 0.35d));
+        {
+            double entropy = (buckets.NormalizedEntropy * 0.70d) + (gaps.NormalizedEntropy * 0.30d);
+            double structureDiscount = 1.0d - (strongestStructure * 0.35d);
+            randomScore = Math.Min(entropy, gaps.NormalizedEntropy) * structureDiscount;
+        }
         else
             randomScore = 0.0d;
 

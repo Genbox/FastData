@@ -46,6 +46,7 @@ internal sealed class IntegerStorageBuilder(IrProgramBuilder program, bool reduc
     private IrDataId Unsigned<T>(string name, T[] values, Type fullStorage, Func<T, ulong> select)
     {
         Type storage = UnsignedType(values, select, fullStorage);
+
         // Signed and unsigned arrays of the same width also pass runtime array casts.
         if (values.GetType().GetElementType() == storage)
             return program.AddData(name, IrClrConverter.FromValue(values));

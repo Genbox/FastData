@@ -19,17 +19,14 @@ public class FloatAnalyzerBenchmarks
     public ModelType Shape { get; set; }
 
     [GlobalSetup]
-    public void Setup()
+    public void Setup() => _values = Shape switch
     {
-        _values = Shape switch
-        {
-            ModelType.Linear => DataGenerator.GenerateLinear<double>(Count),
-            ModelType.Exponential => DataGenerator.GenerateShiftedExponential(Count, -5.0d),
-            ModelType.PowerLaw => DataGenerator.GeneratePowerLaw(Count, 2.5d),
-            ModelType.UniformRandom => DataGenerator.GenerateUniformRandom(Count),
-            _ => throw new InvalidOperationException($"No floating-point workload for {Shape}.")
-        };
-    }
+        ModelType.Linear => DataGenerator.GenerateLinear<double>(Count),
+        ModelType.Exponential => DataGenerator.GenerateShiftedExponential(Count, -5.0d),
+        ModelType.PowerLaw => DataGenerator.GeneratePowerLaw(Count, 2.5d),
+        ModelType.UniformRandom => DataGenerator.GenerateUniformRandom(Count),
+        _ => throw new InvalidOperationException($"No floating-point workload for {Shape}.")
+    };
 
     [Benchmark]
     public FloatAnalysisReport<double> Analyze() => FloatAnalyzer<double>.Analyze(_values, CancellationToken.None);

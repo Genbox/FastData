@@ -10,8 +10,6 @@ namespace Genbox.FastData.Generators.StringHash;
 /// <summary>Hashes the entire string using DJB2.</summary>
 internal sealed record DefaultStringHash : IStringHash
 {
-    public string Name => "Default DJB2";
-
     private readonly GeneratorEncoding _encoding;
     private readonly bool _ignoreCase;
 
@@ -24,6 +22,7 @@ internal sealed record DefaultStringHash : IStringHash
     internal static DefaultStringHash ASCIIInstance { get; } = new DefaultStringHash(GeneratorEncoding.AsciiBytes);
     internal static DefaultStringHash UTF8Instance { get; } = new DefaultStringHash(GeneratorEncoding.Utf8Bytes);
     internal static DefaultStringHash UTF16Instance { get; } = new DefaultStringHash(GeneratorEncoding.Utf16CodeUnits);
+    public string Name => "Default DJB2";
     public AdditionalData[]? AdditionalData => null;
     public IEnumerable<IEarlyExit> GetMandatoryExits() => [];
 

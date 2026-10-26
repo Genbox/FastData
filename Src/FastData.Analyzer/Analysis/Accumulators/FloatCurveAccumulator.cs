@@ -29,6 +29,7 @@ internal struct FloatCurveAccumulator(int totalCount)
         for (int j = 0; j < coordinates.Length; j++)
         {
             int valueIndex = startIndex + j;
+
             // Skipped observations use one so vector logarithms receive only positive inputs.
             logIndices[j] = valueIndex > 0 ? valueIndex / (totalCount - 1.0d) : 1.0d;
             logCoordinates[j] = coordinates[j] > 0.0d ? coordinates[j] : 1.0d;

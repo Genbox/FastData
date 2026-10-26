@@ -61,7 +61,7 @@ internal readonly struct FloatNormalizationContext
 
         // Nearby endpoints can round to the same scaled value even when their normalized gap is representable.
         double difference = to - from;
-        double distance = double.IsFinite(difference) ? (difference / _scale) / _scaledRange : ((to / _scale) - (from / _scale)) / _scaledRange;
+        double distance = double.IsFinite(difference) ? difference / _scale / _scaledRange : ((to / _scale) - (from / _scale)) / _scaledRange;
         return MathHelper.Clamp01(distance);
     }
 }

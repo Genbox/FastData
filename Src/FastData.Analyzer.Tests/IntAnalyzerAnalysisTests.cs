@@ -30,8 +30,7 @@ public class IntAnalyzerAnalysisTests
     {
         IntAnalysisReport<ulong> report = Analyze(values);
 
-        Assert.Equal(
-            [ModelType.Linear, ModelType.PiecewiseLinear, ModelType.Exponential, ModelType.PowerLaw, ModelType.UniformRandom, ModelType.BitPattern, ModelType.DenseRanges, ModelType.PeriodicGaps],
+        Assert.Equal([ModelType.Linear, ModelType.PiecewiseLinear, ModelType.Exponential, ModelType.PowerLaw, ModelType.UniformRandom, ModelType.BitPattern, ModelType.DenseRanges, ModelType.PeriodicGaps],
             report.Models.Candidates.ToArray().Select(static candidate => candidate.Type));
         Assert.Equal(expectedModelType, report.Models.SelectedModel.Type);
         Assert.True(report.Models.SelectedModel.RecognitionScore >= AnalysisAssertions.MinimumExpectedRecognitionScore);
@@ -104,7 +103,6 @@ public class IntAnalyzerAnalysisTests
         Assert.Equal(1.0d, periodicGaps.Score, tolerance);
         Assert.Equal(new ModelFit(periodicGaps.Type, periodicGaps.Score, periodicGaps.RecognitionScore), report.Models.SelectedModel);
     }
-
 
     [Fact]
     public void AnalyzeSegment_SetsGapFromPreviousSegment()
@@ -181,6 +179,6 @@ public class IntAnalyzerAnalysisTests
         Assert.Equal(values.Length, report.PowerLawResiduals.SampleCount);
         Assert.InRange(report.PowerLawResiduals.RootMeanSquareError, 0.0d, 1e-12d);
     }
-    private static IntAnalysisReport<ulong> Analyze(ulong[] values)
-        => IntAnalyzer<ulong>.Analyze(values, TestContext.Current.CancellationToken);
+
+    private static IntAnalysisReport<ulong> Analyze(ulong[] values) => IntAnalyzer<ulong>.Analyze(values, TestContext.Current.CancellationToken);
 }

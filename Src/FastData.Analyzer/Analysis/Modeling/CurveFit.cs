@@ -11,12 +11,14 @@ internal readonly record struct CurveFit(ModelFit Fit, CurveResidualStats Residu
     public static CurveFit SelectBest(params ReadOnlySpan<CurveFit> candidates)
     {
         CurveFit best = candidates[0];
+
         for (int i = 1; i < candidates.Length; i++)
         {
             CurveFit candidate = candidates[i];
             if (ModelFitHelper.IsBetter(candidate.Fit, best.Fit))
                 best = candidate;
         }
+
         return best;
     }
 }

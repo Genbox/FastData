@@ -4,6 +4,8 @@ namespace Genbox.FastData.Analyzer.Segments;
 
 public sealed record SegmentMergeConfig : IValidatableObject
 {
+    private const string PositiveWeightTotalMessage = "Merge similarity weights must have a finite positive total.";
+
     /// <summary>The minimum weighted similarity score, from 0 to 1, required to merge adjacent segments.</summary>
     [Range(0.0d, 1.0d)]
     public double MergeThreshold { get; init; } = 0.75d;
@@ -37,13 +39,11 @@ public sealed record SegmentMergeConfig : IValidatableObject
 
     internal double SimilarityWeightTotal => RecognitionScoreSimilarityWeight + FitSimilarityWeight + GapSimilarityWeight + DensitySimilarityWeight + EntropySimilarityWeight + BoundarySimilarityWeight;
 
+    private bool HasPositiveWeightTotal => double.IsFinite(SimilarityWeightTotal) && SimilarityWeightTotal > 0.0d;
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!HasPositiveWeightTotal)
             yield return new ValidationResult(PositiveWeightTotalMessage);
     }
-
-    private const string PositiveWeightTotalMessage = "Merge similarity weights must have a finite positive total.";
-
-    private bool HasPositiveWeightTotal => double.IsFinite(SimilarityWeightTotal) && SimilarityWeightTotal > 0.0d;
 }

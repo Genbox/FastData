@@ -85,6 +85,7 @@ internal sealed class Application(BenchmarkCatalog catalog)
             return WriteNoBenchmarksMatched(settings);
 
         string? dockerAvailabilityError = await DockerManager.GetAvailabilityErrorAsync(token).ConfigureAwait(false);
+
         if (dockerAvailabilityError != null)
         {
             ConsoleOutput.WriteWarning(dockerAvailabilityError + " Start Docker and rerun the benchmark.");
@@ -113,8 +114,7 @@ internal sealed class Application(BenchmarkCatalog catalog)
                 {
                     ResultEntry? previousResult = await resultStore.ReadPreviousResultAsync(benchmarkName, token).ConfigureAwait(false);
                     BenchmarkResult result = await harness.RunAsync(data, token).ConfigureAwait(false);
-                    ResultLine resultLine = new ResultLine(
-                        harness.Name,
+                    ResultLine resultLine = new ResultLine(harness.Name,
                         data.Identifier,
                         result.Min,
                         result.Max,
