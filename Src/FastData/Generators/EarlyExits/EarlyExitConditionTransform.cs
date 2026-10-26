@@ -14,8 +14,7 @@ public sealed class EarlyExitConditionTransform(ICollection<Expression> body) : 
     /// <inheritdoc />
     public void Transform(AnnotatedExpr expr, object state, ICollection<AnnotatedExpr> output)
     {
-        if (output == null)
-            throw new ArgumentNullException(nameof(output));
+        ArgumentNullException.ThrowIfNull(output);
 
         if (expr.Kind != ExprKind.EarlyExit)
         {

@@ -8,8 +8,7 @@ public static class TypeHelper
     /// <returns>The corresponding unsigned type.</returns>
     public static Type GetUnsignedType(Type type)
     {
-        if (type == null)
-            throw new ArgumentNullException(nameof(type));
+        ArgumentNullException.ThrowIfNull(type);
 
         if (type == typeof(sbyte) || type == typeof(byte)) return typeof(byte);
         if (type == typeof(short) || type == typeof(ushort) || type == typeof(char)) return typeof(ushort);
@@ -25,8 +24,7 @@ public static class TypeHelper
     /// <returns>The converted boxed value.</returns>
     public static object ConvertValueToType(ulong value, Type type)
     {
-        if (type == null)
-            throw new ArgumentNullException(nameof(type));
+        ArgumentNullException.ThrowIfNull(type);
 
         if (type == typeof(byte)) return unchecked((byte)value);
         if (type == typeof(ushort)) return unchecked((ushort)value);

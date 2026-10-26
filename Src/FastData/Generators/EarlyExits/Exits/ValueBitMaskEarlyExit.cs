@@ -13,8 +13,7 @@ public sealed record ValueBitMaskEarlyExit(ulong Mask) : IEarlyExit
     /// <inheritdoc />
     public Expression GetExpression(ParameterExpression key)
     {
-        if (key == null)
-            throw new ArgumentNullException(nameof(key));
+        ArgumentNullException.ThrowIfNull(key);
 
         Type keyType = key.Type;
         Type unsignedType = GetUnsignedType(keyType);

@@ -18,8 +18,7 @@ public sealed class DeduplicateAllocationTransform : IExprTransform
     /// <inheritdoc />
     public void Transform(AnnotatedExpr expr, object state, ICollection<AnnotatedExpr> output)
     {
-        if (output == null)
-            throw new ArgumentNullException(nameof(output));
+        ArgumentNullException.ThrowIfNull(output);
 
         if (expr.Kind != ExprKind.Assignment || expr.Expression is not BinaryExpression { NodeType: ExpressionType.Assign } assignment)
         {

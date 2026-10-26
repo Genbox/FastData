@@ -69,8 +69,7 @@ public class AllocationGatherTransform : IExprTransform
     {
         if (state is not AllocationGatherState gatherState)
             throw new ArgumentException("State must have been created by this transform.", nameof(state));
-        if (output == null)
-            throw new ArgumentNullException(nameof(output));
+        ArgumentNullException.ThrowIfNull(output);
 
         AllocationGatherVisitor visitor = gatherState.Visitor;
         visitor.Reset();

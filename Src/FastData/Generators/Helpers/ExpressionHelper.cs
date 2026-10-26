@@ -20,8 +20,7 @@ public static class ExpressionHelper
     [SuppressMessage("Security", "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields", Justification = "Expression.DebugView is intentionally used for diagnostic output only.")]
     public static string Print(Expression exp)
     {
-        if (exp == null)
-            throw new ArgumentNullException(nameof(exp));
+        ArgumentNullException.ThrowIfNull(exp);
 
         PropertyInfo? propertyInfo = typeof(Expression).GetProperty("DebugView", BindingFlags.Instance | BindingFlags.NonPublic);
 
@@ -37,10 +36,8 @@ public static class ExpressionHelper
     /// <returns>The transformed expressions.</returns>
     public static IEnumerable<AnnotatedExpr> Transform(ICollection<AnnotatedExpr> expressions, ICollection<IExprTransform> transforms)
     {
-        if (expressions == null)
-            throw new ArgumentNullException(nameof(expressions));
-        if (transforms == null)
-            throw new ArgumentNullException(nameof(transforms));
+        ArgumentNullException.ThrowIfNull(expressions);
+        ArgumentNullException.ThrowIfNull(transforms);
 
         if (transforms.Count == 0)
             return expressions;

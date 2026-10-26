@@ -14,8 +14,7 @@ public static class GeneratorFunctions
     /// <returns>The code unit.</returns>
     public static uint UnitAt(string str, int offset)
     {
-        if (str == null)
-            throw new ArgumentNullException(nameof(str));
+        ArgumentNullException.ThrowIfNull(str);
 
         int index = offset >= 0 ? offset : str.Length + offset;
         Debug.Assert(IsValidIndex(str, index), "UnitAt requires a non-empty string and a valid offset.");
@@ -38,8 +37,7 @@ public static class GeneratorFunctions
     /// <returns>The string length.</returns>
     public static int Length(string str)
     {
-        if (str == null)
-            throw new ArgumentNullException(nameof(str));
+        ArgumentNullException.ThrowIfNull(str);
 
         return str.Length;
     }
@@ -51,10 +49,8 @@ public static class GeneratorFunctions
     /// <returns><see langword="true" /> when the fragment matches.</returns>
     public static bool EqualsAt(string str, int offset, string fragment)
     {
-        if (str == null)
-            throw new ArgumentNullException(nameof(str));
-        if (fragment == null)
-            throw new ArgumentNullException(nameof(fragment));
+        ArgumentNullException.ThrowIfNull(str);
+        ArgumentNullException.ThrowIfNull(fragment);
 
         int start = offset >= 0 ? offset : str.Length - fragment.Length;
         Debug.Assert(IsValidRange(str, start, fragment.Length), "EqualsAt requires a non-empty string, a valid offset, and a fragment that fits within the string.");
@@ -68,10 +64,8 @@ public static class GeneratorFunctions
     /// <returns><see langword="true" /> when the fragment matches.</returns>
     public static bool EqualsAtAsciiLower(string str, int offset, string fragment)
     {
-        if (str == null)
-            throw new ArgumentNullException(nameof(str));
-        if (fragment == null)
-            throw new ArgumentNullException(nameof(fragment));
+        ArgumentNullException.ThrowIfNull(str);
+        ArgumentNullException.ThrowIfNull(fragment);
 
         int start = offset >= 0 ? offset : str.Length - fragment.Length;
         Debug.Assert(IsValidRange(str, start, fragment.Length), "EqualsAtAsciiLower requires a non-empty string, a valid offset, and a fragment that fits within the string.");
@@ -99,8 +93,7 @@ public static class GeneratorFunctions
     /// <returns><see langword="true" /> when the string contains only ASCII characters.</returns>
     public static bool IsAsciiOnly(string value)
     {
-        if (value == null)
-            throw new ArgumentNullException(nameof(value));
+        ArgumentNullException.ThrowIfNull(value);
 
         int offset = 0;
 

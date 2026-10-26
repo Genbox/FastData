@@ -25,8 +25,7 @@ public sealed class StringHashInfo(Expression<StringHashFunc> expression, Additi
 
     private static Expression<StringHashFunc> Validate(Expression<StringHashFunc> expression, AdditionalData[]? additionalData)
     {
-        if (expression == null)
-            throw new ArgumentNullException(nameof(expression));
+        ArgumentNullException.ThrowIfNull(expression);
 
         Dictionary<string, AdditionalData> dataByName = ValidateAdditionalData(additionalData);
         CapturedExternalDataValidator.ValidateCapturedData(expression, dataByName);

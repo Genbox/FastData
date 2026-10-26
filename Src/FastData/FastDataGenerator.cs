@@ -37,10 +37,8 @@ public static partial class FastDataGenerator
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, contains unsupported values, or uses an unsupported key type.</exception>
     public static NumericGenerationResult Generate<TKey>(ReadOnlyMemory<TKey> keys, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        if (fdCfg == null)
-            throw new ArgumentNullException(nameof(fdCfg));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(fdCfg);
+        ArgumentNullException.ThrowIfNull(generator);
 
         return GenerateNumericInternal(keys, ReadOnlyMemory<byte>.Empty, false, fdCfg, generator, factory);
     }
@@ -56,12 +54,9 @@ public static partial class FastDataGenerator
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, contains unsupported values, or uses an unsupported key type.</exception>
     public static NumericGenerationResult Generate<TKey>(TKey[] keys, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        if (keys == null)
-            throw new ArgumentNullException(nameof(keys));
-        if (fdCfg == null)
-            throw new ArgumentNullException(nameof(fdCfg));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(fdCfg);
+        ArgumentNullException.ThrowIfNull(generator);
 
         return GenerateNumericInternal((ReadOnlyMemory<TKey>)keys, ReadOnlyMemory<byte>.Empty, false, fdCfg, generator, factory);
     }
@@ -79,10 +74,8 @@ public static partial class FastDataGenerator
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, key/value counts differ, contains unsupported values, or uses an unsupported key type.</exception>
     public static NumericGenerationResult GenerateKeyed<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : struct
     {
-        if (fdCfg == null)
-            throw new ArgumentNullException(nameof(fdCfg));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(fdCfg);
+        ArgumentNullException.ThrowIfNull(generator);
 
         return GenerateNumericInternal(keys, values, true, fdCfg, generator, factory);
     }
@@ -100,14 +93,10 @@ public static partial class FastDataGenerator
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, key/value counts differ, contains unsupported values, or uses an unsupported key type.</exception>
     public static NumericGenerationResult GenerateKeyed<TKey, TValue>(TKey[] keys, TValue[] values, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        if (keys == null)
-            throw new ArgumentNullException(nameof(keys));
-        if (values == null)
-            throw new ArgumentNullException(nameof(values));
-        if (fdCfg == null)
-            throw new ArgumentNullException(nameof(fdCfg));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(fdCfg);
+        ArgumentNullException.ThrowIfNull(generator);
 
         return GenerateNumericInternal((ReadOnlyMemory<TKey>)keys, (ReadOnlyMemory<TValue>)values, true, fdCfg, generator, factory);
     }
@@ -122,10 +111,8 @@ public static partial class FastDataGenerator
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, contains null or empty strings, or is incompatible with the generator encoding.</exception>
     public static StringGenerationResult Generate(ReadOnlyMemory<string> keys, StringDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        if (fdCfg == null)
-            throw new ArgumentNullException(nameof(fdCfg));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(fdCfg);
+        ArgumentNullException.ThrowIfNull(generator);
 
         return GenerateStringInternal(keys, ReadOnlyMemory<byte>.Empty, false, fdCfg, generator, factory);
     }
@@ -140,12 +127,9 @@ public static partial class FastDataGenerator
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, contains null or empty strings, or is incompatible with the generator encoding.</exception>
     public static StringGenerationResult Generate(string[] keys, StringDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        if (keys == null)
-            throw new ArgumentNullException(nameof(keys));
-        if (fdCfg == null)
-            throw new ArgumentNullException(nameof(fdCfg));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(fdCfg);
+        ArgumentNullException.ThrowIfNull(generator);
 
         return GenerateStringInternal(new ReadOnlyMemory<string>(keys), ReadOnlyMemory<byte>.Empty, false, fdCfg, generator, factory);
     }
@@ -162,10 +146,8 @@ public static partial class FastDataGenerator
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, key/value counts differ, contains null or empty strings, or is incompatible with the generator encoding.</exception>
     public static StringGenerationResult GenerateKeyed<TValue>(ReadOnlyMemory<string> keys, ReadOnlyMemory<TValue> values, StringDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        if (fdCfg == null)
-            throw new ArgumentNullException(nameof(fdCfg));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(fdCfg);
+        ArgumentNullException.ThrowIfNull(generator);
 
         return GenerateStringInternal(keys, values, true, fdCfg, generator, factory);
     }
@@ -182,14 +164,10 @@ public static partial class FastDataGenerator
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, key/value counts differ, contains null or empty strings, or is incompatible with the generator encoding.</exception>
     public static StringGenerationResult GenerateKeyed<TValue>(string[] keys, TValue[] values, StringDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        if (keys == null)
-            throw new ArgumentNullException(nameof(keys));
-        if (values == null)
-            throw new ArgumentNullException(nameof(values));
-        if (fdCfg == null)
-            throw new ArgumentNullException(nameof(fdCfg));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(fdCfg);
+        ArgumentNullException.ThrowIfNull(generator);
 
         return GenerateStringInternal(new ReadOnlyMemory<string>(keys), (ReadOnlyMemory<TValue>)values, true, fdCfg, generator, factory);
     }

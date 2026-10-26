@@ -17,8 +17,7 @@ public sealed record ValueBitSetEarlyExit<T>(T Start, T End, ulong MissingBitSet
     /// <inheritdoc />
     public Expression GetExpression(ParameterExpression key)
     {
-        if (key == null)
-            throw new ArgumentNullException(nameof(key));
+        ArgumentNullException.ThrowIfNull(key);
 
         TypeCode typeCode = Type.GetTypeCode(key.Type);
         Func<T, ulong> toUlong = typeCode.GetUnsignedValueConverter<T>();
