@@ -251,6 +251,7 @@ public static partial class FastDataGenerator
         HashData? cacheHashData = null;
         IEnumerable<IEarlyExit> cacheHashExits = [];
         string? stringHashName = null;
+        StructureType cacheStringHashStructure = StructureType.Auto;
 
         StructureType? structureTypeOverride = cfg.StructureTypeOverride is {} value && value != StructureType.Auto ? value : null;
         (StructureType structureType, IStructure<string, TValue, IContext> structure, IContext res) = structureTypeOverride.HasValue ? CreateSelectedStringStructure(structureTypeOverride.Value) : CreateBestStringStructure();
@@ -319,7 +320,7 @@ public static partial class FastDataGenerator
         (StructureType StructureType, IStructure<string, TValue, IContext> Structure, IContext Context) CreateSelectedStringStructure(StructureType selectedType)
         {
             ValidateCapabilities(selectedType, requiredCapabilities);
-            IStructure<string, TValue, IContext> selectedStructure = StringStructureFactory<TValue>(selectedType, props, () => EnsureHashData(keys.Span), generator.Encoding);
+            IStructure<string, TValue, IContext> selectedStructure = StringStructureFactory<TValue>(selectedType, props, () => EnsureHashData(keys.Span, selectedType), generator.Encoding);
             IContext? selectedContext = selectedStructure.Create(keys, values);
 
             if (selectedContext == null)
@@ -335,7 +336,7 @@ public static partial class FastDataGenerator
             while (true)
             {
                 StructureType selectedType = StringStructures.GetBest(keys, hasValues, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.AllowApproximation, props.LengthData.UniqueLengths, requiredCapabilities, structureConfig, x => EnsureHashData(x.Span));
-                IStructure<string, TValue, IContext> selectedStructure = StringStructureFactory<TValue>(selectedType, props, () => EnsureHashData(keys.Span), generator.Encoding);
+                IStructure<string, TValue, IContext> selectedStructure = StringStructureFactory<TValue>(selectedType, props, () => EnsureHashData(keys.Span, selectedType), generator.Encoding);
                 IContext? selectedContext = selectedStructure.Create(keys, values);
 
                 if (selectedContext != null)
@@ -345,21 +346,25 @@ public static partial class FastDataGenerator
             }
         }
 
-        HashData EnsureHashData(ReadOnlySpan<string> keySpan)
+        HashData EnsureHashData(ReadOnlySpan<string> keySpan, StructureType selectedType = StructureType.Auto)
         {
-            if (cacheHashData != null)
+            selectedType = selectedType is StructureType.BloomFilter or StructureType.ConstMap ? selectedType : StructureType.Auto;
+            if (cacheHashData != null && cacheStringHashStructure == selectedType)
                 return cacheHashData;
+            cacheStringHashStructure = selectedType;
 
             // Hash analysis can be expensive, so structure selection and structure creation share the same result.
-            (cacheHashData, cacheHashInfo, cacheHashExits) = GetStringHash(keySpan);
+            (cacheHashData, cacheHashInfo, cacheHashExits) = GetStringHash(keySpan, selectedType);
             return cacheHashData;
         }
 
-        (HashData, StringHashInfo, IEnumerable<IEarlyExit>) GetStringHash(ReadOnlySpan<string> keySpan)
+        (HashData, StringHashInfo, IEnumerable<IEarlyExit>) GetStringHash(ReadOnlySpan<string> keySpan, StructureType selectedType)
         {
             IStringHash stringHash;
 
-            if (structureTypeOverride == StructureType.ConstMap)
+            if (selectedType == StructureType.BloomFilter)
+                stringHash = new Djb2StringHash(generator.Encoding, cfg.IgnoreCase);
+            else if (selectedType == StructureType.ConstMap)
                 stringHash = XxHash64StringHash.GetInstance(generator.Encoding, cfg.IgnoreCase);
             else if (cfg.StringAnalyzerConfig != null)
             {
@@ -499,7 +504,7 @@ public static partial class FastDataGenerator
         (StructureType StructureType, IStructure<TKey, TValue, IContext> Structure, IContext Context) CreateSelectedNumericStructure(StructureType selType)
         {
             ValidateCapabilities(selType, requiredCapabilities);
-            IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, () => EnsureNumericHash(keys.Span));
+            IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, () => EnsureNumericHash(keys.Span, selType));
             IContext? selCtx = selStruct.Create(keys, values);
 
             return selCtx == null ? throw new InvalidOperationException($"The selected structure {selType} failed to create.") : (selType, selStruct, selCtx);
@@ -513,7 +518,7 @@ public static partial class FastDataGenerator
             {
                 StructureType selType = NumericStructures<TKey>.GetBest(keys, hasValues, props.Density, cfg.AllowApproximation, props.DataRanges.Ranges.Count, props.Range, requiredCapabilities,
                     cfg.StructureSettings.GetSetting<float>(KnownSettings.DenseIntegralValueMaxRangeFactor), structureConfig, x => EnsureNumericHash(x.Span));
-                IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, () => EnsureNumericHash(keys.Span));
+                IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, () => EnsureNumericHash(keys.Span, selType));
                 IContext? selCtx = selStruct.Create(keys, values);
 
                 if (selCtx != null)
@@ -523,11 +528,15 @@ public static partial class FastDataGenerator
             }
         }
 
-        HashData EnsureNumericHash(ReadOnlySpan<TKey> keySpan) => cacheHashData ??= GetNumericHash(keySpan);
-
-        HashData GetNumericHash(ReadOnlySpan<TKey> keySpan)
+        HashData EnsureNumericHash(ReadOnlySpan<TKey> keySpan, StructureType selectedType = StructureType.Auto)
         {
-            NumericHashFunc<TKey> hashFunc = DefaultNumericHash.GetHashFunc<TKey>(props.HasZero);
+            if (selectedType == StructureType.BloomFilter)
+                return GetNumericHash(keySpan, AvalancheNumericHash.GetHashFunc<TKey>(props.HasZero));
+            return cacheHashData ??= GetNumericHash(keySpan, DefaultNumericHash.GetHashFunc<TKey>(props.HasZero));
+        }
+
+        HashData GetNumericHash(ReadOnlySpan<TKey> keySpan, NumericHashFunc<TKey> hashFunc)
+        {
             return HashData.Create(keySpan,
                 cfg.StructureSettings.GetSetting<float>(KnownSettings.HashTableCapacityFactor),
                 cfg.StructureSettings.GetSetting<bool>(KnownSettings.OptimizeHashTableBucketSize),

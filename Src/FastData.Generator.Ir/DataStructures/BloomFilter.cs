@@ -19,8 +19,8 @@ internal static class BloomFilter<TKey, TValue>
         [
             Assign(hash, lowering.Expressions.Hash()),
             Assign(mask,
-                Or(ShiftLeft(U64(1), Int(And(Read(hash), U64(63)))),
-                    ShiftLeft(U64(1), Int(And(ShiftRight(Read(hash), I32(8)), U64(63)))))),
+                Or(ShiftLeft(U64(1), Int(And(ShiftRight(Read(hash), I32(32)), U64(63)))),
+                    ShiftLeft(U64(1), Int(And(ShiftRight(Read(hash), I32(38)), U64(63)))))),
             If(Equal(And(Index(Read(bits), index), Read(mask)), Read(mask)), Return(I32(0))),
             Return(I32(-1))
         ];

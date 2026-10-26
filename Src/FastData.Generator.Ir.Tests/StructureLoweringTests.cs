@@ -85,7 +85,7 @@ public class StructureLoweringTests
     [Fact]
     public void BloomFilterFindsEveryStoredKey()
     {
-        int[] keys = [-7, -6, -5, 1, 8, 9, 30];
+        int[] keys = Enumerable.Range(-512, 1024).Select(static key => key * 1024).ToArray();
         PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
         FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BloomFilter, EarlyExitConfig = new EarlyExitConfig { Disabled = true }, AllowApproximation = true }, generator);
         FastDataProgram lookup = generator.Lookup.Lookup;
@@ -93,6 +93,24 @@ public class StructureLoweringTests
 
         foreach (int key in keys)
             Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0);
+        int falsePositives = Enumerable.Range(-512, 1024).Count(key => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal((key * 1024) + 1))).Value >= 0);
+        Assert.InRange(falsePositives, 0, keys.Length / 10);
+    }
+
+    [Theory]
+    [InlineData(GeneratorEncoding.Utf8Bytes, false)]
+    [InlineData(GeneratorEncoding.Utf16CodeUnits, false)]
+    [InlineData(GeneratorEncoding.Utf8Bytes, true)]
+    [InlineData(GeneratorEncoding.Utf16CodeUnits, true)]
+    public void BloomStringHashesSupportEncodingAndCaseFolding(GeneratorEncoding encoding, bool ignoreCase)
+    {
+        string[] keys = ignoreCase ? ["ALPHA", "Bravo", "Charlie"] : ["alpha", "café", "日本語", "😀"];
+        PreparingGenerator generator = new PreparingGenerator(encoding, IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, new StringDataConfig { AllowApproximation = true, IgnoreCase = ignoreCase, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+        foreach (string key in keys)
+            Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrStringLiteral(ignoreCase ? key.ToLowerInvariant() : key))).Value >= 0);
     }
 
     [Fact]

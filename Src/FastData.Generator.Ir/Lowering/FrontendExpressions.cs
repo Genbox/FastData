@@ -42,7 +42,17 @@ internal sealed class FrontendExpressions(GeneratorConfigBase config, FastDataPr
     public IrFunctionCallExpression Hash()
     {
         if (builder.KeyParameterId.Type != IrType.String)
-            return Call(builder.Keys.AddNumericHashHelper(), Read(builder.KeyParameterId));
+        {
+            IrFunctionCallExpression bits = Call(builder.Keys.AddNumericHashHelper(), Read(builder.KeyParameterId));
+            if (config is not NumericGeneratorConfig { HashInfo: {} numericHash })
+                return bits;
+            IrFunctionBuilder numericFunction = builder.Program.Function("Hash", IrType.U64);
+            LambdaExpression numericLambda = numericHash.Expression;
+            IrVariableId normalized = numericFunction.Parameter("hash", IrType.U64);
+            Dictionary<ParameterExpression, IrVariableId> numericVariables = new Dictionary<ParameterExpression, IrVariableId> { [numericLambda.Parameters[0]] = normalized };
+            numericFunction.Define(new ExpressionTranslator(builder, numericFunction.Local, numericVariables, _shared).TranslateLambda(numericLambda));
+            return Call(numericFunction.Id, bits);
+        }
 
         if (config is not StringGeneratorConfig { HashInfo: {} info })
             throw new InvalidOperationException("String hash tables require a hash expression.");

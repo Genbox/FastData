@@ -12,8 +12,8 @@ internal static class FastData
 
 
     private static readonly ulong[] _bloom = new ulong[] {
-        281479271743489ul, 562958543486979ul, 1125917086973957ul, 2251834173947913ul, 4503668347895825ul, 9007336695791649ul, 18014673391583297ul, 36029346783166593ul, 72058693566333185ul, 144117387132666369ul, 
-        288234774265332737ul, 576469548530665473ul, 1152939097061330945ul, 2305878194122661889ul, 4611756388245323777ul, 9223512776490647553ul
+        5206197466025689601ul, 1130297989005312ul, 20872647705657856ul, 35734134243330ul, 10376876386007646481ul, 12401294966499983488ul, 18014398777917700ul, 11024957575275020306ul, 6417910944047041282ul, 7052637046630910546ul, 
+        4538801221272196ul, 621498952784551942ul, 2422938357485010968ul, 293438771322470656ul, 1729945482303635456ul, 1189179292114751560ul
     };
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -21,7 +21,12 @@ internal static class FastData
     {
         unchecked
         {
-        return (ulong)value;
+        ulong hash = unchecked((ulong)value);
+        ulong mixed;
+        mixed = hash;
+        mixed = unchecked(((mixed ^ (mixed >> 30)) * 13787848793156543929ul));
+        mixed = unchecked(((mixed ^ (mixed >> 27)) * 10723151780598845931ul));
+        return (mixed ^ (mixed >> 31));
         }
     }
 
@@ -32,8 +37,8 @@ internal static class FastData
 
         ulong hash = Hash(key);
         int index = (int)(hash % 16);
-        uint shift1 = (uint)hash & 63u;
-        uint shift2 = (uint)(hash >> 8) & 63u;
+        uint shift1 = (uint)(hash >> 32) & 63u;
+        uint shift2 = (uint)(hash >> 38) & 63u;
         ulong mask = (1UL << (int)shift1) | (1UL << (int)shift2);
         return (_bloom[index] & mask) == mask;
     }

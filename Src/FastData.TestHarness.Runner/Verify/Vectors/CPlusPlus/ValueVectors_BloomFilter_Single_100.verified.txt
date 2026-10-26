@@ -28,16 +28,19 @@ class fastdata final {
 
 
     static constexpr std::array<uint64_t, 16> bloom = {
-        1ull, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
-        0, 0, 0, 0, 0, 0
+        18968723359753ull, 3839356660722647121ull, 10376343162309312512ull, 37242864216571968ull, 577375565645646256ull, 38368626483921928ull, 2307655006543724560ull, 4620698167640850432ull, 1125899907196928ull, 17005662562812952642ull, 
+        1515623521294876676ull, 36330356344897664ull, 11533718648648646785ull, 9223513892246784096ull, 9297703730713528331ull, 18014467705274464ull
     };
 
     static uint64_t get_hash(const float value) noexcept {
         uint32_t bits;
         std::memcpy(&bits, &value, sizeof(bits));
-        if (((bits - 1) & ~0x80000000u) >= 0x7F800000u)
-            bits &= 0x7F800000u;
-        return bits;
+        uint64_t hash = value == 0 ? 0 : bits;
+        uint64_t mixed;
+        mixed = hash;
+        mixed = ((mixed ^ (mixed >> 30)) * 13787848793156543929ull);
+        mixed = ((mixed ^ (mixed >> 27)) * 10723151780598845931ull);
+        return (mixed ^ (mixed >> 31));
     }
 
 public:
@@ -51,8 +54,8 @@ public:
 
         const uint64_t hash = get_hash(key);
         const size_t index = hash % 16;
-        const uint32_t shift1 = static_cast<uint32_t>(hash) & 63u;
-        const uint32_t shift2 = static_cast<uint32_t>(hash >> 8) & 63u;
+        const uint32_t shift1 = static_cast<uint32_t>(hash >> 32) & 63u;
+        const uint32_t shift2 = static_cast<uint32_t>(hash >> 38) & 63u;
         const uint64_t mask = (1ULL << shift1) | (1ULL << shift2);
         return (bloom[index] & mask) == mask;
     }

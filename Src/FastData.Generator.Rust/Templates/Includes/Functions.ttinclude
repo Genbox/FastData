@@ -133,6 +133,17 @@
     {
         TypeCode keyType = Type.GetTypeCode(Model.KeyType);
 
+        if (GeneratorConfig is NumericGeneratorConfig { HashInfo: {} selectedHash })
+        {
+            string normalized = keyType switch
+            {
+                TypeCode.Single => "if value == 0.0 { 0u64 } else { value.to_bits() as u64 }",
+                TypeCode.Double => "if value == 0.0 { 0u64 } else { value.to_bits() }",
+                _ => "value as u64"
+            };
+            return $"        let hash = {normalized};\n{new RustExpressionCompiler(TypeMap).GetLambdaBody(selectedHash.Expression, 8)}";
+        }
+
         if (keyType.UsesIdentityHash())
             return "        value as u64";
 

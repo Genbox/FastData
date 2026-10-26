@@ -122,6 +122,17 @@
     {
         TypeCode keyType = Type.GetTypeCode(Model.KeyType);
 
+        if (GeneratorConfig is NumericGeneratorConfig { HashInfo: {} selectedHash })
+        {
+            string normalized = keyType switch
+            {
+                TypeCode.Single => "        uint32_t bits;\n        std::memcpy(&bits, &value, sizeof(bits));\n        uint64_t hash = value == 0 ? 0 : bits;",
+                TypeCode.Double => "        uint64_t bits;\n        std::memcpy(&bits, &value, sizeof(bits));\n        uint64_t hash = value == 0 ? 0 : bits;",
+                _ => "        uint64_t hash = static_cast<uint64_t>(value);"
+            };
+            return $"{normalized}\n{new CPlusPlusExpressionCompiler(TypeMap).GetLambdaBody(selectedHash.Expression, 8)}";
+        }
+
         if (keyType.UsesIdentityHash())
             return "        return static_cast<uint64_t>(value);";
 

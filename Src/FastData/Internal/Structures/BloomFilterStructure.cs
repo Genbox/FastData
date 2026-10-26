@@ -34,8 +34,9 @@ internal sealed class BloomFilterStructure<TKey, TValue> : IStructure<TKey, TVal
         {
             ulong hash = hashCodes[i];
             int index = (int)(hash % (uint)length);
-            uint shift1 = unchecked((uint)hash & 63u);
-            uint shift2 = unchecked((uint)(hash >> 8) & 63u);
+            // Power-of-two word indices use low hash bits; reusing them for probes makes masks depend on the word index.
+            uint shift1 = unchecked((uint)(hash >> 32) & 63u);
+            uint shift2 = unchecked((uint)(hash >> 38) & 63u);
             ulong mask = (1UL << (int)shift1) | (1UL << (int)shift2);
             bitset[index] |= mask;
         }

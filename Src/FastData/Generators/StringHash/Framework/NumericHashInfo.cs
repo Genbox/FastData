@@ -2,13 +2,13 @@ using System.Linq.Expressions;
 
 namespace Genbox.FastData.Generators.StringHash.Framework;
 
-/// <summary>Describes a numeric hash expression.</summary>
-/// <param name="expression">The hash expression.</param>
+/// <summary>Describes a numeric hash over its normalized unsigned 64-bit representation.</summary>
+/// <param name="expression">The hash expression over normalized key bits.</param>
 /// <param name="name">The hash strategy display name.</param>
-public sealed class NumericHashInfo(Expression expression, string name)
+public sealed class NumericHashInfo(Expression<Func<ulong, ulong>> expression, string name)
 {
     /// <summary>Gets the hash expression.</summary>
-    public Expression Expression { get; } = expression;
+    public Expression<Func<ulong, ulong>> Expression { get; } = expression;
 
     /// <summary>Gets the hash strategy display name.</summary>
     public string Name { get; } = name;

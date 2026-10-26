@@ -95,6 +95,17 @@
     {
         TypeCode keyType = Type.GetTypeCode(Model.KeyType);
 
+        if (GeneratorConfig is NumericGeneratorConfig { HashInfo: {} selectedHash })
+        {
+            string normalized = keyType switch
+            {
+                TypeCode.Single => "value == 0 ? 0UL : (ulong)Unsafe.ReadUnaligned<uint>(ref Unsafe.As<float, byte>(ref value))",
+                TypeCode.Double => "value == 0 ? 0UL : Unsafe.ReadUnaligned<ulong>(ref Unsafe.As<double, byte>(ref value))",
+                _ => "unchecked((ulong)value)"
+            };
+            return $"        ulong hash = {normalized};\n{new CSharpExpressionCompiler(TypeMap).GetLambdaBody(selectedHash.Expression, 8)}";
+        }
+
         if (keyType.UsesIdentityHash())
             return "        return (ulong)value;";
 

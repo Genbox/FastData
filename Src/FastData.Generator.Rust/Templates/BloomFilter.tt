@@ -13,8 +13,8 @@
 <#= GetMethodHeader(MethodType.Contains) #>
         let hash = <#= HashCall #>;
         let index = (<#= GetMod("hash", (ulong)Context.BitSet.Length) #>) as usize;
-        let shift1 = (hash as u32) & 63;
-        let shift2 = ((hash >> 8) as u32) & 63;
+        let shift1 = ((hash >> 32) as u32) & 63;
+        let shift2 = ((hash >> 38) as u32) & 63;
         let mask = (1u64 << shift1) | (1u64 << shift2);
         (Self::BLOOM[index] & mask) == mask
     }
