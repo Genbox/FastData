@@ -46,13 +46,17 @@ internal sealed class IntegerStorageBuilder(IrProgramBuilder program, bool reduc
     private IrDataId Unsigned<T>(string name, T[] values, Type fullStorage, Func<T, ulong> select)
     {
         Type storage = UnsignedType(values, select, fullStorage);
+        // Signed and unsigned arrays of the same width also pass runtime array casts.
+        if (values.GetType().GetElementType() == storage)
+            return program.AddData(name, IrClrConverter.FromValue(values));
+
         IrLiteral literal = Type.GetTypeCode(storage) switch
         {
-            TypeCode.Byte => IrClrConverter.FromValue(values as byte[] ?? values.Select(x => checked((byte)select(x))).ToArray()),
-            TypeCode.UInt16 => IrClrConverter.FromValue(values as ushort[] ?? values.Select(x => checked((ushort)select(x))).ToArray()),
-            TypeCode.UInt32 => IrClrConverter.FromValue(values as uint[] ?? values.Select(x => checked((uint)select(x))).ToArray()),
-            TypeCode.Int32 => IrClrConverter.FromValue(values as int[] ?? values.Select(x => checked((int)select(x))).ToArray()),
-            _ => IrClrConverter.FromValue(values as ulong[] ?? values.Select(select).ToArray())
+            TypeCode.Byte => IrClrConverter.FromValue(values.Select(x => checked((byte)select(x))).ToArray()),
+            TypeCode.UInt16 => IrClrConverter.FromValue(values.Select(x => checked((ushort)select(x))).ToArray()),
+            TypeCode.UInt32 => IrClrConverter.FromValue(values.Select(x => checked((uint)select(x))).ToArray()),
+            TypeCode.Int32 => IrClrConverter.FromValue(values.Select(x => checked((int)select(x))).ToArray()),
+            _ => IrClrConverter.FromValue(values.Select(select).ToArray())
         };
         return program.AddData(name, literal);
     }
