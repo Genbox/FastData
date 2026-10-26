@@ -16,10 +16,10 @@ namespace Genbox.FastData.Analyzer.Orchestration;
 
 public sealed class AnalyzerAnalysisService
 {
-    private readonly IFileImportService _fileService;
     private readonly AnalyzerAnalysisConfig _config;
-    private readonly SegmentAnalysisConfig _segmentConfig;
+    private readonly IFileImportService _fileService;
     private readonly SegmentMergeConfig _mergeConfig;
+    private readonly SegmentAnalysisConfig _segmentConfig;
 
     public AnalyzerAnalysisService(IFileImportService? fileService = null, AnalyzerAnalysisConfig? config = null, SegmentAnalysisConfig? segmentConfig = null, SegmentMergeConfig? mergeConfig = null)
     {
@@ -28,9 +28,9 @@ public sealed class AnalyzerAnalysisService
         _segmentConfig = segmentConfig ?? new SegmentAnalysisConfig();
         _mergeConfig = mergeConfig ?? new SegmentMergeConfig();
 
-        Validator.ValidateObject(_config, new ValidationContext(_config), validateAllProperties: true);
-        Validator.ValidateObject(_segmentConfig, new ValidationContext(_segmentConfig), validateAllProperties: true);
-        Validator.ValidateObject(_mergeConfig, new ValidationContext(_mergeConfig), validateAllProperties: true);
+        Validator.ValidateObject(_config, new ValidationContext(_config), true);
+        Validator.ValidateObject(_segmentConfig, new ValidationContext(_segmentConfig), true);
+        Validator.ValidateObject(_mergeConfig, new ValidationContext(_mergeConfig), true);
     }
 
     public ValueTask<FileScanResult> ScanFileAsync(string filePath, CancellationToken token = default) => _fileService.ScanAsync(filePath, token);
@@ -62,26 +62,30 @@ public sealed class AnalyzerAnalysisService
     }
 
     /// <summary>Analyzes an array of a supported storage type. The array is sorted and deduplicated in place, so callers must not reuse it.</summary>
-    public AnalyzerAnalysisResult AnalyzeValues(Array values, int segmentSize, CancellationToken token = default)
+    public AnalyzerAnalysisResult AnalyzeValues(Array values, int segmentSize, CancellationToken token = default) => AnalyzeValues(values, segmentSize, null, token);
+
+    /// <summary>Analyzes an array like <see cref="AnalyzeValues(Array, int, CancellationToken)" />, reporting progress from 0 to 1.</summary>
+    public AnalyzerAnalysisResult AnalyzeValues(Array values, int segmentSize, IProgress<double>? progress, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentOutOfRangeException.ThrowIfLessThan(segmentSize, SegmentAnalysisConfig.MinimumSegmentSize);
         SegmentAnalysisConfig config = _segmentConfig with { SegmentSize = segmentSize };
+        AnalysisProgress tracker = new AnalysisProgress(progress);
 
         // Dispatch on the exact element type: the runtime treats byte[] as sbyte[] (and likewise for other same-size integers) in type tests.
         return Type.GetTypeCode(values.GetType().GetElementType()) switch
         {
-            TypeCode.SByte => AnalyzeIntegerValues((sbyte[])values, config, token),
-            TypeCode.Byte => AnalyzeIntegerValues((byte[])values, config, token),
-            TypeCode.Int16 => AnalyzeIntegerValues((short[])values, config, token),
-            TypeCode.UInt16 => AnalyzeIntegerValues((ushort[])values, config, token),
-            TypeCode.Int32 => AnalyzeIntegerValues((int[])values, config, token),
-            TypeCode.UInt32 => AnalyzeIntegerValues((uint[])values, config, token),
-            TypeCode.Int64 => AnalyzeIntegerValues((long[])values, config, token),
-            TypeCode.UInt64 => AnalyzeIntegerValues((ulong[])values, config, token),
-            TypeCode.Single => AnalyzeFloatingPointValues((float[])values, config, token),
-            TypeCode.Double => AnalyzeFloatingPointValues((double[])values, config, token),
-            TypeCode.String => AnalyzeStringValues((string[])values, token),
+            TypeCode.SByte => AnalyzeIntegerValues((sbyte[])values, config, tracker, token),
+            TypeCode.Byte => AnalyzeIntegerValues((byte[])values, config, tracker, token),
+            TypeCode.Int16 => AnalyzeIntegerValues((short[])values, config, tracker, token),
+            TypeCode.UInt16 => AnalyzeIntegerValues((ushort[])values, config, tracker, token),
+            TypeCode.Int32 => AnalyzeIntegerValues((int[])values, config, tracker, token),
+            TypeCode.UInt32 => AnalyzeIntegerValues((uint[])values, config, tracker, token),
+            TypeCode.Int64 => AnalyzeIntegerValues((long[])values, config, tracker, token),
+            TypeCode.UInt64 => AnalyzeIntegerValues((ulong[])values, config, tracker, token),
+            TypeCode.Single => AnalyzeFloatingPointValues((float[])values, config, tracker, token),
+            TypeCode.Double => AnalyzeFloatingPointValues((double[])values, config, tracker, token),
+            TypeCode.String => AnalyzeStringValues((string[])values, tracker, token),
             _ => throw new NotSupportedException($"{values.GetType().Name} is not a supported analyzer storage type.")
         };
     }
@@ -95,40 +99,45 @@ public sealed class AnalyzerAnalysisService
         return AnalyzeValues(values, segmentSize, token);
     }
 
-    private IntegerAnalyzerAnalysisResult<T> AnalyzeIntegerValues<T>(T[] values, SegmentAnalysisConfig config, CancellationToken token) where T : struct, IBinaryInteger<T>
+    private IntegerAnalyzerAnalysisResult<T> AnalyzeIntegerValues<T>(T[] values, SegmentAnalysisConfig config, AnalysisProgress progress, CancellationToken token) where T : struct, IBinaryInteger<T>
     {
-        (PreparedDataset<T> dataset, IntAnalysisReport<T> overall, IntSegmentReport<T>[] segments) = AnalyzeSegmentedValues(values, new IntAnalyzer<T>(), static segment => segment.Analysis, IntAnalyzer<T>.Analyze, config, token);
+        (PreparedDataset<T> dataset, IntAnalysisReport<T> overall, IntSegmentReport<T>[] segments) = AnalyzeSegmentedValues(values, new IntAnalyzer<T>(), static segment => segment.Analysis, IntAnalyzer<T>.Analyze, config, progress, token);
 
         IReadOnlyList<IntMergedSegmentReport> regions = [];
         if (segments.Length > 0)
             regions = SegmentMerger.Merge(segments, _mergeConfig, token);
 
         SegmentSummaryStats summary = SegmentSummaryAnalyzer.AnalyzeInteger(regions, token);
+        progress.Report(AnalysisProgress.Completed);
         return new IntegerAnalyzerAnalysisResult<T>(dataset, overall, segments, regions, summary);
     }
 
-    private static FloatingPointAnalyzerAnalysisResult<T> AnalyzeFloatingPointValues<T>(T[] values, SegmentAnalysisConfig config, CancellationToken token) where T : struct, IFloatingPointIeee754<T>
+    private static FloatingPointAnalyzerAnalysisResult<T> AnalyzeFloatingPointValues<T>(T[] values, SegmentAnalysisConfig config, AnalysisProgress progress, CancellationToken token) where T : struct, IFloatingPointIeee754<T>
     {
-        (PreparedDataset<T> dataset, FloatAnalysisReport<T> overall, FloatSegmentReport<T>[] segments) = AnalyzeSegmentedValues(values, new FloatAnalyzer<T>(), static segment => segment.Analysis, FloatAnalyzer<T>.Analyze, config, token);
+        (PreparedDataset<T> dataset, FloatAnalysisReport<T> overall, FloatSegmentReport<T>[] segments) = AnalyzeSegmentedValues(values, new FloatAnalyzer<T>(), static segment => segment.Analysis, FloatAnalyzer<T>.Analyze, config, progress, token);
 
         SegmentSummaryStats summary = SegmentSummaryAnalyzer.AnalyzeFloatingPoint(segments, token);
+        progress.Report(AnalysisProgress.Completed);
         return new FloatingPointAnalyzerAnalysisResult<T>(dataset, overall, segments, summary);
     }
 
-    private static (PreparedDataset<T> Dataset, TReport OverallAnalysis, TSegmentReport[] Segments) AnalyzeSegmentedValues<T, TSegmentReport, TReport>(T[] values, IDataAnalyzer<T, TSegmentReport> analyzer, Func<TSegmentReport, TReport> getSegmentAnalysis, Func<ReadOnlyMemory<T>, CancellationToken, TReport> analyze, SegmentAnalysisConfig config, CancellationToken token)
+    private static (PreparedDataset<T> Dataset, TReport OverallAnalysis, TSegmentReport[] Segments) AnalyzeSegmentedValues<T, TSegmentReport, TReport>(T[] values, IDataAnalyzer<T, TSegmentReport> analyzer, Func<TSegmentReport, TReport> getSegmentAnalysis, Func<ReadOnlyMemory<T>, CancellationToken, TReport> analyze, SegmentAnalysisConfig config, AnalysisProgress progress, CancellationToken token)
     {
         PreparedDataset<T> dataset = DatasetPreparer.Prepare(values, token: token);
         T[] uniqueValues = dataset.UniqueValues;
+        progress.Report(AnalysisProgress.Prepared);
 
         EnsureEnoughUniqueValues(uniqueValues.Length);
         int segmentCount = 0;
         if (uniqueValues.Length >= SegmentAnalysisConfig.MinimumSegmentSize)
             segmentCount = SegmentPlanner.GetSegmentCount(uniqueValues.Length, config.SegmentSize);
+        progress.StartSegments(segmentCount);
 
         // A single segment covers the complete input, so its analysis is the overall analysis.
         if (segmentCount == 1)
         {
-            TSegmentReport[] single = DataAnalyzer.Analyze(uniqueValues, analyzer, config, token);
+            TSegmentReport[] single = DataAnalyzer.Analyze(uniqueValues, analyzer, config, progress.SegmentCompleted, token);
+            progress.Report(AnalysisProgress.Analyzed);
             return (dataset, getSegmentAnalysis(single[0]), single);
         }
 
@@ -138,9 +147,10 @@ public sealed class AnalyzerAnalysisService
         {
             TSegmentReport[] sequential = [];
             if (segmentCount > 0)
-                sequential = DataAnalyzer.Analyze(uniqueValues, analyzer, config, token);
+                sequential = DataAnalyzer.Analyze(uniqueValues, analyzer, config, progress.SegmentCompleted, token);
 
             TReport analysis = analyze(uniqueValues, token);
+            progress.Report(AnalysisProgress.Analyzed);
             return (dataset, analysis, sequential);
         }
 
@@ -149,7 +159,7 @@ public sealed class AnalyzerAnalysisService
 
         try
         {
-            segments = DataAnalyzer.Analyze(uniqueValues, analyzer, config, token);
+            segments = DataAnalyzer.Analyze(uniqueValues, analyzer, config, progress.SegmentCompleted, token);
         }
         catch
         {
@@ -161,14 +171,17 @@ public sealed class AnalyzerAnalysisService
 #pragma warning disable VSTHRD002 // AnalyzeValues is synchronous; the task is CPU-bound and captures no context, so waiting cannot deadlock.
         TReport overall = overallTask.GetAwaiter().GetResult();
 #pragma warning restore VSTHRD002
+        progress.Report(AnalysisProgress.Analyzed);
         return (dataset, overall, segments);
     }
 
-    private static StringAnalyzerAnalysisResult AnalyzeStringValues(string[] values, CancellationToken token)
+    private static StringAnalyzerAnalysisResult AnalyzeStringValues(string[] values, AnalysisProgress progress, CancellationToken token)
     {
         PreparedDataset<string> dataset = DatasetPreparer.Prepare(values, StringComparer.Ordinal, token);
+        progress.Report(AnalysisProgress.Prepared);
         EnsureEnoughUniqueValues(dataset.UniqueCount);
         StringAnalysisReport analysis = StringAnalyzer.Analyze(dataset.UniqueValues, token);
+        progress.Report(AnalysisProgress.Completed);
         return new StringAnalyzerAnalysisResult(dataset, analysis);
     }
 

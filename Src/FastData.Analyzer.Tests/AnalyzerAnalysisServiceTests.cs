@@ -14,8 +14,7 @@ public class AnalyzerAnalysisServiceTests
         int[] values = Enumerable.Range(0, SegmentAnalysisConfig.MinimumSegmentSize).ToArray();
         AnalyzerAnalysisService service = new AnalyzerAnalysisService();
 
-        IntegerAnalyzerAnalysisResult<int> result = Assert.IsType<IntegerAnalyzerAnalysisResult<int>>(
-            service.AnalyzeValues(values, 4096, TestContext.Current.CancellationToken));
+        IntegerAnalyzerAnalysisResult<int> result = Assert.IsType<IntegerAnalyzerAnalysisResult<int>>(service.AnalyzeValues(values, 4096, TestContext.Current.CancellationToken));
 
         IntSegmentReport<int> segment = Assert.Single(result.Segments);
         Assert.Equal(0, segment.SegmentIndex);
@@ -33,8 +32,7 @@ public class AnalyzerAnalysisServiceTests
         double[] values = Enumerable.Range(0, SegmentAnalysisConfig.MinimumSegmentSize).Select(static value => value + 0.5d).ToArray();
         AnalyzerAnalysisService service = new AnalyzerAnalysisService();
 
-        FloatingPointAnalyzerAnalysisResult<double> result = Assert.IsType<FloatingPointAnalyzerAnalysisResult<double>>(
-            service.AnalyzeValues(values, 4096, TestContext.Current.CancellationToken));
+        FloatingPointAnalyzerAnalysisResult<double> result = Assert.IsType<FloatingPointAnalyzerAnalysisResult<double>>(service.AnalyzeValues(values, 4096, TestContext.Current.CancellationToken));
 
         FloatSegmentReport<double> segment = Assert.Single(result.Segments);
         Assert.Equal(0, segment.SegmentIndex);
@@ -48,6 +46,31 @@ public class AnalyzerAnalysisServiceTests
         Assert.Equal(segment.SelectedModel.RecognitionScore, result.SegmentSummary.MinimumRecognitionScore);
         Assert.Equal(segment.SelectedModel.Type, result.SegmentSummary.DominantModel);
         Assert.Equal(values.Length, result.SegmentSummary.DominantModelValueCount);
+    }
+
+    [Fact]
+    public void AnalyzeValues_ReportsProgressForwardToCompletion()
+    {
+        int[] values = Enumerable.Range(0, 8192).Select(static value => value * 3).ToArray();
+        RecordingProgress progress = new RecordingProgress();
+
+        new AnalyzerAnalysisService().AnalyzeValues(values, 256, progress, TestContext.Current.CancellationToken);
+
+        double[] reports = progress.Values;
+        Assert.Equal(0.3d, reports[0]);
+        Assert.Equal(1.0d, reports[^1]);
+        Assert.Equal(reports.Order(), reports);
+        Assert.Contains(reports, static value => value is > 0.3d and < 0.9d);
+    }
+
+    [Fact]
+    public void AnalyzeValues_StringProgressEndsAtCompletion()
+    {
+        RecordingProgress progress = new RecordingProgress();
+
+        new AnalyzerAnalysisService().AnalyzeValues(new[] { "a", "bb", "ccc" }, 256, progress, TestContext.Current.CancellationToken);
+
+        Assert.Equal([0.3d, 1.0d], progress.Values);
     }
 
     [Theory]
@@ -64,5 +87,26 @@ public class AnalyzerAnalysisServiceTests
         long estimatedBytes = AnalyzerAnalysisConfig.EstimatePeakMemoryBytes(scanResult, storageType);
 
         Assert.Equal((16L * 1024L * 1024L) + (valueCount * perValueBytes), estimatedBytes);
+    }
+
+    private sealed class RecordingProgress : IProgress<double>
+    {
+        private readonly Lock _lock = new Lock();
+        private readonly List<double> _values = new List<double>();
+
+        public double[] Values
+        {
+            get
+            {
+                lock (_lock)
+                    return _values.ToArray();
+            }
+        }
+
+        public void Report(double value)
+        {
+            lock (_lock)
+                _values.Add(value);
+        }
     }
 }

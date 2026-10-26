@@ -14,11 +14,15 @@ public static class DataAnalyzer
     /// Segments run through <see cref="Parallel.For(int, int, ParallelOptions, Action{int})" /> when the configuration allows it, and sequentially otherwise. Each
     /// report is written to its own slot of a preallocated array, so the output order does not depend on scheduling.
     /// </remarks>
-    public static TSegmentReport[] Analyze<TValue, TSegmentReport>(ReadOnlyMemory<TValue> values, IDataAnalyzer<TValue, TSegmentReport> analyzer, SegmentAnalysisConfig? config = null, CancellationToken token = default)
+    public static TSegmentReport[] Analyze<TValue, TSegmentReport>(ReadOnlyMemory<TValue> values, IDataAnalyzer<TValue, TSegmentReport> analyzer, SegmentAnalysisConfig? config = null, CancellationToken token = default) =>
+        Analyze(values, analyzer, config, null, token);
+
+    /// <summary>Runs ordered fixed-size segment analysis and calls <paramref name="segmentCompleted" /> after each segment, possibly from several threads at once.</summary>
+    public static TSegmentReport[] Analyze<TValue, TSegmentReport>(ReadOnlyMemory<TValue> values, IDataAnalyzer<TValue, TSegmentReport> analyzer, SegmentAnalysisConfig? config, Action? segmentCompleted, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(analyzer);
         config ??= new SegmentAnalysisConfig();
-        Validator.ValidateObject(config, new ValidationContext(config), validateAllProperties: true);
+        Validator.ValidateObject(config, new ValidationContext(config), true);
 
         int segmentCount = SegmentPlanner.GetSegmentCount(values.Length, config.SegmentSize);
 
@@ -55,6 +59,7 @@ public static class DataAnalyzer
             int startIndex = config.SegmentSize * segmentIndex;
             int length = segmentIndex == segmentCount - 1 ? values.Length - startIndex : config.SegmentSize;
             segments[segmentIndex] = analyzer.AnalyzeSegment(values, segmentIndex, startIndex, length, token);
+            segmentCompleted?.Invoke();
         }
     }
 }
