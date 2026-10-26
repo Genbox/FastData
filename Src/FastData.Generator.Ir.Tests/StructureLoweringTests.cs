@@ -69,6 +69,20 @@ public class StructureLoweringTests
     }
 
     [Fact]
+    public void SparseRrrFindsKeysAcrossTheFullUnsignedUniverse()
+    {
+        ulong[] keys = [0, 14, 15, 1UL << 63, ulong.MaxValue];
+        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.RrrBitVector, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+        foreach (ulong key in keys)
+            Assert.Equal(new IrI32Literal(0), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
+        foreach (ulong key in new ulong[] { 1, 13, 16, (1UL << 63) - 1, ulong.MaxValue - 1 })
+            Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
+    }
+
+    [Fact]
     public void BloomFilterFindsEveryStoredKey()
     {
         int[] keys = [-7, -6, -5, 1, 8, 9, 30];

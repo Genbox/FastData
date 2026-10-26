@@ -13,28 +13,61 @@
     };
 
     string helperModifier = FieldModifier.Contains(" static ", StringComparison.Ordinal) ? "private static " : "private ";
-    Type offsetType = GeneratorConfig.TypeReductionEnabled ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.Offsets.Max()) : typeof(uint);
+    Type blockIndexType = GeneratorConfig.TypeReductionEnabled && Context.IsSparse ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.BlockIndices[Context.BlockIndices.Length - 1]) : typeof(ulong);
+    Type offsetType = GeneratorConfig.TypeReductionEnabled && !Context.UsesRawMasks ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.Offsets.Max()) : typeof(uint);
 #>
     private const ulong _rrrMinValue = <#= TypeMap.GetValueLiteral(Context.MinValue) #>;
     private const ulong _rrrMaxValue = <#= TypeMap.GetValueLiteral(Context.MaxValue) #>;
     private const int _rrrBlockSize = <#= Context.BlockSize #>;
+<# if (Context.UsesRawMasks) { #>
+    <#= FieldModifier #>ushort[] _rrrMasks = new ushort[] {
+<#= FormatHelper.FormatColumns(Context.Masks, x => TypeMap.GetValueLiteral(x), 8) #>
+    };
+<# } else { #>
     <#= FieldModifier #>byte[] _rrrClasses = new byte[] {
 <#= FormatHelper.FormatColumns(Context.Classes, x => TypeMap.GetValueLiteral(x), 8) #>
     };
     <#= FieldModifier #><#= TypeMap.GetTypeName(offsetType) #>[] _rrrOffsets = new <#= TypeMap.GetTypeName(offsetType) #>[] {
 <#= FormatHelper.FormatColumns(Context.Offsets, x => TypeMap.GetValueLiteral(IntegralValueConverter.ConvertChecked(x, offsetType)), 8) #>
     };
+<# } #>
+
+<# if (Context.IsSparse) { #>
+    <#= FieldModifier #><#= TypeMap.GetTypeName(blockIndexType) #>[] _rrrBlockIndices = new <#= TypeMap.GetTypeName(blockIndexType) #>[] {
+<#= FormatHelper.FormatColumns(Context.BlockIndices, x => TypeMap.GetValueLiteral(IntegralValueConverter.ConvertChecked(x, blockIndexType)), 8) #>
+    };
+<# } #>
 
     <#= MethodAttribute #>
     <#= MethodModifier #>bool Contains(<#= KeyTypeName #> key)
     {
 <#= GetMethodHeader(MethodType.Contains) #>
 
-        ulong mapped = <#= mapSource #>;
+        ulong mapped = unchecked(<#= mapSource #>);
 
         ulong normalized = mapped - _rrrMinValue;
+<# if (Context.IsSparse) { #>
+        ulong block = normalized / (ulong)_rrrBlockSize;
+        int low = 0;
+        int high = _rrrBlockIndices.Length;
+        while (low < high)
+        {
+            int mid = low + ((high - low) / 2);
+            if ((ulong)_rrrBlockIndices[mid] < block)
+                low = mid + 1;
+            else
+                high = mid;
+        }
+        if (low == _rrrBlockIndices.Length || (ulong)_rrrBlockIndices[low] != block)
+            return false;
+        int blockIndex = low;
+<# } else { #>
         int blockIndex = (int)(normalized / (ulong)_rrrBlockSize);
+<# } #>
         int bitInBlock = (int)(normalized % (ulong)_rrrBlockSize);
+<# if (Context.UsesRawMasks) { #>
+        return (_rrrMasks[blockIndex] & (1 << bitInBlock)) != 0;
+<# } else { #>
         int classValue = _rrrClasses[blockIndex];
 
         if (classValue == 0)
@@ -42,8 +75,10 @@
 
         uint rank = (uint)_rrrOffsets[blockIndex];
         return DecodeBit(classValue, rank, bitInBlock);
+<# } #>
     }
 
+<# if (!Context.UsesRawMasks) { #>
     <#= helperModifier #>bool DecodeBit(int classValue, uint rank, int targetBit)
     {
         int remaining = classValue;
@@ -90,4 +125,5 @@
 
         return result;
     }
+<# } #>
 <#@ include file="Includes\Footer.ttinclude" #>

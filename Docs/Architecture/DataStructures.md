@@ -179,10 +179,14 @@ Automatic selection requires membership-only integral data and applies the confi
 
 * Supports: Integral numeric keys
 * Values: No
-* Complexity: O(1), with a fixed 15-bit block decode
-* Compressed: Yes. `40 * C` bits, where `U = (max - min) + 1` and `C = ceil(U / 15)`
+* Complexity: O(1) for dense blocks; O(log B) for sparse blocks, followed by a direct bit test. `B` is the number of occupied blocks.
+* Compressed: Empty blocks can be omitted. Dense storage uses `2 * C` bytes and sparse storage uses `(2 + indexBytes) * B` bytes, where `C = floor((max - min) / 15) + 1` and `indexBytes` is 1, 2, 4, or 8 with type reduction enabled, or 8 otherwise.
 
-`RrrBitVector` stores very sparse integer sets as a compressed bit vector. The current implementation uses 15-bit blocks, one 8-bit class per block, and one 32-bit offset per block. It does not store the original keys.
+`RrrBitVector` uses raw 15-bit masks in 16-bit words. Explicit class/offset contexts remain supported by all generators; newly constructed vectors use masks.
+
+Layout selection compares the generated payload and block-identifier widths. Sparse storage is selected when its array payload is smaller than dense storage, or when the total block count exceeds `int.MaxValue`. Equal costs use dense storage for direct indexing. Sparse lookups binary-search sorted occupied block identifiers and then test the mask.
+
+Construction groups sorted keys by block identifier and accumulates one mask per occupied block. Block identifiers stay unsigned and 64-bit until resolved to an array position, allowing the full signed and unsigned 64-bit domains, including both extrema.
 
 ## SingleValue
 

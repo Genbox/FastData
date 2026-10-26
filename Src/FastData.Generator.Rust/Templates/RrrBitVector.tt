@@ -13,17 +13,30 @@
         TypeCode.Int64 => $"({LookupKeyName} ^ i64::MIN) as u64",
         _ => throw new InvalidOperationException("RRR bitvector only supports integral key types.")
     };
-    Type offsetType = GeneratorConfig.TypeReductionEnabled ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.Offsets.Max()) : typeof(uint);
+    Type blockIndexType = GeneratorConfig.TypeReductionEnabled && Context.IsSparse ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.BlockIndices[Context.BlockIndices.Length - 1]) : typeof(ulong);
+    Type offsetType = GeneratorConfig.TypeReductionEnabled && !Context.UsesRawMasks ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.Offsets.Max()) : typeof(uint);
 #>
     const RRR_MIN_VALUE: u64 = <#= TypeMap.GetValueLiteral(Context.MinValue) #>;
     const RRR_MAX_VALUE: u64 = <#= TypeMap.GetValueLiteral(Context.MaxValue) #>;
     const RRR_BLOCK_SIZE: i32 = <#= Context.BlockSize #>;
+<# if (Context.UsesRawMasks) { #>
+    <#= FieldModifier #>RRR_MASKS: [u16; <#= Context.Masks.Length.ToStringInvariant() #>] = [
+<#= FormatHelper.FormatColumns(Context.Masks, x => TypeMap.GetValueLiteral(x), 8) #>
+    ];
+<# } else { #>
     <#= FieldModifier #>RRR_CLASSES: [u8; <#= Context.Classes.Length.ToStringInvariant() #>] = [
 <#= FormatHelper.FormatColumns(Context.Classes, x => TypeMap.GetValueLiteral(x), 8) #>
     ];
     <#= FieldModifier #>RRR_OFFSETS: [<#= TypeMap.GetTypeName(offsetType) #>; <#= Context.Offsets.Length.ToStringInvariant() #>] = [
 <#= FormatHelper.FormatColumns(Context.Offsets, (_, x) => TypeMap.GetValueLiteral(IntegralValueConverter.ConvertChecked(x, offsetType)), 8) #>
     ];
+<# } #>
+
+<# if (Context.IsSparse) { #>
+    <#= FieldModifier #>RRR_BLOCK_INDICES: [<#= TypeMap.GetTypeName(blockIndexType) #>; <#= Context.BlockIndices.Length.ToStringInvariant() #>] = [
+<#= FormatHelper.FormatColumns(Context.BlockIndices, x => TypeMap.GetValueLiteral(IntegralValueConverter.ConvertChecked(x, blockIndexType)), 8) #>
+    ];
+<# } #>
 
     <#= MethodAttribute #>
     <#= MethodModifier #>fn contains(key: <#= InputKeyTypeName #>) -> bool {
@@ -31,8 +44,29 @@
         let mapped: u64 = <#= mapSource #>;
 
         let normalized = mapped - Self::RRR_MIN_VALUE;
+<# if (Context.IsSparse) { #>
+        let block = normalized / (Self::RRR_BLOCK_SIZE as u64);
+        let mut low: usize = 0;
+        let mut high = Self::RRR_BLOCK_INDICES.len();
+        while low < high {
+            let mid = low + (high - low) / 2;
+            if (Self::RRR_BLOCK_INDICES[mid] as u64) < block {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        if low == Self::RRR_BLOCK_INDICES.len() || (Self::RRR_BLOCK_INDICES[low] as u64) != block {
+            return false;
+        }
+        let block_index = low;
+<# } else { #>
         let block_index = (normalized / (Self::RRR_BLOCK_SIZE as u64)) as i32;
+<# } #>
         let bit_in_block = (normalized % (Self::RRR_BLOCK_SIZE as u64)) as i32;
+<# if (Context.UsesRawMasks) { #>
+        (Self::RRR_MASKS[block_index as usize] & (1u16 << bit_in_block)) != 0
+<# } else { #>
         let class_value = Self::RRR_CLASSES[block_index as usize] as i32;
 
         if class_value == 0 {
@@ -41,8 +75,10 @@
 
         let rank = Self::RRR_OFFSETS[block_index as usize] as u32;
         Self::decode_bit(class_value, rank, bit_in_block)
+<# } #>
     }
 
+<# if (!Context.UsesRawMasks) { #>
     fn decode_bit(class_value: i32, rank: u32, target_bit: i32) -> bool {
         let mut remaining = class_value;
         let mut rank = rank;
@@ -96,4 +132,5 @@
 
         result
     }
+<# } #>
 <#@ include file="Includes\Footer.ttinclude" #>

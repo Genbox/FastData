@@ -12,127 +12,89 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
     private const int BlockSize = 15;
     private readonly TKey _maxValue;
     private readonly TKey _minValue;
+    private readonly bool _typeReductionEnabled;
 
-    internal RrrBitVectorStructure(TKey minValue, TKey maxValue)
+    internal RrrBitVectorStructure(TKey minValue, TKey maxValue, bool typeReductionEnabled = true)
     {
         _minValue = minValue;
         _maxValue = maxValue;
+        _typeReductionEnabled = typeReductionEnabled;
+    }
+
+    private (int Count, bool Sparse, int IndexBytes) GetLayout(ReadOnlyMemory<TKey> keys)
+    {
+        ulong min = MapKeyToSortable(_minValue);
+        // Divide the inclusive range without computing range + 1, which overflows for the full UInt64 universe.
+        ulong blocks = ((MapKeyToSortable(_maxValue) - min) / BlockSize) + 1;
+        int occupied = 0;
+        ulong previous = ulong.MaxValue;
+        foreach (TKey key in keys.Span)
+        {
+            ulong block = (MapKeyToSortable(key) - min) / BlockSize;
+            if (block != previous)
+            {
+                occupied++;
+                previous = block;
+            }
+        }
+        ulong maximumBlock = blocks - 1;
+        int indexBytes = sizeof(ulong);
+        if (_typeReductionEnabled)
+        {
+            indexBytes = maximumBlock switch
+            {
+                <= byte.MaxValue => sizeof(byte),
+                <= ushort.MaxValue => sizeof(ushort),
+                <= uint.MaxValue => sizeof(uint),
+                _ => sizeof(ulong)
+            };
+        }
+        // Raw masks never exceed the byte class plus fixed-width offset payload, even after reduction.
+        // Compare directory widths as emitted by generators, and favor direct indexing on ties.
+        bool sparse = blocks > int.MaxValue || (ulong)occupied * (ulong)(indexBytes + sizeof(ushort)) < blocks * sizeof(ushort);
+        return (sparse ? occupied : (int)blocks, sparse, indexBytes);
     }
 
     public StructureCapability SupportedCapabilities => StructureCapability.Membership;
 
-    public RrrBitVectorContext? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
+    public RrrBitVectorContext Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
         Debug.Assert(!keys.IsEmpty, "RrrBitVectorStructure requires at least one key.");
-        Debug.Assert(typeof(TKey) == typeof(char) || typeof(TKey) == typeof(byte) || typeof(TKey) == typeof(ushort) || typeof(TKey) == typeof(uint) || typeof(TKey) == typeof(ulong) || typeof(TKey) == typeof(sbyte) || typeof(TKey) == typeof(short) || typeof(TKey) == typeof(int) || typeof(TKey) == typeof(long), "RrrBitVectorStructure only supports integral key types.");
-
+        (int count, bool sparse, _) = GetLayout(keys);
+        ushort[] masks = new ushort[count];
+        ulong[] blockIndices = sparse ? new ulong[count] : [];
+        ulong min = MapKeyToSortable(_minValue);
         ReadOnlySpan<TKey> span = keys.Span;
-        ulong[] mapped = new ulong[span.Length];
-
-        for (int i = 0; i < span.Length; i++)
-            mapped[i] = MapKeyToSortable(span[i]);
-
-        ulong minValue = mapped[0];
-        ulong maxValue = mapped[mapped.Length - 1];
-
-        if (maxValue - minValue == ulong.MaxValue)
-            return null; // We cannot produce the data structure. Try next.
-
-        ulong universe = (maxValue - minValue) + 1UL;
-        ulong blockCount64 = (universe / BlockSize) + (universe % BlockSize == 0 ? 0UL : 1UL);
-
-        if (blockCount64 > int.MaxValue)
-            return null; // The generated table is int-indexed. Try the next structure instead.
-
-        int blockCount = (int)blockCount64;
-        byte[] classes = new byte[blockCount];
-        uint[] offsets = new uint[blockCount];
-
         int keyIndex = 0;
+        int occupiedIndex = 0;
 
-        for (int block = 0; block < blockCount; block++)
+        // Process occupied blocks only. Dense masks already contain zeros for empty blocks.
+        while (keyIndex < span.Length)
         {
+            ulong normalized = MapKeyToSortable(span[keyIndex]) - min;
+            ulong block = normalized / BlockSize;
             ushort mask = 0;
-
-            while (keyIndex < mapped.Length)
+            do
             {
-                ulong normalized = mapped[keyIndex] - minValue;
-                ulong currentBlock = normalized / BlockSize;
-
-                if (currentBlock != (ulong)block)
-                    break;
-
-                int bit = (int)(normalized % BlockSize);
-                mask |= (ushort)(1 << bit);
+                mask |= (ushort)(1 << (int)(normalized % BlockSize));
                 keyIndex++;
-            }
+                if (keyIndex == span.Length)
+                    break;
+                normalized = MapKeyToSortable(span[keyIndex]) - min;
+            } while (normalized / BlockSize == block);
 
-            int classValue = PopCount(mask);
-            classes[block] = (byte)classValue;
-
-            if (classValue != 0)
-                offsets[block] = RankMask(mask, classValue);
+            int index = sparse ? occupiedIndex++ : (int)block;
+            masks[index] = mask;
+            if (sparse)
+                blockIndices[index] = block;
         }
-
-        return new RrrBitVectorContext(minValue, maxValue, BlockSize, classes, offsets);
+        return new RrrBitVectorContext(min, MapKeyToSortable(_maxValue), BlockSize, [], [], blockIndices) { Masks = masks };
     }
 
     public IEnumerable<IEarlyExit> GetMandatoryExits()
     {
         yield return new ValueLessThanEarlyExit<TKey>(_minValue);
         yield return new ValueGreaterThanEarlyExit<TKey>(_maxValue);
-    }
-
-    private static uint RankMask(ushort mask, int classValue)
-    {
-        uint rank = 0;
-        int remaining = classValue;
-
-        for (int bit = BlockSize - 1; bit >= 0; bit--)
-        {
-            if (((mask >> bit) & 1) == 0)
-                continue;
-
-            rank += (uint)Binomial(bit, remaining);
-            remaining--;
-
-            if (remaining == 0)
-                break;
-        }
-
-        return rank;
-    }
-
-    private static int PopCount(ushort value)
-    {
-        int count = 0;
-
-        while (value != 0)
-        {
-            count += value & 1;
-            value >>= 1;
-        }
-
-        return count;
-    }
-
-    private static int Binomial(int n, int k)
-    {
-        if (k < 0 || k > n)
-            return 0;
-
-        if (k == 0 || k == n)
-            return 1;
-
-        if (k > n - k)
-            k = n - k;
-
-        int result = 1;
-
-        for (int i = 1; i <= k; i++)
-            result = checked((result * (n - (k - i))) / i);
-
-        return result;
     }
 
     private static ulong MapKeyToSortable(TKey key)

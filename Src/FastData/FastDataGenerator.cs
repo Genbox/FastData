@@ -551,7 +551,7 @@ public static partial class FastDataGenerator
         StructureType.HashTablePerfect => new HashTablePerfectStructure<TKey, TValue>(getHashData()),
         StructureType.Hyble => new HybleStructure<TKey, TValue>(getHashData()),
         StructureType.Range => new RangeStructure<TKey, TValue>(props.DataRanges),
-        StructureType.RrrBitVector => new RrrBitVectorStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max),
+        StructureType.RrrBitVector => new RrrBitVectorStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max, cfg.TypeReductionEnabled),
         StructureType.SingleValue => new SingleValueStructure<TKey, TValue>(),
         StructureType.Pgm => new PgmStructure<TKey, TValue>(cfg.StructureSettings.GetSetting<int>(KnownSettings.PgmEpsilon), cfg.StructureSettings.GetSetting<int>(KnownSettings.PgmEpsilonRecursive)),
         _ => throw new InvalidOperationException($"Unsupported DataStructure {type}")

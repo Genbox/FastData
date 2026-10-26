@@ -12,18 +12,32 @@
         TypeCode.Int64 => $"static_cast<uint64_t>({LookupKeyName} ^ std::numeric_limits<int64_t>::lowest())",
         _ => throw new InvalidOperationException("RRR bitvector only supports integral key types.")
     };
-    Type offsetType = GeneratorConfig.TypeReductionEnabled ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.Offsets.Max()) : typeof(uint);
+    Type blockIndexType = GeneratorConfig.TypeReductionEnabled && Context.IsSparse ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.BlockIndices[Context.BlockIndices.Length - 1]) : typeof(ulong);
+    Type offsetType = GeneratorConfig.TypeReductionEnabled && !Context.UsesRawMasks ? IntegralTypeReducer.GetSmallestUnsignedStorageType(Context.Offsets.Max()) : typeof(uint);
 #>
     static constexpr uint64_t rrr_min_value = <#= TypeMap.GetValueLiteral(Context.MinValue) #>;
     static constexpr uint64_t rrr_max_value = <#= TypeMap.GetValueLiteral(Context.MaxValue) #>;
     static constexpr int32_t rrr_block_size = <#= Context.BlockSize #>;
+<# if (Context.UsesRawMasks) { #>
+    <#= FieldModifier(true) #>std::array<uint16_t, <#= Context.Masks.Length.ToStringInvariant() #>> rrr_masks = {
+<#= FormatHelper.FormatColumns(Context.Masks, x => TypeMap.GetValueLiteral(x), 8) #>
+    };
+<# } else { #>
     <#= FieldModifier(true) #>std::array<uint8_t, <#= Context.Classes.Length.ToStringInvariant() #>> rrr_classes = {
 <#= FormatHelper.FormatColumns(Context.Classes, x => TypeMap.GetValueLiteral(x), 8) #>
     };
     <#= FieldModifier(true) #>std::array<<#= TypeMap.GetTypeName(offsetType) #>, <#= Context.Offsets.Length.ToStringInvariant() #>> rrr_offsets = {
 <#= FormatHelper.FormatColumns(Context.Offsets, x => TypeMap.GetValueLiteral(IntegralValueConverter.ConvertChecked(x, offsetType)), 8) #>
     };
+<# } #>
 
+<# if (Context.IsSparse) { #>
+    <#= FieldModifier(true) #>std::array<<#= TypeMap.GetTypeName(blockIndexType) #>, <#= Context.BlockIndices.Length.ToStringInvariant() #>> rrr_block_indices = {
+<#= FormatHelper.FormatColumns(Context.BlockIndices, x => TypeMap.GetValueLiteral(IntegralValueConverter.ConvertChecked(x, blockIndexType)), 8) #>
+    };
+<# } #>
+
+<# if (!Context.UsesRawMasks) { #>
     static constexpr int32_t binomial(int32_t n, int32_t k) noexcept {
         if (k < 0 || k > n)
             return 0;
@@ -67,6 +81,7 @@
         return false;
     }
 
+<# } #>
 public:
     <#= MethodAttribute #>
     <#= MethodModifier(true) #>bool contains(const <#= KeyTypeName #> key)<#= PostMethodModifier #> {
@@ -74,8 +89,27 @@ public:
         const uint64_t mapped = <#= mapSource #>;
 
         const uint64_t normalized = mapped - rrr_min_value;
+<# if (Context.IsSparse) { #>
+        const uint64_t block = normalized / static_cast<uint64_t>(rrr_block_size);
+        int32_t low = 0;
+        int32_t high = <#= Context.BlockIndices.Length.ToStringInvariant() #>;
+        while (low < high) {
+            const int32_t mid = low + (high - low) / 2;
+            if (static_cast<uint64_t>(rrr_block_indices[static_cast<size_t>(mid)]) < block)
+                low = mid + 1;
+            else
+                high = mid;
+        }
+        if (low == <#= Context.BlockIndices.Length.ToStringInvariant() #> || static_cast<uint64_t>(rrr_block_indices[static_cast<size_t>(low)]) != block)
+            return false;
+        const int32_t block_index = low;
+<# } else { #>
         const int32_t block_index = static_cast<int32_t>(normalized / static_cast<uint64_t>(rrr_block_size));
+<# } #>
         const int32_t bit_in_block = static_cast<int32_t>(normalized % static_cast<uint64_t>(rrr_block_size));
+<# if (Context.UsesRawMasks) { #>
+        return (rrr_masks[static_cast<size_t>(block_index)] & (1U << bit_in_block)) != 0;
+<# } else { #>
         const int32_t class_value = rrr_classes[static_cast<size_t>(block_index)];
 
         if (class_value == 0)
@@ -83,5 +117,6 @@ public:
 
         const uint32_t rank = static_cast<uint32_t>(rrr_offsets[static_cast<size_t>(block_index)]);
         return decode_bit(class_value, rank, bit_in_block);
+<# } #>
     }
 <#@ include file="Includes\Footer.ttinclude" #>
