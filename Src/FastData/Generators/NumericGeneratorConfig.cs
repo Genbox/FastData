@@ -1,6 +1,7 @@
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Expressions;
+using Genbox.FastData.Internal.Misc;
 using JetBrains.Annotations;
 
 namespace Genbox.FastData.Generators;
@@ -14,6 +15,9 @@ public sealed class NumericGeneratorConfig : GeneratorConfigBase
         Constants = new NumericConstants(minValue, maxValue);
         HasZero = hasZero;
     }
+
+    /// <summary>Gets the display name of the numeric hash implementation.</summary>
+    public string HashName => DefaultNumericHash.GetName(Constants.MinValue.GetType());
 
     /// <summary>Gets numeric metadata constants emitted with the generated structure.</summary>
     public NumericConstants Constants { get; }

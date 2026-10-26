@@ -5,6 +5,12 @@ namespace Genbox.FastData.Internal.Misc;
 
 internal static class DefaultNumericHash
 {
+    internal static string GetName(Type type) => Type.GetTypeCode(type) switch
+    {
+        TypeCode.Single or TypeCode.Double => "Default floating-point bit pattern",
+        _ => "Default identity"
+    };
+
     internal static NumericHashFunc<T> GetHashFunc<T>(bool hasZero) => Type.GetTypeCode(typeof(T)) switch
     {
         TypeCode.Char => static obj => (char)(object)obj!,

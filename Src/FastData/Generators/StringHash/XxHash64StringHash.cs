@@ -10,6 +10,8 @@ namespace Genbox.FastData.Generators.StringHash;
 /// <summary>Hashes the encoded string using xxHash64.</summary>
 internal sealed record XxHash64StringHash : IStringHash
 {
+    public string Name => "xxHash64";
+
     private const ulong Prime1 = 0x9E3779B185EBCA87UL;
     private const ulong Prime2 = 0xC2B2AE3D27D4EB4FUL;
     private const ulong Prime3 = 0x165667B19E3779F9UL;

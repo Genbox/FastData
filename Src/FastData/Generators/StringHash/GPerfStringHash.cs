@@ -10,6 +10,8 @@ namespace Genbox.FastData.Generators.StringHash;
 
 internal sealed record GPerfStringHash : IStringHash
 {
+    public string Name => "Gperf";
+
     private readonly IEarlyExit[] _mandatoryExits;
 
     internal GPerfStringHash(int[] associationValues, int[] alphaIncrements, int[] positions, int minLen, bool hashIncludesLength, GeneratorEncoding encoding = GeneratorEncoding.Utf8Bytes, bool sevenBit = false, int mandatoryMinLength = -1)

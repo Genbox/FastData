@@ -11,6 +11,8 @@ namespace Genbox.FastData.Generators.StringHash;
 
 internal sealed record BruteForceStringHash : IStringHash
 {
+    public string Name => "Brute force";
+
     // The reuse path assigns the delegates before invoking GetExpression or ToString.
     internal BruteForceStringHash() {}
 

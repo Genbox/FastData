@@ -391,7 +391,7 @@ public static partial class FastDataGenerator
                     return hashFunc(buffer, byteCount);
                 });
 
-            return (hashData, new StringHashInfo(expression, stringHash.AdditionalData), hashExits);
+            return (hashData, new StringHashInfo(expression, stringHash.AdditionalData, stringHash.Name), hashExits);
         }
     }
 

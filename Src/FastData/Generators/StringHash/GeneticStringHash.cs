@@ -14,6 +14,8 @@ namespace Genbox.FastData.Generators.StringHash;
 [SuppressMessage("Security", "S2245:Using pseudorandom number generators is security-sensitive", Justification = "Seeded pseudorandomness deterministically synthesizes hash expressions and is not used for security.")]
 internal sealed record GeneticStringHash : IStringHash
 {
+    public string Name => "Genetic";
+
     // A good seed has the following properties:
     // - Odd: Avoids getting the mixer stuck in a loop of 0.
     // - Large: Means we push a lot of the lower bits into higher bits. Gives better avalanche.

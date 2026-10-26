@@ -11,6 +11,8 @@ namespace Genbox.FastData.Generators.StringHash;
 
 internal sealed record PositionLengthStringHash : IStringHash
 {
+    public string Name => "Position/length";
+
     private readonly bool _ignoreCase;
     private readonly int _minUnitLength;
     private readonly int _readSize;
