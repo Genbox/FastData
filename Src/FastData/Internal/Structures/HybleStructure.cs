@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Internal.Abstracts;
 
@@ -24,8 +24,8 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
     private const uint DefaultKeysPerBucket = 5;
     private const uint DefaultDisplacementSearchStride = 57;
     private const uint MaxSeedAttempts = 256;
-    private const ulong InitialSeed = 0x517CC1B727220A95; // odd — coprime to 2^64
-    private const ulong SeedMult = 0x9E3779B97F4A7C15; // odd — Fibonacci hashing constant, keeps seed odd via multiply
+    private const ulong InitialSeed = 0x517CC1B727220A95; // odd â€” coprime to 2^64
+    private const ulong SeedMult = 0x9E3779B97F4A7C15; // odd â€” Fibonacci hashing constant, keeps seed odd via multiply
 
     private readonly HashData _hashData;
 
@@ -34,7 +34,25 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         _hashData = hashData;
     }
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup;
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    {
+        ulong range = GetApproxRange((uint)keys.Length);
+        uint buckets = GetBucketCount((uint)keys.Length);
+
+        StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup)
+        {
+            Dimensions = [("keys", (long)range), ("displacements", buckets)],
+            OverheadBytes = ((long)range * sizeof(ulong)) + ((long)buckets * sizeof(ushort)),
+            KeySlots = (long)range,
+            IsEstimate = true,
+            Note = "Provisional layout; displacement construction must succeed. Hash storage and type reduction are determined during generation."
+        };
+
+        if (range > int.MaxValue - ushort.MaxValue || buckets == 0 || buckets > int.MaxValue)
+            info.Errors.Add("The required key or bucket layout exceeds the supported index range.");
+
+        return info;
+    }
 
     public HybleContext<TKey, TValue>? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
@@ -47,9 +65,9 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         int keyCount = keySpan.Length;
         ulong[] baseHashCodes = _hashData.HashCodes;
 
-        if (!TryComputeApproxRange((uint)keyCount, out uint approxRange) ||
-            !TryComputeBucketLayout((uint)keyCount, DefaultKeysPerBucket, out uint bucketCount, out uint bucketMask))
-            return null;
+        uint approxRange = (uint)GetApproxRange((uint)keyCount);
+        uint bucketCount = GetBucketCount((uint)keyCount);
+        uint bucketMask = bucketCount - 1;
 
         BuildWorkspace workspace = new BuildWorkspace(keyCount, (int)bucketCount, approxRange);
         ref ulong baseHashesRef = ref MemoryMarshal.GetReference(baseHashCodes.AsSpan());
@@ -60,7 +78,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         for (uint attempt = 0; attempt < MaxSeedAttempts; attempt++)
         {
             // seed is always odd (InitialSeed is odd, SeedMult is odd, odd*odd=odd always),
-            // so it is always coprime to 2^64 — guaranteeing a bijective multiplier.
+            // so it is always coprime to 2^64 â€” guaranteeing a bijective multiplier.
             for (int i = 0; i < keyCount; i++)
                 unchecked { Unsafe.Add(ref seededHashesRef, i) = Unsafe.Add(ref baseHashesRef, i) * seed; }
 
@@ -73,9 +91,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         return null;
     }
 
-    public IEnumerable<IEarlyExit> GetMandatoryExits() => [];
-
-    private static bool TryBuild(ReadOnlySpan<TKey> keySpan, ReadOnlySpan<TValue> valueSpan, BuildWorkspace workspace, uint approxRange, uint bucketMask, ulong seed, out HybleContext<TKey, TValue>? result)
+    private static bool TryBuild(ReadOnlySpan<TKey> keySpan, ReadOnlySpan<TValue> valueSpan, BuildWorkspace workspace, uint approxRange, uint bucketMask, ulong seed, [NotNullWhen(true)]out HybleContext<TKey, TValue>? result)
     {
         Debug.Assert(!keySpan.IsEmpty, "HybleStructure requires at least one key.");
         Debug.Assert(valueSpan.IsEmpty || valueSpan.Length == keySpan.Length, "HybleStructure requires value count to match key count when values are present.");
@@ -178,7 +194,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
             // There are empty slots. Fill them with a valid placeholder key so that generated code
             // for languages like C++ and Rust always has a non-null value at every position.
             // Key comparison alone rejects non-members, so the placeholder key just needs to be
-            // a valid value — we reuse the first key.
+            // a valid value â€” we reuse the first key.
             ulong sentinel = GetSentinel(hashes, keyCount);
             KeyValuePair<TKey, ulong> fillEntry = new KeyValuePair<TKey, ulong>(keySpan[0], sentinel);
 
@@ -333,23 +349,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         bitmap[index >> 3] &= unchecked((byte)~(1 << (index & 7)));
     }
 
-    private static bool TryComputeBucketLayout(uint numKeys, uint keysPerBucket, out uint bucketCount, out uint bucketMask)
-    {
-        Debug.Assert(numKeys > 0, "Hyble bucket layout requires at least one key.");
-        Debug.Assert(keysPerBucket > 0, "Hyble bucket layout requires a positive keys-per-bucket value.");
-
-        uint requested = DivCeil(numKeys, keysPerBucket);
-        bucketCount = RoundUpToPowerOf2(requested);
-
-        if (bucketCount == 0 || bucketCount < requested || bucketCount > int.MaxValue)
-        {
-            bucketMask = 0;
-            return false;
-        }
-
-        bucketMask = bucketCount - 1;
-        return true;
-    }
+    private static uint GetBucketCount(uint numKeys) => RoundUpToPowerOf2(DivCeil(numKeys, DefaultKeysPerBucket));
 
     private static uint RoundUpToPowerOf2(uint value)
     {
@@ -365,22 +365,11 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         return value + 1;
     }
 
-    private static bool TryComputeApproxRange(uint numKeys, out uint approxRange)
+    private static ulong GetApproxRange(uint numKeys)
     {
-        Debug.Assert(numKeys > 0, "Hyble approx range requires at least one key.");
-
         uint percent = DivCeil(numKeys, 100);
         uint coeff = Math.Min(DivCeil(numKeys, 1_000_000), 5u);
-        ulong approxRange64 = numKeys + ((ulong)coeff * percent);
-
-        if (approxRange64 < numKeys || approxRange64 > int.MaxValue - ushort.MaxValue)
-        {
-            approxRange = 0;
-            return false;
-        }
-
-        approxRange = (uint)approxRange64;
-        return true;
+        return numKeys + ((ulong)coeff * percent);
     }
 
     private static uint DivCeil(uint a, uint b) => ((a + b) - 1) / b;
@@ -420,7 +409,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         if (min != 0)
             return min - 1;
 
-        // Exhaustive search (extremely rare — all 64-bit values are used).
+        // Exhaustive search (extremely rare â€” all 64-bit values are used).
         ulong candidate = 1;
 
         while (true)

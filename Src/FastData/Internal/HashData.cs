@@ -37,6 +37,24 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
             maxHashCode = Math.Max(maxHashCode, hash);
         }
 
+        return CreateLayout(hashCodes, capacityFactor, optimizeHashTableBucketSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold, baseTableSize, minHashCode, maxHashCode);
+    }
+
+    internal static HashData FromHashCodes(ulong[] hashCodes, float capacityFactor, bool optimizeHashTableBucketSize, bool roundModuloToPowerOfTwo, float roundModuloToPowerOfTwoThreshold)
+    {
+        ulong minHashCode = ulong.MaxValue;
+        ulong maxHashCode = ulong.MinValue;
+        foreach (ulong hash in hashCodes)
+        {
+            minHashCode = Math.Min(minHashCode, hash);
+            maxHashCode = Math.Max(maxHashCode, hash);
+        }
+        return CreateLayout(hashCodes, capacityFactor, optimizeHashTableBucketSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold,
+            GetBaseTableSize(hashCodes.Length, capacityFactor), minHashCode, maxHashCode);
+    }
+
+    private static HashData CreateLayout(ulong[] hashCodes, float capacityFactor, bool optimizeHashTableBucketSize, bool roundModuloToPowerOfTwo, float roundModuloToPowerOfTwoThreshold, int baseTableSize, ulong minHashCode, ulong maxHashCode)
+    {
         int collisions = -1;
         int tableSize = optimizeHashTableBucketSize ? GetOptimizedBucketTableSize(baseTableSize, hashCodes, out collisions) : baseTableSize;
         tableSize = GetModuloLength(tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold, hashCodes, collisions, out collisions);

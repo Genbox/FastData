@@ -1,5 +1,4 @@
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Internal.Abstracts;
 
@@ -9,16 +8,19 @@ internal sealed class ConditionalStructure<TKey, TValue> : IStructure<TKey, TVal
 {
     private const int MaximumKeyCount = 4_096;
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration;
-
-    public ConditionalContext<TKey, TValue>? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
-        // Bound the size of the unrolled lookup and its compilation/JIT memory use.
-        if (keys.Length > MaximumKeyCount)
-            return null;
+        StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration)
+        {
+            IsEstimate = true,
+            Note = "Keys are embedded in control flow; generated code size is not included."
+        };
 
-        return new ConditionalContext<TKey, TValue>(keys, values);
+        if (keys.Length > MaximumKeyCount)
+            info.Errors.Add($"Only supported for at most {MaximumKeyCount} keys.");
+
+        return info;
     }
 
-    public IEnumerable<IEarlyExit> GetMandatoryExits() => [];
+    public ConditionalContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values) => new ConditionalContext<TKey, TValue>(keys, values);
 }

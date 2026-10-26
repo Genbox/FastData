@@ -30,3 +30,19 @@ Generator authors should keep target-specific decisions in the generator package
 ## Configuration
 
 Generation, analyzer and language-generator configurations are immutable records. Use initializers for new configurations and `with` expressions to derive configurations from existing ones. `StructureType.Auto` selects a structure automatically. Advanced settings are typed properties, for example `new StructureSettings { HashTableCapacityFactor = 2f }`. Nested analyzer configurations share immutable defaults.
+
+## Reusable generation analysis
+
+`FastDataGenerator.Analyze(keys, config)` returns a `GenerationInfo<TKey>` with the selected structure, unique keys, early exits, hash metadata, capabilities, dimensions and memory estimates. FastData copies the keys and retains the immutable configuration. String analysis takes an encoding, which must match the generator used later.
+
+```csharp
+GenerationInfo<int> info = FastDataGenerator.Analyze(keys, new NumericDataConfig());
+GenerationInfo<int> hashTable = FastDataGenerator.Analyze(info, StructureType.HashTable);
+GenerationResult result = FastDataGenerator.Generate(hashTable, generator);
+```
+
+Candidates share typed numeric or string analysis retained by `GenerationInfo`. Structure-to-hash maps reference one shared default hash analysis for compatible structures, with separate Bloom and string ConstMap instances. Each hash analysis retains its function, expression metadata and computed hash codes; table sizing is cached separately. Generation consumes the prepared configuration and constructs the selected tables once; subsequent generation calls reuse them. Public metadata and key views are read-only. Analysis and construction failures propagate to the caller, preserving the selected structure rather than silently changing the reported decisions.
+
+`MemoryUsage` describes logical generated data, with separate key, structure and hash auxiliary components. Unknown components have null byte counts. Estimates precede target-specific layout and type reduction; string key estimates use eight-byte references and UTF-16 payloads. Runtime headers, alignment, generated code and the retained analysis cache are outside this estimate. The reusable analysis API currently describes membership lookups; keyed generation continues through `GenerateKeyed`.
+
+Each structure declares its capabilities in `GetInfo(keys)`, which returns a `StructureInfo` containing mandatory exits, dimensions and memory estimates. The result includes validation `Errors`; `IsSuccess` is true when that list is empty. Automatic selection skips unsuccessful candidates, while explicit selection reports their errors. Generation calls `Create(keys, values)` only after successful validation which returns null if the construction search fails. Immediate automatic selection retries another structure; explicit selection and deferred generation report the construction failure.

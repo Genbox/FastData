@@ -23,13 +23,14 @@ public abstract class VectorTestsBase
         double[] floating = Enumerable.Range(-256, 513).Select(i => i == 0 ? 0 : Math.CopySign(Math.Pow(1.1, Math.Abs(i)), i)).ToArray();
         await CheckAsync(wide, [wide[100] + 1, wide[400] + 1, long.MaxValue]);
         await CheckAsync(floating, [-0.5, 0.5, 1.05], [-0.0]);
-        await CheckAsync(new[] { double.MinValue, -double.Epsilon, 0, double.Epsilon, double.MaxValue }, [-1.0, 1.0]);
-        await CheckAsync(new[] { long.MinValue, -1, 0, 1, long.MaxValue - 1 }, [-2, 2]);
+        await CheckAsync([double.MinValue, -double.Epsilon, 0, double.Epsilon, double.MaxValue], [-1.0, 1.0]);
+        await CheckAsync([long.MinValue, -1, 0, 1, long.MaxValue - 1], [-2, 2]);
         await CheckAsync(new ulong[] { 0, 1, 1UL << 63, ulong.MaxValue - 1 }, [2UL, (1UL << 63) + 1]);
         await CheckAsync(Enumerable.Range(0, 256).Select(i => (short)i).ToArray(), new short[] { -1, 256 });
-        await CheckAsync(new[] { float.MinValue, -100, -float.Epsilon, 0, float.Epsilon, 100, float.MaxValue }, [-0.5f, 1], [-0.0f]);
+        await CheckAsync([float.MinValue, -100, -float.Epsilon, 0, float.Epsilon, 100, float.MaxValue], [-0.5f, 1], [-0.0f]);
+
         if (structure == StructureType.BinarySearchInterpolation)
-            await CheckAsync(new[] { 'a', 'c', 'z' }, ['b', 'y']);
+            await CheckAsync(['a', 'c', 'z'], ['b', 'y']);
 
         async Task CheckAsync<TKey>(TKey[] keys, TKey[] misses, TKey[]? aliases = null)
         {
@@ -49,20 +50,29 @@ public abstract class VectorTestsBase
     private async Task ValueVectorsCoreAsync<TKey>(TestVector<TKey> vector)
     {
         string source;
+        StructureCapability capabilities;
 
         if (vector.Keys is string[] strKeys)
         {
-            StringDataConfig config = new StringDataConfig { StructureTypeOverride = vector.StructureType,
-            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
-        };
-            source = FastDataGenerator.Generate(strKeys, config, Harness.Generator).Source;
+            StringDataConfig config = new StringDataConfig
+            {
+                StructureTypeOverride = vector.StructureType,
+                EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+            };
+            GenerationInfo<string> info = FastDataGenerator.Analyze(strKeys, config, Harness.Generator.Encoding);
+            capabilities = info.SupportedFeatures;
+            source = FastDataGenerator.Generate(info, Harness.Generator).Source;
         }
         else
         {
-            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = vector.StructureType,
-            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
-        };
-            source = FastDataGenerator.Generate(vector.Keys, config, Harness.Generator).Source;
+            NumericDataConfig config = new NumericDataConfig
+            {
+                StructureTypeOverride = vector.StructureType,
+                EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+            };
+            GenerationInfo<TKey> info = FastDataGenerator.Analyze(vector.Keys, config);
+            capabilities = info.SupportedFeatures;
+            source = FastDataGenerator.Generate(info, Harness.Generator).Source;
         }
 
         Assert.NotEmpty(source);
@@ -72,10 +82,10 @@ public abstract class VectorTestsBase
         TKey[] notPresent = vector.StructureType == StructureType.BloomFilter ? [] : vector.NotPresent;
         Assert.Equal(1, await Harness.RunContainsAsync(source, id, vector.Keys, notPresent, TestContext.Current.CancellationToken));
 
-        if (StructureCapabilityHelper.Supports(vector.StructureType, StructureCapability.Enumeration))
+        if ((capabilities & StructureCapability.Enumeration) != StructureCapability.None)
             Assert.Equal(1, await Harness.RunKeysEnumerationAsync(source, id + "_keys", TestContext.Current.CancellationToken));
 
-        if (StructureCapabilityHelper.Supports(vector.StructureType, StructureCapability.DirectAccess))
+        if ((capabilities & StructureCapability.DirectAccess) != StructureCapability.None)
             Assert.Equal(1, await Harness.RunDirectAccessAsync(source, id + "_direct", TestContext.Current.CancellationToken));
     }
 
@@ -86,19 +96,26 @@ public abstract class VectorTestsBase
     private async Task KeyValueVectorsCoreAsync<TKey, TValue>(TestVector<TKey, TValue> vector) where TValue : notnull
     {
         string source;
+        StructureCapability capabilities;
 
         if (vector.Keys is string[] strKeys)
         {
-            StringDataConfig config = new StringDataConfig { StructureTypeOverride = vector.StructureType,
-            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
-        };
+            StringDataConfig config = new StringDataConfig
+            {
+                StructureTypeOverride = vector.StructureType,
+                EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+            };
+            capabilities = FastDataGenerator.Analyze(strKeys, config, Harness.Generator.Encoding).SupportedFeatures;
             source = FastDataGenerator.GenerateKeyed(strKeys, vector.Values, config, Harness.Generator).Source;
         }
         else
         {
-            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = vector.StructureType,
-            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
-        };
+            NumericDataConfig config = new NumericDataConfig
+            {
+                StructureTypeOverride = vector.StructureType,
+                EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+            };
+            capabilities = FastDataGenerator.Analyze(vector.Keys, config).SupportedFeatures;
             source = FastDataGenerator.GenerateKeyed(vector.Keys, vector.Values, config, Harness.Generator).Source;
         }
 
@@ -109,13 +126,13 @@ public abstract class VectorTestsBase
         TKey[] notPresent = vector.StructureType == StructureType.BloomFilter ? [] : vector.NotPresent;
         Assert.Equal(1, await Harness.RunTryLookupAsync(source, id, vector.Keys, vector.Values, notPresent, TestContext.Current.CancellationToken));
 
-        if (StructureCapabilityHelper.Supports(vector.StructureType, StructureCapability.Enumeration))
+        if ((capabilities & StructureCapability.Enumeration) != StructureCapability.None)
         {
             Assert.Equal(1, await Harness.RunKeysEnumerationAsync(source, id + "_keys", TestContext.Current.CancellationToken));
             Assert.Equal(1, await Harness.RunValuesEnumerationAsync(source, id + "_values", TestContext.Current.CancellationToken));
         }
 
-        if (StructureCapabilityHelper.Supports(vector.StructureType, StructureCapability.DirectAccess))
+        if ((capabilities & StructureCapability.DirectAccess) != StructureCapability.None)
             Assert.Equal(1, await Harness.RunDirectAccessAsync(source, id + "_direct", TestContext.Current.CancellationToken));
     }
 }

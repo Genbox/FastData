@@ -1,5 +1,4 @@
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Internal.Abstracts;
 
@@ -7,15 +6,19 @@ namespace Genbox.FastData.Internal.Structures;
 
 internal sealed class SingleValueStructure<TKey, TValue> : IStructure<TKey, TValue, SingleValueContext<TKey, TValue>>
 {
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration;
-
-    public SingleValueContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
-        if (keys.Length != 1)
-            throw new InvalidOperationException("SingleValueStructure can only be created from a span with exactly one element.");
+        StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration)
+        {
+            IsEstimate = true,
+            Note = "The key is embedded in generated code."
+        };
 
-        return new SingleValueContext<TKey, TValue>(keys.Span[0], values);
+        if (keys.Length != 1)
+            info.Errors.Add("Only supported for exactly one key.");
+
+        return info;
     }
 
-    public IEnumerable<IEarlyExit> GetMandatoryExits() => [];
+    public SingleValueContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values) => new SingleValueContext<TKey, TValue>(keys.Span[0], values);
 }

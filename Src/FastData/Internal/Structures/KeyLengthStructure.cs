@@ -22,11 +22,24 @@ internal sealed class KeyLengthStructure<TKey, TValue> : IStructure<TKey, TValue
         _encoding = encoding;
     }
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration;
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    {
+        long slots = ((long)_maxLength - _minLength) + 1;
+        StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration)
+        {
+            MandatoryExits = GetMandatoryExits(),
+            Dimensions = [("lengths", slots)],
+            KeySlots = slots
+        };
+
+        if (typeof(TKey) != typeof(string))
+            info.Errors.Add("Only string keys are supported.");
+
+        return info;
+    }
 
     public KeyLengthContext<TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
-        Debug.Assert(typeof(TKey) == typeof(string), "KeyLengthStructure requires string keys.");
         Debug.Assert(!keys.IsEmpty, "KeyLengthStructure requires at least one key.");
         Debug.Assert(values.IsEmpty || values.Length == keys.Length, "KeyLengthStructure requires value count to match key count when values are present.");
         Debug.Assert(_minLength >= 0, "KeyLengthStructure requires a non-negative minimum length.");
@@ -55,12 +68,14 @@ internal sealed class KeyLengthStructure<TKey, TValue> : IStructure<TKey, TValue
         return new KeyLengthContext<TValue>(lengths, _minLength, values, offsets);
     }
 
-    public IEnumerable<IEarlyExit> GetMandatoryExits()
+    private IEarlyExit[] GetMandatoryExits()
     {
+        List<IEarlyExit> exits = new List<IEarlyExit>();
         if (_minLength > 0)
-            yield return new LengthLessThanEarlyExit(_minLength);
+            exits.Add(new LengthLessThanEarlyExit(_minLength));
 
         if (_maxLength < int.MaxValue)
-            yield return new LengthGreaterThanEarlyExit(_maxLength);
+            exits.Add(new LengthGreaterThanEarlyExit(_maxLength));
+        return exits.ToArray();
     }
 }

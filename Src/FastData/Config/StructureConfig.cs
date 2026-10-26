@@ -1,6 +1,5 @@
 using Genbox.FastData.Config.Limits;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Internal;
 
 namespace Genbox.FastData.Config;
 
@@ -99,7 +98,7 @@ public sealed record StructureConfig
         return true;
     }
 
-    internal bool IsEnabled(StructureType structureType, StructureCapability requiredCapabilities) => !DisabledTypes.Contains(structureType) && StructureCapabilityHelper.Supports(structureType, requiredCapabilities);
+    internal bool IsEnabled(StructureType structureType) => !DisabledTypes.Contains(structureType);
 
     private IEnumerable<T> GetLimitsOfType<T>(StructureType type)
     {

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Internal.Abstracts;
@@ -16,7 +15,23 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
         _hashData = hashData;
     }
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup;
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    {
+        bool storeHash = !Type.GetTypeCode(typeof(TKey)).UsesIdentityHash() || _hashData.TableSize != keys.Length;
+        StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup)
+        {
+            Dimensions = [("entries", _hashData.TableSize)],
+            OverheadBytes = storeHash ? (long)_hashData.TableSize * sizeof(ulong) : 0,
+            KeySlots = _hashData.TableSize,
+            IsEstimate = storeHash,
+            Note = storeHash ? "Upper estimate before hash type reduction." : null
+        };
+
+        if (!_hashData.HashCodesPerfect)
+            info.Errors.Add("Only supported with a perfect hash function.");
+
+        return info;
+    }
 
     public HashTablePerfectContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
@@ -24,11 +39,7 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
         Debug.Assert(values.IsEmpty || values.Length == keys.Length, "HashTablePerfectStructure requires value count to match key count when values are present.");
         Debug.Assert(_hashData.CapacityFactor > 0, "HashTablePerfectStructure requires a positive capacity factor.");
         Debug.Assert(_hashData.HashCodes.Length >= keys.Length, "HashTablePerfectStructure requires one hash code per key.");
-        Debug.Assert(_hashData.HashCodesPerfect, "HashTablePerfectStructure requires a perfect hash function.");
         Debug.Assert(_hashData.TableSize > 0, "HashTablePerfectStructure requires a positive table size.");
-
-        if (!_hashData.HashCodesPerfect)
-            throw new InvalidOperationException("HashSetPerfectStructure can only be created with a perfect hash function.");
 
         ReadOnlySpan<TKey> keySpan = keys.Span;
         ReadOnlySpan<TValue> valueSpan = values.Span;
@@ -59,8 +70,6 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
 
         return new HashTablePerfectContext<TKey, TValue>(pairs, storeHashCode, denseValues);
     }
-
-    public IEnumerable<IEarlyExit> GetMandatoryExits() => [];
 
     private static ulong GetSentinel(HashData hashData, ulong[] hashCodes, int count)
     {

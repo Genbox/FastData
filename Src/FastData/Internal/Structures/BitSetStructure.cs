@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.Extensions;
@@ -18,25 +17,37 @@ internal sealed class BitSetStructure<TKey, TValue> : IStructure<TKey, TValue, B
         _props = props;
     }
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration;
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    {
+        long words = (long)(_props.Range / 64) + 1;
 
-    public BitSetContext<TValue>? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
+        StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration)
+        {
+            MandatoryExits = [new ValueLessThanEarlyExit<TKey>(_props.DataRanges.Min), new ValueGreaterThanEarlyExit<TKey>(_props.DataRanges.Max)],
+            Dimensions = [("words", words)],
+            OverheadBytes = words * sizeof(ulong)
+        };
+
+        if (typeof(TKey) == typeof(float) || typeof(TKey) == typeof(double))
+            info.Errors.Add("Only integral keys are supported.");
+
+        if (_props.Range > int.MaxValue - 1UL)
+            info.Errors.Add($"Only supported for key ranges below {int.MaxValue}.");
+
+        return info;
+    }
+
+    public BitSetContext<TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
         Debug.Assert(!keys.IsEmpty, "BitSetStructure requires at least one key.");
         Debug.Assert(values.IsEmpty || values.Length == keys.Length, "BitSetStructure requires value count to match key count when values are present.");
-
-        if (typeof(TKey) == typeof(float) || typeof(TKey) == typeof(double))
-            throw new InvalidOperationException("Floating point values are not supported for BitSets");
-
-        if (_props.Range > int.MaxValue - 1UL)
-            return null;
 
         ReadOnlySpan<TKey> keySpan = keys.Span;
         ReadOnlySpan<TValue> valueSpan = values.Span;
 
         int range = (int)(_props.Range + 1);
         bool hasOccupancy = values.IsEmpty || !_props.IsConsecutive;
-        ulong[] bitset = hasOccupancy ? new ulong[(range + 63) / 64] : [];
+        ulong[] bitset = hasOccupancy ? new ulong[(int)(((long)range + 63) / 64)] : [];
         TValue[]? denseValues = values.IsEmpty ? null : new TValue[range];
 
         TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
@@ -73,11 +84,5 @@ internal sealed class BitSetStructure<TKey, TValue> : IStructure<TKey, TValue, B
             if (denseValues != null)
                 denseValues[(int)offset] = value;
         }
-    }
-
-    public IEnumerable<IEarlyExit> GetMandatoryExits()
-    {
-        yield return new ValueLessThanEarlyExit<TKey>(_props.DataRanges.Min);
-        yield return new ValueGreaterThanEarlyExit<TKey>(_props.DataRanges.Max);
     }
 }

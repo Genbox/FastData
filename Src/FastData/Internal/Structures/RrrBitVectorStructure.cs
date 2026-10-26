@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
+using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Internal.Abstracts;
 
 namespace Genbox.FastData.Internal.Structures;
@@ -21,45 +21,34 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
         _typeReductionEnabled = typeReductionEnabled;
     }
 
-    private (int Count, bool Sparse, int IndexBytes) GetLayout(ReadOnlyMemory<TKey> keys)
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
-        ulong min = MapKeyToSortable(_minValue);
-        // Divide the inclusive range without computing range + 1, which overflows for the full UInt64 universe.
-        ulong blocks = ((MapKeyToSortable(_maxValue) - min) / BlockSize) + 1;
-        int occupied = 0;
-        ulong previous = ulong.MaxValue;
-        foreach (TKey key in keys.Span)
-        {
-            ulong block = (MapKeyToSortable(key) - min) / BlockSize;
-            if (block != previous)
-            {
-                occupied++;
-                previous = block;
-            }
-        }
-        ulong maximumBlock = blocks - 1;
-        int indexBytes = sizeof(ulong);
-        if (_typeReductionEnabled)
-        {
-            indexBytes = maximumBlock switch
-            {
-                <= byte.MaxValue => sizeof(byte),
-                <= ushort.MaxValue => sizeof(ushort),
-                <= uint.MaxValue => sizeof(uint),
-                _ => sizeof(ulong)
-            };
-        }
-        // Raw masks never exceed the byte class plus fixed-width offset payload, even after reduction.
-        // Compare directory widths as emitted by generators, and favor direct indexing on ties.
-        bool sparse = blocks > int.MaxValue || (ulong)occupied * (ulong)(indexBytes + sizeof(ushort)) < blocks * sizeof(ushort);
-        return (sparse ? occupied : (int)blocks, sparse, indexBytes);
-    }
+        List<string> errors = [];
+        (string Name, long Value)[] dimensions = [];
+        long overheadBytes = 0;
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership;
+        if (!Type.GetTypeCode(typeof(TKey)).IsIntegral())
+            errors.Add("Only integral keys are supported.");
+        else
+        {
+            (int count, bool sparse, int indexBytes) = GetLayout(keys);
+            dimensions = sparse ? [("masks", count), ("blockIndices", count)] : [("masks", count)];
+            overheadBytes = ((long)count * sizeof(ushort)) + (sparse ? (long)count * indexBytes : 0);
+        }
+
+        return new StructureInfo(StructureCapability.Membership)
+        {
+            Errors = errors,
+            MandatoryExits = [new ValueLessThanEarlyExit<TKey>(_minValue), new ValueGreaterThanEarlyExit<TKey>(_maxValue)],
+            Dimensions = dimensions,
+            OverheadBytes = overheadBytes
+        };
+    }
 
     public RrrBitVectorContext Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
         Debug.Assert(!keys.IsEmpty, "RrrBitVectorStructure requires at least one key.");
+
         (int count, bool sparse, _) = GetLayout(keys);
         ushort[] masks = new ushort[count];
         ulong[] blockIndices = sparse ? new ulong[count] : [];
@@ -74,6 +63,7 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
             ulong normalized = MapKeyToSortable(span[keyIndex]) - min;
             ulong block = normalized / BlockSize;
             ushort mask = 0;
+
             do
             {
                 mask |= (ushort)(1 << (int)(normalized % BlockSize));
@@ -88,13 +78,48 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
             if (sparse)
                 blockIndices[index] = block;
         }
+
         return new RrrBitVectorContext(min, MapKeyToSortable(_maxValue), BlockSize, [], [], blockIndices) { Masks = masks };
     }
 
-    public IEnumerable<IEarlyExit> GetMandatoryExits()
+    private (int Count, bool Sparse, int IndexBytes) GetLayout(ReadOnlyMemory<TKey> keys)
     {
-        yield return new ValueLessThanEarlyExit<TKey>(_minValue);
-        yield return new ValueGreaterThanEarlyExit<TKey>(_maxValue);
+        ulong min = MapKeyToSortable(_minValue);
+
+        // Divide the inclusive range without computing range + 1, which overflows for the full UInt64 universe.
+        ulong blocks = ((MapKeyToSortable(_maxValue) - min) / BlockSize) + 1;
+        int occupied = 0;
+        ulong previous = ulong.MaxValue;
+
+        foreach (TKey key in keys.Span)
+        {
+            ulong block = (MapKeyToSortable(key) - min) / BlockSize;
+
+            if (block != previous)
+            {
+                occupied++;
+                previous = block;
+            }
+        }
+
+        ulong maximumBlock = blocks - 1;
+        int indexBytes = sizeof(ulong);
+
+        if (_typeReductionEnabled)
+        {
+            indexBytes = maximumBlock switch
+            {
+                <= byte.MaxValue => sizeof(byte),
+                <= ushort.MaxValue => sizeof(ushort),
+                <= uint.MaxValue => sizeof(uint),
+                _ => sizeof(ulong)
+            };
+        }
+
+        // Raw masks never exceed the byte class plus fixed-width offset payload, even after reduction.
+        // Compare directory widths as emitted by generators, and favor direct indexing on ties.
+        bool sparse = blocks > int.MaxValue || (ulong)occupied * (ulong)(indexBytes + sizeof(ushort)) < blocks * sizeof(ushort);
+        return (sparse ? occupied : (int)blocks, sparse, indexBytes);
     }
 
     private static ulong MapKeyToSortable(TKey key)

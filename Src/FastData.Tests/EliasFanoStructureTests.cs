@@ -1,3 +1,4 @@
+using Genbox.FastData.Internal;
 using Genbox.FastData.Internal.Structures;
 
 namespace Genbox.FastData.Tests;
@@ -11,6 +12,8 @@ public class EliasFanoStructureTests
     public void RejectsUInt64RangeThatCannotBeRepresentedAsInt64()
     {
         EliasFanoStructure<ulong, byte> structure = new EliasFanoStructure<ulong, byte>(0UL, 1UL << 63, 128);
-        Assert.Null(structure.Create(new[] { 0UL, 1UL << 63 }, ReadOnlyMemory<byte>.Empty));
+        StructureInfo info = structure.GetInfo(new[] { 0UL, 1UL << 63 });
+        Assert.False(info.IsSuccess);
+        Assert.Equal("Only supported for ordered key ranges within Int64 bounds.", Assert.Single(info.Errors));
     }
 }

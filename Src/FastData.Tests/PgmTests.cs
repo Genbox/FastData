@@ -11,7 +11,7 @@ public class PgmTests
     {
         PgmStructure<int, byte> structure = new PgmStructure<int, byte>();
 
-        Assert.Throws<ArgumentException>(() => structure.Create(new[] { 1, 3, int.MaxValue }, ReadOnlyMemory<byte>.Empty));
+        Assert.False(structure.GetInfo(new[] { 1, 3, int.MaxValue }).IsSuccess);
     }
 
     [Fact]

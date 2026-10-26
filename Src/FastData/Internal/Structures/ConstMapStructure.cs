@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Internal.Abstracts;
 using Genbox.FastData.Internal.Misc;
@@ -23,7 +22,25 @@ internal sealed class ConstMapStructure<TKey, TValue> : IStructure<TKey, TValue,
         _hashData = hashData;
     }
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup;
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    {
+        (uint segmentLength, ulong segmentCount) = GetParameters((uint)keys.Length);
+        ulong length = (segmentCount + 2) * segmentLength;
+
+        StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup)
+        {
+            Dimensions = [("cells", (long)length)],
+            OverheadBytes = (long)length * sizeof(uint),
+            KeySlots = keys.Length,
+            IsEstimate = true,
+            Note = "Provisional layout; fuse construction may change the layout or fail."
+        };
+
+        if (length > int.MaxValue)
+            info.Errors.Add("The required fuse table exceeds the supported array size.");
+
+        return info;
+    }
 
     public ConstMapContext<TKey, TValue>? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
@@ -32,8 +49,10 @@ internal sealed class ConstMapStructure<TKey, TValue> : IStructure<TKey, TValue,
         Debug.Assert(_hashData.HashCodes.Length >= keys.Length, "ConstMapStructure requires one hash code per key.");
 
         uint size = (uint)keys.Length;
-        if (!TryInitializeParameters(size, out uint segmentLength, out uint segmentCount, out uint segmentCountLength, out int arrayLength))
-            return null;
+        (uint segmentLength, ulong count) = GetParameters(size);
+        uint segmentCount = (uint)count;
+        uint segmentCountLength = segmentCount * segmentLength;
+        int arrayLength = (int)((count + 2) * segmentLength);
 
         uint[] data = new uint[arrayLength];
         uint[] alone = new uint[arrayLength];
@@ -214,8 +233,6 @@ internal sealed class ConstMapStructure<TKey, TValue> : IStructure<TKey, TValue,
         return null;
     }
 
-    public IEnumerable<IEarlyExit> GetMandatoryExits() => [];
-
     private static void RemoveEdge(uint index, byte position, ulong hash, uint id, byte[] counts, ulong[] hashes, uint[] ids, uint[] queue, ref int queueSize)
     {
         if (counts[index] >> 2 == 2)
@@ -251,40 +268,13 @@ internal sealed class ConstMapStructure<TKey, TValue> : IStructure<TKey, TValue,
 #endif
     }
 
-    private static bool TryInitializeParameters(uint size, out uint segmentLength, out uint segmentCount, out uint segmentCountLength, out int arrayLength)
+    private static (uint SegmentLength, ulong SegmentCount) GetParameters(uint size)
     {
         int exponent = (int)Math.Floor((Math.Log(size) / Math.Log(3.33)) + 2.25);
-        segmentLength = exponent >= 18 ? MaxSegmentLength : 1u << exponent;
-
-        double capacityValue = size > 1 ? Math.Round(size * CalculateSizeFactor(size), MidpointRounding.AwayFromZero) : 0;
-
-        if (capacityValue > uint.MaxValue)
-        {
-            segmentCount = 0;
-            segmentCountLength = 0;
-            arrayLength = 0;
-            return false;
-        }
-
-        uint capacity = (uint)capacityValue;
-        ulong totalSegmentCount = (((ulong)capacity + segmentLength) - 1) / segmentLength;
-        if (totalSegmentCount < 3)
-            totalSegmentCount = 3;
-
-        ulong arrayLengthValue = totalSegmentCount * segmentLength;
-
-        if (arrayLengthValue > int.MaxValue)
-        {
-            segmentCount = 0;
-            segmentCountLength = 0;
-            arrayLength = 0;
-            return false;
-        }
-
-        segmentCount = (uint)totalSegmentCount - 2;
-        segmentCountLength = segmentCount * segmentLength;
-        arrayLength = (int)arrayLengthValue;
-        return true;
+        uint segmentLength = exponent >= 18 ? MaxSegmentLength : 1u << exponent;
+        ulong capacity = size > 1 ? (ulong)Math.Round(size * CalculateSizeFactor(size), MidpointRounding.AwayFromZero) : 0;
+        ulong totalSegments = Math.Max(3UL, ((capacity + segmentLength) - 1) / segmentLength);
+        return (segmentLength, totalSegments - 2);
     }
 
     private static double CalculateSizeFactor(uint size) => Math.Max(1.125, 0.875 + ((0.25 * Math.Log(1_000_000)) / Math.Log(size)));

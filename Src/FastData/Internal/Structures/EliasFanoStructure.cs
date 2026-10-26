@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.Extensions;
@@ -22,44 +21,70 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
         _skipQuantum = skipQuantum;
     }
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership;
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    {
+        List<string> errors = [];
+        TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
+        bool integral = typeCode.IsIntegral();
 
-    public EliasFanoContext? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
+        if (!integral)
+            errors.Add("Only integral keys are supported.");
+
+        if (_skipQuantum <= 0 || (_skipQuantum & (_skipQuantum - 1)) != 0)
+            errors.Add("EliasFanoSkipQuantum must be positive and a power of two.");
+
+        ulong upperBits = 0;
+        int lowerWords = 0;
+
+        if (integral)
+        {
+            Func<TKey, long> convert = typeCode.GetSignedValueConverter<TKey>();
+            long min = convert(_minValue);
+            long max = convert(_maxValue);
+
+            if ((typeCode == TypeCode.UInt64 && min < 0) || max < min)
+                errors.Add("Only supported for ordered key ranges within Int64 bounds.");
+            else
+            {
+                (_, _, upperBits, lowerWords) = GetLayout(keys.Length, min, max);
+                if (upperBits > int.MaxValue)
+                    errors.Add($"Only supported for upper-bit lengths at most {int.MaxValue}.");
+            }
+        }
+
+        (string Name, long Value)[] dimensions = [];
+        long overheadBytes = 0;
+
+        if (errors.Count == 0)
+        {
+            long upperWords = (long)((upperBits + 63) / 64);
+            long zeros = (long)upperBits - keys.Length;
+            long samples = zeros == 0 ? 0 : ((zeros - 1) / _skipQuantum) + 1;
+            dimensions = [("upperWords", upperWords), ("lowerWords", lowerWords), ("samples", samples)];
+            overheadBytes = ((upperWords + lowerWords) * sizeof(ulong)) + (samples * sizeof(int));
+        }
+
+        return new StructureInfo(StructureCapability.Membership)
+        {
+            Errors = errors,
+            MandatoryExits = [new ValueLessThanEarlyExit<TKey>(_minValue), new ValueGreaterThanEarlyExit<TKey>(_maxValue)],
+            Dimensions = dimensions,
+            OverheadBytes = overheadBytes
+        };
+    }
+
+    public EliasFanoContext Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
         Debug.Assert(!keys.IsEmpty, "EliasFanoStructure requires at least one key.");
         Debug.Assert(values.IsEmpty || values.Length == keys.Length, "EliasFanoStructure requires value count to match key count when values are present.");
-        Debug.Assert(_skipQuantum > 0, "EliasFanoStructure requires a positive skip quantum.");
-
-        if (_skipQuantum <= 0 || (_skipQuantum & (_skipQuantum - 1)) != 0)
-            throw new InvalidOperationException("EliasFanoSkipQuantum must be positive and a power of two.");
 
         ReadOnlySpan<TKey> keysSpan = keys.Span;
-
-        TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
-        Func<TKey, long> conv = typeCode.GetSignedValueConverter<TKey>();
-
-        int count = keysSpan.Length;
-        long min = conv(_minValue);
+        Func<TKey, long> conv = Type.GetTypeCode(typeof(TKey)).GetSignedValueConverter<TKey>();
         long max = conv(_maxValue);
-
-        if ((typeCode == TypeCode.UInt64 && min < 0) || max < min)
-            return null; // Elias-Fano does not support UInt64 ranges above Int64.MaxValue.
-
-        Debug.Assert(min <= max, "EliasFanoStructure requires minValue to be less than or equal to maxValue.");
-        Debug.Assert(AllKeysInRange(keysSpan, conv, min, max), "EliasFanoStructure requires every key to be within the provided min/max range.");
-
-        long effectiveMinValue = min < 0 ? min : 0;
-        ulong maxValueNormalized = unchecked((ulong)max - (ulong)effectiveMinValue);
-
-        ulong factor = maxValueNormalized / (uint)count;
-        int lowerBitCount = factor == 0 ? 0 : BitOperations.Log2(factor);
-        ulong upperBitLengthValue = (uint)count + (maxValueNormalized >> lowerBitCount);
-        if (upperBitLengthValue > int.MaxValue)
-            return null; // Upper-bit positions and samples are int-indexed.
-
-        int upperBitLength = (int)upperBitLengthValue;
-        int upperWordCount = (int)((upperBitLengthValue + 63) / 64);
-        int lowerWordCount = GetLowerWordCount(count, lowerBitCount);
+        Debug.Assert(AllKeysInRange(keysSpan, conv, conv(_minValue), max), "EliasFanoStructure requires every key to be within the provided min/max range.");
+        (long effectiveMinValue, int lowerBitCount, ulong upperLength, int lowerWordCount) = GetLayout(keys.Length, conv(_minValue), max);
+        int upperBitLength = (int)upperLength;
+        int upperWordCount = (int)((upperLength + 63) / 64);
 
         ulong[] upperBits = new ulong[upperWordCount];
         ulong[] lowerBits = new ulong[lowerWordCount];
@@ -107,10 +132,14 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
         return new EliasFanoContext(lowerBitCount, lowerMask, upperBits, lowerBits, upperBitLength, sampleRateShift, samplePositions, effectiveMinValue, max);
     }
 
-    public IEnumerable<IEarlyExit> GetMandatoryExits()
+    private static (long EffectiveMin, int LowerBits, ulong UpperBits, int LowerWords) GetLayout(int count, long min, long max)
     {
-        yield return new ValueLessThanEarlyExit<TKey>(_minValue);
-        yield return new ValueGreaterThanEarlyExit<TKey>(_maxValue);
+        long effectiveMin = Math.Min(min, 0);
+        ulong normalizedMax = unchecked((ulong)max - (ulong)effectiveMin);
+        ulong factor = normalizedMax / (uint)count;
+        int lowerBits = factor == 0 ? 0 : BitOperations.Log2(factor);
+        ulong upperBits = (uint)count + (normalizedMax >> lowerBits);
+        return (effectiveMin, lowerBits, upperBits, GetLowerWordCount(count, lowerBits));
     }
 
     internal static int GetLowerWordCount(int count, int lowerBitCount)

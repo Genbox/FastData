@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
+using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Internal.Abstracts;
 using Genbox.FastData.Internal.Pgm;
@@ -12,30 +12,44 @@ namespace Genbox.FastData.Internal.Structures;
 
 internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmContext<TKey, TValue>>
 {
-    private static readonly TKey _sentinel = PgmTypeTraits<TKey>.MaxValue;
-
     private readonly int _epsilon;
     private readonly int _epsilonRecursive;
 
     internal PgmStructure(int epsilon = 64, int epsilonRecursive = 4)
     {
-        Debug.Assert(epsilon > 0, "PgmStructure requires a positive epsilon.");
-        Debug.Assert(epsilonRecursive >= 0, "PgmStructure requires a non-negative recursive epsilon.");
-        Debug.Assert(typeof(TKey) == typeof(int) || typeof(TKey) == typeof(uint) || typeof(TKey) == typeof(long) || typeof(TKey) == typeof(ulong) || typeof(TKey) == typeof(short) || typeof(TKey) == typeof(ushort) || typeof(TKey) == typeof(byte) || typeof(TKey) == typeof(sbyte) || typeof(TKey) == typeof(char) || typeof(TKey) == typeof(float) || typeof(TKey) == typeof(double), "Unsupported key type");
-
         _epsilon = epsilon;
         _epsilonRecursive = epsilonRecursive;
     }
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration | StructureCapability.DirectAccess;
+    private static TKey Sentinel => PgmTypeTraits<TKey>.MaxValue;
+
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    {
+        StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration | StructureCapability.DirectAccess)
+        {
+            Dimensions = [("keys", keys.Length)],
+            KeySlots = keys.Length,
+            IsEstimate = true,
+            Note = "Key storage only. Model segments and their memory usage are determined during generation."
+        };
+
+        bool supportedType = Type.GetTypeCode(typeof(TKey)).IsIntegral() || typeof(TKey) == typeof(float) || typeof(TKey) == typeof(double);
+        if (!supportedType)
+            info.Errors.Add("Only integral and floating-point keys are supported.");
+
+        if (_epsilon <= 0 || _epsilonRecursive < 0)
+            info.Errors.Add("PGM epsilon must be positive and recursive epsilon must be non-negative.");
+
+        if (supportedType && Comparer<TKey>.Default.Compare(keys.Span[keys.Length - 1], Sentinel) == 0)
+            info.Errors.Add("The value " + Convert.ToString(Sentinel, CultureInfo.InvariantCulture) + " is reserved as a sentinel.");
+
+        return info;
+    }
 
     public PgmContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
         Debug.Assert(!keys.IsEmpty, "PgmStructure requires at least one key.");
         Debug.Assert(values.IsEmpty || values.Length == keys.Length, "PgmStructure requires value count to match key count when values are present.");
-
-        if (Comparer<TKey>.Default.Compare(keys.Span[keys.Length - 1], PgmTypeTraits<TKey>.MaxValue) == 0)
-            throw new ArgumentException("The value " + Convert.ToString(_sentinel, CultureInfo.InvariantCulture) + " is reserved as a sentinel.", nameof(keys));
 
         if (PgmTypeTraits<TKey>.IsFloatingPoint)
         {
@@ -48,7 +62,7 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
             for (int i = 0; i < mapped.Length; i++)
             {
                 PgmSegment<ulong> segment = integer.Segments[i];
-                TKey key = segment.Key == ulong.MaxValue ? _sentinel : NumericPrediction.FloatingKey<TKey>(segment.Key);
+                TKey key = segment.Key == ulong.MaxValue ? Sentinel : NumericPrediction.FloatingKey<TKey>(segment.Key);
                 mapped[i] = new PgmSegment<TKey>(key, segment.Slope, segment.Intercept);
             }
 
@@ -64,13 +78,9 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
         return new PgmContext<TKey, TValue>(keys, values, segments.ToArray(), levelsOffsets.ToArray(), _epsilon, _epsilonRecursive, levelsOffsets[1] - 1);
     }
 
-    public IEnumerable<IEarlyExit> GetMandatoryExits() => [];
-
     private static void BuildSegments(ReadOnlyMemory<TKey> data, int epsilon, int epsilonRecursive, List<PgmSegment<TKey>> segments, List<int> levelsOffsets)
     {
         Debug.Assert(!data.IsEmpty, "PgmStructure segment construction requires at least one key.");
-        Debug.Assert(epsilon > 0, "PgmStructure segment construction requires a positive epsilon.");
-        Debug.Assert(epsilonRecursive >= 0, "PgmStructure segment construction requires a non-negative recursive epsilon.");
 
         int n = data.Length;
         levelsOffsets.Add(0);
@@ -79,18 +89,18 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
         {
             int nSegments = MakeSegmentationPar(lastN, eps, input, output);
 
-            if (segments.Count > 0 && Comparer<TKey>.Default.Compare(segments[segments.Count - 1].Key, _sentinel) == 0)
+            if (segments.Count > 0 && Comparer<TKey>.Default.Compare(segments[segments.Count - 1].Key, Sentinel) == 0)
                 nSegments--;
             else
             {
                 TKey lastKey = data.Span[n - 1];
 
                 TKey sentinelMinusOne = PgmTypeTraits<TKey>.IsFloatingPoint
-                    ? PgmTypeTraits<TKey>.PreviousValue(_sentinel)
-                    : PgmTypeTraits<TKey>.FromInt128(PgmTypeTraits<TKey>.ToInt128(_sentinel) - 1);
+                    ? PgmTypeTraits<TKey>.PreviousValue(Sentinel)
+                    : PgmTypeTraits<TKey>.FromInt128(PgmTypeTraits<TKey>.ToInt128(Sentinel) - 1);
                 if (segments[segments.Count - 1].Evaluate(sentinelMinusOne) < lastN)
                     segments.Add(new PgmSegment<TKey>(PgmTypeTraits<TKey>.AddOne(lastKey), 0, lastN));
-                segments.Add(new PgmSegment<TKey>(_sentinel, 0, lastN));
+                segments.Add(new PgmSegment<TKey>(Sentinel, 0, lastN));
             }
 
             return nSegments;
@@ -112,7 +122,6 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
     {
         Debug.Assert(n > 0, "PGM segmentation requires a positive item count.");
         Debug.Assert(start >= 0 && start < end && end <= n, "PGM segmentation requires a valid input range.");
-        Debug.Assert(epsilon > 0, "PGM segmentation requires a positive epsilon.");
 
         int c = 0;
         int capacity = (int)Math.Min(((long)end - start) + 1, 1 << 16);
@@ -169,7 +178,6 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
     private static int MakeSegmentationPar(int n, int epsilon, Func<int, TKey> input, Action<OptimalPiecewiseLinearModel<TKey>.CanonicalSegment> output)
     {
         Debug.Assert(n > 0, "Parallel PGM segmentation requires a positive item count.");
-        Debug.Assert(epsilon > 0, "Parallel PGM segmentation requires a positive epsilon.");
 
         ThreadPool.GetMaxThreads(out int maxThreads, out _);
         int parallelism = Math.Min(Math.Min(Environment.ProcessorCount, maxThreads), 20);

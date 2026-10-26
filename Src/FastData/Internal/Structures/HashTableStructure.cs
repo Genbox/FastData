@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Genbox.FastData.Config;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.Contexts.Misc;
 using Genbox.FastData.Generators.Extensions;
@@ -17,7 +16,18 @@ internal sealed class HashTableStructure<TKey, TValue> : IStructure<TKey, TValue
         _hashData = hashData;
     }
 
-    public StructureCapability SupportedCapabilities => StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration;
+    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    {
+        int hashSize = Type.GetTypeCode(typeof(TKey)).UsesIdentityHash() ? 0 : sizeof(ulong);
+        return new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration)
+        {
+            Dimensions = [("buckets", _hashData.TableSize), ("entries", keys.Length)],
+            OverheadBytes = ((long)_hashData.TableSize * sizeof(int)) + ((long)keys.Length * (sizeof(int) + hashSize)),
+            KeySlots = keys.Length,
+            IsEstimate = true,
+            Note = "Upper estimate before index and hash type reduction."
+        };
+    }
 
     public HashTableContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
@@ -47,6 +57,4 @@ internal sealed class HashTableStructure<TKey, TValue> : IStructure<TKey, TValue
 
         return new HashTableContext<TKey, TValue>(buckets, entries, !Type.GetTypeCode(typeof(TKey)).UsesIdentityHash(), values);
     }
-
-    public IEnumerable<IEarlyExit> GetMandatoryExits() => [];
 }
