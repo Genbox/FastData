@@ -1,0 +1,2 @@
+# Datasets are stored in Git LFS. -text keeps their exact bytes: CRLF line endings, byte-order marks, and UTF-16 are never normalized.
+*.txt filter=lfs diff=lfs merge=lfs -text
