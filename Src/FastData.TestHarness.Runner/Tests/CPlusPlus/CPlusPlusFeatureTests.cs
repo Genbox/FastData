@@ -15,9 +15,7 @@ public sealed class CPlusPlusFeatureTests(DockerCPlusPlusFixture fixture) : Feat
     [Fact]
     public void StringKeysWithNulBytesAreRejected()
     {
-        StringDataConfig config = new StringDataConfig();
-        config.StructureTypeOverride = StructureType.Array;
-        config.EarlyExitConfig.Disabled = true;
+        StringDataConfig config = new StringDataConfig { StructureTypeOverride = StructureType.Array, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
 
         string[] keys = ["valid", "nul\0key"];
 

@@ -33,10 +33,7 @@ public abstract class VectorTestsBase
 
         async Task CheckAsync<TKey>(TKey[] keys, TKey[] misses, TKey[]? aliases = null)
         {
-            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = structure };
-            config.EarlyExitConfig.Disabled = true;
-            config.StructureSettings.SetSetting(KnownSettings.PgmEpsilon, 4);
-            config.StructureSettings.SetSetting(KnownSettings.PgmEpsilonRecursive, 1);
+            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }, StructureSettings = new StructureSettings { PgmEpsilon = 4, PgmEpsilonRecursive = 1 } };
             int[] values = Enumerable.Range(0, keys.Length).ToArray();
             string source = FastDataGenerator.GenerateKeyed(keys, values, config, Harness.Generator).Source;
             string id = $"IntegerPrediction_{structure}_{typeof(TKey).Name}_{keys.Length}";
@@ -55,16 +52,16 @@ public abstract class VectorTestsBase
 
         if (vector.Keys is string[] strKeys)
         {
-            StringDataConfig config = new StringDataConfig();
-            config.StructureTypeOverride = vector.StructureType;
-            config.EarlyExitConfig.Disabled = true;
+            StringDataConfig config = new StringDataConfig { StructureTypeOverride = vector.StructureType,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+        };
             source = FastDataGenerator.Generate(strKeys, config, Harness.Generator).Source;
         }
         else
         {
-            NumericDataConfig config = new NumericDataConfig();
-            config.StructureTypeOverride = vector.StructureType;
-            config.EarlyExitConfig.Disabled = true;
+            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = vector.StructureType,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+        };
             source = FastDataGenerator.Generate(vector.Keys, config, Harness.Generator).Source;
         }
 
@@ -92,16 +89,16 @@ public abstract class VectorTestsBase
 
         if (vector.Keys is string[] strKeys)
         {
-            StringDataConfig config = new StringDataConfig();
-            config.StructureTypeOverride = vector.StructureType;
-            config.EarlyExitConfig.Disabled = true;
+            StringDataConfig config = new StringDataConfig { StructureTypeOverride = vector.StructureType,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+        };
             source = FastDataGenerator.GenerateKeyed(strKeys, vector.Values, config, Harness.Generator).Source;
         }
         else
         {
-            NumericDataConfig config = new NumericDataConfig();
-            config.StructureTypeOverride = vector.StructureType;
-            config.EarlyExitConfig.Disabled = true;
+            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = vector.StructureType,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+        };
             source = FastDataGenerator.GenerateKeyed(vector.Keys, vector.Values, config, Harness.Generator).Source;
         }
 

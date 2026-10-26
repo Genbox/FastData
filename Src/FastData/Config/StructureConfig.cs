@@ -5,52 +5,53 @@ using Genbox.FastData.Internal;
 namespace Genbox.FastData.Config;
 
 /// <summary>Controls which structures can be selected automatically and the limits used during selection.</summary>
-public class StructureConfig
+public sealed record StructureConfig
 {
-    private readonly HashSet<StructureType> _disabled = new HashSet<StructureType>();
-    private readonly Dictionary<StructureType, List<ILimit>> _limits = new Dictionary<StructureType, List<ILimit>>();
+    private HashSet<StructureType> DisabledTypes { get; init; } = new HashSet<StructureType>();
+    private Dictionary<StructureType, List<ILimit>> Limits { get; init; } = new Dictionary<StructureType, List<ILimit>>();
 
     /// <summary>Gets the default structure selection limits used by FastData.</summary>
-    public static StructureConfig Default
+    public static StructureConfig Default { get; } = CreateDefault();
+
+    private static StructureConfig CreateDefault()
     {
-        get
-        {
-            StructureConfig cfg = new StructureConfig();
+        StructureConfig cfg = new StructureConfig();
 
-            // This representation scales with the observed span, so reserve automatic selection for dense data and let sparse data use compressed forms.
-            cfg.AppendLimit(StructureType.BitSet, new ValueDensityMinMaxLimit(0.5f, 1));
-            cfg.AppendLimit(StructureType.BitSet, new ValueMinMaxLimit<ulong>(0, int.MaxValue - 1UL));
+        // This representation scales with the observed span, so reserve automatic selection for dense data and let sparse data use compressed forms.
+        cfg.Limits[StructureType.BitSet] = [new ValueDensityMinMaxLimit(0.5f, 1), new ValueMinMaxLimit<ulong>(0, int.MaxValue - 1UL)];
 
-            // Experiments show it is at the ~500-element boundary that Conditional starts to become slower. Use 400 to be safe.
-            cfg.AppendLimit(StructureType.Conditional, new ItemCountMinMaxLimit(0, 400));
-            cfg.AppendLimit(StructureType.KeyLength, new ValueDensityMinMaxLimit(0.75f, 1));
-            cfg.AppendLimit(StructureType.RrrBitVector, new ItemCountMinMaxLimit(512, uint.MaxValue));
-            cfg.AppendLimit(StructureType.RrrBitVector, new ValueDensityMinMaxLimit(0, 0.015625f)); // 1 / 64
+        // Experiments show it is at the ~500-element boundary that Conditional starts to become slower. Use 400 to be safe.
+        cfg.Limits[StructureType.Conditional] = [new ItemCountMinMaxLimit(0, 400)];
+        cfg.Limits[StructureType.KeyLength] = [new ValueDensityMinMaxLimit(0.75f, 1)];
 
-            // RRR stores one small entry per block, so cap automatic selection before sparse spans produce huge generated tables.
-            cfg.AppendLimit(StructureType.RrrBitVector, new ValueMinMaxLimit<ulong>(0, (64UL * 1024UL * 1024UL) - 1UL));
-            cfg.AppendLimit(StructureType.EliasFano, new ItemCountMinMaxLimit(256, uint.MaxValue));
-            cfg.AppendLimit(StructureType.EliasFano, new ValueDensityMinMaxLimit(0, 0.083333f)); // 1 / 12
-            cfg.AppendLimit(StructureType.Range, new ItemCountMinMaxLimit(1, 100));
+        // RRR stores one small entry per block, so cap automatic selection before sparse spans produce huge generated tables.
+        cfg.Limits[StructureType.RrrBitVector] =
+        [
+            new ItemCountMinMaxLimit(512, uint.MaxValue),
+            new ValueDensityMinMaxLimit(0, 0.015625f), // 1 / 64
+            new ValueMinMaxLimit<ulong>(0, (64UL * 1024UL * 1024UL) - 1UL)
+        ];
+        cfg.Limits[StructureType.EliasFano] = [new ItemCountMinMaxLimit(256, uint.MaxValue), new ValueDensityMinMaxLimit(0, 0.083333f)]; // 1 / 12
+        cfg.Limits[StructureType.Range] = [new ItemCountMinMaxLimit(1, 100)];
 
-            return cfg;
-        }
+        return cfg;
     }
 
-    /// <summary>Adds a selection limit for a structure type.</summary>
+    /// <summary>Returns a configuration with an additional selection limit for a structure type.</summary>
     /// <param name="type">The structure type.</param>
     /// <param name="limit">The limit to apply when the structure is considered.</param>
-    public void AppendLimit(StructureType type, ILimit limit)
+    public StructureConfig WithLimit(StructureType type, ILimit limit)
     {
-        if (!_limits.TryGetValue(type, out List<ILimit>? list))
-            _limits[type] = list = new List<ILimit>();
-
+        Dictionary<StructureType, List<ILimit>> limits = new Dictionary<StructureType, List<ILimit>>(Limits);
+        List<ILimit> list = Limits.TryGetValue(type, out List<ILimit>? existing) ? new List<ILimit>(existing) : new List<ILimit>();
         list.Add(limit);
+        limits[type] = list;
+        return this with { Limits = limits };
     }
 
-    /// <summary>Disables a structure so automatic selection will not choose it.</summary>
+    /// <summary>Returns a configuration that excludes a structure from automatic selection.</summary>
     /// <param name="structureType">The structure type to disable.</param>
-    public void Disable(StructureType structureType) => _disabled.Add(structureType);
+    public StructureConfig WithoutStructure(StructureType structureType) => this with { DisabledTypes = new HashSet<StructureType>(DisabledTypes) { structureType } };
 
     /// <summary>Checks whether a density value satisfies all density limits for a structure.</summary>
     /// <param name="type">The structure type.</param>
@@ -98,25 +99,11 @@ public class StructureConfig
         return true;
     }
 
-    internal bool IsEnabled(StructureType structureType, StructureCapability requiredCapabilities) => !_disabled.Contains(structureType) && StructureCapabilityHelper.Supports(structureType, requiredCapabilities);
-
-    /// <summary>Needed to avoid mutating user's reference of the config. Internally FastData uses it to temporarily disable a structure or make other changes.</summary>
-    internal StructureConfig Clone()
-    {
-        StructureConfig cfg = new StructureConfig();
-
-        foreach (StructureType type in _disabled)
-            cfg._disabled.Add(type);
-
-        foreach (KeyValuePair<StructureType, List<ILimit>> pair in _limits)
-            cfg._limits[pair.Key] = new List<ILimit>(pair.Value);
-
-        return cfg;
-    }
+    internal bool IsEnabled(StructureType structureType, StructureCapability requiredCapabilities) => !DisabledTypes.Contains(structureType) && StructureCapabilityHelper.Supports(structureType, requiredCapabilities);
 
     private IEnumerable<T> GetLimitsOfType<T>(StructureType type)
     {
-        if (_limits.TryGetValue(type, out List<ILimit>? limits))
+        if (Limits.TryGetValue(type, out List<ILimit>? limits))
         {
             foreach (ILimit limit in limits)
             {

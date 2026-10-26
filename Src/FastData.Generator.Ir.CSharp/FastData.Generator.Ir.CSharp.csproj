@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compat Include="BitConverterCompat" />
+    <Compat Include="BitConverterCompat;IsExternalInit" />
     <ProjectReference Include="..\FastData.Generator.Ir\FastData.Generator.Ir.csproj" />
   </ItemGroup>
 

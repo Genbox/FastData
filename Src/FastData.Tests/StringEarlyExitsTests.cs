@@ -15,8 +15,7 @@ public class StringEarlyExitsTests
     public void GetExits_DisabledConfig_ReturnsEmpty()
     {
         string[] keys = ["alpha", "bravo", "charlie"];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.Disabled = true;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { Disabled = true };
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 
@@ -28,7 +27,7 @@ public class StringEarlyExitsTests
     {
         string[] keys = ["alpha", "bravo", "charlie"];
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableForStructure(StructureType.Array);
+        cfg = cfg.WithoutStructure(StructureType.Array);
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 
@@ -39,10 +38,7 @@ public class StringEarlyExitsTests
     public void GetExits_LengthBitmapAndRangeProduced()
     {
         string[] keys = ["a", "abcdefghij"];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 
@@ -58,10 +54,7 @@ public class StringEarlyExitsTests
     public void GetExits_LengthBitmapNotProducedWhenDensityHigh()
     {
         string[] keys = ["a", "bb", "ccc", "dddd"];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 
@@ -71,10 +64,7 @@ public class StringEarlyExitsTests
     [Fact]
     public void GetExits_UnitAtBitmapRespectsDensityLimits()
     {
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] sparse = GetExits(["alpha", "zulu"], false, cfg);
         Assert.Contains(sparse, static x => x is UnitAtBitmapEarlyExit { Offset: >= 0 });
@@ -87,10 +77,7 @@ public class StringEarlyExitsTests
     public void GetExits_IgnoreCaseNonAscii_SkipsUnitExits()
     {
         string[] keys = ["ÆpreOne", "ÆpreTwo", "ÆpreSix"];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] exits = GetExits(keys, true, cfg);
 
@@ -102,10 +89,7 @@ public class StringEarlyExitsTests
     public void GetExits_IgnoreCaseAscii_DoesNotRejectCaseVariants()
     {
         string[] keys = ["Alpha", "bravo", "CHARLIE"];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] exits = GetExits(keys, true, cfg);
 
@@ -126,10 +110,7 @@ public class StringEarlyExitsTests
     public void GetExits_LengthBitmapMapsLength64ToBit63()
     {
         string[] keys = ["a", new string('b', 64)];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 
@@ -141,10 +122,7 @@ public class StringEarlyExitsTests
     public void GetExits_LengthBitmapNotProducedWhenLengthExceeds64()
     {
         string[] keys = ["a", new string('b', 65)];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 
@@ -155,8 +133,7 @@ public class StringEarlyExitsTests
     public void GetExits_UnitAtExitsKeepMinimumLengthGuardWhenBelowThreshold()
     {
         string[] keys = ["a", new string('x', 98), new string('y', 99), new string('z', 100)];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 3;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 3 };
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 
@@ -172,10 +149,7 @@ public class StringEarlyExitsTests
     {
         // First chars: a, b, d, e (gap at 'c'). Last chars: m, n, p, q (gap at 'o').
         string[] keys = ["apple_m", "banana_n", "date_p", "egg_q"];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 
@@ -187,10 +161,7 @@ public class StringEarlyExitsTests
     public void GetExits_UnitAtInRangeNotProducedWhenIgnoreCase()
     {
         string[] keys = ["Apple_m", "Banana_n", "Date_p", "Egg_q"];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 50;
-        cfg.MinRejectionRatio = 0f;
-        cfg.MinItemCount = 0;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
         IEarlyExit[] exits = GetExits(keys, true, cfg);
 
@@ -201,8 +172,7 @@ public class StringEarlyExitsTests
     public void GetExits_UnitAtInRangeKeepsMinimumLengthGuardWhenNotTopCandidate()
     {
         string[] keys = ["a", new string('x', 98) + "m", new string('y', 99) + "o", new string('z', 100) + "q"];
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MaxCandidates = 3;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 3 };
 
         IEarlyExit[] exits = GetExits(keys, false, cfg);
 

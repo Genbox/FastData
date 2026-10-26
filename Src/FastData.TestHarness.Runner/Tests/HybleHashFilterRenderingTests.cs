@@ -18,9 +18,9 @@ public sealed class HybleHashFilterRenderingTests
         StringDataConfig config = new StringDataConfig
         {
             StructureTypeOverride = StructureType.Hyble,
-            StringAnalyzerConfig = null
+            StringAnalyzerConfig = null,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
         };
-        config.EarlyExitConfig.Disabled = true;
 
         string csharp = FastDataGenerator.GenerateKeyed(keys, values, config, new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("FastData"))).Source;
         string cpp = FastDataGenerator.GenerateKeyed(keys, values, config, new CPlusPlusCodeGenerator(new CPlusPlusCodeGeneratorConfig("fastdata"))).Source;
@@ -54,8 +54,7 @@ public sealed class HybleHashFilterRenderingTests
     public void NumericLookupsDoNotStoreHashFilterForEveryTarget()
     {
         int[] keys = [11, 22, 33, 44, 55, 66];
-        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.Hyble };
-        config.EarlyExitConfig.Disabled = true;
+        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.Hyble, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
         ICodeGenerator[] generators =
         [
             new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("FastData")),
@@ -80,9 +79,9 @@ public sealed class HybleHashFilterRenderingTests
         {
             StructureTypeOverride = StructureType.Hyble,
             IgnoreCase = true,
-            StringAnalyzerConfig = null
+            StringAnalyzerConfig = null,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
         };
-        config.EarlyExitConfig.Disabled = true;
 
         string source = FastDataGenerator.Generate(keys, config, new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("FastData"))).Source;
         Func<string, bool> contains = CompilationHelper.GetDelegate<Func<string, bool>>(source, static types => types.Single(x => x.Name == "FastData"), static methods => methods.Single(x => x.Name == "Contains"), true);

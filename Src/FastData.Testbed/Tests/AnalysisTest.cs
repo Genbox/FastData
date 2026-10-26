@@ -40,25 +40,18 @@ internal static class AnalysisTest
     {
         StringKeyProperties props = KeyAnalyzer.GetStringProperties(Data, false, GeneratorEncoding.Utf16CodeUnits);
 
-        StringAnalyzerConfig cfg = new StringAnalyzerConfig();
-        cfg.BruteForceAnalyzerConfig = null;
-        cfg.GPerfAnalyzerConfig = null;
-
-        GeneticAnalyzerConfig gcfg = new GeneticAnalyzerConfig();
-        cfg.GeneticAnalyzerConfig = gcfg;
+        StringAnalyzerConfig cfg = new StringAnalyzerConfig { BruteForceAnalyzerConfig = null, GPerfAnalyzerConfig = null };
 
         Stopwatch sw = Stopwatch.StartNew();
 
         for (int i = 1; i < 100; i++)
         {
-            gcfg.MaxGenerations = i;
-
             for (int j = 5; j < 100; j++)
             {
-                gcfg.PopulationSize = j;
+                StringAnalyzerConfig candidate = cfg with { GeneticAnalyzerConfig = new GeneticAnalyzerConfig { MaxGenerations = i, PopulationSize = j } };
 
                 sw.Restart();
-                Candidate cand = HashBenchmark.GetBestHash(Data, props, cfg, NullLoggerFactory.Instance, GeneratorEncoding.Utf16CodeUnits, false);
+                Candidate cand = HashBenchmark.GetBestHash(Data, props, candidate, NullLoggerFactory.Instance, GeneratorEncoding.Utf16CodeUnits, false);
 
                 sw.Stop();
                 Console.WriteLine($"{i.ToString(CultureInfo.CurrentCulture),-10}{j.ToString(CultureInfo.CurrentCulture),-10}{sw.ElapsedMilliseconds,-10:N0}{cand.Collisions,-10:N0}");

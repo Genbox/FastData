@@ -40,9 +40,9 @@ public class RoundModuloToPowerOfTwoTests
         NumericDataConfig config = new NumericDataConfig
         {
             AllowApproximation = true,
-            StructureTypeOverride = StructureType.BloomFilter
+            StructureTypeOverride = StructureType.BloomFilter,
+            StructureSettings = new StructureSettings { RoundModuloToPowerOfTwoThreshold = 0.34f }
         };
-        config.StructureSettings.SetSetting(KnownSettings.RoundModuloToPowerOfTwoThreshold, 0.34f);
 
         CapturingGenerator generator = new CapturingGenerator();
         FastDataGenerator.Generate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], config, generator);
@@ -54,8 +54,7 @@ public class RoundModuloToPowerOfTwoTests
     [Fact]
     public void NumericConfigDefaultsEnableBucketSizeOptimization()
     {
-        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTable };
-        config.StructureSettings.SetSetting(KnownSettings.RoundModuloToPowerOfTwo, false);
+        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTable, StructureSettings = new StructureSettings { RoundModuloToPowerOfTwo = false } };
 
         CapturingGenerator generator = new CapturingGenerator();
         FastDataGenerator.Generate([0, 6, 12], config, generator);

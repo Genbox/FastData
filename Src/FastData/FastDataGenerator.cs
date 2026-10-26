@@ -253,8 +253,7 @@ public static partial class FastDataGenerator
         string? stringHashName = null;
         StructureType cacheStringHashStructure = StructureType.Auto;
 
-        StructureType? structureTypeOverride = cfg.StructureTypeOverride is {} value && value != StructureType.Auto ? value : null;
-        (StructureType structureType, IStructure<string, TValue, IContext> structure, IContext res) = structureTypeOverride.HasValue ? CreateSelectedStringStructure(structureTypeOverride.Value) : CreateBestStringStructure();
+        (StructureType structureType, IStructure<string, TValue, IContext> structure, IContext res) = cfg.StructureTypeOverride != StructureType.Auto ? CreateSelectedStringStructure(cfg.StructureTypeOverride) : CreateBestStringStructure();
         LogStructureType(logger, structureType.ToString());
 
         IEarlyExit[] analysisExits = StringEarlyExits.GetExits(structureType, props, cfg.EarlyExitConfig, cfg.IgnoreCase, (uint)keys.Length);
@@ -331,7 +330,7 @@ public static partial class FastDataGenerator
 
         (StructureType StructureType, IStructure<string, TValue, IContext> Structure, IContext Context) CreateBestStringStructure()
         {
-            StructureConfig structureConfig = cfg.StructureConfig.Clone();
+            StructureConfig structureConfig = cfg.StructureConfig;
 
             while (true)
             {
@@ -342,7 +341,7 @@ public static partial class FastDataGenerator
                 if (selectedContext != null)
                     return (selectedType, selectedStructure, selectedContext);
 
-                structureConfig.Disable(selectedType);
+                structureConfig = structureConfig.WithoutStructure(selectedType);
             }
         }
 
@@ -387,10 +386,10 @@ public static partial class FastDataGenerator
             byte[] buffer = new byte[props.LengthData.MaxByteLength];
 
             HashData hashData = HashData.Create(keySpan,
-                cfg.StructureSettings.GetSetting<float>(KnownSettings.HashTableCapacityFactor),
-                cfg.StructureSettings.GetSetting<bool>(KnownSettings.OptimizeHashTableBucketSize),
-                cfg.StructureSettings.GetSetting<bool>(KnownSettings.RoundModuloToPowerOfTwo),
-                cfg.StructureSettings.GetSetting<float>(KnownSettings.RoundModuloToPowerOfTwoThreshold), x =>
+                cfg.StructureSettings.HashTableCapacityFactor,
+                cfg.StructureSettings.OptimizeHashTableBucketSize,
+                cfg.StructureSettings.RoundModuloToPowerOfTwo,
+                cfg.StructureSettings.RoundModuloToPowerOfTwoThreshold, x =>
                 {
                     int byteCount = StringHelper.GetBytes(x, buffer, generator.Encoding);
                     return hashFunc(buffer, byteCount);
@@ -466,8 +465,7 @@ public static partial class FastDataGenerator
 
         HashData? cacheHashData = null;
 
-        StructureType? structureTypeOverride = cfg.StructureTypeOverride is {} value && value != StructureType.Auto ? value : null;
-        (StructureType structureType, IStructure<TKey, TValue, IContext> structure, IContext ctx) = structureTypeOverride.HasValue ? CreateSelectedNumericStructure(structureTypeOverride.Value) : CreateBestNumericStructure();
+        (StructureType structureType, IStructure<TKey, TValue, IContext> structure, IContext ctx) = cfg.StructureTypeOverride != StructureType.Auto ? CreateSelectedNumericStructure(cfg.StructureTypeOverride) : CreateBestNumericStructure();
         LogStructureType(logger, structureType.ToString());
 
         // Early exits are generated from numeric properties and then merged with checks required by the structure itself.
@@ -512,19 +510,19 @@ public static partial class FastDataGenerator
 
         (StructureType StructureType, IStructure<TKey, TValue, IContext> Structure, IContext Context) CreateBestNumericStructure()
         {
-            StructureConfig structureConfig = cfg.StructureConfig.Clone();
+            StructureConfig structureConfig = cfg.StructureConfig;
 
             while (true)
             {
                 StructureType selType = NumericStructures<TKey>.GetBest(keys, hasValues, props.Density, cfg.AllowApproximation, props.DataRanges.Ranges.Count, props.Range, requiredCapabilities,
-                    cfg.StructureSettings.GetSetting<float>(KnownSettings.DenseIntegralValueMaxRangeFactor), structureConfig, x => EnsureNumericHash(x.Span));
+                    cfg.StructureSettings.DenseIntegralValueMaxRangeFactor, structureConfig, x => EnsureNumericHash(x.Span));
                 IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, () => EnsureNumericHash(keys.Span, selType));
                 IContext? selCtx = selStruct.Create(keys, values);
 
                 if (selCtx != null)
                     return (selType, selStruct, selCtx);
 
-                structureConfig.Disable(selType);
+                structureConfig = structureConfig.WithoutStructure(selType);
             }
         }
 
@@ -538,10 +536,10 @@ public static partial class FastDataGenerator
         HashData GetNumericHash(ReadOnlySpan<TKey> keySpan, NumericHashFunc<TKey> hashFunc)
         {
             return HashData.Create(keySpan,
-                cfg.StructureSettings.GetSetting<float>(KnownSettings.HashTableCapacityFactor),
-                cfg.StructureSettings.GetSetting<bool>(KnownSettings.OptimizeHashTableBucketSize),
-                cfg.StructureSettings.GetSetting<bool>(KnownSettings.RoundModuloToPowerOfTwo),
-                cfg.StructureSettings.GetSetting<float>(KnownSettings.RoundModuloToPowerOfTwoThreshold), hashFunc);
+                cfg.StructureSettings.HashTableCapacityFactor,
+                cfg.StructureSettings.OptimizeHashTableBucketSize,
+                cfg.StructureSettings.RoundModuloToPowerOfTwo,
+                cfg.StructureSettings.RoundModuloToPowerOfTwoThreshold, hashFunc);
         }
     }
 
@@ -554,7 +552,7 @@ public static partial class FastDataGenerator
         StructureType.BloomFilter => new BloomFilterStructure<TKey, TValue>(getHashData()),
         StructureType.Conditional => new ConditionalStructure<TKey, TValue>(),
         StructureType.ConstMap => new ConstMapStructure<TKey, TValue>(getHashData()),
-        StructureType.EliasFano => new EliasFanoStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max, cfg.StructureSettings.GetSetting<int>(KnownSettings.EliasFanoSkipQuantum)),
+        StructureType.EliasFano => new EliasFanoStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max, cfg.StructureSettings.EliasFanoSkipQuantum),
         StructureType.HashTable => new HashTableStructure<TKey, TValue>(getHashData()),
         StructureType.HashTableCompact => new HashTableCompactStructure<TKey, TValue>(getHashData()),
         StructureType.HashTablePerfect => new HashTablePerfectStructure<TKey, TValue>(getHashData()),
@@ -562,7 +560,7 @@ public static partial class FastDataGenerator
         StructureType.Range => new RangeStructure<TKey, TValue>(props.DataRanges),
         StructureType.RrrBitVector => new RrrBitVectorStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max, cfg.TypeReductionEnabled),
         StructureType.SingleValue => new SingleValueStructure<TKey, TValue>(),
-        StructureType.Pgm => new PgmStructure<TKey, TValue>(cfg.StructureSettings.GetSetting<int>(KnownSettings.PgmEpsilon), cfg.StructureSettings.GetSetting<int>(KnownSettings.PgmEpsilonRecursive)),
+        StructureType.Pgm => new PgmStructure<TKey, TValue>(cfg.StructureSettings.PgmEpsilon, cfg.StructureSettings.PgmEpsilonRecursive),
         _ => throw new InvalidOperationException($"Unsupported DataStructure {type}")
     };
 

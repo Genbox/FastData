@@ -5,11 +5,11 @@ namespace Genbox.FastData.Generator.Rust;
 
 /// <summary>Configures Rust source generation.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class RustCodeGeneratorConfig(string className)
+public sealed record RustCodeGeneratorConfig(string className)
 {
     /// <summary>Gets or sets the generated Rust type name.</summary>
-    public string ClassName { get; set; } = className;
+    public string ClassName { get; init; } = className;
 
     /// <summary>Gets or sets Rust-specific generator options.</summary>
-    public RustOptions GeneratorOptions { get; set; }
+    public RustOptions GeneratorOptions { get; init; }
 }

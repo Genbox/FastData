@@ -26,3 +26,7 @@ The template layer is responsible for target-language details:
 Structure contexts are deliberately small and serializable into template-friendly DTOs. `TemplatedCodeGenerator` converts many raw contexts into `TemplateData` objects so templates do not need to understand spans, generics, or internal analysis types.
 
 Generator authors should keep target-specific decisions in the generator package and keep the core pipeline language-neutral. See [CreatingGenerators.md](../Development/CreatingGenerators.md) for generator authoring rules.
+
+## Configuration
+
+Generation, analyzer and language-generator configurations are immutable records. Use initializers for new configurations and `with` expressions to derive configurations from existing ones. `StructureType.Auto` selects a structure automatically. Advanced settings are typed properties, for example `new StructureSettings { HashTableCapacityFactor = 2f }`. Nested analyzer configurations share immutable defaults.

@@ -4,4 +4,8 @@ namespace Genbox.FastData.Config.Analysis;
 
 /// <summary>Configures full-tail segment generation from each left-aligned offset.</summary>
 [PublicAPI]
-public sealed class OffsetGeneratorConfig {}
+public sealed record OffsetGeneratorConfig
+{
+    /// <summary>Gets the default configuration.</summary>
+    public static OffsetGeneratorConfig Default { get; } = new OffsetGeneratorConfig();
+}

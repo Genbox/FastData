@@ -5,68 +5,64 @@ using Genbox.FastData.Generators.EarlyExits.Exits;
 namespace Genbox.FastData.Config;
 
 /// <summary>Controls generation, filtering, and reduction of early-exit checks.</summary>
-public class EarlyExitConfig
+public sealed record EarlyExitConfig
 {
-    private readonly HashSet<Type> _disabled = new HashSet<Type>();
-    private readonly HashSet<StructureType> _disabledForStructure = new HashSet<StructureType>();
-    private readonly Dictionary<Type, List<ILimit>> _limits = new Dictionary<Type, List<ILimit>>();
+    private HashSet<Type> DisabledTypes { get; init; } = new HashSet<Type>();
+    private HashSet<StructureType> DisabledStructures { get; init; } = new HashSet<StructureType>();
+    private Dictionary<Type, List<ILimit>> Limits { get; init; } = new Dictionary<Type, List<ILimit>>();
 
     /// <summary>Gets the default early-exit configuration.</summary>
-    public static EarlyExitConfig Default
+    public static EarlyExitConfig Default { get; } = CreateDefault();
+
+    private static EarlyExitConfig CreateDefault()
     {
-        get
-        {
-            EarlyExitConfig cfg = new EarlyExitConfig();
-            cfg.MinItemCount = 3;
-            cfg.MaxCandidates = 4;
-            cfg.Optimize = true;
-            cfg.MinRejectionRatio = 0.05f;
+        EarlyExitConfig cfg = new EarlyExitConfig { MinItemCount = 3, MaxCandidates = 4, Optimize = true, MinRejectionRatio = 0.05f };
 
-            // These don't support early exits
-            cfg.DisableForStructure(StructureType.Range);
-            cfg.DisableForStructure(StructureType.SingleValue);
+        // These don't support early exits
+        cfg.DisabledStructures.Add(StructureType.Range);
+        cfg.DisabledStructures.Add(StructureType.SingleValue);
 
-            cfg.AppendLimit(typeof(ValueBitMaskEarlyExit), new ValueDensityMinMaxLimit(0, 0.25f));
-            cfg.AppendLimit(typeof(ValueLowByteBitmapEarlyExit), new ValueDensityMinMaxLimit(0, 0.50f));
-            cfg.AppendLimit(typeof(LengthBitmapEarlyExit), new ValueDensityMinMaxLimit(0, 0.45f));
-            cfg.AppendLimit(typeof(UnitAtBitmapEarlyExit), new ValueDensityMinMaxLimit(0, 0.45f));
+        cfg.Limits[typeof(ValueBitMaskEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.25f)];
+        cfg.Limits[typeof(ValueLowByteBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.50f)];
+        cfg.Limits[typeof(LengthBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.45f)];
+        cfg.Limits[typeof(UnitAtBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.45f)];
 
-            return cfg;
-        }
+        return cfg;
     }
 
     /// <summary>Gets or sets a value indicating whether generated early exits are disabled.</summary>
-    public bool Disabled { get; set; }
+    public bool Disabled { get; init; }
 
     /// <summary>Gets or sets the minimum item count required before early exits are considered.</summary>
-    public uint MinItemCount { get; set; }
+    public uint MinItemCount { get; init; }
 
     /// <summary>Gets or sets the maximum number of generated early-exit candidates to keep.</summary>
-    public int MaxCandidates { get; set; }
+    public int MaxCandidates { get; init; }
 
     /// <summary>Gets or sets a value indicating whether early-exit expressions are optimized.</summary>
-    public bool Optimize { get; set; }
+    public bool Optimize { get; init; }
 
     /// <summary>Gets or sets the minimum fraction of the observed keyspace an early exit must reject to be kept.</summary>
-    public float MinRejectionRatio { get; set; }
+    public float MinRejectionRatio { get; init; }
 
-    /// <summary>Disables a specific early-exit type.</summary>
+    /// <summary>Returns a configuration with a specific early-exit type disabled.</summary>
     /// <param name="earlyExitType">The early-exit type to disable.</param>
-    public void DisableEarlyExit(Type earlyExitType) => _disabled.Add(earlyExitType);
+    public EarlyExitConfig WithoutEarlyExit(Type earlyExitType) => this with { DisabledTypes = new HashSet<Type>(DisabledTypes) { earlyExitType } };
 
-    /// <summary>Disables generated early exits for a specific structure type.</summary>
+    /// <summary>Returns a configuration with generated early exits disabled for a specific structure type.</summary>
     /// <param name="structureType">The structure type.</param>
-    public void DisableForStructure(StructureType structureType) => _disabledForStructure.Add(structureType);
+    public EarlyExitConfig WithoutStructure(StructureType structureType) => this with { DisabledStructures = new HashSet<StructureType>(DisabledStructures) { structureType } };
 
-    /// <summary>Adds a limit for a specific early-exit type.</summary>
+    /// <summary>Returns a configuration with an additional limit for a specific early-exit type.</summary>
     /// <param name="type">The early-exit type.</param>
     /// <param name="limit">The limit to apply when the early exit is considered.</param>
-    public void AppendLimit(Type type, ILimit limit)
+    public EarlyExitConfig WithLimit(Type type, ILimit limit)
     {
-        if (!_limits.TryGetValue(type, out List<ILimit>? list))
-            _limits[type] = list = new List<ILimit>();
-
+        Dictionary<Type, List<ILimit>> limits = new Dictionary<Type, List<ILimit>>(Limits);
+        List<ILimit> list = Limits.TryGetValue(type, out List<ILimit>? existing) ? new List<ILimit>(existing) : new List<ILimit>();
         list.Add(limit);
+        limits[type] = list;
+        return this with { Limits = limits };
     }
 
     internal bool CheckDensityLimits(Type earlyExitType, float density)
@@ -80,13 +76,13 @@ public class EarlyExitConfig
         return true;
     }
 
-    internal bool IsEarlyExitEnabled(Type earlyExitType) => !_disabled.Contains(earlyExitType);
+    internal bool IsEarlyExitEnabled(Type earlyExitType) => !DisabledTypes.Contains(earlyExitType);
 
-    internal bool IsEnabledForStructure(StructureType structureType) => !_disabledForStructure.Contains(structureType);
+    internal bool IsEnabledForStructure(StructureType structureType) => !DisabledStructures.Contains(structureType);
 
     private IEnumerable<T> GetLimitsOfType<T>(Type type) where T : ILimit
     {
-        if (_limits.TryGetValue(type, out List<ILimit>? limits))
+        if (Limits.TryGetValue(type, out List<ILimit>? limits))
         {
             foreach (ILimit limit in limits)
             {
@@ -95,4 +91,5 @@ public class EarlyExitConfig
             }
         }
     }
+
 }

@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
@@ -246,80 +245,68 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             }
         }
 
-        DataConfig fdCfg = runtimeKeyType == typeof(string) ? new StringDataConfig() : new NumericDataConfig();
-
-        if (fdCfg is StringDataConfig defaultStringCfg)
-            defaultStringCfg.StringAnalyzerConfig = new StringAnalyzerConfig();
-
         object? structureArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.StructureType)).Value.Value;
-        if (structureArg != null)
-            fdCfg.StructureTypeOverride = (CoreStructureType)(byte)(AttributeStructureType)structureArg;
-
+        CoreStructureType structure = structureArg != null ? (CoreStructureType)(byte)(AttributeStructureType)structureArg : CoreStructureType.Auto;
         object? requiredFunctionsArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.RequiredCapability)).Value.Value;
-        if (requiredFunctionsArg != null)
-            fdCfg.RequiredCapability = (Config.StructureCapability)(int)(StructureCapability)requiredFunctionsArg;
-
-        object? ignoreCaseArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.IgnoreCase)).Value.Value;
-
-        if (ignoreCaseArg is true)
-        {
-            if (fdCfg is not StringDataConfig stringCfg)
-                return CreateConfigurationDiagnostic(location, "IgnoreCase is only supported for string keys.");
-
-            stringCfg.IgnoreCase = true;
-        }
-
-        CSharpCodeGeneratorConfig csCfg = new CSharpCodeGeneratorConfig(name);
-        BindValue(() => csCfg.Namespace, ad.NamedArguments);
-
-        object? classVisibilityArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.ClassVisibility)).Value.Value;
-        if (classVisibilityArg != null)
-            csCfg.ClassVisibility = MapClassVisibility((AttributeClassVisibility)classVisibilityArg);
-
-        object? classTypeArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.ClassType)).Value.Value;
-        if (classTypeArg != null)
-            csCfg.ClassType = MapClassType((AttributeClassType)classTypeArg);
-
+        Config.StructureCapability requiredCapability = requiredFunctionsArg != null ? (Config.StructureCapability)(int)(StructureCapability)requiredFunctionsArg : default;
+        bool ignoreCase = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.IgnoreCase)).Value.Value is true;
         object? alArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.AnalysisLevel)).Value.Value;
 
-        if (alArg != null)
+        DataConfig fdCfg;
+        if (runtimeKeyType == typeof(string))
         {
-            AnalysisLevel al = (AnalysisLevel)alArg;
-
-            if (fdCfg is not StringDataConfig stringCfg)
-                return CreateConfigurationDiagnostic(location, "AnalysisLevel is only supported for string keys.");
-
-            stringCfg.StringAnalyzerConfig = al switch
+            AnalysisLevel level = alArg != null ? (AnalysisLevel)alArg : AnalysisLevel.Balanced;
+            // Source generation must not depend on benchmark timing or process-random seeds.
+            StringAnalyzerConfig? analyzerConfig = level switch
             {
                 AnalysisLevel.Disabled => null,
                 AnalysisLevel.Fast => new StringAnalyzerConfig
                 {
+                    BenchmarkIterations = 0,
                     BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig { MaxAttempts = 1000 },
-                    GeneticAnalyzerConfig = new GeneticAnalyzerConfig { PopulationSize = 16, MaxGenerations = 8 },
+                    GeneticAnalyzerConfig = new GeneticAnalyzerConfig { PopulationSize = 16, MaxGenerations = 8, RandomSeed = 1 },
                     GPerfAnalyzerConfig = new GPerfAnalyzerConfig { MaxPositions = 64 }
                 },
-                AnalysisLevel.Balanced => new StringAnalyzerConfig(),
+                AnalysisLevel.Balanced => new StringAnalyzerConfig
+                {
+                    BenchmarkIterations = 0,
+                    GeneticAnalyzerConfig = new GeneticAnalyzerConfig { RandomSeed = 1 }
+                },
                 AnalysisLevel.Aggressive => new StringAnalyzerConfig
                 {
+                    BenchmarkIterations = 0,
                     BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig { MaxAttempts = 157_464 },
-                    GeneticAnalyzerConfig = new GeneticAnalyzerConfig { PopulationSize = 64, MaxGenerations = 100 },
+                    GeneticAnalyzerConfig = new GeneticAnalyzerConfig { PopulationSize = 64, MaxGenerations = 100, RandomSeed = 1 },
                     GPerfAnalyzerConfig = new GPerfAnalyzerConfig { MaxPositions = 255 }
                 },
-                _ => throw new InvalidOperationException("Unsupported AnalysisLevel: " + al)
+                _ => throw new InvalidOperationException("Unsupported AnalysisLevel: " + level)
+            };
+            fdCfg = new StringDataConfig
+            {
+                StructureTypeOverride = structure,
+                RequiredCapability = requiredCapability,
+                IgnoreCase = ignoreCase,
+                StringAnalyzerConfig = analyzerConfig
             };
         }
-
-        // Source generation must not depend on benchmark timing or process-random seeds.
-        if (fdCfg is StringDataConfig { StringAnalyzerConfig: {} analyzerConfig })
+        else
         {
-            analyzerConfig.BenchmarkIterations = 0;
+            if (ignoreCase)
+                return CreateConfigurationDiagnostic(location, "IgnoreCase is only supported for string keys.");
+            if (alArg != null)
+                return CreateConfigurationDiagnostic(location, "AnalysisLevel is only supported for string keys.");
 
-            if (analyzerConfig.GeneticAnalyzerConfig != null)
-                analyzerConfig.GeneticAnalyzerConfig.RandomSeed = 1;
-
-            if (analyzerConfig.GPerfAnalyzerConfig is { Random: true } gperfConfig)
-                gperfConfig.RandomSeed = 1;
+            fdCfg = new NumericDataConfig { StructureTypeOverride = structure, RequiredCapability = requiredCapability };
         }
+
+        object? classVisibilityArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.ClassVisibility)).Value.Value;
+        object? classTypeArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.ClassType)).Value.Value;
+        CSharpCodeGeneratorConfig csCfg = new CSharpCodeGeneratorConfig(name)
+        {
+            Namespace = (string?)ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(CSharpCodeGeneratorConfig.Namespace)).Value.Value,
+            ClassVisibility = classVisibilityArg != null ? MapClassVisibility((AttributeClassVisibility)classVisibilityArg) : CSharpClassVisibility.Internal,
+            ClassType = classTypeArg != null ? MapClassType((AttributeClassType)classTypeArg) : CSharpClassType.Static
+        };
 
         return new CombinedConfig(keysArr, valueArr, fdCfg, csCfg, GetIncrementalKey(ad));
     }
@@ -424,27 +411,6 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
         _ => throw new ArgumentOutOfRangeException(nameof(classType), classType, "Unsupported class type.")
     };
 
-    private static void BindValue<T>(Expression<Func<T?>> property, ImmutableArray<KeyValuePair<string, TypedConstant>> namedArgs)
-    {
-        MemberExpression memberExpr = (MemberExpression)property.Body;
-        MemberExpression? fieldInfo = memberExpr.Expression as MemberExpression;
-        ConstantExpression? constExpr = fieldInfo?.Expression as ConstantExpression;
-        PropertyInfo prop = (PropertyInfo)memberExpr.Member;
-
-        foreach (KeyValuePair<string, TypedConstant> pair in namedArgs)
-        {
-            if (pair.Key == prop.Name)
-            {
-                if (pair.Value.Kind == TypedConstantKind.Error)
-                    throw new InvalidOperationException($"Unable to map value on '{prop.Name}' due to invalid value");
-
-                object target = fieldInfo?.Member is FieldInfo fi ? fi.GetValue(constExpr?.Value) : throw new InvalidOperationException("Cannot find target for: " + prop.Name);
-
-                prop.SetValue(target, pair.Value.Value);
-                break;
-            }
-        }
-    }
 
     private static bool AreEqualSymbols(ISymbol a, ISymbol? b)
     {

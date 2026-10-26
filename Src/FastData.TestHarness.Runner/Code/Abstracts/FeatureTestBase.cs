@@ -13,9 +13,7 @@ public abstract class FeatureTestBase
     [Fact]
     public async Task FloatNaNOrZeroHashSupport()
     {
-        NumericDataConfig config = new NumericDataConfig();
-        config.StructureTypeOverride = StructureType.HashTable;
-        config.EarlyExitConfig.Disabled = true;
+        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTable, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
 
         float[] floats = [1f, 2f, 3f, 4f, 5f];
         string source = FastDataGenerator.Generate(floats, config, Harness.Generator).Source;
@@ -33,9 +31,7 @@ public abstract class FeatureTestBase
     [Fact]
     public async Task RoundModuloToPowerOfTwoSupport()
     {
-        NumericDataConfig config = new NumericDataConfig();
-        config.StructureTypeOverride = StructureType.HashTable;
-        config.EarlyExitConfig.Disabled = true;
+        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTable, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
 
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         string source = FastDataGenerator.Generate(keys, config, Harness.Generator).Source;
@@ -48,9 +44,7 @@ public abstract class FeatureTestBase
     [Fact]
     public async Task FractionalFloatingPointLiteralsMatch()
     {
-        NumericDataConfig config = new NumericDataConfig();
-        config.StructureTypeOverride = StructureType.Array;
-        config.EarlyExitConfig.Disabled = true;
+        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.Array, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
 
         float[] floats = [1.25f, 2.5f, 3.75f];
         string source = FastDataGenerator.Generate(floats, config, Harness.Generator).Source;
@@ -65,10 +59,7 @@ public abstract class FeatureTestBase
     [InlineData(true), InlineData(false)]
     public async Task IgnoreCaseSupport(bool ignoreCase)
     {
-        StringDataConfig config = new StringDataConfig();
-        config.StructureTypeOverride = StructureType.BinarySearch;
-        config.EarlyExitConfig.Disabled = true;
-        config.IgnoreCase = ignoreCase;
+        StringDataConfig config = new StringDataConfig { StructureTypeOverride = StructureType.BinarySearch, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }, IgnoreCase = ignoreCase };
 
         string[] keys = ["Alpha", "bravo", "CHARLIE"];
         string source = FastDataGenerator.Generate(keys, config, GetIgnoreCaseGenerator(ignoreCase)).Source;
@@ -86,9 +77,7 @@ public abstract class FeatureTestBase
     [Fact]
     public async Task SpecialCharacterStringLiteralsCompileAndMatch()
     {
-        StringDataConfig config = new StringDataConfig();
-        config.StructureTypeOverride = StructureType.Array;
-        config.EarlyExitConfig.Disabled = true;
+        StringDataConfig config = new StringDataConfig { StructureTypeOverride = StructureType.Array, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
 
         string[] keys = ["quote\"key", "slash\\key", "line\nkey", "tab\tkey"];
         string source = FastDataGenerator.Generate(keys, config, Harness.Generator).Source;
@@ -102,9 +91,9 @@ public abstract class FeatureTestBase
         StringDataConfig config = new StringDataConfig
         {
             StructureTypeOverride = StructureType.Hyble,
-            StringAnalyzerConfig = null
+            StringAnalyzerConfig = null,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
         };
-        config.EarlyExitConfig.Disabled = true;
 
         string[] keys = ["alpha-0001", "bravo-0002", "charlie-003", "delta-0004", "echo-00005", "foxtrot-006"];
         string[] notPresent = ["alpha-0002", "bravo-0003", "charlie-004", "delta-0005", "echo-00006", "foxtrot-007"];
@@ -120,9 +109,9 @@ public abstract class FeatureTestBase
         {
             StructureTypeOverride = StructureType.Hyble,
             IgnoreCase = true,
-            StringAnalyzerConfig = null
+            StringAnalyzerConfig = null,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
         };
-        config.EarlyExitConfig.Disabled = true;
 
         string[] keys = ["ALPHA-0001", "Bravo-0002", "CHARLIE-003", "Delta-0004", "ECHO-00005", "Foxtrot-006"];
         string[] lookups = ["alpha-0001", "BRAVO-0002", "charlie-003", "DELTA-0004", "echo-00005", "FOXTROT-006"];
@@ -137,10 +126,7 @@ public abstract class FeatureTestBase
     [InlineData(true), InlineData(false)]
     public async Task TypeReductionSupported(bool enabled)
     {
-        NumericDataConfig config = new NumericDataConfig();
-        config.StructureTypeOverride = StructureType.HashTable;
-        config.EarlyExitConfig.Disabled = true;
-        config.TypeReductionEnabled = enabled;
+        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTable, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }, TypeReductionEnabled = enabled };
 
         byte[] keys = [byte.MinValue, 1, byte.MaxValue];
         string source = FastDataGenerator.Generate(keys, config, Harness.Generator).Source;

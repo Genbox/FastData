@@ -17,8 +17,7 @@ public sealed class CSharpFeatureTests(DockerCSharpFixture fixture) : FeatureTes
         if (!ignoreCase)
             return Harness.Generator;
 
-        CSharpCodeGeneratorConfig config = new CSharpCodeGeneratorConfig("FastData");
-        config.ConditionalBranchType = BranchType.If;
+        CSharpCodeGeneratorConfig config = new CSharpCodeGeneratorConfig("FastData") { ConditionalBranchType = BranchType.If };
         return new CSharpCodeGenerator(config);
     }
 }

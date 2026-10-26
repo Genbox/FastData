@@ -11,39 +11,42 @@ namespace Genbox.FastData.Config.Analysis;
 [SuppressMessage("Major Code Smell", "S3928:Parameter names used into ArgumentException constructors should match an existing one ")]
 [SuppressMessage("Major Bug", "S1244:Floating point numbers should not be tested for equality")]
 [SuppressMessage("Usage", "MA0015:Specify the parameter name in ArgumentException", Justification = "Validation runs when configuration properties are materialized, so exceptions identify the invalid property rather than a helper parameter.")]
-public sealed class GPerfAnalyzerConfig : IAnalyzerConfig
+public sealed record GPerfAnalyzerConfig : IAnalyzerConfig
 {
+    /// <summary>Gets the default configuration.</summary>
+    public static GPerfAnalyzerConfig Default { get; } = new GPerfAnalyzerConfig();
+
     private const int MaxKeyPosition = 255;
 
     /// <summary>Maximum one-based automatic key position to consider. FastData requires a value in the range 1 through 255; mandatory positions may exceed this limit.</summary>
-    public uint MaxPositions { get; set; } = 255;
+    public uint MaxPositions { get; init; } = 255;
 
     /// <summary>Optional gperf-style key positions, for example <c>1,4,$</c>, <c>1-8</c>, or <c>*</c>. Positions are one-based; <c>$</c> means the last byte and <c>*</c> means every supported fixed byte position present in the dataset.</summary>
-    public string? KeyPositions { get; set; }
+    public string? KeyPositions { get; init; }
 
     /// <summary>Restricts the algorithm to 7-bit input bytes, matching gperf's <c>--seven-bit</c> option.</summary>
-    public bool SevenBit { get; set; }
+    public bool SevenBit { get; init; }
 
     /// <summary>Disables the keyword length contribution to the hash, matching gperf's <c>--no-strlen</c> option.</summary>
-    public bool NoLength { get; set; }
+    public bool NoLength { get; init; }
 
     /// <summary>Initial value used for associated values. The gperf default is 0. Ignored when <see cref="Random" /> is enabled or <see cref="MultipleIterations" /> is greater than 0.</summary>
-    public int InitialAssociationValue { get; set; }
+    public int InitialAssociationValue { get; init; }
 
     /// <summary>Jump value used while resolving associated-value collisions. The gperf default is 5; even non-zero values are rounded up by the analyzer. Ignored when <see cref="MultipleIterations" /> is greater than 0.</summary>
-    public int Jump { get; set; } = 5;
+    public int Jump { get; init; } = 5;
 
     /// <summary>Number of alternative initial/jump pairs to try, matching gperf's <c>--multiple-iterations</c> option. A value of 0 uses the configured initial and jump values once; values greater than 0 use gperf's generated initial/jump sequence.</summary>
-    public int MultipleIterations { get; set; }
+    public int MultipleIterations { get; init; }
 
     /// <summary>Randomly initializes associated values, matching gperf's <c>--random</c> option. Supersedes <see cref="InitialAssociationValue" /> unless <see cref="MultipleIterations" /> is greater than 0.</summary>
-    public bool Random { get; set; }
+    public bool Random { get; init; }
 
     /// <summary>Optional seed for deterministic random-mode tests. gperf seeds from the current time.</summary>
-    public int? RandomSeed { get; set; }
+    public int? RandomSeed { get; init; }
 
     /// <summary>Multiplier for the associated-value range. FastData requires a finite positive value and does not support gperf CLI compatibility forms such as zero clamping or negative reciprocals.</summary>
-    public double SizeMultiple { get; set; } = 1.0;
+    public double SizeMultiple { get; init; } = 1.0;
 
     internal GPerfAnalyzerOptions CreateOptions()
     {

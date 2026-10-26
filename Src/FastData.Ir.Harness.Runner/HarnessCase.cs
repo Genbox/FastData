@@ -54,10 +54,11 @@ internal sealed class HarnessCase<TKey, TValue>(string name, StructureType struc
 
     private string GenerateSource(ICodeGenerator generator)
     {
-        DataConfig config = keys is string[] ? new StringDataConfig { IgnoreCase = ignoreCase } : new NumericDataConfig();
-        config.StructureTypeOverride = Structure;
-        config.AllowApproximation = Approximate;
-        config.EarlyExitConfig.Disabled = true;
+        DataConfig config = keys is string[]
+            ? new StringDataConfig { IgnoreCase = ignoreCase, StructureTypeOverride = Structure, AllowApproximation = Approximate, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } }
+            : new NumericDataConfig { StructureTypeOverride = Structure, AllowApproximation = Approximate,
+            EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true }
+        };
 
         return config switch
         {

@@ -12,8 +12,7 @@ public class NumericEarlyExitsTests
     [Fact]
     public void GetExits_ConfigDisabled_ReturnsEmpty()
     {
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.Disabled = true;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { Disabled = true };
 
         IEarlyExit[] exits = GetExits([(10, 10), (20, 20)], 10, 2, 10, cfg);
         Assert.Empty(exits);
@@ -23,7 +22,7 @@ public class NumericEarlyExitsTests
     public void GetExits_DisabledForStructure_ReturnsEmpty()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableForStructure(StructureType.Array);
+        cfg = cfg.WithoutStructure(StructureType.Array);
 
         IEarlyExit[] exits = GetExits([(10, 10), (20, 20)], 10, 2, 10, cfg);
         Assert.Empty(exits);
@@ -32,8 +31,7 @@ public class NumericEarlyExitsTests
     [Fact]
     public void GetExits_ItemCountAtMinThreshold_ReturnsEmpty()
     {
-        EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.MinItemCount = 3;
+        EarlyExitConfig cfg = EarlyExitConfig.Default with { MinItemCount = 3 };
 
         IEarlyExit[] exits = GetExits([(10, 10), (20, 20)], 10, 2, 3, cfg);
         Assert.Empty(exits);
@@ -52,8 +50,8 @@ public class NumericEarlyExitsTests
     public void GetExits_SingletonRangeWithGap_EmitsExpectedExitTypes()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableEarlyExit(typeof(ValueBitMaskEarlyExit));
-        cfg.MinRejectionRatio = 0f;
+        cfg = cfg.WithoutEarlyExit(typeof(ValueBitMaskEarlyExit));
+        cfg = cfg with { MinRejectionRatio = 0f };
 
         IEarlyExit[] exits = GetExits([(10, 10), (20, 30)], 20, 0, 10, cfg);
 
@@ -66,9 +64,9 @@ public class NumericEarlyExitsTests
     public void GetExits_EmitsBitMaskOnlyWhenMaskAndDensityAreValid()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableEarlyExit(typeof(ValueLessThanEarlyExit<>));
-        cfg.DisableEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
-        cfg.MinRejectionRatio = 0f;
+        cfg = cfg.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
+        cfg = cfg with { MinRejectionRatio = 0f };
 
         IEarlyExit[] valid = GetExits([(10, 10)], 20, 10, 100, cfg);
         Assert.Contains(valid, static x => x is ValueBitMaskEarlyExit { Mask: 10 });
@@ -87,12 +85,11 @@ public class NumericEarlyExitsTests
     public void GetExits_WithMaxCandidates_SelectsLargestKeyspacesInOrder()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableEarlyExit(typeof(ValueBitMaskEarlyExit));
-        cfg.DisableEarlyExit(typeof(ValueLessThanEarlyExit<>));
-        cfg.DisableEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
-        cfg.DisableEarlyExit(typeof(ValueBitSetEarlyExit<>));
-        cfg.MaxCandidates = 3;
-        cfg.MinRejectionRatio = 0f;
+        cfg = cfg.WithoutEarlyExit(typeof(ValueBitMaskEarlyExit));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueBitSetEarlyExit<>));
+        cfg = cfg with { MaxCandidates = 3, MinRejectionRatio = 0f };
 
         IEarlyExit[] exits = GetExits([(1, 1), (3, 3), (8, 8), (20, 20), (40, 40)], 39, 0, 20, cfg);
 
@@ -111,10 +108,10 @@ public class NumericEarlyExitsTests
     public void GetExits_RejectionBelowThreshold_DiscardsRangeExit()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableEarlyExit(typeof(ValueBitMaskEarlyExit));
-        cfg.DisableEarlyExit(typeof(ValueLessThanEarlyExit<>));
-        cfg.DisableEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
-        cfg.MinRejectionRatio = 0.5f;
+        cfg = cfg.WithoutEarlyExit(typeof(ValueBitMaskEarlyExit));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
+        cfg = cfg with { MinRejectionRatio = 0.5f };
 
         IEarlyExit[] exits = GetExits([(10, 10), (12, 12)], 2, 0, 10, cfg);
 
@@ -125,7 +122,7 @@ public class NumericEarlyExitsTests
     public void GetExits_ObservedRangeBaseline_KeepsLessThanExit()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
 
         // Observed range is tiny (1000..1003), so the less-than exit covers a large share of the observed span.
         IEarlyExit[] exits = GetExits([(1000u, 1003u)], 3, 0, 4, cfg);
@@ -140,10 +137,10 @@ public class NumericEarlyExitsTests
     public void GetExits_CharKeys_EmitsLowByteBitmapExit()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableEarlyExit(typeof(ValueBitMaskEarlyExit));
-        cfg.DisableEarlyExit(typeof(ValueLessThanEarlyExit<>));
-        cfg.DisableEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
-        cfg.MinRejectionRatio = 0f;
+        cfg = cfg.WithoutEarlyExit(typeof(ValueBitMaskEarlyExit));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
+        cfg = cfg with { MinRejectionRatio = 0f };
 
         char[] keys = ['a', 'e', 'i', 'm', 'q', 'u', 'y', '}', '\u0081'];
         DataRanges<char> dataRanges = new DataRanges<char>(1);
@@ -174,7 +171,7 @@ public class NumericEarlyExitsTests
     public void GetExits_LowByteBitmapDisabled_DoesNotEmitLowByteBitmapExit()
     {
         EarlyExitConfig cfg = LowByteOnlyConfig();
-        cfg.DisableEarlyExit(typeof(ValueLowByteBitmapEarlyExit));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueLowByteBitmapEarlyExit));
         int[] keys = [0x100, 0x200, 0x300, 0x400, 0x500, 0x600, 0x700, 0x800, 0x900];
         DataRanges<int> dataRanges = new DataRanges<int>(1);
         dataRanges.Add(0x100, 0x900);
@@ -212,7 +209,7 @@ public class NumericEarlyExitsTests
 
     private static IEarlyExit[] GetExits<T>(List<(T Start, T End)> ranges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig cfg)
     {
-        cfg.DisableEarlyExit(typeof(ValueLowByteBitmapEarlyExit));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueLowByteBitmapEarlyExit));
 
         DataRanges<T> dataRanges = new DataRanges<T>(ranges.Count);
         T[] keys = new T[ranges.Count];
@@ -230,11 +227,11 @@ public class NumericEarlyExitsTests
     private static EarlyExitConfig LowByteOnlyConfig()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
-        cfg.DisableEarlyExit(typeof(ValueBitMaskEarlyExit));
-        cfg.DisableEarlyExit(typeof(ValueLessThanEarlyExit<>));
-        cfg.DisableEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
-        cfg.DisableEarlyExit(typeof(ValueBitSetEarlyExit<>));
-        cfg.MinRejectionRatio = 0f;
+        cfg = cfg.WithoutEarlyExit(typeof(ValueBitMaskEarlyExit));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>));
+        cfg = cfg.WithoutEarlyExit(typeof(ValueBitSetEarlyExit<>));
+        cfg = cfg with { MinRejectionRatio = 0f };
         return cfg;
     }
 }
