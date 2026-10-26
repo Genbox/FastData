@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Genbox.FastData.Ir.Interop;
 using Genbox.FastData.Ir.Model;
 using Genbox.FastData.Ir.Model.Abstracts;
@@ -35,9 +36,12 @@ public class IrClrConverterTests
     [Fact]
     public void PrimitiveArrayCapturePreservesPayloads()
     {
-        float[] source = [1.25f, -0.0f, BitConverter.Int32BitsToSingle(0x7FA12345)];
+        int[] bits = [0x3FA00000, int.MinValue, 0x7FA12345];
+
+        // Keep the signaling NaN in raw storage so floating-point evaluation cannot quiet it.
+        float[] source = MemoryMarshal.Cast<int, float>(bits).ToArray();
         IrPackedArrayLiteral<float> captured = Assert.IsType<IrPackedArrayLiteral<float>>(IrClrConverter.FromValue(source));
-        Assert.Equal([0x3FA00000, int.MinValue, 0x7FA12345], captured.Values.Select(BitConverter.SingleToInt32Bits));
+        Assert.Equal(bits, MemoryMarshal.Cast<float, int>(captured.AsSpan()).ToArray());
         Assert.Empty(Assert.IsType<IrPackedArrayLiteral<byte>>(IrClrConverter.FromValue(Array.Empty<byte>())).Values);
     }
 
