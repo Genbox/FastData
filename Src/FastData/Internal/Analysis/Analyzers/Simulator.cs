@@ -27,10 +27,10 @@ internal sealed class Simulator
     internal int UnitSize { get; }
     internal byte[][] EncodedData { get; }
 
-    internal Candidate Run(IStringHash stringHash, Func<Expression, double>? extraFitness = null)
+    internal Candidate Run(IStringHash stringHash, Func<Expression, double>? extraFitness = null, StringHashFunc? evaluate = null)
     {
         Expression<StringHashFunc> expression = stringHash.GetExpression();
-        StringHashFunc function = expression.Compile();
+        StringHashFunc function = evaluate ?? expression.Compile();
         _set.SetHash(function);
 
         int collisions = 0;
@@ -48,7 +48,8 @@ internal sealed class Simulator
         if (extraFitness != null)
             fitness = (fitness + extraFitness(expression)) * 0.5;
 
-        return new Candidate(stringHash, fitness, collisions, expression, function);
+        // A scoring evaluator interprets the hash; only a delegate compiled from the expression is kept for benchmarking.
+        return new Candidate(stringHash, fitness, collisions, expression, evaluate == null ? function : null);
     }
 
     private sealed class NoEqualityEmulator(uint capacity)

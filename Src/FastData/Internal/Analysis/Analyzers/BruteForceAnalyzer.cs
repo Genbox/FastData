@@ -50,6 +50,16 @@ internal sealed partial class BruteForceAnalyzer(StringKeyProperties props, Brut
         ArraySegment[] segments = SegmentManager.Generate(props, generatorConfig).ToArray();
         Candidate? bestPerfect = null;
 
+        List<Avalanche> avalanches = new List<Avalanche>();
+
+        foreach (IAvalancheGenerator generator in _avalanchers)
+        {
+            generator.Reset();
+            while (generator.TryGet(out Avalanche operation))
+                avalanches.Add(operation);
+        }
+
+        Func<ulong, ulong>?[] compiledAvalanches = new Func<ulong, ulong>?[avalanches.Count];
         int attempts = 0;
 
         // Try each hash shape across every likely segment before increasing hash complexity.
@@ -62,32 +72,31 @@ internal sealed partial class BruteForceAnalyzer(StringKeyProperties props, Brut
                 if (logger.IsEnabled(LogLevel.Trace))
                     LogMixer(logger, ExpressionHelper.Print(mixer));
 
-                foreach (IAvalancheGenerator avGen in _avalanchers)
+                Func<ulong, ulong, ulong>? compiledMixer = null;
+
+                for (int i = 0; i < avalanches.Count; i++)
                 {
-                    avGen.Reset();
+                    Avalanche avalanche = avalanches[i];
+                    if (logger.IsEnabled(LogLevel.Trace))
+                        LogAvalanche(logger, ExpressionHelper.Print(avalanche));
 
-                    while (avGen.TryGet(out Avalanche avalanche))
+                    foreach (ArraySegment segment in segments)
                     {
-                        if (logger.IsEnabled(LogLevel.Trace))
-                            LogAvalanche(logger, ExpressionHelper.Print(avalanche));
+                        BruteForceStringHash spec = new BruteForceStringHash(segment, mixer, avalanche, sim.UnitSize) { IgnoreCase = ignoreCase };
+                        BruteForceHashEvaluator evaluator = new BruteForceHashEvaluator(segment, compiledMixer ??= BruteForceHashEvaluator.Compile(mixer), compiledAvalanches[i] ??= BruteForceHashEvaluator.Compile(avalanche), ignoreCase);
+                        Candidate current = sim.Run(spec, expression => FitnessHelper.CalculateFitness(props, spec.Segment, expression), evaluator.Evaluate);
 
-                        foreach (ArraySegment segment in segments)
-                        {
-                            BruteForceStringHash spec = new BruteForceStringHash(segment, mixer, avalanche, sim.UnitSize) { IgnoreCase = ignoreCase };
-                            Candidate current = sim.Run(spec, expression => FitnessHelper.CalculateFitness(props, spec.Segment, expression));
+                        // A perfect candidate can score lower than a simple non-perfect one, so keep it outside the heap too.
+                        if (current.Collisions == 0 && (bestPerfect == null || current.Fitness > bestPerfect.Fitness))
+                            bestPerfect = current;
 
-                            // A perfect candidate can score lower than a simple non-perfect one, so keep it outside the heap too.
-                            if (current.Collisions == 0 && (bestPerfect == null || current.Fitness > bestPerfect.Fitness))
-                                bestPerfect = current;
+                        if (heap.Add(current.Fitness, current) && logger.IsEnabled(LogLevel.Debug))
+                            LogBetterCandidate(logger, current.Fitness, current.Collisions, ExpressionHelper.Print(mixer), ExpressionHelper.Print(avalanche));
 
-                            if (heap.Add(current.Fitness, current) && logger.IsEnabled(LogLevel.Debug))
-                                LogBetterCandidate(logger, current.Fitness, current.Collisions, ExpressionHelper.Print(mixer), ExpressionHelper.Print(avalanche));
+                        attempts++;
 
-                            attempts++;
-
-                            if (current.Collisions == 0 || heap.HasMaxFitness || attempts >= config.MaxAttempts)
-                                return GetResults(heap, bestPerfect);
-                        }
+                        if (current.Collisions == 0 || heap.HasMaxFitness || attempts >= config.MaxAttempts)
+                            return GetResults(heap, bestPerfect);
                     }
                 }
             }

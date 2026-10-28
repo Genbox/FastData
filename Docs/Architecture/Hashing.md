@@ -44,7 +44,7 @@ This matching is important: the core pipeline hashes the input keys at generatio
 
 Each analyzer returns one or more `Candidate` objects. A candidate contains the `IStringHash`, a fitness score, a collision count, and optionally a benchmark time.
 
-`Simulator` evaluates a candidate by compiling its expression and inserting every encoded key into a bucket array without doing equality checks. A second item landing in an occupied bucket counts as a collision. Fitness starts as `(capacity - collisions) / capacity`, where capacity is the simulated bucket count. Brute-force and genetic candidates also add an extra fitness term from `FitnessHelper` that favors shorter byte segments and smaller expressions.
+`Simulator` evaluates a candidate by inserting every encoded key into a bucket array without doing equality checks. Brute-force scoring uses a shared segment evaluator with lazily compiled mixer and avalanche operators, reused across segment combinations. It still builds each candidate expression for the same fitness calculation, but compiles complete hashes only for shortlisted speed measurements and final generation. For other analyzers, the simulator continues compiling candidate expressions as before. The brute-force candidate order, stopping conditions and full `MaxAttempts` budget are unchanged. A second item landing in an occupied bucket counts as a collision. Fitness starts as `(capacity - collisions) / capacity`, where capacity is the simulated bucket count. Brute-force and genetic candidates also add an extra fitness term from `FitnessHelper` that favors shorter byte segments and smaller expressions.
 
 Selection prefers perfect candidates but still measures hash-evaluation speed:
 
@@ -56,7 +56,7 @@ Selection prefers perfect candidates but still measures hash-evaluation speed:
 
 With the fixed `PerfectHashThreshold` of `0.25`, a colliding candidate must be more than 25% faster, strictly below 75% of the perfect candidate's time, to displace it. If no perfect candidate exists, every colliding candidate is benchmarked and the fastest wins. This candidate timing measures one hash function on one representative input; it is not the Analyzer's generated lookup benchmark.
 
-Each candidate retains its expression and lazily cached compiled delegate for reuse across simulation, timing and final hash-code generation. Genetic simulation caching keeps only fitness and collision counts for each evaluated genotype. Finalists build and cache their expression and compiled delegate lazily when needed. Compilation caches live with the analysis/search results, rather than in a global cache.
+Each candidate retains its expression and lazily cached compiled delegate for reuse across simulation, timing and final hash-code generation. Genetic simulation caching keeps only fitness and collision counts for each evaluated genotype. Finalists build and cache their expression and compiled delegate lazily when needed. The mutable shared brute-force scoring evaluator is never cached as a candidate delegate. Compilation caches live with the analysis/search results, rather than in a global cache.
 
 After selection, `HashData.Create()` computes final hash codes and the final table size using `HashTableCapacityFactor`, optional bucket-size optimization, and optional power-of-two modulo rounding. `HashData.HashCodesPerfect` means there are no collisions after applying the final table modulo, which allows `StringStructures` to choose `HashTablePerfect`.
 
