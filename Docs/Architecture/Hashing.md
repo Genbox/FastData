@@ -46,17 +46,14 @@ Each analyzer returns one or more `Candidate` objects. A candidate contains the 
 
 `Simulator` evaluates a candidate by inserting every encoded key into a bucket array without doing equality checks. Brute-force scoring uses a shared segment evaluator with lazily compiled mixer and avalanche operators, reused across segment combinations. It still builds each candidate expression for the same fitness calculation, but compiles complete hashes only for shortlisted speed measurements and final generation. For other analyzers, the simulator continues compiling candidate expressions as before. The brute-force candidate order, stopping conditions and full `MaxAttempts` budget are unchanged. A second item landing in an occupied bucket counts as a collision. Fitness starts as `(capacity - collisions) / capacity`, where capacity is the simulated bucket count. Brute-force and genetic candidates also add an extra fitness term from `FitnessHelper` that favors shorter byte segments and smaller expressions.
 
-Selection prefers perfect candidates but still measures hash-evaluation speed:
+Selection uses collision quality to reject poor candidates before comparing hash-evaluation speed:
 
-1. candidates are split into collision-free and colliding groups.
-2. each perfect candidate is benchmarked by repeatedly hashing the encoded key at the middle dataset index.
-3. the highest-fitness colliding candidate is benchmarked too, when one exists.
-4. the fastest perfect candidate wins if it is at least as fast as the best colliding candidate.
-5. otherwise, the colliding candidate wins only when its time is below `perfectTime * (1 - PerfectHashThreshold)`.
+1. find the fewest simulated bucket collisions among all returned candidates.
+2. benchmark only candidates within `CollisionTolerancePercent` of that minimum (default 5%), rounding the allowed increase down to a whole collision. At the default, a minimum of 100 admits up to 105; a minimum of 1,800 admits up to 1,890.
+3. if exactly one candidate qualifies, select it without compiling or timing it for comparison. Otherwise, choose the fastest qualifying candidate by repeatedly hashing the encoded key at the middle dataset index, using fitness to break equal-time ties.
+4. if timing is disabled, choose the highest-fitness candidate with the fewest collisions.
 
-With the fixed `PerfectHashThreshold` of `0.25`, a colliding candidate must be more than 25% faster, strictly below 75% of the perfect candidate's time, to displace it. If no perfect candidate exists, every colliding candidate is benchmarked and the fastest wins. This candidate timing measures one hash function on one representative input; it is not the Analyzer's generated lookup benchmark.
-
-Each candidate retains its expression and lazily cached compiled delegate for reuse across simulation, timing and final hash-code generation. Genetic simulation caching keeps only fitness and collision counts for each evaluated genotype. Finalists build and cache their expression and compiled delegate lazily when needed. The mutable shared brute-force scoring evaluator is never cached as a candidate delegate. Compilation caches live with the analysis/search results, rather than in a global cache.
+If the minimum is zero, only collision-free candidates qualify. Otherwise, the tolerance permits small quality differences in exchange for speed while excluding substantially worse distributions. Rejected candidates are not compiled for timing. Each candidate retains its expression and lazily cached compiled delegate for reuse across simulation, timing and final hash-code generation. Genetic simulation caching keeps only fitness and collision counts for each evaluated genotype. Finalists build and cache their expression and compiled delegate lazily when needed. The mutable shared brute-force scoring evaluator is never cached as a candidate delegate. Compilation caches live with the analysis/search results, rather than in a global cache. Candidate timing measures one hash function on one representative input; it is not the Analyzer's generated lookup benchmark. The analyzer search budgets and stopping conditions are unchanged.
 
 After selection, `HashData.Create()` computes final hash codes and the final table size using `HashTableCapacityFactor`, optional bucket-size optimization, and optional power-of-two modulo rounding. `HashData.HashCodesPerfect` means there are no collisions after applying the final table modulo, which allows `StringStructures` to choose `HashTablePerfect`.
 
@@ -173,8 +170,8 @@ Hash structures call this generated `Hash()` method and then apply the structure
 
 `StringAnalyzerConfig` enables all four analyzers by default and controls final benchmarking:
 
-* `BenchmarkIterations`: number of repeated hash calls used for timing candidates. Setting it to zero disables timing and selects the highest-fitness collision-free candidate, or the highest-fitness colliding candidate when none is collision-free.
-* `PerfectHashThreshold`: fixed at `0.25` in the current public config.
+* `CollisionTolerancePercent`: maximum percentage increase over the minimum collision count allowed during speed selection. Defaults to `5`; set it to `0` for strict collision priority, or e.g. `10` to allow up to 10% more collisions. Collision-free candidates remain protected for any tolerance.
+* `BenchmarkIterations`: number of repeated hash calls used for timing candidates within the configured collision tolerance. Setting it to zero disables timing and selects the highest-fitness candidate among those with the fewest collisions.
 * analyzer-specific config objects can be set to `null` to disable individual analyzers.
 
 The CLI maps analysis levels to this config:

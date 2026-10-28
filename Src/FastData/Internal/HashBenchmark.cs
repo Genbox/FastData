@@ -53,100 +53,42 @@ internal static class HashBenchmark
         }
 
         if (cfg.BenchmarkIterations == 0)
-            return GetBestByFitness(candidates);
+            return GetBestCandidate(candidates, Array.Empty<byte>(), 0, 0, cfg.CollisionTolerancePercent);
 
-        //Split candidates into perfect and not perfect
-        List<Candidate> perfect = new List<Candidate>(candidates.Count);
-        List<Candidate> notPerfect = new List<Candidate>(candidates.Count);
-
-        foreach (Candidate candidate in candidates)
-        {
-            if (candidate.Collisions == 0)
-                perfect.Add(candidate);
-            else
-                notPerfect.Add(candidate);
-        }
-
-        //Sort both on fitness
-        perfect.Sort(static (a, b) => b.Fitness.CompareTo(a.Fitness));
-        notPerfect.Sort(static (a, b) => b.Fitness.CompareTo(a.Fitness));
-
-        // Use a real key for benchmarking so the timing reflects actual data patterns (e.g., data-dependent branches in hash functions).
-        // Pick the median-length key as a representative sample.
+        // Use a real key so timing reflects actual data-dependent branches.
         byte[] testBytes = new byte[props.LengthData.MaxByteLength];
-
         string sampleKey = data[data.Length / 2];
         int testLength = StringHelper.GetBytes(sampleKey, testBytes, encoding);
-
-        //We start with the perfect results (if any)
-        if (perfect.Count > 0)
-        {
-            foreach (Candidate candidate in perfect)
-                Benchmark(testBytes, testLength, cfg.BenchmarkIterations, candidate);
-
-            //Sort by time
-            perfect.Sort(static (a, b) => a.Time.CompareTo(b.Time));
-
-            //Take the first non-perfect candidate (the highest fitness) and benchmark it too
-            if (notPerfect.Count > 0)
-            {
-                Candidate np = notPerfect[0];
-                Benchmark(testBytes, testLength, cfg.BenchmarkIterations, np);
-
-                //If the perfect is faster, we use that one.
-                Candidate p = perfect[0];
-
-                if (p.Time <= np.Time)
-                    return p;
-
-                //If the not-perfect is faster, it has to be so by 25% before we pick it over a perfect hash.
-                //E.g. we still want the perfect, even if it is 25% slower
-
-                double threshold = p.Time * (1.0 - cfg.PerfectHashThreshold);
-
-                if (np.Time < threshold)
-                    return np;
-
-                return p;
-            }
-
-            return perfect[0];
-        }
-
-        //If there are no perfect candidates, we benchmark all the not-perfect candidates
-        foreach (Candidate candidate in notPerfect)
-            Benchmark(testBytes, testLength, cfg.BenchmarkIterations, candidate);
-
-        notPerfect.Sort(static (a, b) => a.Time.CompareTo(b.Time));
-        return notPerfect[0];
+        return GetBestCandidate(candidates, testBytes, testLength, cfg.BenchmarkIterations, cfg.CollisionTolerancePercent);
     }
 
-    private static Candidate GetBestByFitness(List<Candidate> candidates)
+    internal static Candidate GetBestCandidate(List<Candidate> candidates, byte[] data, int length, int iterations, uint collisionTolerancePercent)
     {
-        Candidate? bestPerfect = null;
-        Candidate? bestColliding = null;
+        if (candidates.Count == 0)
+            throw new InvalidOperationException("No string hash candidates were produced.");
 
-        foreach (Candidate candidate in candidates)
-        {
-            if (candidate.Collisions == 0)
-            {
-                if (bestPerfect == null || candidate.Fitness > bestPerfect.Fitness)
-                    bestPerfect = candidate;
-            }
-            else if (bestColliding == null || candidate.Fitness > bestColliding.Fitness)
-                bestColliding = candidate;
-        }
+        int minCollisions = candidates.Min(static candidate => candidate.Collisions);
 
-        return bestPerfect ?? bestColliding ?? throw new InvalidOperationException("No string hash candidates were produced.");
+        // Without timing, preserve exact quality and prefer the fittest hash.
+        if (iterations == 0)
+            return candidates.Where(candidate => candidate.Collisions == minCollisions).OrderByDescending(static candidate => candidate.Fitness).First();
+
+        // Timing may trade a small increase in collisions for speed.
+        long maxCollisions = minCollisions + ((minCollisions * collisionTolerancePercent) / 100);
+        Candidate[] qualifying = candidates.Where(candidate => candidate.Collisions <= maxCollisions).ToArray();
+        if (qualifying.Length == 1)
+            return qualifying[0];
+
+        foreach (Candidate candidate in qualifying)
+            Benchmark(data, length, iterations, candidate);
+
+        return qualifying.OrderBy(static candidate => candidate.Time).ThenByDescending(static candidate => candidate.Fitness).First();
     }
 
     private static void Benchmark(byte[] data, int length, int iterations, Candidate candidate)
     {
         //The candidate has already been benchmarked. Do nothing.
         if (candidate.Time >= double.Epsilon)
-            return;
-
-        if (iterations == 0)
             return;
 
         StringHashFunc func = candidate.GetHashFunc();
