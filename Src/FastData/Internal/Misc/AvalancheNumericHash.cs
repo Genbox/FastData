@@ -1,10 +1,13 @@
 using System.Linq.Expressions;
 using Genbox.FastData.Generators.StringHash.Framework;
+using JetBrains.Annotations;
 
 namespace Genbox.FastData.Internal.Misc;
 
+[NoReorder]
 internal static class AvalancheNumericHash
 {
+    // Initialization order matters: metadata must exist before compiling its expression.
     internal static NumericHashInfo Info { get; } = new NumericHashInfo(CreateExpression(), "64-bit avalanche");
     private static readonly Func<ulong, ulong> _hash = Info.Expression.Compile();
 
