@@ -21,7 +21,7 @@ namespace Genbox.FastData.Internal.Analysis.Analyzers;
 
 internal sealed partial class GeneticAnalyzer(StringKeyProperties props, GeneticAnalyzerConfig geneticConfig, SegmentGeneratorConfig generatorConfig, Simulator sim, ILogger<GeneticAnalyzer> logger, bool ignoreCase = false) : IStringHashAnalyzer
 {
-    private readonly Dictionary<GeneticSimulationKey, (double Fitness, int Collisions)> _simulationCache = new Dictionary<GeneticSimulationKey, (double, int)>();
+    private readonly Dictionary<GeneticSimulationKey, (double Fitness, int Collisions)> _simulationCache = new Dictionary<GeneticSimulationKey, (double Fitness, int Collisions)>();
 
     /*
      This is a genetic algorithm that determines the best configuration from a random population, that via evolution is biased
@@ -122,13 +122,11 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
 
         foreach (Entity entity in engine.Evolve(data, Simulation, selection, crossOver, mutation, reinsertion, termination, random))
         {
-            Entity localEntity = entity;
-            GeneticStringHash hash = CopyGenes(ref localEntity);
+            GeneticSimulationKey key = GetSimulationKey(entity);
+            Candidate candidate = new Candidate(CreateHash(key), entity.Fitness, entity.Tag);
 
-            int collisions = entity.Tag;
-
-            if (heap.Add(entity.Fitness, new Candidate(hash, entity.Fitness, collisions)))
-                LogBetterCandidate(logger, entity.Fitness, collisions, ExpressionHelper.Print(hash.GetExpression()));
+            if (heap.Add(candidate.Fitness, candidate) && logger.IsEnabled(LogLevel.Debug))
+                LogBetterCandidate(logger, candidate.Fitness, candidate.Collisions, ExpressionHelper.Print(candidate.Expression));
 
             if (heap.HasMaxFitness)
                 break;
@@ -139,11 +137,7 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
 
     private void Simulation(ReadOnlySpan<string> data, ref Entity entity)
     {
-        GeneticSimulationKey key = new GeneticSimulationKey(((ArraySegmentGene)entity.Genes[0]).Value,
-            ((IntGene)entity.Genes[1]).Value,
-            ((IntGene)entity.Genes[2]).Value,
-            ((IntGene)entity.Genes[3]).Value,
-            ((IntGene)entity.Genes[4]).Value);
+        GeneticSimulationKey key = GetSimulationKey(entity);
 
         if (_simulationCache.TryGetValue(key, out (double Fitness, int Collisions) cached))
         {
@@ -152,13 +146,7 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
             return;
         }
 
-        GeneticStringHash spec = new GeneticStringHash(key.Segment,
-            key.MixerSeed,
-            key.MixerIterations,
-            key.AvalancheSeed,
-            key.AvalancheIterations,
-            ignoreCase,
-            sim.UnitSize);
+        GeneticStringHash spec = CreateHash(key);
 
         //Run the simulation
         Candidate candidate = sim.Run(spec, expression => FitnessHelper.CalculateFitness(props, spec.Segment, expression));
@@ -169,13 +157,14 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
         entity.Tag = candidate.Collisions; //We cache collisions here and pull it out later
     }
 
-    private GeneticStringHash CopyGenes(ref Entity entity) => new GeneticStringHash(((ArraySegmentGene)entity.Genes[0]).Value,
+    private GeneticStringHash CreateHash(GeneticSimulationKey key) => new GeneticStringHash(key.Segment,
+        key.MixerSeed, key.MixerIterations, key.AvalancheSeed, key.AvalancheIterations, ignoreCase, sim.UnitSize);
+
+    private static GeneticSimulationKey GetSimulationKey(in Entity entity) => new GeneticSimulationKey(((ArraySegmentGene)entity.Genes[0]).Value,
         ((IntGene)entity.Genes[1]).Value,
         ((IntGene)entity.Genes[2]).Value,
         ((IntGene)entity.Genes[3]).Value,
-        ((IntGene)entity.Genes[4]).Value,
-        ignoreCase,
-        sim.UnitSize);
+        ((IntGene)entity.Genes[4]).Value);
 
     [StructLayout(LayoutKind.Auto)]
     private readonly record struct GeneticSimulationKey(ArraySegment Segment, int MixerSeed, int MixerIterations, int AvalancheSeed, int AvalancheIterations);

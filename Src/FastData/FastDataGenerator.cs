@@ -357,27 +357,27 @@ public static partial class FastDataGenerator
 
         StringHashAnalysis GetStringHash(ReadOnlySpan<string> keySpan, StructureType selectedType)
         {
-            IStringHash stringHash;
+            Candidate candidate;
 
             if (selectedType == StructureType.BloomFilter)
-                stringHash = new Djb2StringHash(encoding, cfg.IgnoreCase);
+                candidate = new Candidate(new Djb2StringHash(encoding, cfg.IgnoreCase), 0, 0);
             else if (selectedType == StructureType.ConstMap)
-                stringHash = XxHash64StringHash.GetInstance(encoding, cfg.IgnoreCase);
+                candidate = new Candidate(XxHash64StringHash.GetInstance(encoding, cfg.IgnoreCase), 0, 0);
             else if (cfg.StringAnalyzerConfig != null)
             {
-                Candidate candidate = HashBenchmark.GetBestHash(keySpan, props, cfg.StringAnalyzerConfig, factory, encoding, true, cfg.IgnoreCase);
+                candidate = HashBenchmark.GetBestHash(keySpan, props, cfg.StringAnalyzerConfig, factory, encoding, true, cfg.IgnoreCase);
                 LogStringHashFitness(logger, candidate.Fitness);
-                stringHash = candidate.StringHash;
             }
             else
             {
                 // When string analysis is disabled, we still produce an expression that needs compilation. This is because the hashes are produced in FastData's core
                 // and the generated code's hash function must match, otherwise the generated hashes will be different from the runtime's hashes.
-                stringHash = DefaultStringHash.GetInstance(encoding, cfg.IgnoreCase);
+                candidate = new Candidate(DefaultStringHash.GetInstance(encoding, cfg.IgnoreCase), 0, 0);
             }
 
-            Expression<StringHashFunc> expression = stringHash.GetExpression();
-            StringHashFunc hashFunc = expression.Compile();
+            IStringHash stringHash = candidate.StringHash;
+            Expression<StringHashFunc> expression = candidate.Expression;
+            StringHashFunc hashFunc = candidate.GetHashFunc();
             IEarlyExit[] hashExits = stringHash.GetMandatoryExits().ToArray();
 
             byte[] buffer = new byte[props.LengthData.MaxByteLength];

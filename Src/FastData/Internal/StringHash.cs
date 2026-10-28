@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.StringHash;
@@ -17,8 +16,6 @@ internal static class StringHash
             return DefaultStringHash.GetInstance(encoding, ignoreCase).GetExpression().Compile();
 
         Candidate candidate = HashBenchmark.GetBestHash(keys, props, config, factory, encoding, true, ignoreCase);
-        Expression<StringHashFunc> expression = candidate.StringHash.GetExpression();
-
-        return expression.Compile();
+        return candidate.GetHashFunc();
     }
 }

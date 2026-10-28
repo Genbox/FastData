@@ -56,6 +56,8 @@ Selection prefers perfect candidates but still measures hash-evaluation speed:
 
 With the fixed `PerfectHashThreshold` of `0.25`, a colliding candidate must be more than 25% faster, strictly below 75% of the perfect candidate's time, to displace it. If no perfect candidate exists, every colliding candidate is benchmarked and the fastest wins. This candidate timing measures one hash function on one representative input; it is not the Analyzer's generated lookup benchmark.
 
+Each candidate retains its expression and lazily cached compiled delegate for reuse across simulation, timing and final hash-code generation. Genetic simulation caching keeps only fitness and collision counts for each evaluated genotype. Finalists build and cache their expression and compiled delegate lazily when needed. Compilation caches live with the analysis/search results, rather than in a global cache.
+
 After selection, `HashData.Create()` computes final hash codes and the final table size using `HashTableCapacityFactor`, optional bucket-size optimization, and optional power-of-two modulo rounding. `HashData.HashCodesPerfect` means there are no collisions after applying the final table modulo, which allows `StringStructures` to choose `HashTablePerfect`.
 
 ## Default Hash

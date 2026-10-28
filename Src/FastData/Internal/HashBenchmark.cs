@@ -149,7 +149,7 @@ internal static class HashBenchmark
         if (iterations == 0)
             return;
 
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.GetHashFunc();
 
         //Warmup
         for (int i = 0; i < iterations; i++)

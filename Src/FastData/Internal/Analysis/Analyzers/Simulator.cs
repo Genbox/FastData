@@ -30,7 +30,8 @@ internal sealed class Simulator
     internal Candidate Run(IStringHash stringHash, Func<Expression, double>? extraFitness = null)
     {
         Expression<StringHashFunc> expression = stringHash.GetExpression();
-        _set.SetHash(expression.Compile());
+        StringHashFunc function = expression.Compile();
+        _set.SetHash(function);
 
         int collisions = 0;
 
@@ -47,7 +48,7 @@ internal sealed class Simulator
         if (extraFitness != null)
             fitness = (fitness + extraFitness(expression)) * 0.5;
 
-        return new Candidate(stringHash, fitness, collisions);
+        return new Candidate(stringHash, fitness, collisions, expression, function);
     }
 
     private sealed class NoEqualityEmulator(uint capacity)
