@@ -6,7 +6,7 @@
     public string MethodModifier => CSharpConfig.ClassType == ClassType.Static ? "public static " : "public ";
     public string MethodAttribute => "";
     public string LookupKeyName => "key";
-    public string HashCall => Type.GetTypeCode(Model.KeyType) == TypeCode.String ? $"Hash({LookupKeyName}, length * 2)" : $"Hash({LookupKeyName})";
+    public string HashCall => Type.GetTypeCode(Model.KeyType) == TypeCode.String ? $"Hash({LookupKeyName}, length * {GeneratorConfig.HashFunction!.LengthMultiplier})" : $"Hash({LookupKeyName})";
     public string KeyEnumerationProperty(string expression) => $"{MethodModifier}IEnumerable<{KeyTypeName}> Keys => {expression};";
     public string ValueEnumerationProperty(string expression) => $"{MethodModifier}IEnumerable<{ValueTypeName}> Values => {expression};";
     public string KeyDirectAccessProperty(string expression) => $"{MethodModifier}ReadOnlySpan<{KeyTypeName}> KeySpan => {expression};";

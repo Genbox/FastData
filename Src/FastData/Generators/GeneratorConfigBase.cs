@@ -19,8 +19,8 @@ public abstract class GeneratorConfigBase(StructureType structureType, Annotated
                 return null;
             return this switch
             {
-                StringGeneratorConfig { HashInfo: {} hash } strings => new HashFunctionMetadata(hash.Name, hash.ExpressionOperationCount, true, strings.Encoding == GeneratorEncoding.Utf16CodeUnits ? sizeof(char) : 1),
-                NumericGeneratorConfig numeric => new HashFunctionMetadata(numeric.HashName, null, false, 1),
+                StringGeneratorConfig { HashInfo: {} hash } strings => new HashFunctionMetadata(hash.Name, hash.HashInstructionCount, true, strings.Encoding == GeneratorEncoding.Utf16CodeUnits ? sizeof(char) : 1),
+                NumericGeneratorConfig numeric => new HashFunctionMetadata(numeric.HashName, numeric.HashInstructionCount, false, 1),
                 _ => null
             };
         }

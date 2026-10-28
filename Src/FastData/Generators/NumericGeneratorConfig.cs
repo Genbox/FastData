@@ -21,6 +21,22 @@ public sealed class NumericGeneratorConfig : GeneratorConfigBase
     /// <summary>Gets the display name of the numeric hash implementation.</summary>
     public string HashName => HashInfo?.Name ?? DefaultNumericHash.GetName(Constants.MinValue.GetType());
 
+    internal int HashInstructionCount
+    {
+        get
+        {
+            if (HashInfo == null)
+                return DefaultNumericHash.GetHashInstructionCount(Constants.MinValue.GetType(), HasZero);
+
+            return HashInfo.HashInstructionCount + Type.GetTypeCode(Constants.MinValue.GetType()) switch
+            {
+                TypeCode.Single => 5, // Equality, conditional, widening conversion and two bit reinterpretation calls.
+                TypeCode.Double => 4, // Equality, conditional and two bit reinterpretation calls.
+                _ => 1 // Conversion to normalized unsigned bits.
+            };
+        }
+    }
+
     /// <summary>Gets the selected hash over normalized key bits, or null for the default numeric hash.</summary>
     public NumericHashInfo? HashInfo { get; }
 

@@ -18,7 +18,7 @@ public sealed class StringHashInfo(Expression<StringHashFunc> expression, Additi
     public string Name { get; } = name;
 
     /// <summary>Gets the static operation count, including conversions, reads, calls and control flow, excluding containers, parameters and constants. Calls count once and loop bodies are not multiplied by iteration count.</summary>
-    public int ExpressionOperationCount { get; } = ExpressionOperationCounter.Count(expression);
+    public int HashInstructionCount { get; } = ExpressionOperationCounter.Count(expression);
 
     /// <summary>Gets metadata for arrays captured by the expression.</summary>
     public AdditionalData[]? AdditionalData { get; } = additionalData;

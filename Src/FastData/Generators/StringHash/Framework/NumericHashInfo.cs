@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Genbox.FastData.Internal.Analysis.Expressions;
 
 namespace Genbox.FastData.Generators.StringHash.Framework;
 
@@ -9,6 +10,9 @@ public sealed class NumericHashInfo(Expression<Func<ulong, ulong>> expression, s
 {
     /// <summary>Gets the hash expression.</summary>
     public Expression<Func<ulong, ulong>> Expression { get; } = expression;
+
+    /// <summary>Gets the number of operations in the hash expression.</summary>
+    public int HashInstructionCount { get; } = ExpressionOperationCounter.Count(expression);
 
     /// <summary>Gets the hash strategy display name.</summary>
     public string Name { get; } = name;

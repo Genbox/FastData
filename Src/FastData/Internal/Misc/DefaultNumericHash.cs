@@ -11,6 +11,15 @@ internal static class DefaultNumericHash
         _ => "Default identity"
     };
 
+    // Count the identity conversion, bit reinterpretation calls and optional zero/NaN normalization.
+    // These are static operations, independent of the target language's emitted instructions.
+    internal static int GetHashInstructionCount(Type type, bool hasZero) => Type.GetTypeCode(type) switch
+    {
+        TypeCode.Single => 3 + (hasZero ? 7 : 0),
+        TypeCode.Double => 2 + (hasZero ? 7 : 0),
+        _ => 1
+    };
+
     internal static NumericHashFunc<T> GetHashFunc<T>(bool hasZero) => Type.GetTypeCode(typeof(T)) switch
     {
         TypeCode.Char => static obj => (char)(object)obj!,
