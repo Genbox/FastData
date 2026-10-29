@@ -14,7 +14,7 @@ internal sealed class DockerManager : IAsyncDisposable
     private readonly DockerClient _client;
     private readonly DockerClientConfiguration _configuration = new DockerClientConfiguration();
     private readonly string _containerPrefix;
-    private readonly ConcurrentDictionary<string, string> _containersByImage = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _containers = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
     private readonly string? _cpuSet;
     private readonly string _runId = Guid.NewGuid().ToString("N");
 
@@ -31,7 +31,7 @@ internal sealed class DockerManager : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await RemoveCreatedContainersAsync(CancellationToken.None);
-        _containersByImage.Clear();
+        _containers.Clear();
         _client.Dispose();
         _configuration.Dispose();
     }
@@ -91,11 +91,13 @@ internal sealed class DockerManager : IAsyncDisposable
 
     private async Task<string> GetOrCreateContainerAsync(string imageId, string workDir, CancellationToken token)
     {
-        if (_containersByImage.TryGetValue(imageId, out string? containerId))
+        // Backends can share an image while mounting distinct source directories.
+        string sourceDirectoryKey = imageId + "\n" + Path.GetFullPath(workDir);
+        if (_containers.TryGetValue(sourceDirectoryKey, out string? containerId))
             return containerId;
 
         string newContainerId = await CreatePersistentContainerAsync(imageId, workDir, token).ConfigureAwait(false);
-        _containersByImage.TryAdd(imageId, newContainerId);
+        _containers.TryAdd(sourceDirectoryKey, newContainerId);
         return newContainerId;
     }
 
@@ -157,7 +159,7 @@ internal sealed class DockerManager : IAsyncDisposable
     {
         // Do not delete by name prefix: tests and benchmark runs can share prefixes concurrently.
         // Only containers created by this instance are safe to remove here.
-        foreach (string containerId in _containersByImage.Values)
+        foreach (string containerId in _containers.Values)
             await RemoveContainerAsync(containerId, token).ConfigureAwait(false);
     }
 
