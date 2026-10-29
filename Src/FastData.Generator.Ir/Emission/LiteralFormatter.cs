@@ -15,6 +15,9 @@ public abstract class LiteralFormatter(Func<IrLiteral, string?>? reference = nul
     private static readonly Encoding _ascii = Encoding.GetEncoding("us-ascii", EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
     private static readonly UTF8Encoding _utf8 = new UTF8Encoding(false, true);
 
+    /// <summary>Returns the name of prepared storage that holds a literal, or null to format it inline. Backends may bind it after construction.</summary>
+    public Func<IrLiteral, string?>? Reference { get; set; } = reference;
+
     /// <summary>Formats a type using the language's default declaration context.</summary>
     public abstract string Type(IrType type);
 
@@ -68,13 +71,13 @@ public abstract class LiteralFormatter(Func<IrLiteral, string?>? reference = nul
         return text.Append(quote).ToString();
     }
 
-    public string Literal(IrLiteral literal) => reference?.Invoke(literal) ?? Initializer(literal);
+    public string Literal(IrLiteral literal) => Reference?.Invoke(literal) ?? Initializer(literal);
 
     /// <summary>Formats a declaration's value, resolving its nested aggregates to prepared storage.</summary>
     public string Initializer(IrLiteral literal) => Value(literal, false);
 
     /// <summary>Formats values in array initializers and record constructors.</summary>
-    public string Element(IrLiteral literal) => reference?.Invoke(literal) ?? Value(literal, true);
+    public string Element(IrLiteral literal) => Reference?.Invoke(literal) ?? Value(literal, true);
 
     private string Value(IrLiteral literal, bool element) => literal switch
     {
@@ -150,7 +153,7 @@ public abstract class LiteralFormatter(Func<IrLiteral, string?>? reference = nul
         }
     }
 
-    private static string Boolean(bool value) => value ? "true" : "false";
+    protected virtual string Boolean(bool value) => value ? "true" : "false";
 
     // Widening preserves values; kind retains the declared width without boxing or allocating IR nodes.
     protected abstract string Signed(long value, IrTypeKind kind, bool element);

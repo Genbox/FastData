@@ -32,7 +32,8 @@ public abstract class IrSourceEmitter(EmissionContext context, LiteralFormatter 
     /// <summary>Renders prepared functions at the requested indentation.</summary>
     public string FunctionDeclarations(int indent = 0) => JoinLines(Plan.Functions.Select(RenderFunction), indent);
 
-    private string RenderFunction(PreparedFunction function)
+    /// <summary>Renders one prepared function. Backends may override this to add declarations around the definition.</summary>
+    protected virtual string RenderFunction(PreparedFunction function)
     {
         IrFunction definition = function.Function;
         string parameters = string.Join(", ", definition.Parameters.Select((parameter, i) => Parameter(function.VariableNames[i], parameter.Type)));
@@ -153,31 +154,34 @@ public abstract class IrSourceEmitter(EmissionContext context, LiteralFormatter 
     public string Emit() => JoinLines([EmitSource()]);
 
     /// <summary>Binds a renderer once for a scope, including all recursive operands.</summary>
-    private Func<IrExpression, string> BindExpressions(PreparedFunction function)
+    /// <param name="function">The function whose expressions are rendered.</param>
+    /// <param name="variables">Names for the function's variables; defaults to its prepared names. Backends that inline calls pass the caller's argument names.</param>
+    protected Func<IrExpression, string> BindExpressions(PreparedFunction function, IReadOnlyList<string>? variables = null)
     {
         return Render;
 
         string Render(IrExpression expression) => expression switch
         {
             IrLiteral literal => Literal(literal),
-            IrVariableExpression variable => function.VariableNames[variable.VariableId.Value],
-            IrDataExpression data => MemberReference(Lookup.DataName(data.DataId)),
-            IrFieldExpression field => FieldAccess(Render(field.Receiver), field.FieldId),
-            IrIndexExpression index => IndexAccess(Render(index.Collection), Render(index.Index)),
-            IrLogicalExpression logical => $"({Render(logical.Left)} {CStyleOperators.Symbol(logical.Operation)} {Render(logical.Right)})",
+            IrVariableExpression variable => (variables ?? function.VariableNames)[variable.VariableId.Value],
+            IrDataExpression data => DataReference(data.DataId),
+            IrFieldExpression field => RenderField(field, Render),
+            IrIndexExpression index => RenderIndex(index, Render),
+            IrLogicalExpression logical => Logical(logical.Operation, Render(logical.Left), Render(logical.Right)),
             IrBinaryExpression { Operation: BinaryOperation.Equal or BinaryOperation.NotEqual } binary when binary.Left is IrNullLiteral || binary.Right is IrNullLiteral => NullCheck(Render(binary.Left is IrNullLiteral ? binary.Right : binary.Left), binary.Operation == BinaryOperation.Equal),
-            IrBinaryExpression binary when binary.Operation.IsComparison() && binary.Left.Type != IrType.String => $"({Render(binary.Left)} {CStyleOperators.Symbol(binary.Operation)} {Render(binary.Right)})",
-            IrFunctionCallExpression call => RenderCall(call),
+            IrBinaryExpression binary when binary.Operation.IsComparison() && binary.Left.Type != IrType.String => RenderComparison(binary, Render),
+            IrFunctionCallExpression call => FunctionCall(function, call, Render),
             IrExtensionExpression extension => context.CustomExpression?.Invoke(expression, Arguments(extension.Children, Render)) ?? throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'."),
             _ => FormatExpression(expression, Render)
         };
+    }
 
-        string RenderCall(IrFunctionCallExpression call)
-        {
-            PreparedCall target = function.Calls[call.FunctionId.Value];
-            string[] arguments = Arguments(call.Arguments, Render);
-            return target.Operation == IrBuiltinOperation.None ? $"{MemberReference(target.Name)}({string.Join(", ", arguments)})" : Builtin(target.Operation, arguments);
-        }
+    /// <summary>Renders a call, allowing backends to inline small functions with scope-aware parameter substitution.</summary>
+    protected virtual string FunctionCall(PreparedFunction function, IrFunctionCallExpression call, Func<IrExpression, string> render)
+    {
+        PreparedCall target = function.Calls[call.FunctionId.Value];
+        string[] arguments = Arguments(call.Arguments, render);
+        return target.Operation == IrBuiltinOperation.None ? $"{MemberReference(target.Name)}({string.Join(", ", arguments)})" : Builtin(target.Operation, arguments);
     }
 
     private static string[] Arguments(IReadOnlyList<IrExpression> arguments, Func<IrExpression, string> render)
@@ -188,8 +192,22 @@ public abstract class IrSourceEmitter(EmissionContext context, LiteralFormatter 
         return result;
     }
 
+    /// <summary>Renders a read of named data storage.</summary>
+    protected virtual string DataReference(IrDataId data) => MemberReference(Lookup.DataName(data));
+
+    /// <summary>Renders an element read; backends may inspect the collection to select specialized storage.</summary>
+    protected virtual string RenderIndex(IrIndexExpression index, Func<IrExpression, string> render) => IndexAccess(render(index.Collection), render(index.Index));
+
+    /// <summary>Renders a record field read; backends may inspect the receiver to select specialized storage.</summary>
+    protected virtual string RenderField(IrFieldExpression field, Func<IrExpression, string> render) => FieldAccess(render(field.Receiver), field.FieldId);
+
+    /// <summary>Renders a non-string comparison.</summary>
+    protected virtual string RenderComparison(IrBinaryExpression binary, Func<IrExpression, string> render) => $"({render(binary.Left)} {CStyleOperators.Symbol(binary.Operation)} {render(binary.Right)})";
+
     /// <summary>Qualifies a member name for the current emitted scope.</summary>
     public virtual string MemberReference(string name) => name;
+
+    protected virtual string Logical(LogicalOperation operation, string left, string right) => $"({left} {CStyleOperators.Symbol(operation)} {right})";
 
     protected abstract string FormatExpression(IrExpression expression, Func<IrExpression, string> render);
     protected abstract string IndexAccess(string collection, string index);
@@ -199,6 +217,9 @@ public abstract class IrSourceEmitter(EmissionContext context, LiteralFormatter 
     protected abstract string Data(PreparedData data);
     protected abstract string EmitSource();
     protected virtual string Parameter(string name, IrType type) => $"{Type(type)} {name}";
-    protected abstract string Local(string name, IrType type);
+
+    /// <summary>Declares a local before a function body; languages without declarations keep the empty default.</summary>
+    protected virtual string Local(string name, IrType type) => "";
+
     protected abstract string Function(string name, IrType returnType, string parameters, string body);
 }
