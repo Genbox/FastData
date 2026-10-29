@@ -18,7 +18,7 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Analyzer.UI`: Avalonia desktop application with feature-local projectors and view models for inspecting integer, floating-point, and string datasets.
 * `Src/FastData.Analyzer.Shared`: Deterministic statistical-model datasets shared by analyzer tests and benchmarks.
 * `Src/FastData.Analyzer.UI.Snapshot`: Headless light/dark screenshot gallery generator with committed fixture definitions for reviewing the Analyzer UI.
-* `Src/FastData.Analyzer.UI.BenchmarkWorker`: Isolated generation, planning, and C# membership benchmark process.
+* `Src/FastData.Analyzer.Execution`: In-process C# compilation and membership measurement, scheduled through a single-consumer queue.
 * `Src/FastData.Ir`: Typed portable intermediate representation, validation, and interpreter.
 * `Src/FastData.Generator.Ir`: Structure-context lowering, backend preparation, and shared IR source emission.
 * `Src/FastData.Generator.Ir.CSharp`, `Src/FastData.Generator.Ir.CPlusPlus`, and `Src/FastData.Generator.Ir.Rust`: IR-based language backends.

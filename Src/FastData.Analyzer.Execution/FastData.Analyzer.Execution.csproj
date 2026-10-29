@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Analyzer.UI" />
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Analyzer.UI.Tests" />
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Analyzer.Execution.Tests" />
+  </ItemGroup>
+
+</Project>

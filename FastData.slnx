@@ -5,6 +5,8 @@
         <Platform Name="x86" />
     </Configurations>
     <Folder Name="/Analyzer/">
+        <Project Path="Src/FastData.Analyzer.Execution/FastData.Analyzer.Execution.csproj" />
+        <Project Path="Src/FastData.Analyzer.Execution.Tests/FastData.Analyzer.Execution.Tests.csproj" />
         <Project Path="Src/FastData.Data.Import.Benchmarks/FastData.Data.Import.Benchmarks.csproj" />
         <Project Path="Src/FastData.Data.Import.Tests/FastData.Data.Import.Tests.csproj" />
         <Project Path="Src/FastData.Data.Import/FastData.Data.Import.csproj" />
