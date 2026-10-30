@@ -93,9 +93,6 @@
         "dependencies": {
           "Microsoft.CodeAnalysis.Analyzers": "5.9.0-1.26328.17"
         }
-      },
-      "Genbox.FastData.Data.Import": {
-        "type": "Project"
       }
     }
   }
