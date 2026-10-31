@@ -1,6 +1,6 @@
 using System.Numerics;
-using Genbox.FastData.Generators.Contexts.Misc;
 using Genbox.FastData.Generators.Contexts;
+using Genbox.FastData.Generators.Contexts.Misc;
 using Genbox.FastData.Internal.Pgm;
 using Genbox.FastData.Internal.Structures;
 
@@ -60,7 +60,42 @@ public class PgmTests
         Assert.False(Contains(keys, 4, 1.5f));
     }
 
-    private static bool Contains<T>(T[] keys, int epsilon, T key) where T : INumber<T>
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(100000)]
+    public void PgmStructure_PredictsNonlinearKeysAcrossRecursiveLevels(int count)
+    {
+        int[] keys = new int[count];
+        for (int i = 0; i < keys.Length; i++)
+            keys[i] = i + (int)(((long)i * i) / 8);
+
+        PgmContext<int, byte> context = new PgmStructure<int, byte>(4, 1).Create(keys, ReadOnlyMemory<byte>.Empty);
+        Assert.True(context.LevelsOffsets.Length > 2);
+
+        // Each level predicts positions in the level below, starting with the original keys.
+        for (int level = 0; level < context.LevelsOffsets.Length - 1; level++)
+        {
+            int first = context.LevelsOffsets[level];
+            int end = context.LevelsOffsets[level + 1];
+            int segment = first;
+            int inputCount = level == 0 ? keys.Length : context.LevelsOffsets[level] - context.LevelsOffsets[level - 1] - 1;
+            int epsilon = level == 0 ? context.Epsilon : context.EpsilonRecursive;
+
+            for (int i = 0; i < inputCount; i++)
+            {
+                int key = level == 0 ? keys[i] : context.Segments[context.LevelsOffsets[level - 1] + i].Key;
+                while (segment + 1 < end && context.Segments[segment + 1].Key <= key)
+                    segment++;
+
+                int predicted = context.Segments[segment].Evaluate(key);
+
+                // Use the same rounding margins as the generated lookup.
+                Assert.InRange(i, predicted - epsilon - (level == 0 ? 1 : 2), predicted + epsilon + 2);
+            }
+        }
+    }
+
+    private static bool Contains<T>(T[] keys, int epsilon, T key) where T : INumber<T>, IMinMaxValue<T>
     {
         PgmStructure<T, byte> structure = new PgmStructure<T, byte>(epsilon);
         PgmContext<T, byte> ctx = structure.Create(keys, Array.Empty<byte>());

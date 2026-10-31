@@ -10,6 +10,8 @@ Deduplication shares generic fixed-domain maps, bounded range maps, bitsets, and
 
 Numeric properties, early exits, and identity hashing use static numeric operations instead of boxed converters. Bulk hashing uses a static hash policy for identity or avalanche hashing. Typed preparation supplies key-storage estimates and hash-storage requirements to shared structures; string key-length structures operate directly on strings.
 
+PGM construction uses generic numeric operations for key conversion, comparisons, sentinel values, and segment evaluation. Its piecewise-linear model uses `Int128` coordinates and arithmetic; floating-point keys are mapped to ordered unsigned coordinates before construction. Recursive levels retain the same error bounds and lookup rounding margins.
+
 ## IR generation
 
 The context and core configuration are lowered into a portable `FastDataProgram`. Its contract describes membership, values, enumeration, direct storage, and exported constants. Preparation resolves builtin implementations and gives records, fields, data, and functions stable target names. C#, C++20, and Rust emitters render that prepared contract.
