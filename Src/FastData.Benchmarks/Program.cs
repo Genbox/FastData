@@ -8,23 +8,33 @@ namespace Genbox.FastData.Benchmarks;
 
 internal static class Program
 {
-    private static void Main(string[] args) => BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
+    private static void Main(string[] args)
+    {
+        if (args is ["--generate-lookups", string directory])
+        {
+            GenerateFiles(directory);
+            return;
+        }
 
-    public static void GenerateFiles()
+        BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
+    }
+
+    public static void GenerateFiles(string directory)
     {
         // This code is used to generate the files in the Generated folder.
 
-        int[] sizes = [1, 5, 10, 50, 100, 500, 1000];
-        StructureType[] structures = [StructureType.Array, StructureType.Conditional, StructureType.BinarySearch, StructureType.ConstMap, StructureType.HashTable];
+        Directory.CreateDirectory(directory);
+        int[] sizes = [1, 5, 10, 50, 100, 500];
+        StructureType[] structures = [StructureType.Array, StructureType.Conditional, StructureType.BinarySearch, StructureType.HashTable];
 
         foreach (StructureType type in structures)
         {
             foreach (int size in sizes)
-                DoStructure(type, size);
+                DoStructure(type, size, directory);
         }
     }
 
-    private static void DoStructure(StructureType type, int size)
+    private static void DoStructure(StructureType type, int size, string directory)
     {
         Random rng = new Random(42);
         string[] data = Enumerable.Range(0, size).Select(_ => TestHelper.GenerateRandomString(rng, rng.Next(5, 10))).ToArray();
@@ -34,6 +44,6 @@ internal static class Program
         StringDataConfig config = new StringDataConfig { StructureTypeOverride = type };
 
         StringGenerationResult result = FastDataGenerator.Generate(data, config, generator);
-        File.WriteAllText($"Gen-{type}Structure-{size}.cs", result.Source);
+        File.WriteAllText(Path.Combine(directory, $"Gen-{type}Structure-{size}.cs"), result.Source);
     }
 }

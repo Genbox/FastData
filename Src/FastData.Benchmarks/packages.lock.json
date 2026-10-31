@@ -47,6 +47,12 @@
         "resolved": "4.0.8",
         "contentHash": "vNi4NMG0CcJyjXxiNDcQ21FwV/whM9o9OEZKD+oP7tuxAqFEzX/x5OhC3OZJqW/w+8GOtCmJPBquYgMWgz0rfQ=="
       },
+      "JetBrains.Annotations": {
+        "type": "Direct",
+        "requested": "[2026.2.0, )",
+        "resolved": "2026.2.0",
+        "contentHash": "drvAEaI7Xf4wU6dx4UTB9MoZWXZlraaQ0qoeThPQ411FxNhId7QdUTukIC9I8aUHP0ycAaGwZNKqSvfOZQvUlg=="
+      },
       "Meziantou.Analyzer": {
         "type": "Direct",
         "requested": "[3.0.315, )",
@@ -275,19 +281,9 @@
       "Genbox.FastData.Library.Testing": {
         "type": "Project",
         "dependencies": {
-          "Docker.DotNet": "[3.125.15, )",
           "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )",
           "Newtonsoft.Json": "[13.0.4, )",
           "xunit.v3.extensibility.core": "[4.0.2, )"
-        }
-      },
-      "Docker.DotNet": {
-        "type": "CentralTransitive",
-        "requested": "[3.125.15, )",
-        "resolved": "3.125.15",
-        "contentHash": "XN8FKxVv8Mjmwu104/Hl9lM61pLY675s70gzwSj8KR5pwblo8HfWLcCuinh9kYsqujBkMH4HVRCEcRuU6al4BQ==",
-        "dependencies": {
-          "Newtonsoft.Json": "13.0.1"
         }
       },
       "Microsoft.Bcl.AsyncInterfaces": {

@@ -7,11 +7,16 @@
 
   <ItemGroup>
     <PackageReference Include="Genbox.FastFilter" />
+    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FastData.Generator.CSharp\FastData.Generator.CSharp.csproj" />
     <ProjectReference Include="..\FastData.Library.Testing\FastData.Library.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
   </ItemGroup>
 
 </Project>
