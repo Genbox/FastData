@@ -1,4 +1,4 @@
-using Genbox.FastData.Library.Analysis.Analysis.Modeling;
+using Genbox.FastData.Library.Analysis.Modeling;
 
 namespace Genbox.FastData.Library.Analysis.Tests.Misc;
 

@@ -1,4 +1,4 @@
-using Genbox.FastData.Library.Analysis.Analysis.Enums;
+using Genbox.FastData.Library.Analysis.Enums;
 
 namespace Genbox.FastData.Library.TestData;
 

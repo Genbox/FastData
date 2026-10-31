@@ -1,8 +1,7 @@
 using System.Numerics;
-using Genbox.FastData.Library.Analysis.Analysis;
-using Genbox.FastData.Library.Analysis.Analysis.Accumulators;
-using Genbox.FastData.Library.Analysis.Analysis.Helpers;
-using Genbox.FastData.Library.Analysis.Analysis.Stats;
+using Genbox.FastData.Library.Analysis.Accumulators;
+using Genbox.FastData.Library.Analysis.Helpers;
+using Genbox.FastData.Library.Analysis.Stats;
 
 namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 

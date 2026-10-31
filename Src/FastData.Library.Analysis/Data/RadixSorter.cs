@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Genbox.FastData.Library.Analysis.Analysis.Helpers;
+using Genbox.FastData.Library.Analysis.Helpers;
 
 namespace Genbox.FastData.Library.Analysis.Data;
 

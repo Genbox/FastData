@@ -1,8 +1,6 @@
-using Genbox.FastData.Library.Analysis.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Orchestration;
+using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Segments;
-using Genbox.FastData.Library.Import.Enums;
-using Genbox.FastData.Library.Import.Models;
 
 namespace Genbox.FastData.Library.Analysis.Tests;
 
@@ -88,19 +86,27 @@ public class AnalyzerAnalysisServiceTests
     }
 
     [Theory]
-    [InlineData(StorageType.Byte, 7)]
-    [InlineData(StorageType.Int32, 16)]
-    [InlineData(StorageType.Int64, 28)]
-    [InlineData(StorageType.Single, 20)]
-    [InlineData(StorageType.Double, 36)]
-    public void EstimatePeakMemoryBytes_NumericDataUsesCurrentWorkingStorage(StorageType storageType, int perValueBytes)
+    [InlineData(TypeCode.Byte, 7)]
+    [InlineData(TypeCode.Int32, 16)]
+    [InlineData(TypeCode.Int64, 28)]
+    [InlineData(TypeCode.Single, 20)]
+    [InlineData(TypeCode.Double, 36)]
+    public void EstimatePeakMemoryBytes_NumericDataUsesCurrentWorkingStorage(TypeCode typeCode, int perValueBytes)
     {
         const int valueCount = 10;
-        FileScanResult scanResult = new FileScanResult("unused.txt", TextEncoding.Utf8, storageType, valueCount, valueCount, 0);
 
-        long estimatedBytes = AnalyzerAnalysisConfig.EstimatePeakMemoryBytes(scanResult, storageType);
+        long estimatedBytes = AnalyzerAnalysisConfig.EstimatePeakMemoryBytes(typeCode, valueCount, 0);
 
         Assert.Equal((16L * 1024L * 1024L) + (valueCount * perValueBytes), estimatedBytes);
+    }
+
+    [Fact]
+    public void EnsureFitsMemoryBudget_ThrowsWhenEstimateExceedsBudget()
+    {
+        AnalyzerAnalysisService service = new AnalyzerAnalysisService(new AnalyzerAnalysisConfig { PeakMemoryBudgetBytes = 16L * 1024L * 1024L });
+
+        service.EnsureFitsMemoryBudget(TypeCode.Int32, 0, 0);
+        Assert.Throws<InvalidOperationException>(() => service.EnsureFitsMemoryBudget(TypeCode.Int32, 1, 0));
     }
 
     private sealed class RecordingProgress : IProgress<double>

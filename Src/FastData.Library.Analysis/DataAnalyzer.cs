@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Runtime.ExceptionServices;
 using Genbox.FastData.Library.Analysis.Abstracts;
-using Genbox.FastData.Library.Analysis.Analysis.Helpers;
+using Genbox.FastData.Library.Analysis.Helpers;
 using Genbox.FastData.Library.Analysis.Segments;
 
 namespace Genbox.FastData.Library.Analysis;

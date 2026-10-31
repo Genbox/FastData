@@ -48,7 +48,7 @@
         <File Path="Docs/Index.md" />
     </Folder>
     <Folder Name="/_Docs/Architecture/">
-        <File Path="Docs/Architecture/Analyzer.md" />
+        <File Path="Docs/Architecture/Analysis.md" />
         <File Path="Docs/Architecture/DataStructures.md" />
         <File Path="Docs/Architecture/EarlyExits.md" />
         <File Path="Docs/Architecture/ExpressionCompilation.md" />

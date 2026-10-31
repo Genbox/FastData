@@ -1,9 +1,8 @@
 using Genbox.FastData.Library.Analysis.Abstracts;
-using Genbox.FastData.Library.Analysis.Analysis;
-using Genbox.FastData.Library.Analysis.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Segments;
-using Genbox.FastData.Library.TestData;
 using Genbox.FastData.Library.Analysis.Tests.Misc;
+using Genbox.FastData.Library.TestData;
 
 namespace Genbox.FastData.Library.Analysis.Tests;
 

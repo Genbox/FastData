@@ -222,19 +222,13 @@
         "contentHash": "VybpaOQQhqE6siHppMktjfGBw1GCwvCqiufqmP8F1nj7fTUNtW35LOEt3UZTEsECfo+ELAl/9o9nJx3U91i7vA=="
       },
       "Genbox.FastData.Library.Analysis": {
-        "type": "Project",
-        "dependencies": {
-          "Genbox.FastData.Library.Import": "[1.0.0, )"
-        }
+        "type": "Project"
       },
       "Genbox.FastData.Library.TestData": {
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Library.Analysis": "[1.0.0, )"
         }
-      },
-      "Genbox.FastData.Library.Import": {
-        "type": "Project"
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",

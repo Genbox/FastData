@@ -186,12 +186,6 @@
         }
       },
       "Genbox.FastData.Library.Analysis": {
-        "type": "Project",
-        "dependencies": {
-          "Genbox.FastData.Library.Import": "[1.0.0, )"
-        }
-      },
-      "Genbox.FastData.Library.Import": {
         "type": "Project"
       },
       "Genbox.FastData.Library.TestData": {

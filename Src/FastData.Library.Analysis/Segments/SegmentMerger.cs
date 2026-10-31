@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using System.Numerics;
-using Genbox.FastData.Library.Analysis.Analysis.Enums;
-using Genbox.FastData.Library.Analysis.Analysis.Helpers;
-using Genbox.FastData.Library.Analysis.Analysis.Modeling;
-using Genbox.FastData.Library.Analysis.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Enums;
+using Genbox.FastData.Library.Analysis.Helpers;
+using Genbox.FastData.Library.Analysis.Modeling;
+using Genbox.FastData.Library.Analysis.Reports;
 
 namespace Genbox.FastData.Library.Analysis.Segments;
 

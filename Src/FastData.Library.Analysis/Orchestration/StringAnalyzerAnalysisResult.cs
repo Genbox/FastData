@@ -1,6 +1,6 @@
 using Genbox.FastData.Library.Analysis.Abstracts;
-using Genbox.FastData.Library.Analysis.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Data;
+using Genbox.FastData.Library.Analysis.Reports;
 
 namespace Genbox.FastData.Library.Analysis.Orchestration;
 

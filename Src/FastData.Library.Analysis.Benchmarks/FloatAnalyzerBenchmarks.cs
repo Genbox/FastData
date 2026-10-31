@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
-using Genbox.FastData.Library.Analysis.Analysis;
-using Genbox.FastData.Library.Analysis.Analysis.Enums;
-using Genbox.FastData.Library.Analysis.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Enums;
+using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.TestData;
 
 namespace Genbox.FastData.Library.Analysis.Benchmarks;

@@ -1,6 +1,6 @@
 using System.Numerics;
-using Genbox.FastData.Library.Analysis.Analysis.Enums;
-using Genbox.FastData.Library.Analysis.Analysis.Helpers;
+using Genbox.FastData.Library.Analysis.Enums;
+using Genbox.FastData.Library.Analysis.Helpers;
 
 namespace Genbox.FastData.Library.TestData;
 

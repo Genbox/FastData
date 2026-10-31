@@ -2,28 +2,21 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Numerics;
 using Genbox.FastData.Library.Analysis.Abstracts;
-using Genbox.FastData.Library.Analysis.Analysis;
-using Genbox.FastData.Library.Analysis.Analysis.Reports;
-using Genbox.FastData.Library.Analysis.Analysis.Stats;
 using Genbox.FastData.Library.Analysis.Data;
+using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Segments;
-using Genbox.FastData.Library.Import;
-using Genbox.FastData.Library.Import.Enums;
-using Genbox.FastData.Library.Import.Interfaces;
-using Genbox.FastData.Library.Import.Models;
+using Genbox.FastData.Library.Analysis.Stats;
 
 namespace Genbox.FastData.Library.Analysis.Orchestration;
 
 public sealed class AnalyzerAnalysisService
 {
     private readonly AnalyzerAnalysisConfig _config;
-    private readonly IFileImportService _fileService;
     private readonly SegmentMergeConfig _mergeConfig;
     private readonly SegmentAnalysisConfig _segmentConfig;
 
-    public AnalyzerAnalysisService(IFileImportService? fileService = null, AnalyzerAnalysisConfig? config = null, SegmentAnalysisConfig? segmentConfig = null, SegmentMergeConfig? mergeConfig = null)
+    public AnalyzerAnalysisService(AnalyzerAnalysisConfig? config = null, SegmentAnalysisConfig? segmentConfig = null, SegmentMergeConfig? mergeConfig = null)
     {
-        _fileService = fileService ?? new FileImportService();
         _config = config ?? new AnalyzerAnalysisConfig();
         _segmentConfig = segmentConfig ?? new SegmentAnalysisConfig();
         _mergeConfig = mergeConfig ?? new SegmentMergeConfig();
@@ -33,32 +26,13 @@ public sealed class AnalyzerAnalysisService
         Validator.ValidateObject(_mergeConfig, new ValidationContext(_mergeConfig), true);
     }
 
-    public ValueTask<FileScanResult> ScanFileAsync(string filePath, CancellationToken token = default) => _fileService.ScanAsync(filePath, token);
-
-    /// <summary>Reads a bounded preview of the file's physical lines.</summary>
-    public ValueTask<IReadOnlyList<string>> ReadPreviewLinesAsync(string filePath, int maximumLineCount, CancellationToken token = default) => _fileService.ReadPreviewLinesAsync(filePath, maximumLineCount, token);
-
-    /// <summary>Reads the scanned file as an array of the requested storage type.</summary>
-    public async ValueTask<Array> LoadValuesAsync(FileScanResult scanResult, StorageType storageType, CancellationToken token = default)
+    /// <summary>Throws when analyzing <paramref name="valueCount" /> values of <paramref name="typeCode" />, read from <paramref name="sourceBytes" /> bytes of text, would exceed <see cref="AnalyzerAnalysisConfig.PeakMemoryBudgetBytes" />. Call it before loading the values.</summary>
+    public void EnsureFitsMemoryBudget(TypeCode typeCode, long valueCount, long sourceBytes)
     {
-        ArgumentNullException.ThrowIfNull(scanResult);
-        EnsureLoadFitsMemoryBudget(scanResult, storageType);
+        long estimatedBytes = AnalyzerAnalysisConfig.EstimatePeakMemoryBytes(typeCode, valueCount, sourceBytes);
 
-        return storageType switch
-        {
-            StorageType.SByte => await _fileService.ReadValuesAsync<sbyte>(scanResult, token).ConfigureAwait(false),
-            StorageType.Byte => await _fileService.ReadValuesAsync<byte>(scanResult, token).ConfigureAwait(false),
-            StorageType.Int16 => await _fileService.ReadValuesAsync<short>(scanResult, token).ConfigureAwait(false),
-            StorageType.UInt16 => await _fileService.ReadValuesAsync<ushort>(scanResult, token).ConfigureAwait(false),
-            StorageType.Int32 => await _fileService.ReadValuesAsync<int>(scanResult, token).ConfigureAwait(false),
-            StorageType.UInt32 => await _fileService.ReadValuesAsync<uint>(scanResult, token).ConfigureAwait(false),
-            StorageType.Int64 => await _fileService.ReadValuesAsync<long>(scanResult, token).ConfigureAwait(false),
-            StorageType.UInt64 => await _fileService.ReadValuesAsync<ulong>(scanResult, token).ConfigureAwait(false),
-            StorageType.Single => await _fileService.ReadValuesAsync<float>(scanResult, token).ConfigureAwait(false),
-            StorageType.Double => await _fileService.ReadValuesAsync<double>(scanResult, token).ConfigureAwait(false),
-            StorageType.String => await _fileService.ReadValuesAsync<string>(scanResult, token).ConfigureAwait(false),
-            _ => throw new ArgumentOutOfRangeException(nameof(storageType), storageType, "A concrete storage type is required for parsing.")
-        };
+        if (estimatedBytes > _config.PeakMemoryBudgetBytes)
+            throw new InvalidOperationException($"The estimated peak memory for analyzing {valueCount.ToString("N0", CultureInfo.InvariantCulture)} {typeCode} values is {estimatedBytes.ToString("N0", CultureInfo.InvariantCulture)} bytes, exceeding the configured analyzer budget of {_config.PeakMemoryBudgetBytes.ToString("N0", CultureInfo.InvariantCulture)} bytes. Split the input or increase AnalyzerAnalysisConfig.PeakMemoryBudgetBytes.");
     }
 
     /// <summary>Analyzes an array of a supported storage type. The array is sorted and deduplicated in place, so callers must not reuse it.</summary>
@@ -86,17 +60,8 @@ public sealed class AnalyzerAnalysisService
             TypeCode.Single => AnalyzeFloatingPointValues((float[])values, config, tracker, token),
             TypeCode.Double => AnalyzeFloatingPointValues((double[])values, config, tracker, token),
             TypeCode.String => AnalyzeStringValues((string[])values, tracker, token),
-            _ => throw new NotSupportedException($"{values.GetType().Name} is not a supported analyzer storage type.")
+            _ => throw new NotSupportedException($"{values.GetType().Name} is not a supported analyzer value type.")
         };
-    }
-
-    /// <summary>Reads the scanned file as the requested storage type and analyzes it.</summary>
-    public async ValueTask<AnalyzerAnalysisResult> AnalyzeFileAsync(FileScanResult scanResult, StorageType storageType, int segmentSize, CancellationToken token = default)
-    {
-        // Validate before loading so a bad segment size does not cost a complete file read.
-        ArgumentOutOfRangeException.ThrowIfLessThan(segmentSize, SegmentAnalysisConfig.MinimumSegmentSize);
-        Array values = await LoadValuesAsync(scanResult, storageType, token).ConfigureAwait(false);
-        return AnalyzeValues(values, segmentSize, token);
     }
 
     private IntegerAnalyzerAnalysisResult<T> AnalyzeIntegerValues<T>(T[] values, SegmentAnalysisConfig config, AnalysisProgress progress, CancellationToken token) where T : struct, IBinaryInteger<T>
@@ -192,18 +157,10 @@ public sealed class AnalyzerAnalysisService
         return new StringAnalyzerAnalysisResult(dataset, analysis);
     }
 
-    private void EnsureLoadFitsMemoryBudget(FileScanResult scanResult, StorageType storageType)
-    {
-        long estimatedBytes = AnalyzerAnalysisConfig.EstimatePeakMemoryBytes(scanResult, storageType);
-
-        if (estimatedBytes > _config.PeakMemoryBudgetBytes)
-            throw new InvalidOperationException($"The estimated peak memory for loading {scanResult.ValueCount.ToString("N0", CultureInfo.InvariantCulture)} {storageType} values is {estimatedBytes.ToString("N0", CultureInfo.InvariantCulture)} bytes, exceeding the configured analyzer budget of {_config.PeakMemoryBudgetBytes.ToString("N0", CultureInfo.InvariantCulture)} bytes. Split the file or increase AnalyzerAnalysisConfig.PeakMemoryBudgetBytes.");
-    }
-
     private static void EnsureEnoughUniqueValues(int uniqueCount)
     {
         if (uniqueCount == 0)
-            throw new InvalidOperationException("No values were found in the selected file.");
+            throw new InvalidOperationException("No values were provided for analysis.");
 
         if (uniqueCount < 2)
             throw new InvalidOperationException("At least two unique values are required for analysis.");

@@ -1,6 +1,6 @@
-using Genbox.FastData.Library.Analysis.Analysis.Classification;
-using Genbox.FastData.Library.Analysis.Analysis.Enums;
-using Genbox.FastData.Library.Analysis.Analysis.Stats;
+using Genbox.FastData.Library.Analysis.Classification;
+using Genbox.FastData.Library.Analysis.Enums;
+using Genbox.FastData.Library.Analysis.Stats;
 
 namespace Genbox.FastData.Library.Analysis.Tests.Classification;
 

@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Genbox.FastData.Library.Analysis.Analysis.Helpers;
+using Genbox.FastData.Library.Analysis.Helpers;
 
 namespace Genbox.FastData.Library.Analysis.Data;
 

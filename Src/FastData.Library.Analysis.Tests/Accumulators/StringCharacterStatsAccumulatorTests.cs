@@ -1,5 +1,5 @@
 using System.Text;
-using Genbox.FastData.Library.Analysis.Analysis.Accumulators;
+using Genbox.FastData.Library.Analysis.Accumulators;
 
 namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 

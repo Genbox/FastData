@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
-using Genbox.FastData.Library.Analysis.Analysis.Accumulators;
-using Genbox.FastData.Library.Analysis.Analysis.Normalization;
+using Genbox.FastData.Library.Analysis.Accumulators;
+using Genbox.FastData.Library.Analysis.Normalization;
 using Genbox.FastData.Library.TestData;
 
 namespace Genbox.FastData.Library.Analysis.Benchmarks;

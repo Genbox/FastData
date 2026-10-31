@@ -1,6 +1,6 @@
-using Genbox.FastData.Library.Analysis.Analysis.Accumulators;
-using Genbox.FastData.Library.Analysis.Analysis.Modeling;
-using Genbox.FastData.Library.Analysis.Analysis.Stats;
+using Genbox.FastData.Library.Analysis.Accumulators;
+using Genbox.FastData.Library.Analysis.Modeling;
+using Genbox.FastData.Library.Analysis.Stats;
 
 namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 

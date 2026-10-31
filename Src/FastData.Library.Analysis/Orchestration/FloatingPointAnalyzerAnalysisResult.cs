@@ -1,8 +1,8 @@
 using System.Numerics;
 using Genbox.FastData.Library.Analysis.Abstracts;
-using Genbox.FastData.Library.Analysis.Analysis.Reports;
-using Genbox.FastData.Library.Analysis.Analysis.Stats;
 using Genbox.FastData.Library.Analysis.Data;
+using Genbox.FastData.Library.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Stats;
 
 namespace Genbox.FastData.Library.Analysis.Orchestration;
 

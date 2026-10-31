@@ -1,20 +1,18 @@
 using Genbox.FastData.Library.Analysis.Data;
 using Genbox.FastData.Library.Analysis.Metadata;
-using Genbox.FastData.Library.Import;
-using Genbox.FastData.Library.Import.Enums;
 
 namespace Genbox.FastData.Library.Analysis.Abstracts;
 
-public abstract class AnalyzerAnalysisResult(StorageType storageType)
+public abstract class AnalyzerAnalysisResult(TypeCode typeCode)
 {
-    public StorageType StorageType { get; } = storageType;
-    public AnalyzerTypeMetadata Type { get; } = AnalyzerTypeMetadata.Get(storageType);
+    public TypeCode TypeCode { get; } = typeCode;
+    public AnalyzerTypeMetadata Type { get; } = AnalyzerTypeMetadata.Get(typeCode);
     public AnalyzerValueCategory Category => Type.Category;
 
     public abstract IPreparedDataset Dataset { get; }
 }
 
-public abstract class AnalyzerAnalysisResult<T>(PreparedDataset<T> dataset) : AnalyzerAnalysisResult(StorageTypes.Of<T>())
+public abstract class AnalyzerAnalysisResult<T>(PreparedDataset<T> dataset) : AnalyzerAnalysisResult(System.Type.GetTypeCode(typeof(T)))
 {
     public override PreparedDataset<T> Dataset { get; } = dataset;
 }
