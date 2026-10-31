@@ -1,4 +1,4 @@
-using Genbox.FastData.Generator.Ir.Harness;
+using Genbox.FastData.Generator.Harness;
 using Genbox.FastData.Library.Testing.Helpers;
 using Genbox.FastData.Library.Testing.Misc;
 

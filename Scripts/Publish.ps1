@@ -76,7 +76,6 @@ Invoke-DotNet pack $Root/Src/FastData.Library.Encoding/FastData.Library.Encoding
 Invoke-DotNet pack $Root/Src/FastData.Library.Ir/FastData.Library.Ir.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData/FastData.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator/FastData.Generator.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
-Invoke-DotNet pack $Root/Src/FastData.Generator.Template/FastData.Generator.Template.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.CSharp/FastData.Generator.CSharp.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.CPlusPlus/FastData.Generator.CPlusPlus.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.Rust/FastData.Generator.Rust.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
@@ -111,7 +110,6 @@ New-Item -ItemType Directory -Path $ModuleDir/lib | Out-Null
 Write-Host -ForegroundColor $Color "Copy over the other PowerShell files"
 Copy-Item $Root/Misc/PowerShell/FastData.psm1 $ModuleDir/Genbox.FastData.psm1
 Copy-Item $ArtifactsDir/*.dll $ModuleDir/lib/
-Copy-Item $ArtifactsDir/Templates $ModuleDir/lib/Templates -Recurse -Force
 
 Write-Host -ForegroundColor $Color "Copy over the psd1 file, update the version number, and generate the file list"
 $ManifestPath = "$ModuleDir/Genbox.FastData.psd1"

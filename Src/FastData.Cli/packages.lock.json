@@ -98,19 +98,6 @@
         "resolved": "2.0.13",
         "contentHash": "TIO2lMV+sSP7WW7pD/oCRHD9ENWY+jqwXmYzgks3R46cEdDzwjQOAhsiBn+M3EegfGjgTpa2h+eIrcU+AM2k6A=="
       },
-      "Microsoft.CodeAnalysis.Analyzers": {
-        "type": "Transitive",
-        "resolved": "5.9.0-1.26328.17",
-        "contentHash": "HP9NNk8ZjOSI2hgOyXnQg+kv7/X837Vr2nAlXiGAtqtYnYKjRRa1UmQFr8KFs5ynGYKqfbb8zB9APoWjiAGdMg=="
-      },
-      "Microsoft.CodeAnalysis.Common": {
-        "type": "Transitive",
-        "resolved": "5.9.0",
-        "contentHash": "IYaIaUWdIx539AReKZOBEqTskFusZfCh/wFSPilDvCn5Say8MegLw2LONcSIcVy+v3Gzv53qYBspgvBGSErfbQ==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "5.9.0-1.26328.17"
-        }
-      },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
         "type": "Transitive",
         "resolved": "10.0.13",
@@ -120,11 +107,6 @@
         "type": "Transitive",
         "resolved": "0.57.2",
         "contentHash": "Y1+u73shwP+JYHmrkdN6bSt2kaGBEAafhi2nrecczbXdFRey+k7J/WF9YPfcB0rqivv2S8fmif6FSBq9m/AFvw=="
-      },
-      "System.CodeDom": {
-        "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "CPc6tWO1LAer3IzfZufDBRL+UZQcj5uS207NHALQzP84Vp/z6wF0Aa0YZImOQY8iStY0A2zI/e3ihKNPfUm8XA=="
       },
       "Genbox.FastData": {
         "type": "Project",
@@ -144,7 +126,8 @@
       "Genbox.FastData.Generator": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData": "[1.0.0, )"
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Ir": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.Abstractions": {
@@ -156,27 +139,19 @@
       "Genbox.FastData.Generator.CPlusPlus": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData.Generator.Template": "[1.0.0, )"
+          "Genbox.FastData.Generator": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.CSharp": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData.Generator.Template": "[1.0.0, )"
+          "Genbox.FastData.Generator": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.Rust": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData.Generator.Template": "[1.0.0, )"
-        }
-      },
-      "Genbox.FastData.Generator.Template": {
-        "type": "Project",
-        "dependencies": {
-          "Genbox.FastData.Generator": "[1.0.0, )",
-          "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )",
-          "Mono.TextTemplating": "[3.0.0, )"
+          "Genbox.FastData.Generator": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Library.Encoding": {
@@ -188,15 +163,8 @@
       "Genbox.FastData.Library.Import": {
         "type": "Project"
       },
-      "Microsoft.CodeAnalysis.CSharp": {
-        "type": "CentralTransitive",
-        "requested": "[5.9.0, )",
-        "resolved": "5.9.0",
-        "contentHash": "7JGDA0UT1+h7k9ZcA3rF4eFC8+QPq1xyYaXxag4p8r/zzPurEJxvdi7aM+MRL/SfP7XADXpWF/pl/eUYXOq/ww==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "5.9.0-1.26328.17",
-          "Microsoft.CodeAnalysis.Common": "[5.9.0]"
-        }
+      "Genbox.FastData.Library.Ir": {
+        "type": "Project"
       },
       "Microsoft.Extensions.Logging.Abstractions": {
         "type": "CentralTransitive",
@@ -205,15 +173,6 @@
         "contentHash": "aSZEhEig4fvNiw2zs8Z6NyDlniKtq6YjcF3DyHuqTEHcZ2VKA/6itMPZ+dW+yWABWExlDcQwwdbqX1Rcb7W8WQ==",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13"
-        }
-      },
-      "Mono.TextTemplating": {
-        "type": "CentralTransitive",
-        "requested": "[3.0.0, )",
-        "resolved": "3.0.0",
-        "contentHash": "YqueG52R/Xej4VVbKuRIodjiAhV0HR/XVbLbNrJhCZnzjnSjgMJ/dCdV0akQQxavX6hp/LC6rqLGLcXeQYU7XA==",
-        "dependencies": {
-          "System.CodeDom": "6.0.0"
         }
       }
     }

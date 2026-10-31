@@ -7,18 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FastData.Generator.Template\FastData.Generator.Template.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="Templates\**\*.tt*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <TargetPath>Templates\Rust\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
-    </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Generator.Rust.TestHarness" />
+    <ProjectReference Include="..\FastData.Generator\FastData.Generator.csproj" />
   </ItemGroup>
 
 </Project>

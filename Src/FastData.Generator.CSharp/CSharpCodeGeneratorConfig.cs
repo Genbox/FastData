@@ -1,28 +1,24 @@
-using Genbox.FastData.Generator.CSharp.Enums;
-using Genbox.FastData.Generator.Enums;
+using Genbox.FastData.Enums;
 using JetBrains.Annotations;
 
 namespace Genbox.FastData.Generator.CSharp;
 
-/// <summary>Configures C# source generation.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed record CSharpCodeGeneratorConfig(string className)
+/// <summary>Configures C# source generation through the portable IR.</summary>
+[PublicAPI]
+public sealed record CSharpCodeGeneratorConfig : CodeGeneratorConfig
 {
-    /// <summary>Gets or sets the generated record or struct name.</summary>
-    public string ClassName { get; init; } = className;
+    /// <summary>Creates a C# generator configuration.</summary>
+    public CSharpCodeGeneratorConfig(string className) : base(className, GeneratorEncoding.Utf16CodeUnits) {}
 
-    /// <summary>Gets or sets the namespace for the generated type.</summary>
+    /// <summary>The namespace for the generated type, or null for the global namespace.</summary>
     public string? Namespace { get; init; }
 
-    /// <summary>Gets or sets the generated type visibility.</summary>
+    /// <summary>Gets the generated type visibility.</summary>
     public ClassVisibility ClassVisibility { get; init; } = ClassVisibility.Internal;
 
-    /// <summary>Gets or sets the generated type shape.</summary>
+    /// <summary>Gets the generated API shape.</summary>
     public ClassType ClassType { get; init; } = ClassType.Static;
 
-    /// <summary>Gets or sets C#-specific generator options.</summary>
-    public CSharpOptions GeneratorOptions { get; init; }
-
-    /// <summary>Gets or sets how conditional structures are emitted.</summary>
+    /// <summary>Gets the conditional rendering policy.</summary>
     public BranchType ConditionalBranchType { get; init; } = BranchType.Switch;
 }

@@ -1,77 +1,94 @@
 ﻿{
   Item1:
-/// @generated
-// This file is auto-generated. Do not edit manually.
+// Generated from the FastData portable IR.
 // Structure: Conditional
+#include <algorithm>
 #include <array>
-#include <cstddef>
-#include <cstring>
+#include <compare>
+#include <bit>
 #include <cstdint>
-#include <limits>
+#include <optional>
+#include <span>
 #include <string_view>
 
-
-template<typename T>
-class direct_access_view final {
-    const T* _data;
-    size_t _size;
-
-public:
-    constexpr direct_access_view(const T* data, const size_t size) noexcept : _data(data), _size(size) {}
-
-    [[nodiscard]] constexpr const T* data() const noexcept { return _data; }
-    [[nodiscard]] constexpr size_t size() const noexcept { return _size; }
-    [[nodiscard]] constexpr const T& operator[](const size_t index) const noexcept { return _data[index]; }
-    [[nodiscard]] constexpr const T* begin() const noexcept { return _data; }
-    [[nodiscard]] constexpr const T* end() const noexcept { return _data + _size; }
-};
-
-class FastData final {
-
-
-public:
-    class key_iterator final {
-        size_t _index;
-
+class FastData
+{
     public:
-        constexpr explicit key_iterator(const size_t index) noexcept : _index(index) {}
 
-        constexpr key_iterator& operator++() noexcept { ++_index; return *this; }
-        [[nodiscard]] constexpr bool operator!=(const key_iterator& other) const noexcept { return _index != other._index; }
-        [[nodiscard]] constexpr std::string_view operator*() const noexcept {
-            switch (_index) {
-                case 0: return u8"test1";
-                case 1: return u8"test2";
-                default: return u8"test1";
-            }
+
+    private:
+    public:
+    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(2);
+    private:
+    public:
+    inline static std::int32_t const MinKeyLength = static_cast<std::int32_t>(5);
+    private:
+    public:
+    inline static std::int32_t const MaxKeyLength = static_cast<std::int32_t>(5);
+    private:
+    public:
+    inline static bool const HasNumber = true;
+    private:
+    public:
+    inline static bool const HasUppercase = false;
+    private:
+    public:
+    inline static bool const HasLowercase = true;
+    private:
+    public:
+    inline static bool const HasSymbol = false;
+    private:
+    public:
+    inline static bool const HasWhitespace = false;
+    private:
+    static std::int32_t fdFunction0(std::optional<std::u8string_view> fdVariable0)
+    {
+        if ((fdVariable0 == std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}}))
+        {
+            return static_cast<std::int32_t>(0);
         }
-    };
-
-    class key_range final {
-    public:
-        [[nodiscard]] constexpr key_iterator begin() const noexcept { return key_iterator(0); }
-        [[nodiscard]] constexpr key_iterator end() const noexcept { return key_iterator(2); }
-    };
-
-    [[nodiscard]]
-    static constexpr key_range keys() noexcept { return key_range(); }
-    [[nodiscard]]
-    static constexpr bool contains(const std::string_view key) noexcept {
-
-        if (key == u8"test1" || key == u8"test2")
-            return true;
-
-        return false;
+        if ((fdVariable0 == std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}}))
+        {
+            return static_cast<std::int32_t>(1);
+        }
+        return static_cast<std::int32_t>(-1);
     }
-
-    static constexpr size_t item_count = 2;
-    static constexpr int32_t min_key_length = 5;
-    static constexpr int32_t max_key_length = 5;
-    static constexpr bool has_number = true;
-    static constexpr bool has_uppercase = false;
-    static constexpr bool has_lowercase = true;
-    static constexpr bool has_symbol = false;
-    static constexpr bool has_whitespace = false;
+    static std::int64_t fdFunction1(std::int64_t fdVariable0)
+    {
+        if ((fdVariable0 < 1LL))
+        {
+            return (fdVariable0 + 1LL);
+        }
+        return -1LL;
+    }
+    static std::optional<std::u8string_view> fdFunction2(std::int64_t fdVariable0)
+    {
+        return fdFunction3(static_cast<std::int32_t>(fdVariable0));
+    }
+    static std::optional<std::u8string_view> fdFunction3(std::int32_t fdVariable0)
+    {
+        if ((fdVariable0 == static_cast<std::int32_t>(0)))
+        {
+            return std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}};
+        }
+        return std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}};
+    }
+    public:
+    static bool Contains(std::u8string_view key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    struct KeysRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction2(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static KeysRange Keys() { return {}; }
 };
 ,
   Item2: 

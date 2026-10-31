@@ -4,9 +4,9 @@ using System.CommandLine.Invocation;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Frontend;
+using Genbox.FastData.Generator;
 using Genbox.FastData.Generator.CPlusPlus;
 using Genbox.FastData.Generator.CSharp;
-using Genbox.FastData.Generator.CSharp.Enums;
 using Genbox.FastData.Generator.Rust;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Library.Import;
@@ -83,12 +83,12 @@ internal static class Program
 
         cppCmd.SetAction(async (pr, token) =>
         {
-            await RunAsync(ReadCommon(pr), new CPlusPlusCodeGenerator(new CPlusPlusCodeGeneratorConfig(GetClassName(pr))), token);
+            await RunAsync(ReadCommon(pr), new CPlusPlusCodeGenerator(new CodeGeneratorConfig(GetClassName(pr))), token);
         });
 
         rustCmd.SetAction(async (pr, token) =>
         {
-            await RunAsync(ReadCommon(pr), new RustCodeGenerator(new RustCodeGeneratorConfig(GetClassName(pr))), token);
+            await RunAsync(ReadCommon(pr), new RustCodeGenerator(new CodeGeneratorConfig(GetClassName(pr))), token);
         });
 
         string GetClassName(ParseResult pr) => pr.GetValue(classNameOpt) ?? throw new InvalidOperationException("The class name is required.");

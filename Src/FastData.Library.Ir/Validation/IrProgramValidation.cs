@@ -153,7 +153,7 @@ internal sealed class IrProgramValidation(IrProgram program)
     {
         public void Run(IrDiagnosticPath path)
         {
-            HashSet<int> assigned = new HashSet<int>();
+            HashSet<int> assigned = new HashSet<int>(function.VariableCount);
             for (int i = 0; i < function.Parameters.Count; i++)
                 assigned.Add(i);
 
@@ -209,6 +209,9 @@ internal sealed class IrProgramValidation(IrProgram program)
                 case IrBreakStatement:
                     Require(canBreak, "Break requires a loop.", path);
                     return new Flow(BreakAssignments: assigned);
+                case IrContinueStatement:
+                    Require(canBreak, "Continue requires a loop.", path);
+                    return new Flow();
                 case IrReturnStatement returned:
                     ValidateExpression(returned.Value, assigned, path + ".Value");
                     Require(function.ReturnType == returned.Value.Type, "Expression type is incompatible with its destination.", path + ".Value", IrDiagnosticCode.TypeMismatch);

@@ -1,1 +1,0 @@
-﻿(UnitAtAsciiLower(inputKey, -1) != 120)

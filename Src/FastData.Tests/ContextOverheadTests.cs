@@ -16,7 +16,7 @@ public class ContextOverheadTests
         [
             new ArrayContext<int, string>(keys, values),
             new BinarySearchContext<int, string>(keys, values),
-            new BinarySearchInterpolationContext<int, string>(keys, values),
+            new BinarySearchInterpolationContext<int, string>(keys, values, 1, 1),
             new ConditionalContext<int, string>(keys, values),
             new RangeContext<int>(new (int Start, int End)[] { (1, 2) }),
             new SingleValueContext<int, string>(1, values.AsMemory(0, 1)),

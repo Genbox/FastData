@@ -10,7 +10,7 @@ FastData uses `System.Linq.Expressions` as a convenient construction format for 
 - `GetStatements(BlockExpression)` renders a raw block as a statement fragment. Control-flow statements such as early exits must be wrapped in a block before they are inserted into an existing generated method.
 - `GetValue(Expression)` validates and renders one value fragment, such as an index, helper call, or arithmetic expression. Values are inline fragments and therefore have no indentation parameter.
 
-Templates must not infer a lambda's result local or append a second return. A lambda owns its complete body and result contract.
+Emitters must not infer a lambda's result local or append a second return. A lambda owns its complete body and result contract.
 Lambda output omits its final line terminator so templates can interpolate it directly before their closing brace.
 
 ## Lowered Representation

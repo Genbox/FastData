@@ -354,7 +354,7 @@ After this transform, the language-specific expression compiler renders the bloc
 
 String early exits are expressed with `GeneratorFunctions` calls rather than language-specific source text. Examples include `Length`, `UnitAt`, `UnitAtAsciiLower`, `EqualsAt`, and `EqualsAtAsciiLower`.
 
-`UsedFunctionVisitor` records which helper functions are present in the final expression trees. `StringGeneratorConfig` carries this flag set to the language generator. Template headers then emit only the helper functions needed by the generated code.
+`UsedFunctionVisitor` records which helper functions are present in the final expression trees. `StringGeneratorConfig` carries this flag set to the language generator. IR preparation selects builtin implementations, and emitters include the helper functions needed by the generated code.
 
 Ignore-case lookup helpers, such as case-insensitive compare and equality in C++ and Rust, are emitted when the string generator config has `IgnoreCase = true`.
 

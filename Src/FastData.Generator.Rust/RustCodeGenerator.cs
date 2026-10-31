@@ -1,29 +1,13 @@
+using Genbox.FastData.Generator.Emission;
+using Genbox.FastData.Generator.Operations;
+using Genbox.FastData.Generator.Prepared;
 using Genbox.FastData.Generator.Rust.Internal;
-using Genbox.FastData.Generator.Template;
-using Genbox.FastData.Generator.Template.Helpers;
-using Genbox.FastData.Generators;
 
 namespace Genbox.FastData.Generator.Rust;
 
-/// <summary>Generates Rust source code from FastData structure contexts.</summary>
-public sealed class RustCodeGenerator(RustCodeGeneratorConfig rustCfg) : TemplatedCodeGenerator(new RustLanguageDef(), GeneratorEncoding.Utf8Bytes)
+public sealed class RustCodeGenerator(CodeGeneratorConfig config) : CodeGenerator(config)
 {
-    /// <inheritdoc />
-    protected override string GenerateTemplated<TKey, TValue>(GeneratorConfigBase genCfg, TemplateManager manager, Dictionary<string, object?> variables)
-    {
-        if (genCfg == null)
-            throw new ArgumentNullException(nameof(genCfg));
-        if (manager == null)
-            throw new ArgumentNullException(nameof(manager));
-        if (variables == null)
-            throw new ArgumentNullException(nameof(variables));
+    public override IrBuiltinOperation SupportedBuiltins => RustText.SupportedBuiltins(Encoding);
 
-        ValidateIdentifier(rustCfg.ClassName, nameof(rustCfg.ClassName));
-
-        string templatePath = Path.Combine(TemplateDir, genCfg.StructureType + ".tt");
-        string templateSource = File.ReadAllText(templatePath);
-
-        variables["RustConfig"] = rustCfg;
-        return manager.Render(templatePath, templateSource, variables);
-    }
+    protected override SourceEmitter CreateEmitter(PreparedLookup lookup) => new RustEmitter(Config, new EmissionContext(lookup));
 }

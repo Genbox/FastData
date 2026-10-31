@@ -9,7 +9,7 @@ namespace Genbox.FastData.Internal;
 
 internal static class NumericGeneratorConfigFactory
 {
-    internal static NumericGeneratorConfig Create(StructureType structureType, uint itemCount, object minValue, object maxValue, AnnotatedExpr[] earlyExits, bool typeReductionEnabled, bool hasZero, StructureCapability requiredCapabilities)
+    internal static NumericGeneratorConfig Create(StructureType structureType, uint itemCount, object minValue, object maxValue, AnnotatedExpr[] earlyExits, bool typeReductionEnabled, bool hasZero, StructureCapability requiredCapabilities, bool valuesMayBeNull = true)
     {
         Type type = minValue.GetType();
         NumericHashInfo? hashInfo = structureType == StructureType.BloomFilter ? AvalancheNumericHash.Info : null;
@@ -21,6 +21,6 @@ internal static class NumericGeneratorConfigFactory
                 TypeCode.Double => 4,
                 _ => 1
             };
-        return new NumericGeneratorConfig(structureType, itemCount, minValue, maxValue, earlyExits, typeReductionEnabled, hasZero, requiredCapabilities, hashInfo, hashInfo?.Name ?? DefaultNumericHash.GetName(type), hashInstructionCount);
+        return new NumericGeneratorConfig(structureType, itemCount, minValue, maxValue, earlyExits, typeReductionEnabled, hasZero, requiredCapabilities, hashInfo, hashInfo?.Name ?? DefaultNumericHash.GetName(type), hashInstructionCount) { ValuesMayBeNull = valuesMayBeNull };
     }
 }

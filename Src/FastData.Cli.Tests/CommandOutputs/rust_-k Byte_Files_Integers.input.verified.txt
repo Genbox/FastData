@@ -1,51 +1,79 @@
 ﻿{
   Item1:
-//! This file is auto-generated. Do not edit manually.
-//! Structure: Conditional
-#![allow(non_camel_case_types)]
-#![allow(unused_parens)]
-#![allow(missing_docs)]
-#![allow(unused_imports)]
-#![allow(unused_variables)]
-#![allow(unused_unsafe)]
-use std::ptr;
+// Generated from the FastData portable IR.
+// Structure: Conditional
+
 
 
 pub struct FastData;
-impl FastData {
 
-    #[must_use]
-    pub fn keys() -> impl Iterator<Item = u8> {
-        [42, 62, 80, 100].iter().copied()
+#[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+impl FastData
+{
+    pub const ITEM_COUNT: usize = (4i32) as usize;
+    pub const MIN_KEY: u8 = 42u8;
+    pub const MAX_KEY: u8 = 100u8;
+    #[inline(always)]
+    pub fn contains(key: u8) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    pub fn keys() -> impl Iterator<Item = u8>
+    {
+        let mut position = -1i64;
+        core::iter::from_fn(move || {
+            position = Self::fdFunction1(position);
+            if (position >= 0i64) { Some(Self::fdFunction2(position)) } else { None }
+        }).fuse()
     }
-    #[must_use]
-    pub fn contains(key: u8) -> bool {
-        if ((((key as u32).wrapping_sub(42)) > 58))
+    #[inline(always)]
+    fn fdFunction0<'a>(mut fdVariable0: u8) -> i32
+    {
+        if ((((fdVariable0 as u32)).wrapping_sub(42u32) > 58u32))
         {
-         return false;
+            return -1i32;
         }
-
-        if (((key & 129) != u8::MIN))
+        if (((fdVariable0 & 129u8) != 0u8))
         {
-         return false;
+            return -1i32;
         }
-
-        if (((((key as u32).wrapping_sub(43)) <= 56) && ((144115050636378111 & (1 << ((((key as u32).wrapping_sub(43)) as i32) as u32))) != u64::MIN)))
+        if (((((fdVariable0 as u32)).wrapping_sub(43u32) <= 56u32) && ((144115050636378111u64 & (1u64 << ((((fdVariable0 as u32)).wrapping_sub(43u32) as i32) & 63i32))) != 0u64)))
         {
-         return false;
+            return -1i32;
         }
-
-
-        if key == 42 || key == 62 || key == 80 || key == 100 {
-            return true;
+        match fdVariable0
+        {
+            42u8 => return 0i32,
+            62u8 => return 1i32,
+            80u8 => return 2i32,
+            100u8 => return 3i32,
+            _ => {},
         }
-
-        false
+        return -1i32;
     }
-
-    pub const ITEM_COUNT: usize = 4;
-    pub const MIN_KEY: u8 = 42;
-    pub const MAX_KEY: u8 = 100;
+    #[inline(always)]
+    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    {
+        if ((fdVariable0 < 3i64))
+        {
+            return (fdVariable0 + 1i64);
+        }
+        return -1i64;
+    }
+    #[inline(always)]
+    fn fdFunction2<'a>(mut fdVariable0: i64) -> u8
+    {
+        return Self::fdFunction3((fdVariable0 as i32));
+    }
+    #[inline(always)]
+    fn fdFunction3<'a>(mut fdVariable0: i32) -> u8
+    {
+        match fdVariable0
+        {
+            0i32 => return 42u8,
+            1i32 => return 62u8,
+            2i32 => return 80u8,
+            _ => {},
+        }
+        return 100u8;
+    }
 }
 ,
   Item2: 

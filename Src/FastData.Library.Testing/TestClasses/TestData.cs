@@ -1,6 +1,5 @@
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Generator;
 using Genbox.FastData.Generators.Abstracts;
 using Xunit.Sdk;
 
@@ -35,27 +34,6 @@ internal class TestData<TKey>(StructureType structureType, TKey[] keys, Benchmar
             return FastDataGenerator.Generate(strArr, new StringDataConfig { StructureTypeOverride = StructureType, EarlyExitConfig = earlyExitConfig }, generator).Source;
 
         return FastDataGenerator.Generate(Keys, new NumericDataConfig { StructureTypeOverride = StructureType, EarlyExitConfig = earlyExitConfig }, generator).Source;
-    }
-
-    public BenchmarkQuerySet GetQuerySet(TypeMap map)
-    {
-        int expectedFoundCount = BenchmarkQueryHelper.GetExpectedFoundCount(Workload, QueryCount);
-
-        Random rng = new Random(42);
-        string[] queryKeys = new string[QueryCount];
-        bool[] hitQueries = BenchmarkQueryHelper.CreateHitQueries(Workload, QueryCount, expectedFoundCount, rng);
-        TKey[] hitKeys = Workload == BenchmarkWorkload.Miss ? [] : CreateHitKeys(rng, expectedFoundCount);
-        TKey[] missKeys = Workload == BenchmarkWorkload.Hit ? [] : CreateMissKeys();
-        int hitIndex = 0;
-        int missIndex = 0;
-
-        for (int i = 0; i < queryKeys.Length; i++)
-        {
-            TKey key = hitQueries[i] ? hitKeys[hitIndex++ % hitKeys.Length] : missKeys[missIndex++ % missKeys.Length];
-            queryKeys[i] = map.GetValueLiteral(key);
-        }
-
-        return new BenchmarkQuerySet(queryKeys, expectedFoundCount, ValidateFoundCount);
     }
 
     public void Serialize(IXunitSerializationInfo info)

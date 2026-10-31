@@ -7,19 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FastData.Generator.Template\FastData.Generator.Template.csproj" />
+    <ProjectReference Include="..\FastData.Generator\FastData.Generator.csproj" />
   </ItemGroup>
-
-  <ItemGroup>
-    <None Include="Templates\**\*.tt*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <TargetPath>Templates\CSharp\%(RecursiveDir)\%(Filename)%(Extension)</TargetPath>
-    </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Testbed" />
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Generator.CSharp.TestHarness" />
-  </ItemGroup>
-
 </Project>

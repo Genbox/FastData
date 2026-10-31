@@ -1,1 +1,0 @@
-﻿((36ul & (1ul << unchecked((int)((Length(inputKey) - 1) & 63)))) == ulong.MinValue)

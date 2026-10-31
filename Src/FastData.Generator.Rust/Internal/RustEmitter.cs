@@ -1,0 +1,217 @@
+using Genbox.FastData.Generator.Emission;
+using Genbox.FastData.Generator.Operations;
+using Genbox.FastData.Generator.Prepared;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Enums;
+using static Genbox.FastData.Generator.Emission.SourceWriter;
+
+namespace Genbox.FastData.Generator.Rust.Internal;
+
+internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new RustLiterals(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_", literal => context.Plan.Reference(literal) is {} name ? "Self::" + name : null))
+{
+    private readonly RustText _text = new RustText(context.Lookup.Encoding);
+    private readonly RustTypes _types = new RustTypes(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_");
+
+    protected override string ApiKey => Lookup.Lookup.KeyType == IrType.String ? "Some(key)" : "key";
+    private bool FlatValues => Lookup.Lookup.ValueType is {} value && ReferenceValue(value) && !Lookup.ValuesMayBeNull;
+
+    public override string MemberReference(string name) => "Self::" + ExportName(name);
+
+    private static bool ReferenceValue(IrType type) => type.Kind is IrTypeKind.String or IrTypeKind.Array or IrTypeKind.Record;
+
+    private static string ExportName(string name) => name switch
+    {
+        "ItemCount" => "ITEM_COUNT", "MinKey" => "MIN_KEY", "MaxKey" => "MAX_KEY",
+        "MinKeyLength" => "MIN_KEY_LENGTH", "MaxKeyLength" => "MAX_KEY_LENGTH",
+        "HasNumber" => "HAS_NUMBER", "HasUppercase" => "HAS_UPPERCASE", "HasLowercase" => "HAS_LOWERCASE",
+        "HasSymbol" => "HAS_SYMBOL", "HasWhitespace" => "HAS_WHITESPACE", _ => name
+    };
+
+    private bool PlainArray(string name) => (Lookup.KeyStorage is {} keys && Lookup.DataName(keys) == name && ReferenceValue(keys.Type.ElementType!))
+                                            || (FlatValues && Lookup.ValueStorage is {} values && Lookup.DataName(values) == name);
+
+    protected override SourceEmitter CreateEmitter(EmissionContext context) => new RustEmitter(config, context);
+
+    protected override string EmitSource() =>
+        $$"""
+          // Generated from the FastData portable IR.
+          // Structure: {{Lookup.StructureName}}
+
+          {{JoinLines(Lookup.Records.Select(Record))}}
+
+          pub struct {{config.ClassName}};
+
+          #[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+          impl {{config.ClassName}}
+          {
+          {{DataDeclarations(1)}}
+          {{Indent(PublicApi())}}
+          {{FunctionDeclarations(1)}}
+          }
+          """;
+
+    private string Record(PreparedRecord record, int index) =>
+        $$"""
+          #[derive(Clone, Copy, PartialEq)]
+          #[allow(non_camel_case_types, non_snake_case, dead_code)]
+          pub struct {{_types.RecordName(index)}}<'a>
+          {
+          {{JoinLines(record.Record.Fields.Select((field, i) => $"pub {record.FieldNames[i]}: {_types.Type(field.Type, "'a")},"), 1)}}
+              #[doc(hidden)]
+              pub marker: core::marker::PhantomData<&'a ()>,
+          }
+          """;
+
+    protected override string Data(PreparedData data)
+    {
+        if (data.Value is IrArrayLiteralBase plain && PlainArray(data.Name))
+        {
+            string Element(IrLiteral value)
+            {
+                string rendered = Initializer(value);
+                return rendered.Substring(5, rendered.Length - 6);
+            }
+
+            return $"const {ExportName(data.Name)}: Option<&'static [{_types.ReferenceType(plain.ElementType)}]> = Some(&[{string.Join(", ", Enumerable.Range(0, plain.Count).Select(i => Element(plain.ElementAt(i))))}]);";
+        }
+
+        if (data.Exported && data.Name == "ItemCount")
+            return $"pub const ITEM_COUNT: usize = ({Initializer(data.Value)}) as usize;";
+        string visibility = data.Exported ? "pub " : "";
+        string declaration = $"{visibility}const {ExportName(data.Name)}: {Type(data.Type)}";
+
+        if (data.Value is IrArrayLiteralBase { Count: > 8 } array)
+        {
+            return $"""
+                    {declaration} = Some(&[
+                    {Elements(array)}
+                    ]);
+                    """;
+        }
+
+        return $"{declaration} = {Initializer(data.Value)};";
+    }
+
+    protected override string Parameter(string name, IrType type) => $"mut {name}: {_types.Type(type, "'a")}";
+
+    protected override string Local(string name, IrType type) => $"let mut {name}: {_types.Type(type, "'a")} = Default::default();";
+
+    protected override string Function(string name, IrType returnType, string parameters, string body) =>
+        $$"""
+          #[inline(always)]
+          fn {{name}}<'a>({{parameters}}) -> {{_types.Type(returnType, "'a")}}
+          {
+          {{Indent(body)}}
+          }
+          """;
+
+    protected override void WriteStatements(SourceWriter writer, IrBlock block, IReadOnlyList<string> variables, Func<IrExpression, string> expression)
+    {
+        SwitchDetectionVisitor dispatch = new SwitchDetectionVisitor(variables);
+
+        for (int i = 0; i < block.Statements.Count; i++)
+        {
+            dispatch.Visit(block, i);
+
+            if (dispatch.VariableName is {} name)
+            {
+                writer.Line($"match {name}");
+                writer.Open();
+
+                foreach ((IrLiteral label, IrExpression result) in dispatch.Cases)
+                    writer.Line($"{expression(label)} => return {expression(result)},");
+
+                writer.Line("_ => {},");
+                writer.Close();
+                i += dispatch.Cases.Count - 1;
+            }
+            else
+                WriteStatement(writer, block.Statements[i], variables, expression);
+        }
+    }
+
+    protected override string PublicKeyType(IrType type) => type == IrType.String ? "&" + _text.Type : Type(type);
+
+    protected override string Contains(RenderedLookupApi api) =>
+        $$"""
+          #[inline(always)]
+          pub fn contains(key: {{api.KeyType}}) -> bool { {{api.Contains}} }
+          """;
+
+    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value)
+    {
+        string type = FlatValues ? _types.ReferenceType(Lookup.Lookup.ValueType!) : value.Type;
+        bool plain = Lookup.Lookup.Contract.Values is { FieldId: null } storage && PlainArray(Lookup.DataName(storage.DataId));
+        string expression = FlatValues && !plain ? $"({value.Expression}).unwrap()" : value.Expression;
+        return $$"""
+                 #[inline(always)]
+                 pub fn try_lookup(key: {{api.KeyType}}) -> Option<{{type}}>
+                 {
+                     let slot = {{api.Find}};
+                     if {{api.Found}} { Some({{expression}}) } else { None }
+                 }
+                 """;
+    }
+
+    protected override string Slice(bool keys, RenderedLookupValue slice)
+    {
+        IrDataId id = (keys ? Lookup.KeyStorage : Lookup.ValueStorage)!.Value;
+        string type = PlainArray(Lookup.DataName(id)) ? _types.ReferenceType(id.Type.ElementType!) : slice.Type;
+        return $"pub fn {(keys ? "key_slice" : "value_slice")}() -> &'static [{type}] {{ {slice.Expression}.unwrap() }}";
+    }
+
+    protected override string Enumeration(RenderedEnumeration enumeration)
+    {
+        IrType type = enumeration.Name == "Keys" ? Lookup.Lookup.KeyType : Lookup.Lookup.ValueType!;
+        bool flat = ReferenceValue(type) && (enumeration.Name == "Keys" || FlatValues);
+        string outputType = flat ? _types.ReferenceType(type) : enumeration.Type;
+        string current = flat ? $"({enumeration.Current}).unwrap()" : enumeration.Current;
+        return $$"""
+                 pub fn {{enumeration.Name.ToLowerInvariant()}}() -> impl Iterator<Item = {{outputType}}>
+                 {
+                     let mut position = {{enumeration.InitialPosition}};
+                     core::iter::from_fn(move || {
+                         position = {{enumeration.Advance}};
+                         if {{enumeration.HasCurrent}} { Some({{current}}) } else { None }
+                     }).fuse()
+                 }
+                 """;
+    }
+
+    protected override string RenderIndex(IrIndexExpression index, Func<IrExpression, string> render)
+    {
+        string expression = base.RenderIndex(index, render);
+        return index.Collection is IrDataExpression data && PlainArray(Lookup.DataName(data.DataId)) ? $"Some({expression})" : expression;
+    }
+
+    protected override string IndexAccess(string collection, string index) => $"({collection}).unwrap()[({index}) as usize]";
+    protected override string FieldAccess(string receiver, IrFieldId field) => $"({receiver}).unwrap().{Lookup.FieldName(field)}";
+    protected override string NullCheck(string operand, bool isNull) => $"({operand}).{(isNull ? "is_none" : "is_some")}()";
+    protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => RustRuntime.Call(operation, arguments, _text);
+
+    protected override string FormatExpression(IrExpression expression, Func<IrExpression, string> render) => expression switch
+    {
+        IrConversionExpression { Conversion: ConversionKind.BitCast } cast => RustRuntime.BitCast(cast.Operand.Type, cast.Type, render(cast.Operand)),
+        IrConversionExpression conversion => $"({render(conversion.Operand)} as {Type(conversion.Type)})",
+        IrBinaryExpression binary when binary.Left.Type != IrType.String => Arithmetic(binary, render),
+        IrBinaryExpression comparison => $"({render(comparison.Left)} {CStyleOperators.Symbol(comparison.Operation)} {render(comparison.Right)})",
+        _ => throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'.")
+    };
+
+    private static string Arithmetic(IrBinaryExpression arithmetic, Func<IrExpression, string> render)
+    {
+        if (arithmetic.Left.Type.IsUnsignedIntegral && arithmetic.Operation is BinaryOperation.Add or BinaryOperation.Subtract or BinaryOperation.Multiply)
+            return $"({render(arithmetic.Left)}).{WrappingMethod(arithmetic.Operation)}({render(arithmetic.Right)})";
+
+        return $"({render(arithmetic.Left)} {CStyleOperators.Symbol(arithmetic.Operation)} {render(arithmetic.Right)})";
+    }
+
+    private static string WrappingMethod(BinaryOperation operation) => operation switch
+    {
+        BinaryOperation.Add => "wrapping_add",
+        BinaryOperation.Subtract => "wrapping_sub",
+        BinaryOperation.Multiply => "wrapping_mul",
+        _ => throw new NotSupportedException($"Unsupported wrapping operation '{operation}'.")
+    };
+}

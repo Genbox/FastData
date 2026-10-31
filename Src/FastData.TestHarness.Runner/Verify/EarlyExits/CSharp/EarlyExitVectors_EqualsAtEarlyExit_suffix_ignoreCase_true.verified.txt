@@ -1,1 +1,0 @@
-﻿!EqualsAtAsciiLower(inputKey, -1, "suf")

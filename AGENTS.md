@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 - `Src/` holds all production code.
 - Core library: `Src/FastData`.
-- Generators: `Src/FastData.Generator*` (CSharp, CPlusPlus, Rust, Template).
+- Generators: `Src/FastData.Generator*` (CSharp, CPlusPlus, Rust).
 - CLI: `Src/FastData.Cli`.
 - Shared runtime array dispatch and analysis presets: `Src/FastData.Frontend`.
 - Source generator: `Src/FastData.SourceGenerator` and attributes in `Src/FastData.SourceGenerator.Attributes`.
@@ -11,7 +11,7 @@
 - Benchmarks live under `Src/*Benchmarks` (BenchmarkDotNet).
 - Examples: `Src/FastData.Examples` and `Src/FastData.SourceGenerator.Examples`.
 - Shared test utilities: `Src/FastData.Library.Testing`.
-- Test harnesses: `Src/*TestHarness*` and `Src/FastData.TestHarness.Runner`.
+- Test harnesses: `Src/*TestHarness*` and `Src/FastData.Ir.TestHarness.Runner`.
 - Console/demo apps live under `Src/*Console` and `Src/*Demo`.
 - Testbed app: `Src/FastData.Testbed`.
 - Docs live under `Docs/`.
@@ -29,7 +29,7 @@
 - Scripted build: `pwsh Scripts/Build.ps1`.
 - Test full solution: `dotnet test --solution FastData.slnx -c Debug`.
 - Test a single project: `dotnet test --project Src/FastData.Tests/FastData.Tests.csproj -c Debug`.
-- Test harness runner (uses real generators): `dotnet test --project Src/FastData.TestHarness.Runner/FastData.TestHarness.Runner.csproj -c Debug`.
+- Test harness runner (uses real generators): `dotnet run --project Src/FastData.Ir.TestHarness.Runner/FastData.Ir.TestHarness.Runner.csproj -c Debug`.
 - Test project list:
   - `Src/FastData.Tests/FastData.Tests.csproj`
   - `Src/FastData.Cli.Tests/FastData.Cli.Tests.csproj`
@@ -44,10 +44,10 @@
 - Optional analyzers (lint-like): `dotnet build FastData.slnx -c Debug -p:RunAnalyzersDuringBuild=true`.
 - Run benchmarks: `dotnet run -c Release --project Src/FastData.Benchmarks/FastData.Benchmarks.csproj`.
 - Generator benchmark harness:
-  - `dotnet run -c Release --project Src/FastData.BenchmarkHarness.Runner/FastData.BenchmarkHarness.Runner.csproj`
-  - `dotnet run -c Release --project Src/FastData.BenchmarkHarness.Runner/FastData.BenchmarkHarness.Runner.csproj CSharp`
-  - `dotnet run -c Release --project Src/FastData.BenchmarkHarness.Runner/FastData.BenchmarkHarness.Runner.csproj CPlusPlus`
-  - `dotnet run -c Release --project Src/FastData.BenchmarkHarness.Runner/FastData.BenchmarkHarness.Runner.csproj Rust`
+  - `dotnet run -c Release --project Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj`
+  - `dotnet run -c Release --project Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj -- --language CSharp`
+  - `dotnet run -c Release --project Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj -- --language CPlusPlus`
+  - `dotnet run -c Release --project Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj -- --language Rust`
 - Run a specific benchmark (BenchmarkDotNet): `dotnet run -c Release --project Src/FastData.Benchmarks/FastData.Benchmarks.csproj -- --filter "*Hash*"`.
 
 ## Common Test Examples

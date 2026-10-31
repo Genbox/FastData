@@ -155,7 +155,8 @@
       "Genbox.FastData.Generator": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData": "[1.0.0, )"
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Ir": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.Abstractions": {
@@ -168,6 +169,9 @@
         "type": "Project"
       },
       "Genbox.FastData.Library.Expressions": {
+        "type": "Project"
+      },
+      "Genbox.FastData.Library.Ir": {
         "type": "Project"
       },
       "Microsoft.Bcl.AsyncInterfaces": {

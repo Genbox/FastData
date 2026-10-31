@@ -48,7 +48,7 @@ Every `IrExpression` exposes its result `Type`. Arithmetic derives its type from
 - Each program selects UTF-8 or UTF-16 for all strings. UTF-8 requires well-formed text; UTF-16 preserves unpaired surrogates.
 - Equality compares text exactly; ordering is lexicographic by encoded code units. Core comparisons are case-sensitive and culture-independent.
 - Strings support typed null literals and equality checks against null. Ordered comparisons require non-null strings.
-- Runtime length and code-unit access are external operations supplied by libraries such as `FastData.Generator.Ir`.
+- Runtime length and code-unit access are external operations supplied by libraries such as `FastData.Generator`.
 
 ### Arrays and records
 

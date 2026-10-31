@@ -1,41 +1,69 @@
 ﻿{
   Item1:
-//! This file is auto-generated. Do not edit manually.
-//! Structure: Conditional
-#![allow(non_camel_case_types)]
-#![allow(unused_parens)]
-#![allow(missing_docs)]
-#![allow(unused_imports)]
-#![allow(unused_variables)]
-#![allow(unused_unsafe)]
-use std::ptr;
+// Generated from the FastData portable IR.
+// Structure: Conditional
+
 
 
 pub struct FastData;
-impl FastData {
 
-    #[must_use]
-    pub fn keys() -> impl Iterator<Item = &'static str> {
-        ["test1", "test2"].iter().copied()
-    }
-    #[must_use]
-    pub fn contains(key: &str) -> bool {
-
-        if key == "test1" || key == "test2" {
-            return true;
-        }
-
-        false
-    }
-
-    pub const ITEM_COUNT: usize = 2;
-    pub const MIN_KEY_LENGTH: i32 = 5;
-    pub const MAX_KEY_LENGTH: i32 = 5;
+#[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+impl FastData
+{
+    pub const ITEM_COUNT: usize = (2i32) as usize;
+    pub const MIN_KEY_LENGTH: i32 = 5i32;
+    pub const MAX_KEY_LENGTH: i32 = 5i32;
     pub const HAS_NUMBER: bool = true;
     pub const HAS_UPPERCASE: bool = false;
     pub const HAS_LOWERCASE: bool = true;
     pub const HAS_SYMBOL: bool = false;
     pub const HAS_WHITESPACE: bool = false;
+    #[inline(always)]
+    pub fn contains(key: &str) -> bool { (Self::fdFunction0(Some(key)) >= 0i32) }
+    pub fn keys() -> impl Iterator<Item = &'static str>
+    {
+        let mut position = -1i64;
+        core::iter::from_fn(move || {
+            position = Self::fdFunction1(position);
+            if (position >= 0i64) { Some((Self::fdFunction2(position)).unwrap()) } else { None }
+        }).fuse()
+    }
+    #[inline(always)]
+    fn fdFunction0<'a>(mut fdVariable0: Option<&'a str>) -> i32
+    {
+        if ((fdVariable0 == Some("test1")))
+        {
+            return 0i32;
+        }
+        if ((fdVariable0 == Some("test2")))
+        {
+            return 1i32;
+        }
+        return -1i32;
+    }
+    #[inline(always)]
+    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    {
+        if ((fdVariable0 < 1i64))
+        {
+            return (fdVariable0 + 1i64);
+        }
+        return -1i64;
+    }
+    #[inline(always)]
+    fn fdFunction2<'a>(mut fdVariable0: i64) -> Option<&'a str>
+    {
+        return Self::fdFunction3((fdVariable0 as i32));
+    }
+    #[inline(always)]
+    fn fdFunction3<'a>(mut fdVariable0: i32) -> Option<&'a str>
+    {
+        if ((fdVariable0 == 0i32))
+        {
+            return Some("test1");
+        }
+        return Some("test2");
+    }
 }
 ,
   Item2: 

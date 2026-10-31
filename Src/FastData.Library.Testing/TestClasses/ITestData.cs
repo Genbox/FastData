@@ -1,4 +1,3 @@
-using Genbox.FastData.Generator;
 using Genbox.FastData.Generators.Abstracts;
 
 namespace Genbox.FastData.Library.Testing.TestClasses;
@@ -14,5 +13,4 @@ internal interface ITestData
     int MinSampleCount { get; }
     int MaxSampleCount { get; }
     string Generate(ICodeGenerator generator);
-    BenchmarkQuerySet GetQuerySet(TypeMap map);
 }

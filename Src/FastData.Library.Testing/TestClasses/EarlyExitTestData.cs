@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using System.Reflection;
-using Genbox.FastData.Generator;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
@@ -70,25 +69,6 @@ internal sealed class EarlyExitTestData<TKey>(
         EarlyExitOnlyContext context = new EarlyExitOnlyContext();
 
         return generator.Generate<TKey, byte>(config, context);
-    }
-
-    public BenchmarkQuerySet GetQuerySet(TypeMap map)
-    {
-        int expectedFoundCount = BenchmarkQueryHelper.GetExpectedFoundCount(Workload, QueryCount);
-
-        Random rng = new Random(42);
-        string[] queryKeys = new string[QueryCount];
-        bool[] hitQueries = BenchmarkQueryHelper.CreateHitQueries(Workload, QueryCount, expectedFoundCount, rng);
-        int hitIndex = 0;
-        int missIndex = 0;
-
-        for (int i = 0; i < queryKeys.Length; i++)
-        {
-            TKey key = hitQueries[i] ? HitKeys[hitIndex++ % HitKeys.Length] : MissKeys[missIndex++ % MissKeys.Length];
-            queryKeys[i] = map.GetValueLiteral(key);
-        }
-
-        return new BenchmarkQuerySet(queryKeys, expectedFoundCount, true);
     }
 
     // Serialization is partial: Exits and RequiredFunctions are not serializable and are

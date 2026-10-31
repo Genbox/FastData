@@ -26,24 +26,15 @@
         <File Path="Misc/PowerShell/FastData.psm1" />
     </Folder>
     <Folder Name="/Generators/">
-        <Project Path="Src/FastData.Generator.Ir.CPlusPlus.TestHarness/FastData.Generator.Ir.CPlusPlus.TestHarness.csproj" />
-        <Project Path="Src/FastData.Generator.Ir.CPlusPlus/FastData.Generator.Ir.CPlusPlus.csproj" />
         <Project Path="Src/FastData.Generator.CPlusPlus.TestHarness/FastData.Generator.CPlusPlus.TestHarness.csproj" />
         <Project Path="Src/FastData.Generator.CPlusPlus/FastData.Generator.CPlusPlus.csproj" />
         <Project Path="Src/FastData.Generator.CSharp.TestHarness/FastData.Generator.CSharp.TestHarness.csproj" />
         <Project Path="Src/FastData.Generator.CSharp/FastData.Generator.CSharp.csproj" />
-        <Project Path="Src/FastData.Generator.Ir.CSharp.TestHarness/FastData.Generator.Ir.CSharp.TestHarness.csproj" />
-        <Project Path="Src/FastData.Generator.Ir.CSharp/FastData.Generator.Ir.CSharp.csproj" />
-        <Project Path="Src/FastData.Generator.Ir.Tests/FastData.Generator.Ir.Tests.csproj" />
-        <Project Path="Src/FastData.Generator.Ir/FastData.Generator.Ir.csproj" />
-        <Project Path="Src/FastData.Generator.Rust.TestHarness/FastData.Generator.Rust.TestHarness.csproj" />
-        <Project Path="Src/FastData.Generator.Rust/FastData.Generator.Rust.csproj" />
-        <Project Path="Src/FastData.Generator.Ir.Harness/FastData.Generator.Ir.Harness.csproj" />
-        <Project Path="Src/FastData.Generator.Ir.Rust.TestHarness/FastData.Generator.Ir.Rust.TestHarness.csproj" />
-        <Project Path="Src/FastData.Generator.Ir.Rust/FastData.Generator.Ir.Rust.csproj" />
-        <Project Path="Src/FastData.Generator.Template/FastData.Generator.Template.csproj" />
         <Project Path="Src/FastData.Generator.Tests/FastData.Generator.Tests.csproj" />
         <Project Path="Src/FastData.Generator/FastData.Generator.csproj" />
+        <Project Path="Src/FastData.Generator.Rust.TestHarness/FastData.Generator.Rust.TestHarness.csproj" />
+        <Project Path="Src/FastData.Generator.Rust/FastData.Generator.Rust.csproj" />
+        <Project Path="Src/FastData.Generator.Harness/FastData.Generator.Harness.csproj" />
     </Folder>
     <Folder Name="/SourceGenerator/">
         <Project Path="Src/FastData.SourceGenerator.Attributes/FastData.SourceGenerator.Attributes.csproj" />
@@ -124,7 +115,6 @@
         <File Path="Scripts/Publish.ps1" />
     </Folder>
     <Project Path="Src/FastData.Benchmarks/FastData.Benchmarks.csproj" />
-    <Project Path="Src/FastData.BenchmarkHarness.Runner/FastData.BenchmarkHarness.Runner.csproj" />
     <Project Path="Src/FastData.Demo/FastData.Demo.csproj" />
     <Project Path="Src/FastData.Examples/FastData.Examples.csproj" />
     <Project Path="Src/FastData.Library.Testing/FastData.Library.Testing.csproj" />
@@ -133,7 +123,6 @@
     <Project Path="Src/FastData.Ir.TestHarness.Runner/FastData.Ir.TestHarness.Runner.csproj" />
     <Project Path="Src/FastData.Library.Ir.Tests/FastData.Library.Ir.Tests.csproj" />
     <Project Path="Src/FastData.Library.Ir/FastData.Library.Ir.csproj" />
-    <Project Path="Src/FastData.TestHarness.Runner/FastData.TestHarness.Runner.csproj" />
     <Project Path="Src/FastData.Tests/FastData.Tests.csproj" />
     <Project Path="Src/FastData/FastData.csproj" />
     <Folder Name="/Extracted Libraries/">

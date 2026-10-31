@@ -8,8 +8,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../FastData.Generator.Ir.Harness/FastData.Generator.Ir.Harness.csproj" />
+    <ProjectReference Include="../FastData.Generator.Harness/FastData.Generator.Harness.csproj" />
     <ProjectReference Include="../FastData.Library.Testing/FastData.Library.Testing.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../FastData/FastData.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
 </Project>

@@ -102,6 +102,8 @@ public sealed class IrInterpreter
                 return Completion.Normal;
             case IrBreakStatement:
                 return Completion.Break;
+            case IrContinueStatement:
+                return Completion.Continue;
             case IrReturnStatement returned:
                 frame.ReturnValue = Evaluate(returned.Value, frame);
                 return Completion.Return;
@@ -182,6 +184,7 @@ public sealed class IrInterpreter
         Unknown = 0,
         Normal,
         Break,
+        Continue,
         Return
     }
 

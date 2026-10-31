@@ -1,3 +1,4 @@
+using Genbox.FastData.Generators.Contexts.Misc;
 using System.Diagnostics;
 using System.Globalization;
 using Genbox.FastData.Config;
@@ -106,7 +107,7 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
             return nSegments;
         }
 
-        Action<OptimalPiecewiseLinearModel<TKey>.CanonicalSegment> outputFirst = cs => segments.Add(new PgmSegment<TKey>(cs));
+        Action<OptimalPiecewiseLinearModel<TKey>.CanonicalSegment> outputFirst = cs => segments.Add(PgmSegmentExtensions.Create<TKey>(cs));
         int last = BuildLevel(epsilon, i => data.Span[i], outputFirst, n);
         levelsOffsets.Add(segments.Count);
 

@@ -1,8 +1,8 @@
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Generator.Ir;
-using Genbox.FastData.Generator.Ir.Emission;
-using Genbox.FastData.Generator.Ir.Harness;
+using Genbox.FastData.Generator;
+using Genbox.FastData.Generator.Emission;
+using Genbox.FastData.Generator.Harness;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Library.Ir.Interop;
@@ -39,7 +39,7 @@ internal sealed class HarnessCase<TKey, TValue>(string name, StructureType struc
     };
 
     // Packs harness data with the prepared lookup's text encoding.
-    private string RenderHarness(HarnessBackend backend, IrSourceEmitter emitter, bool benchmark, TKey[] queries)
+    private string RenderHarness(HarnessBackend backend, SourceEmitter emitter, bool benchmark, TKey[] queries)
     {
         if (benchmark)
             return backend.RenderBenchmark(emitter, Pack(queries));
@@ -74,12 +74,12 @@ internal sealed class HarnessCase<TKey, TValue>(string name, StructureType struc
 
     private sealed class HarnessGenerator(HarnessCase<TKey, TValue> owner, HarnessBackend backend, bool benchmark, TKey[] queries) : ICodeGenerator
     {
-        private readonly IrCodeGenerator _generator = backend.Generator();
+        private readonly CodeGenerator _generator = backend.Generator();
         public GeneratorEncoding Encoding => _generator.Encoding;
 
         public string Generate<TInputKey, TInputValue>(GeneratorConfigBase genCfg, IContext context)
         {
-            IrSourceEmitter emitter = _generator.CreateEmitter<TInputKey, TInputValue>(genCfg, context);
+            SourceEmitter emitter = _generator.CreateEmitter<TInputKey, TInputValue>(genCfg, context);
             return SourceWriter.JoinLines([emitter.Emit(), owner.RenderHarness(backend, emitter, benchmark, queries)]);
         }
     }

@@ -3,7 +3,6 @@ using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Frontend;
 using Genbox.FastData.Generator.CSharp;
-using Genbox.FastData.Generator.CSharp.Enums;
 using Genbox.FastData.SourceGenerator;
 
 try

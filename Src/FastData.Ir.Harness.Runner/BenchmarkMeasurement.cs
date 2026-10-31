@@ -1,5 +1,5 @@
 using System.Globalization;
-using Genbox.FastData.Generator.Ir.Harness;
+using Genbox.FastData.Generator.Harness;
 using Genbox.FastData.Library.Testing.Misc;
 
 namespace Genbox.FastData.Ir.Harness.Runner;

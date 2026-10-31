@@ -1,6 +1,6 @@
-using Genbox.FastData.Generator.Ir.CPlusPlus.TestHarness;
-using Genbox.FastData.Generator.Ir.CSharp.TestHarness;
-using Genbox.FastData.Generator.Ir.Rust.TestHarness;
+using Genbox.FastData.Generator.CPlusPlus.TestHarness;
+using Genbox.FastData.Generator.CSharp.TestHarness;
+using Genbox.FastData.Generator.Rust.TestHarness;
 using Genbox.FastData.Ir.Harness.Runner;
 
 return await HarnessApplication.RunAsync(args, true, new CSharpHarnessBackend(), new RustHarnessBackend(), new CPlusPlusHarnessBackend());

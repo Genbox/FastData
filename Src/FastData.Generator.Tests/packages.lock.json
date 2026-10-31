@@ -209,11 +209,6 @@
         "resolved": "3.2.1",
         "contentHash": "s6wdkw1k6PlFVLU3tNI1z1N7pljbUSQ6bB8RY4WYzdkVSx3w32uFhuRdbxuEcbqgSjf3FZwAlhy/zdfH5NWKrg=="
       },
-      "System.CodeDom": {
-        "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "CPc6tWO1LAer3IzfZufDBRL+UZQcj5uS207NHALQzP84Vp/z6wF0Aa0YZImOQY8iStY0A2zI/e3ihKNPfUm8XA=="
-      },
       "System.Security.AccessControl": {
         "type": "Transitive",
         "resolved": "6.0.1",
@@ -291,7 +286,8 @@
       "Genbox.FastData.Generator": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData": "[1.0.0, )"
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Ir": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.Abstractions": {
@@ -300,12 +296,10 @@
           "Genbox.FastData.Library.Expressions": "[1.0.0, )"
         }
       },
-      "Genbox.FastData.Generator.Template": {
+      "Genbox.FastData.Generator.CSharp": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData.Generator": "[1.0.0, )",
-          "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )",
-          "Mono.TextTemplating": "[3.0.0, )"
+          "Genbox.FastData.Generator": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Library.Encoding": {
@@ -313,6 +307,27 @@
       },
       "Genbox.FastData.Library.Expressions": {
         "type": "Project"
+      },
+      "Genbox.FastData.Library.Ir": {
+        "type": "Project"
+      },
+      "Genbox.FastData.Library.Testing": {
+        "type": "Project",
+        "dependencies": {
+          "Docker.DotNet": "[3.125.15, )",
+          "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )",
+          "Newtonsoft.Json": "[13.0.4, )",
+          "xunit.v3.extensibility.core": "[4.0.2, )"
+        }
+      },
+      "Docker.DotNet": {
+        "type": "CentralTransitive",
+        "requested": "[3.125.15, )",
+        "resolved": "3.125.15",
+        "contentHash": "XN8FKxVv8Mjmwu104/Hl9lM61pLY675s70gzwSj8KR5pwblo8HfWLcCuinh9kYsqujBkMH4HVRCEcRuU6al4BQ==",
+        "dependencies": {
+          "Newtonsoft.Json": "13.0.1"
+        }
       },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "CentralTransitive",
@@ -339,14 +354,11 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13"
         }
       },
-      "Mono.TextTemplating": {
+      "Newtonsoft.Json": {
         "type": "CentralTransitive",
-        "requested": "[3.0.0, )",
-        "resolved": "3.0.0",
-        "contentHash": "YqueG52R/Xej4VVbKuRIodjiAhV0HR/XVbLbNrJhCZnzjnSjgMJ/dCdV0akQQxavX6hp/LC6rqLGLcXeQYU7XA==",
-        "dependencies": {
-          "System.CodeDom": "6.0.0"
-        }
+        "requested": "[13.0.4, )",
+        "resolved": "13.0.4",
+        "contentHash": "pdgNNMai3zv51W5aq268sujXUyx7SNdE2bj1wZcWjAQrKMFZV260lbqYop1d2GM67JI1huLRwxo9ZqnfF/lC6A=="
       },
       "xunit.v3.extensibility.core": {
         "type": "CentralTransitive",

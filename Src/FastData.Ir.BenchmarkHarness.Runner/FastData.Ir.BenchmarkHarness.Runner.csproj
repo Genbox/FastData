@@ -5,8 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../FastData.Ir.Harness.Runner/FastData.Ir.Harness.Runner.csproj" />
-    <ProjectReference Include="../FastData.Generator.Ir.CSharp.TestHarness/FastData.Generator.Ir.CSharp.TestHarness.csproj" />
-    <ProjectReference Include="../FastData.Generator.Ir.Rust.TestHarness/FastData.Generator.Ir.Rust.TestHarness.csproj" />
-    <ProjectReference Include="../FastData.Generator.Ir.CPlusPlus.TestHarness/FastData.Generator.Ir.CPlusPlus.TestHarness.csproj" />
+    <ProjectReference Include="../FastData.Generator.CSharp.TestHarness/FastData.Generator.CSharp.TestHarness.csproj" />
+    <ProjectReference Include="../FastData.Generator.Rust.TestHarness/FastData.Generator.Rust.TestHarness.csproj" />
+    <ProjectReference Include="../FastData.Generator.CPlusPlus.TestHarness/FastData.Generator.CPlusPlus.TestHarness.csproj" />
   </ItemGroup>
 </Project>

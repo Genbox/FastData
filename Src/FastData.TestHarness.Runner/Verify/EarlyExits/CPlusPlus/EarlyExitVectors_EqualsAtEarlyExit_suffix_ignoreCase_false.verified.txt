@@ -1,1 +1,0 @@
-﻿!EqualsAt(inputKey, -1, u8"suf")

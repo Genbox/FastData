@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Generator.Ir" />
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Generator" />
   </ItemGroup>
 
 </Project>

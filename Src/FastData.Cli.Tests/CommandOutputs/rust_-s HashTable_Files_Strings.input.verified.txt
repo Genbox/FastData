@@ -1,88 +1,95 @@
 ﻿{
   Item1:
-//! This file is auto-generated. Do not edit manually.
-//! Structure: HashTable
-#![allow(non_camel_case_types)]
-#![allow(unused_parens)]
-#![allow(missing_docs)]
-#![allow(unused_imports)]
-#![allow(unused_variables)]
-#![allow(unused_unsafe)]
-use std::ptr;
+// Generated from the FastData portable IR.
+// Structure: HashTable
 
-fn Length(value: &str) -> i32 { value.len() as i32 }
-
-fn ReadU8(value: &[u8], offset: usize) -> u32 { unsafe { *value.get_unchecked(offset) as u32 } }
-
+#[derive(Clone, Copy, PartialEq)]
+#[allow(non_camel_case_types, non_snake_case, dead_code)]
+pub struct FastData_fdRecord0<'a>
+{
+    pub fdField0: Option<&'a str>,
+    pub fdField1: i8,
+    pub fdField2: u64,
+    #[doc(hidden)]
+    pub marker: core::marker::PhantomData<&'a ()>,
+}
 
 pub struct FastData;
 
-struct E {
-    key: &'static str,
-    hash_code: u64,
-    next: i8,
-}
-
-impl FastData {
-    const BUCKETS: [u8; 2] = [
-        1, 2
-    ];
-
-    const ENTRIES: [E; 2] = [
-        E { hash_code: 17837601492779536344, next: -1, key: "test1" }, E { hash_code: 17837601488081284521, next: -1, key: "test2" }
-    ];
-
-    #[inline]
-    unsafe fn get_hash(value: &str, mut length: i32) -> u64 {
-        let data = value.as_bytes();
-        let mut offset: i32;
-        let mut hash: u64;
-        offset = 0;
-        hash = 352654597;
-        while ((length > 0))
-        {
-         hash = ((((hash << (5 as u32)) | (hash >> (27 as u32))).wrapping_add(hash)) ^ (ReadU8(data, offset as usize) as u64));
-         offset += 1;
-         length -= 1;
-        }
-
-        hash = ((352654597 as u64).wrapping_add((hash.wrapping_mul(1566083941))));
-        return hash;
-    }
-
-    #[must_use]
-    pub fn keys() -> impl Iterator<Item = &'static str> {
-        Self::ENTRIES.iter().map(|entry| entry.key)
-    }
-
-    #[must_use]
-    pub fn contains(key: &str) -> bool {
-        let mut length: i32;
-        length = Length(key);
-
-        let hash = unsafe { Self::get_hash(key, length) };
-        let index = hash % 2u64;
-        let mut i: i32 = (Self::BUCKETS[index as usize] as i32) - 1;
-
-        while i >= 0 {
-            let entry = &Self::ENTRIES[i as usize];
-            if (entry.hash_code as u64) == hash && entry.key == key {
-                return true;
-            }
-            i = entry.next as i32;
-        }
-
-        false
-    }
-
-    pub const ITEM_COUNT: usize = 2;
-    pub const MIN_KEY_LENGTH: i32 = 5;
-    pub const MAX_KEY_LENGTH: i32 = 5;
+#[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+impl FastData
+{
+    const fdLiteral0: Option<&'static FastData_fdRecord0<'static>> = Some(&FastData_fdRecord0 { fdField0: Some("test1"), fdField1: -1i8, fdField2: 17837601492779536344u64, marker: core::marker::PhantomData });
+    const fdLiteral1: Option<&'static FastData_fdRecord0<'static>> = Some(&FastData_fdRecord0 { fdField0: Some("test2"), fdField1: -1i8, fdField2: 17837601488081284521u64, marker: core::marker::PhantomData });
+    const fdData0: Option<&'static [Option<&'static FastData_fdRecord0<'static>>]> = Some(&[Self::fdLiteral0, Self::fdLiteral1]);
+    const fdData1: Option<&'static [u8]> = Some(&[1u8, 2u8]);
+    pub const ITEM_COUNT: usize = (2i32) as usize;
+    pub const MIN_KEY_LENGTH: i32 = 5i32;
+    pub const MAX_KEY_LENGTH: i32 = 5i32;
     pub const HAS_NUMBER: bool = true;
     pub const HAS_UPPERCASE: bool = false;
     pub const HAS_LOWERCASE: bool = true;
     pub const HAS_SYMBOL: bool = false;
     pub const HAS_WHITESPACE: bool = false;
+    #[inline(always)]
+    pub fn contains(key: &str) -> bool { (Self::fdFunction0(Some(key)) >= 0i32) }
+    pub fn keys() -> impl Iterator<Item = &'static str>
+    {
+        let mut position = -1i64;
+        core::iter::from_fn(move || {
+            position = Self::fdFunction2(position);
+            if (position >= 0i64) { Some((Self::fdFunction3(position)).unwrap()) } else { None }
+        }).fuse()
+    }
+    #[inline(always)]
+    fn fdFunction0<'a>(mut fdVariable0: Option<&'a str>) -> i32
+    {
+        let mut fdVariable1: i32 = Default::default();
+        let mut fdVariable2: u64 = Default::default();
+        let mut fdVariable3: i32 = Default::default();
+        fdVariable1 = (fdVariable0.unwrap().len() as i32);
+        fdVariable2 = Self::fdFunction4(fdVariable0, (fdVariable0.unwrap().len() as i32));
+        fdVariable3 = (((Self::fdData1).unwrap()[(((fdVariable2 % 2u64) as i32)) as usize] as i32) - 1i32);
+        while ((fdVariable3 >= 0i32))
+        {
+            if (((((Self::fdData0).unwrap()[(fdVariable3) as usize]).unwrap().fdField2 == fdVariable2) && (((Self::fdData0).unwrap()[(fdVariable3) as usize]).unwrap().fdField0 == fdVariable0)))
+            {
+                return fdVariable3;
+            }
+            fdVariable3 = (((Self::fdData0).unwrap()[(fdVariable3) as usize]).unwrap().fdField1 as i32);
+        }
+        return -1i32;
+    }
+    #[inline(always)]
+    fn fdFunction2<'a>(mut fdVariable0: i64) -> i64
+    {
+        if ((fdVariable0 < 1i64))
+        {
+            return (fdVariable0 + 1i64);
+        }
+        return -1i64;
+    }
+    #[inline(always)]
+    fn fdFunction3<'a>(mut fdVariable0: i64) -> Option<&'a str>
+    {
+        return ((Self::fdData0).unwrap()[((fdVariable0 as i32)) as usize]).unwrap().fdField0;
+    }
+    #[inline(always)]
+    fn fdFunction4<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u64
+    {
+        let mut fdVariable2: i32 = Default::default();
+        let mut fdVariable3: u64 = Default::default();
+        fdVariable2 = 0i32;
+        fdVariable3 = 352654597u64;
+        while ((fdVariable1 > 0i32))
+        {
+            fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[(fdVariable2) as usize] as u32) as u64));
+            fdVariable2 = (((fdVariable2 as u32)).wrapping_add((1i32 as u32)) as i32);
+            fdVariable1 = (((fdVariable1 as u32)).wrapping_sub((1i32 as u32)) as i32);
+        }
+        fdVariable3 = (352654597u64).wrapping_add((fdVariable3).wrapping_mul(1566083941u64));
+        return fdVariable3;
+    }
 }
 ,
   Item2: 

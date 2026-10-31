@@ -38,6 +38,9 @@ public abstract class GeneratorConfigBase(StructureType structureType, Annotated
     /// <summary>Gets the generated data-structure capabilities required by the caller.</summary>
     public StructureCapability RequiredCapabilities { get; } = requiredCapabilities;
 
+    /// <summary>Gets whether a source value may be null. Padding in a structure is excluded.</summary>
+    public bool ValuesMayBeNull { get; init; } = true;
+
     /// <summary>Gets the metadata about the generator, such as version and creation time.</summary>
     public Metadata Metadata { get; } = new Metadata(typeof(GeneratorConfigBase).Assembly.GetName().Version!, DateTimeOffset.UtcNow);
 }

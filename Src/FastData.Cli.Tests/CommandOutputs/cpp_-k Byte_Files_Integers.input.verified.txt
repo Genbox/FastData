@@ -1,89 +1,92 @@
 ﻿{
   Item1:
-/// @generated
-// This file is auto-generated. Do not edit manually.
+// Generated from the FastData portable IR.
 // Structure: Conditional
+#include <algorithm>
 #include <array>
-#include <cstddef>
-#include <cstring>
+#include <compare>
+#include <bit>
 #include <cstdint>
-#include <limits>
+#include <optional>
+#include <span>
 #include <string_view>
 
-
-template<typename T>
-class direct_access_view final {
-    const T* _data;
-    size_t _size;
-
-public:
-    constexpr direct_access_view(const T* data, const size_t size) noexcept : _data(data), _size(size) {}
-
-    [[nodiscard]] constexpr const T* data() const noexcept { return _data; }
-    [[nodiscard]] constexpr size_t size() const noexcept { return _size; }
-    [[nodiscard]] constexpr const T& operator[](const size_t index) const noexcept { return _data[index]; }
-    [[nodiscard]] constexpr const T* begin() const noexcept { return _data; }
-    [[nodiscard]] constexpr const T* end() const noexcept { return _data + _size; }
-};
-
-class FastData final {
-
-
-public:
-    class key_iterator final {
-        size_t _index;
-
+class FastData
+{
     public:
-        constexpr explicit key_iterator(const size_t index) noexcept : _index(index) {}
 
-        constexpr key_iterator& operator++() noexcept { ++_index; return *this; }
-        [[nodiscard]] constexpr bool operator!=(const key_iterator& other) const noexcept { return _index != other._index; }
-        [[nodiscard]] constexpr uint8_t operator*() const noexcept {
-            switch (_index) {
-                case 0: return 42;
-                case 1: return 62;
-                case 2: return 80;
-                case 3: return 100;
-                default: return 42;
-            }
-        }
-    };
 
-    class key_range final {
+    private:
     public:
-        [[nodiscard]] constexpr key_iterator begin() const noexcept { return key_iterator(0); }
-        [[nodiscard]] constexpr key_iterator end() const noexcept { return key_iterator(4); }
-    };
-
-    [[nodiscard]]
-    static constexpr key_range keys() noexcept { return key_range(); }
-    [[nodiscard]]
-    static constexpr bool contains(const uint8_t key) noexcept {
-        if (((static_cast<uint32_t>(key) - 42u) > 58u))
+    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(4);
+    private:
+    public:
+    inline static std::uint8_t const MinKey = static_cast<std::uint8_t>(42);
+    private:
+    public:
+    inline static std::uint8_t const MaxKey = static_cast<std::uint8_t>(100);
+    private:
+    static std::int32_t fdFunction0(std::uint8_t fdVariable0)
+    {
+        if (((static_cast<std::uint32_t>(fdVariable0) - 42U) > 58U))
         {
-         return false;
+            return static_cast<std::int32_t>(-1);
         }
-
-        if (((key & 129) != 0))
+        if ((static_cast<std::uint8_t>((fdVariable0 & static_cast<std::uint8_t>(129))) != static_cast<std::uint8_t>(0)))
         {
-         return false;
+            return static_cast<std::int32_t>(-1);
         }
-
-        if ((((static_cast<uint32_t>(key) - 43u) <= 56u) && ((144115050636378111ull & (1ull << static_cast<int32_t>((static_cast<uint32_t>(key) - 43u)))) != 0)))
+        if ((((static_cast<std::uint32_t>(fdVariable0) - 43U) <= 56U) && ((144115050636378111ULL & (1ULL << (static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable0) - 43U)) & static_cast<std::int32_t>(63)))) != 0ULL)))
         {
-         return false;
+            return static_cast<std::int32_t>(-1);
         }
-
-
-        if (key == 42 || key == 62 || key == 80 || key == 100)
-            return true;
-
-        return false;
+        switch (fdVariable0)
+        {
+            case static_cast<std::uint8_t>(42): return static_cast<std::int32_t>(0);
+            case static_cast<std::uint8_t>(62): return static_cast<std::int32_t>(1);
+            case static_cast<std::uint8_t>(80): return static_cast<std::int32_t>(2);
+            case static_cast<std::uint8_t>(100): return static_cast<std::int32_t>(3);
+        }
+        return static_cast<std::int32_t>(-1);
     }
-
-    static constexpr size_t item_count = 4;
-    static constexpr uint8_t min_key = 42;
-    static constexpr uint8_t max_key = 100;
+    static std::int64_t fdFunction1(std::int64_t fdVariable0)
+    {
+        if ((fdVariable0 < 3LL))
+        {
+            return (fdVariable0 + 1LL);
+        }
+        return -1LL;
+    }
+    static std::uint8_t fdFunction2(std::int64_t fdVariable0)
+    {
+        return fdFunction3(static_cast<std::int32_t>(fdVariable0));
+    }
+    static std::uint8_t fdFunction3(std::int32_t fdVariable0)
+    {
+        switch (fdVariable0)
+        {
+            case static_cast<std::int32_t>(0): return static_cast<std::uint8_t>(42);
+            case static_cast<std::int32_t>(1): return static_cast<std::uint8_t>(62);
+            case static_cast<std::int32_t>(2): return static_cast<std::uint8_t>(80);
+        }
+        return static_cast<std::uint8_t>(100);
+    }
+    public:
+    static bool Contains(std::uint8_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    struct KeysRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction2(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static KeysRange Keys() { return {}; }
 };
 ,
   Item2: 

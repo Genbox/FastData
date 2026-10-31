@@ -31,6 +31,7 @@ public class IrWalker
             case IrIfStatement conditional: VisitIf(conditional); break;
             case IrLoopStatement loop: VisitLoop(loop); break;
             case IrBreakStatement stop: VisitBreak(stop); break;
+            case IrContinueStatement next: VisitContinue(next); break;
         }
     }
 
@@ -115,4 +116,7 @@ public class IrWalker
     }
 
     public virtual void VisitBreak(IrBreakStatement statement) {}
+
+    /// <summary>Visits a loop continue statement.</summary>
+    public virtual void VisitContinue(IrContinueStatement statement) {}
 }

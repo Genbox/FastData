@@ -69,12 +69,12 @@ function Invoke-FastData
     }
     elseif ($Command -eq "cpp")
     {
-        $cfg = [Genbox.FastData.Generator.CPlusPlus.CPlusPlusCodeGeneratorConfig]::new($ClassName)
+        $cfg = [Genbox.FastData.Generator.CodeGeneratorConfig]::new($ClassName, [Genbox.FastData.Enums.GeneratorEncoding]::Utf8Bytes)
         $generator = [Genbox.FastData.Generator.CPlusPlus.CPlusPlusCodeGenerator]::new($cfg)
     }
     elseif ($Command -eq "rust")
     {
-        $cfg = [Genbox.FastData.Generator.Rust.RustCodeGeneratorConfig]::new($ClassName)
+        $cfg = [Genbox.FastData.Generator.CodeGeneratorConfig]::new($ClassName, [Genbox.FastData.Enums.GeneratorEncoding]::Utf8Bytes)
         $generator = [Genbox.FastData.Generator.Rust.RustCodeGenerator]::new($cfg)
     }
 
