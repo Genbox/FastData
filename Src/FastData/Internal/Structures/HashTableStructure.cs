@@ -3,6 +3,7 @@ using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.Contexts.Misc;
 using Genbox.FastData.Internal.Abstracts;
+using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Internal.Structures;
 
@@ -40,6 +41,7 @@ internal sealed class HashTableStructure<TKey, TValue> : IStructure<TKey, TValue
 
         ReadOnlySpan<TKey> keySpan = keys.Span;
         int size = _hashData.TableSize;
+        BucketIndex bucketIndex = new BucketIndex(size);
 
         int[] buckets = new int[size];
         HashTableEntry<TKey>[] entries = new HashTableEntry<TKey>[keySpan.Length];
@@ -47,7 +49,7 @@ internal sealed class HashTableStructure<TKey, TValue> : IStructure<TKey, TValue
         for (int i = 0; i < keySpan.Length; i++)
         {
             ulong hashCode = _hashData.HashCodes[i];
-            ref int bucket = ref buckets[(int)(hashCode % (uint)size)];
+            ref int bucket = ref buckets[bucketIndex.Get(hashCode)];
 
             ref HashTableEntry<TKey> entry = ref entries[i];
             entry.Hash = hashCode;

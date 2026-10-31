@@ -275,13 +275,14 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
 
     private static int CountBucketCollisions(ReadOnlySpan<ulong> hashCodes, int length, Span<ulong> bits)
     {
+        BucketIndex bucketIndex = new BucketIndex(length);
         bits.Slice(0, GetWordLength(length)).Clear();
         ref ulong bitsRef = ref MemoryMarshal.GetReference(bits);
         int collisions = 0;
 
         for (int i = 0; i < hashCodes.Length; i++)
         {
-            uint bucket = (uint)(hashCodes[i] % (uint)length);
+            uint bucket = (uint)bucketIndex.Get(hashCodes[i]);
             nint wordIndex = (nint)(bucket >> 6);
             ulong mask = 1UL << ((int)bucket & 63);
             ref ulong word = ref Unsafe.Add(ref bitsRef, wordIndex);
@@ -297,12 +298,13 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
 
     private static int CountBucketCollisionsFallback(ReadOnlySpan<ulong> hashCodes, int length)
     {
+        BucketIndex bucketIndex = new BucketIndex(length);
         SwitchingBitSet tracker = new SwitchingBitSet(length, false);
         int collisions = 0;
 
         for (int i = 0; i < hashCodes.Length; i++)
         {
-            if (!tracker.Add((uint)(hashCodes[i] % (uint)length)))
+            if (!tracker.Add((uint)bucketIndex.Get(hashCodes[i])))
                 collisions++;
         }
 

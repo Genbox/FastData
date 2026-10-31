@@ -44,10 +44,11 @@ internal sealed class KeyLengthStructure<TValue> : IStructure<string, TValue, Ke
         Debug.Assert(_encoding != GeneratorEncoding.Unknown, "KeyLengthStructure requires a known string length encoding.");
 
         Func<string, int> getLength = StringHelper.GetLengthFunc(_encoding);
+        bool hasValues = !values.IsEmpty;
         int range = (_maxLength - _minLength) + 1; //+1 because we need a place for zero
 
         string?[] lengths = new string?[range];
-        int[] offsets = values.IsEmpty ? [] : new int[range];
+        int[] offsets = hasValues ? new int[range] : [];
         ReadOnlySpan<string> keySpan = keys.Span;
 
         for (int i = 0; i < keySpan.Length; i++)
@@ -57,7 +58,7 @@ internal sealed class KeyLengthStructure<TValue> : IStructure<string, TValue, Ke
             Debug.Assert((uint)idx < (uint)lengths.Length, "KeyLengthStructure requires every key length to be within the provided min/max range.");
             lengths[idx] = str;
 
-            if (!values.IsEmpty)
+            if (hasValues)
                 offsets[idx] = i;
         }
 

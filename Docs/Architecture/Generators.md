@@ -12,6 +12,10 @@ Numeric properties, early exits, and identity hashing use static numeric operati
 
 PGM construction uses generic numeric operations for key conversion, comparisons, sentinel values, and segment evaluation. Its piecewise-linear model uses `Int128` coordinates and arithmetic; floating-point keys are mapped to ordered unsigned coordinates before construction. Recursive levels retain the same error bounds and lookup rounding margins.
 
+Hash candidate scoring retains each concrete evaluator through the key loop. Built-in mixer and avalanche expressions use specialized implementations, with compiled delegates retained for custom expressions. Segment modes are selected per candidate, and byte reads use eight-byte chunks with explicit four-, two-, and one-byte tails. Bucket indexing uses masking for power-of-two sizes and remainder otherwise; table construction keeps membership and value-storage decisions outside its scatter loops.
+
+The `BruteForcePolicyBenchmarks`, `BruteForceEnumerationBenchmarks`, and `BucketPolicyBenchmarks` classes measure evaluator throughput, candidate enumeration, and bucket/table construction. Run them through `FastData.Benchmarks` using the corresponding `--filter`.
+
 ## IR generation
 
 The context and core configuration are lowered into a portable `FastDataProgram`. Its contract describes membership, values, enumeration, direct storage, and exported constants. Preparation resolves builtin implementations and gives records, fields, data, and functions stable target names. C#, C++20, and Rust emitters render that prepared contract.

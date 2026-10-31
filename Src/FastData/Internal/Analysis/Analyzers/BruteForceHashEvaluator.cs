@@ -1,38 +1,117 @@
 using System.Linq.Expressions;
+using System.Numerics;
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Internal.Enums;
 using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Internal.Analysis.Analyzers;
 
-/// <summary>Scores single-segment, zero-seeded hashes without compiling every segment/operator combination.</summary>
-internal sealed class BruteForceHashEvaluator(ArraySegment segment, Func<ulong, ulong, ulong> mix, Func<ulong, ulong> avalanche, bool ignoreCase)
+/// <summary>Scores hashes with specialized built-in operators and a compiled fallback for custom expressions.</summary>
+internal static class BruteForceHashEvaluator
 {
-    internal static Func<ulong, ulong, ulong> Compile(Mixer mixer)
+    internal static Func<ArraySegment, IHashEvaluator> CreateFactory(Mixer mixer, Avalanche avalanche, bool ignoreCase)
+    {
+        Func<ulong, ulong, ulong> mix = CreateMixer(mixer);
+        Func<ulong, ulong> finish = CreateAvalanche(avalanche);
+        return segment => new Evaluator(segment, mix, finish, ignoreCase);
+    }
+
+    private static Func<ulong, ulong, ulong> CreateMixer(Mixer mixer)
     {
         ParameterExpression hash = Parameter(typeof(ulong), "hash");
         ParameterExpression read = Parameter(typeof(ulong), "read");
-        return Lambda<Func<ulong, ulong, ulong>>(mixer(hash, read), hash, read).Compile();
+        Expression expression = mixer(hash, read);
+
+        if (expression == read)
+            return static (_, read) => read;
+
+        if (expression is BinaryExpression { Method: null } binary && binary.Right == read)
+        {
+            if (binary.Left == hash)
+            {
+                switch (binary.NodeType)
+                {
+                    case ExpressionType.Add: return static (hash, read) => unchecked(hash + read);
+                    case ExpressionType.Subtract: return static (hash, read) => unchecked(hash - read);
+                    case ExpressionType.Multiply: return static (hash, read) => unchecked(hash * read);
+                    case ExpressionType.ExclusiveOr: return static (hash, read) => hash ^ read;
+                }
+            }
+
+            if (binary.NodeType == ExpressionType.ExclusiveOr)
+            {
+                if (binary.Left is BinaryExpression { Method: null, NodeType: ExpressionType.Or, Left: BinaryExpression { Method: null } left, Right: BinaryExpression { Method: null } right }
+                    && left.Left == hash && right.Left == hash
+                    && left.Right is ConstantExpression { Value: int shift } && right.Right is ConstantExpression { Value: int complement }
+                    && shift is > 0 and < 64 && complement == 64 - shift)
+                {
+                    switch (left.NodeType, right.NodeType)
+                    {
+                        case (ExpressionType.LeftShift, ExpressionType.RightShift): return (hash, read) => BitOperations.RotateLeft(hash, shift) ^ read;
+                        case (ExpressionType.RightShift, ExpressionType.LeftShift): return (hash, read) => BitOperations.RotateRight(hash, shift) ^ read;
+                    }
+                }
+
+                if (binary.Left is BinaryExpression { Method: null, NodeType: ExpressionType.ExclusiveOr } xor
+                    && xor.Left == hash && TryShift(xor.Right, hash, out int xorShift))
+                    return (hash, read) => hash ^ (hash >> xorShift) ^ read;
+
+                if (binary.Left is BinaryExpression
+                    {
+                        Method: null, NodeType: ExpressionType.Add,
+                        Left: BinaryExpression { Method: null, NodeType: ExpressionType.Or, Left: ConstantExpression { Value: 1UL } } or,
+                        Right: BinaryExpression { Method: null, NodeType: ExpressionType.Multiply } square
+                    }
+                    && or.Right == hash && square.Left == hash && square.Right == hash)
+                    return static (hash, read) => unchecked((1UL | hash) + (hash * hash)) ^ read;
+            }
+        }
+
+        return Lambda<Func<ulong, ulong, ulong>>(expression, hash, read).Compile();
     }
 
-    internal static Func<ulong, ulong> Compile(Avalanche avalanche)
+    private static bool TryShift(Expression expression, ParameterExpression hash, out int shift)
+    {
+        if (expression is BinaryExpression { Method: null, NodeType: ExpressionType.RightShift, Right: ConstantExpression { Value: int value } } binary && binary.Left == hash)
+        {
+            shift = value;
+            return true;
+        }
+
+        shift = 0;
+        return false;
+    }
+
+    private static Func<ulong, ulong> CreateAvalanche(Avalanche avalanche)
     {
         ParameterExpression hash = Parameter(typeof(ulong), "hash");
-        return Lambda<Func<ulong, ulong>>(avalanche(hash), hash).Compile();
+        Expression expression = avalanche(hash);
+        if (expression == hash)
+            return static hash => hash;
+        if (expression is BinaryExpression { Method: null, NodeType: ExpressionType.Multiply, Right: ConstantExpression { Value: ulong factor } } multiply && multiply.Left == hash)
+            return hash => unchecked(hash * factor);
+        if (expression is BinaryExpression { Method: null, NodeType: ExpressionType.ExclusiveOr } xor && xor.Left == hash && TryShift(xor.Right, hash, out int shift))
+            return hash => hash ^ (hash >> shift);
+        return Lambda<Func<ulong, ulong>>(expression, hash).Compile();
     }
 
-    internal ulong Evaluate(byte[] data, int length)
+    private sealed class Evaluator(ArraySegment segment, Func<ulong, ulong, ulong> mix, Func<ulong, ulong> avalanche, bool ignoreCase) : IHashEvaluator
     {
-        int remaining = segment.Length;
-        int offset = segment.Alignment == Alignment.Right ? length - (int)segment.Offset - remaining : (int)segment.Offset;
-        ulong hash = 0;
+        private readonly ulong _caseMask = ignoreCase ? 0x2020202020202020UL : 0;
+        private readonly bool _isFullTail = segment.Length == -1;
+        private readonly bool _isRightAligned = segment.Length != -1 && segment.Alignment == Alignment.Right;
 
-        if (remaining == -1)
+        public int CountCollisions(byte[][] keys, int[] buckets) => HashScoring.Count(keys, buckets, this);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public ulong Evaluate(byte[] data, int length)
         {
-            offset = (int)segment.Offset;
-            remaining = length - offset;
+            int remaining = _isFullTail ? length - (int)segment.Offset : segment.Length;
+            int offset = _isRightAligned ? length - (int)segment.Offset - segment.Length : (int)segment.Offset;
+            ulong hash = 0;
 
-            if (remaining >= 32)
+            if (_isFullTail && remaining >= 32)
             {
                 ulong v1 = 0;
                 ulong v2 = 0;
@@ -41,52 +120,41 @@ internal sealed class BruteForceHashEvaluator(ArraySegment segment, Func<ulong, 
 
                 do
                 {
-                    v1 = mix(v1, Read(data, offset, 8));
-                    v2 = mix(v2, Read(data, offset + 8, 8));
-                    v3 = mix(v3, Read(data, offset + 16, 8));
-                    v4 = mix(v4, Read(data, offset + 24, 8));
+                    v1 = mix(v1, Read64(data, offset));
+                    v2 = mix(v2, Read64(data, offset + 8));
+                    v3 = mix(v3, Read64(data, offset + 16));
+                    v4 = mix(v4, Read64(data, offset + 24));
                     offset += 32;
                     remaining -= 32;
                 } while (remaining >= 32);
 
                 hash = mix(mix(mix(mix(hash, v1), v2), v3), v4);
             }
-        }
 
-        while (remaining > 0)
-        {
-            int size = remaining switch
+            while (remaining >= 8)
             {
-                >= 8 => 8,
-                >= 4 => 4,
-                >= 2 => 2,
-                _ => 1
-            };
-            hash = mix(hash, Read(data, offset, size));
-            offset += size;
-            remaining -= size;
+                hash = mix(hash, Read64(data, offset));
+                offset += 8;
+                remaining -= 8;
+            }
+
+            if ((remaining & 4) != 0)
+            {
+                hash = mix(hash, GeneratorFunctions.ReadU32(data, offset) | (_caseMask & 0x20202020UL));
+                offset += 4;
+            }
+
+            if ((remaining & 2) != 0)
+            {
+                hash = mix(hash, GeneratorFunctions.ReadU16(data, offset) | (_caseMask & 0x2020UL));
+                offset += 2;
+            }
+
+            if ((remaining & 1) != 0)
+                hash = mix(hash, GeneratorFunctions.ReadU8(data, offset) | (_caseMask & 0x20UL));
+            return avalanche(hash);
         }
 
-        return avalanche(hash);
-    }
-
-    private ulong Read(byte[] data, int offset, int size)
-    {
-        ulong value = size switch
-        {
-            8 => GeneratorFunctions.ReadU64(data, offset),
-            4 => GeneratorFunctions.ReadU32(data, offset),
-            2 => GeneratorFunctions.ReadU16(data, offset),
-            _ => GeneratorFunctions.ReadU8(data, offset)
-        };
-        if (!ignoreCase)
-            return value;
-        return value | size switch
-        {
-            8 => 0x2020202020202020UL,
-            4 => 0x20202020UL,
-            2 => 0x2020UL,
-            _ => 0x20UL
-        };
+        private ulong Read64(byte[] data, int offset) => GeneratorFunctions.ReadU64(data, offset) | _caseMask;
     }
 }

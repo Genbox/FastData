@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Internal.Abstracts;
+using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Internal.Structures;
 
@@ -32,13 +33,14 @@ internal sealed class BloomFilterStructure<TKey, TValue> : IStructure<TKey, TVal
 
         int capacity = keys.Length;
         int length = GetWordCount(capacity);
+        BucketIndex bucketIndex = new BucketIndex(length);
         ulong[] bitset = new ulong[length];
         ulong[] hashCodes = _hashData.HashCodes;
 
         for (int i = 0; i < capacity; i++)
         {
             ulong hash = hashCodes[i];
-            int index = (int)(hash % (uint)length);
+            int index = bucketIndex.Get(hash);
 
             // Power-of-two word indices use low hash bits; reusing them for probes makes masks depend on the word index.
             uint shift1 = unchecked((uint)(hash >> 32) & 63u);

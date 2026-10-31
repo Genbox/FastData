@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Internal.Abstracts;
+using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Internal.Structures;
 
@@ -42,14 +43,16 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
         Debug.Assert(_hashData.HashCodes.Length >= keys.Length, "HashTablePerfectStructure requires one hash code per key.");
         Debug.Assert(_hashData.TableSize > 0, "HashTablePerfectStructure requires a positive table size.");
 
+        bool hasValues = !values.IsEmpty;
         ReadOnlySpan<TKey> keySpan = keys.Span;
         ReadOnlySpan<TValue> valueSpan = values.Span;
         int size = _hashData.TableSize;
+        BucketIndex bucketIndex = new BucketIndex(size);
         bool hasEmptySlots = size != keySpan.Length;
         bool storeHashCode = !_usesIdentityHash || hasEmptySlots;
         ulong[] hashCodes = _hashData.HashCodes;
         KeyValuePair<TKey, ulong>[] pairs = new KeyValuePair<TKey, ulong>[size];
-        TValue[]? denseValues = values.IsEmpty ? null : new TValue[size];
+        TValue[]? denseValues = hasValues ? new TValue[size] : null;
 
         if (storeHashCode && hasEmptySlots)
         {
@@ -62,11 +65,11 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
         //We need to reorder the data to match hashes
         for (int i = 0; i < keySpan.Length; i++)
         {
-            int index = (int)(hashCodes[i] % (uint)size);
+            int index = bucketIndex.Get(hashCodes[i]);
             pairs[index] = new KeyValuePair<TKey, ulong>(keySpan[i], hashCodes[i]);
 
-            if (denseValues != null)
-                denseValues[index] = valueSpan[i];
+            if (hasValues)
+                denseValues![index] = valueSpan[i];
         }
 
         return new HashTablePerfectContext<TKey, TValue>(pairs, storeHashCode, denseValues);

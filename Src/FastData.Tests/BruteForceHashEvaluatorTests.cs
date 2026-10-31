@@ -4,7 +4,6 @@ using Genbox.FastData.Internal.Analysis.Analyzers;
 using Genbox.FastData.Internal.Analysis.Expressions;
 using Genbox.FastData.Internal.Enums;
 using Genbox.FastData.Internal.Misc;
-using Genbox.FastData.Library.Expressions;
 using ArraySegment = Genbox.FastData.Internal.Misc.ArraySegment;
 
 namespace Genbox.FastData.Tests;
@@ -44,23 +43,26 @@ public class BruteForceHashEvaluatorTests
             static (hash, read) => Expression.ExclusiveOr(Expression.Or(Expression.LeftShift(hash, Expression.Constant(12)), Expression.RightShift(hash, Expression.Constant(52))), read),
             static (hash, read) => Expression.ExclusiveOr(Expression.Or(Expression.RightShift(hash, Expression.Constant(36)), Expression.LeftShift(hash, Expression.Constant(28))), read),
             static (hash, read) => Expression.ExclusiveOr(Expression.ExclusiveOr(hash, Expression.RightShift(hash, Expression.Constant(20))), read),
-            static (hash, read) => Expression.ExclusiveOr(Expression.Add(Expression.Or(Expression.Constant(1UL), hash), Expression.Multiply(hash, hash)), read)
+            static (hash, read) => Expression.ExclusiveOr(Expression.Add(Expression.Or(Expression.Constant(1UL), hash), Expression.Multiply(hash, hash)), read),
+            static (hash, read) => Expression.Add(Expression.ExclusiveOr(hash, read), Expression.Constant(7UL))
         ];
         Avalanche[] avalanches =
         [
             static hash => hash,
             static hash => Expression.Multiply(hash, Expression.Constant(0xFF51AFD7ED558CCDUL)),
-            static hash => Expression.ExclusiveOr(hash, Expression.RightShift(hash, Expression.Constant(36)))
+            static hash => Expression.ExclusiveOr(hash, Expression.RightShift(hash, Expression.Constant(36))),
+            static hash => Expression.Or(hash, Expression.Constant(0x5555UL))
         ];
 
-        for (int i = 0; i < mixers.Length; i++)
+        foreach (Mixer mixer in mixers)
         {
-            Mixer mixer = mixers[i];
-            Avalanche avalanche = avalanches[i % avalanches.Length];
-            BruteForceHashEvaluator evaluator = new BruteForceHashEvaluator(segment, BruteForceHashEvaluator.Compile(mixer), BruteForceHashEvaluator.Compile(avalanche), ignoreCase);
-            StringHashFunc generated = ExpressionHashBuilder.Build([segment], mixer, avalanche, ignoreCase).Compile();
+            foreach (Avalanche avalanche in avalanches)
+            {
+                IHashEvaluator evaluator = BruteForceHashEvaluator.CreateFactory(mixer, avalanche, ignoreCase)(segment);
+                StringHashFunc generated = ExpressionHashBuilder.Build([segment], mixer, avalanche, ignoreCase).Compile();
 
-            Assert.Equal(generated(data, inputLength), evaluator.Evaluate(data, inputLength));
+                Assert.Equal(generated(data, inputLength), evaluator.Evaluate(data, inputLength));
+            }
         }
     }
 }

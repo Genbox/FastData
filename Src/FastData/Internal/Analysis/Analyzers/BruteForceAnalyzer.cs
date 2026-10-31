@@ -18,30 +18,6 @@ internal sealed partial class BruteForceAnalyzer(StringKeyProperties props, Brut
         0xFF51AFD7ED558CCD, 0xC4CEB9FE1A85EC53 //Murmur
     ];
 
-    private readonly IAvalancheGenerator[] _avalanchers =
-    [
-        new AvalancheIdentity(),
-        new AvalancheMultiply(Seeds),
-        new AvalancheXorRightShift(12, 36)
-    ];
-
-    // This brute-forces all combinations of string segments with all possible mixer and avalanche functions.
-    // Its initial state is the smallest/fastest in the hope we can reach an optimal state fast.
-    // It stops if it reaches the maximum fitness.
-
-    private readonly IMixerGenerator[] _mixers =
-    [
-        new MixerIdentity(),
-        new MixerAdd(),
-        new MixerSubtract(),
-        new MixerXor(),
-        new MixerMultiply(),
-        new MixerRotateLeft(12, 36),
-        new MixerRotateRight(12, 36),
-        new MixerXorShift(12, 36),
-        new MixerSquare()
-    ];
-
     public bool IsAppropriate() => true;
 
     public IEnumerable<Candidate> GetCandidates(ReadOnlySpan<string> data)
@@ -50,54 +26,40 @@ internal sealed partial class BruteForceAnalyzer(StringKeyProperties props, Brut
         ArraySegment[] segments = SegmentManager.Generate(props, generatorConfig).ToArray();
         Candidate? bestPerfect = null;
 
-        List<Avalanche> avalanches = new List<Avalanche>();
+        Avalanche[] avalanches = GetAvalanches().ToArray();
 
-        foreach (IAvalancheGenerator generator in _avalanchers)
-        {
-            generator.Reset();
-            while (generator.TryGet(out Avalanche operation))
-                avalanches.Add(operation);
-        }
-
-        Func<ulong, ulong>?[] compiledAvalanches = new Func<ulong, ulong>?[avalanches.Count];
         int attempts = 0;
 
         // Try each hash shape across every likely segment before increasing hash complexity.
-        foreach (IMixerGenerator mixGen in _mixers)
+        foreach (Mixer mixer in GetMixers())
         {
-            mixGen.Reset();
+            if (logger.IsEnabled(LogLevel.Trace))
+                LogMixer(logger, ExpressionHelper.Print(mixer));
 
-            while (mixGen.TryGet(out Mixer mixer))
+            for (int i = 0; i < avalanches.Length; i++)
             {
+                Avalanche avalanche = avalanches[i];
                 if (logger.IsEnabled(LogLevel.Trace))
-                    LogMixer(logger, ExpressionHelper.Print(mixer));
+                    LogAvalanche(logger, ExpressionHelper.Print(avalanche));
 
-                Func<ulong, ulong, ulong>? compiledMixer = null;
+                Func<ArraySegment, IHashEvaluator> evaluatorFactory = BruteForceHashEvaluator.CreateFactory(mixer, avalanche, ignoreCase);
 
-                for (int i = 0; i < avalanches.Count; i++)
+                foreach (ArraySegment segment in segments)
                 {
-                    Avalanche avalanche = avalanches[i];
-                    if (logger.IsEnabled(LogLevel.Trace))
-                        LogAvalanche(logger, ExpressionHelper.Print(avalanche));
+                    BruteForceStringHash spec = new BruteForceStringHash(segment, mixer, avalanche, sim.UnitSize) { IgnoreCase = ignoreCase };
+                    Candidate current = sim.RunBatch(spec, evaluatorFactory(segment), expression => FitnessHelper.CalculateFitness(props, spec.Segment, expression));
 
-                    foreach (ArraySegment segment in segments)
-                    {
-                        BruteForceStringHash spec = new BruteForceStringHash(segment, mixer, avalanche, sim.UnitSize) { IgnoreCase = ignoreCase };
-                        BruteForceHashEvaluator evaluator = new BruteForceHashEvaluator(segment, compiledMixer ??= BruteForceHashEvaluator.Compile(mixer), compiledAvalanches[i] ??= BruteForceHashEvaluator.Compile(avalanche), ignoreCase);
-                        Candidate current = sim.Run(spec, expression => FitnessHelper.CalculateFitness(props, spec.Segment, expression), evaluator.Evaluate);
+                    // A perfect candidate can score lower than a simple non-perfect one, so keep it outside the heap too.
+                    if (current.Collisions == 0 && (bestPerfect == null || current.Fitness > bestPerfect.Fitness))
+                        bestPerfect = current;
 
-                        // A perfect candidate can score lower than a simple non-perfect one, so keep it outside the heap too.
-                        if (current.Collisions == 0 && (bestPerfect == null || current.Fitness > bestPerfect.Fitness))
-                            bestPerfect = current;
+                    if (heap.Add(current.Fitness, current) && logger.IsEnabled(LogLevel.Debug))
+                        LogBetterCandidate(logger, current.Fitness, current.Collisions, ExpressionHelper.Print(mixer), ExpressionHelper.Print(avalanche));
 
-                        if (heap.Add(current.Fitness, current) && logger.IsEnabled(LogLevel.Debug))
-                            LogBetterCandidate(logger, current.Fitness, current.Collisions, ExpressionHelper.Print(mixer), ExpressionHelper.Print(avalanche));
+                    attempts++;
 
-                        attempts++;
-
-                        if (current.Collisions == 0 || heap.HasMaxFitness || attempts >= config.MaxAttempts)
-                            return GetResults(heap, bestPerfect);
-                    }
+                    if (current.Collisions == 0 || heap.HasMaxFitness || attempts >= config.MaxAttempts)
+                        return GetResults(heap, bestPerfect);
                 }
             }
         }
@@ -116,179 +78,47 @@ internal sealed partial class BruteForceAnalyzer(StringKeyProperties props, Brut
         return results.ToArray();
     }
 
-    private sealed class MixerIdentity : SimpleMixerGen
+    // Keep simpler operators first: search order determines which perfect candidate wins.
+    private static IEnumerable<Mixer> GetMixers()
     {
-        protected override Mixer GetOperation() => static (_, r) => r;
-    }
+        yield return static (_, read) => read;
+        yield return Add;
+        yield return Subtract;
+        yield return ExclusiveOr;
+        yield return Multiply;
 
-    private sealed class MixerAdd : SimpleMixerGen
-    {
-        protected override Mixer GetOperation() => Add;
-    }
-
-    private sealed class MixerSubtract : SimpleMixerGen
-    {
-        protected override Mixer GetOperation() => Subtract;
-    }
-
-    private sealed class MixerMultiply : SimpleMixerGen
-    {
-        protected override Mixer GetOperation() => Multiply;
-    }
-
-    private sealed class MixerXor : SimpleMixerGen
-    {
-        protected override Mixer GetOperation() => ExclusiveOr;
-    }
-
-    private sealed class MixerRotateLeft(int initial, int max) : MixerGen(initial, max)
-    {
-        protected override Mixer GetOperation(int idx) => (h, r) =>
-            ExclusiveOr(Or(LeftShift(h, Constant(idx)), RightShift(h, Constant(64 - idx))), r);
-    }
-
-    private sealed class MixerRotateRight(int initial, int max) : MixerGen(initial, max)
-    {
-        protected override Mixer GetOperation(int idx) => (h, r) =>
-            ExclusiveOr(Or(RightShift(h, Constant(idx)), LeftShift(h, Constant(64 - idx))), r);
-    }
-
-    private sealed class MixerXorShift(int initial, int max) : MixerGen(initial, max)
-    {
-        protected override Mixer GetOperation(int idx) => (h, r) =>
-            ExclusiveOr(ExclusiveOr(h, RightShift(h, Constant(idx))), r);
-    }
-
-    private sealed class MixerSquare : SimpleMixerGen
-    {
-        // h = (1 | h) + h*h  then xor r
-        protected override Mixer GetOperation() => (h, r) =>
-            ExclusiveOr(Add(Or(Constant(1UL), h), Multiply(h, h)), r);
-    }
-
-    private sealed class AvalancheIdentity : IAvalancheGenerator
-    {
-        private bool _used;
-        public void Reset() => _used = false;
-
-        public bool TryGet(out Avalanche op)
+        for (int shift = 12; shift <= 36; shift++)
         {
-            if (_used)
-            {
-                op = null!;
-                return false;
-            }
-
-            _used = true;
-            op = static h => h;
-            return true;
-        }
-    }
-
-    private sealed class AvalancheMultiply(ulong[] seeds) : AvalancheGen(0, seeds.Length - 1)
-    {
-        protected override Avalanche GetOperation(int idx) => h =>
-            Multiply(h, Constant(seeds[idx], typeof(ulong)));
-    }
-
-    private sealed class AvalancheXorRightShift(int initial, int max) : AvalancheGen(initial, max)
-    {
-        protected override Avalanche GetOperation(int idx) => h =>
-            ExclusiveOr(h, RightShift(h, Constant(idx)));
-    }
-
-    private interface IMixerGenerator
-    {
-        void Reset();
-        bool TryGet(out Mixer op);
-    }
-
-    private interface IAvalancheGenerator
-    {
-        void Reset();
-        bool TryGet(out Avalanche op);
-    }
-
-    private abstract class MixerGen : IMixerGenerator
-    {
-        private readonly int _initial;
-        private readonly int _max;
-        private int _current;
-
-        protected MixerGen(int initial, int max)
-        {
-            _initial = initial;
-            _max = max;
-            _current = initial;
+            int amount = shift;
+            yield return (hash, read) => ExclusiveOr(Or(LeftShift(hash, Constant(amount)), RightShift(hash, Constant(64 - amount))), read);
         }
 
-        public void Reset() => _current = _initial;
-
-        public bool TryGet(out Mixer op)
+        for (int shift = 12; shift <= 36; shift++)
         {
-            if (_current > _max)
-            {
-                op = null!;
-                return false;
-            }
-
-            op = GetOperation(_current++);
-
-            return true;
+            int amount = shift;
+            yield return (hash, read) => ExclusiveOr(Or(RightShift(hash, Constant(amount)), LeftShift(hash, Constant(64 - amount))), read);
         }
 
-        protected abstract Mixer GetOperation(int idx);
+        for (int shift = 12; shift <= 36; shift++)
+        {
+            int amount = shift;
+            yield return (hash, read) => ExclusiveOr(ExclusiveOr(hash, RightShift(hash, Constant(amount))), read);
+        }
+
+        yield return static (hash, read) => ExclusiveOr(Add(Or(Constant(1UL), hash), Multiply(hash, hash)), read);
     }
 
-    private abstract class SimpleMixerGen : IMixerGenerator
+    private static IEnumerable<Avalanche> GetAvalanches()
     {
-        private bool _used;
-        public void Reset() => _used = false;
+        yield return static hash => hash;
 
-        public bool TryGet(out Mixer op)
+        foreach (ulong seed in Seeds)
+            yield return hash => Multiply(hash, Constant(seed, typeof(ulong)));
+
+        for (int shift = 12; shift <= 36; shift++)
         {
-            if (_used)
-            {
-                op = null!;
-                return false;
-            }
-
-            _used = true;
-            op = GetOperation();
-            return true;
+            int amount = shift;
+            yield return hash => ExclusiveOr(hash, RightShift(hash, Constant(amount)));
         }
-
-        protected abstract Mixer GetOperation();
-    }
-
-    private abstract class AvalancheGen : IAvalancheGenerator
-    {
-        private readonly int _initial;
-        private readonly int _max;
-        private int _current;
-
-        protected AvalancheGen(int initial, int max)
-        {
-            _initial = initial;
-            _max = max;
-            _current = initial;
-        }
-
-        public void Reset() => _current = _initial;
-
-        public bool TryGet(out Avalanche op)
-        {
-            if (_current > _max)
-            {
-                op = null!;
-                return false;
-            }
-
-            op = GetOperation(_current++);
-
-            return true;
-        }
-
-        protected abstract Avalanche GetOperation(int idx);
     }
 }

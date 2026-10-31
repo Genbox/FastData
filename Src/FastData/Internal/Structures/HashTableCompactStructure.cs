@@ -3,6 +3,7 @@ using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.Contexts.Misc;
 using Genbox.FastData.Internal.Abstracts;
+using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Internal.Structures;
 
@@ -39,16 +40,18 @@ internal sealed class HashTableCompactStructure<TKey, TValue> : IStructure<TKey,
         Debug.Assert(_hashData.HashCodes.Length >= keys.Length, "HashTableCompactStructure requires one hash code per key.");
         Debug.Assert(_hashData.TableSize > 0, "HashTableCompactStructure requires a positive bucket table size.");
 
+        bool hasValues = !values.IsEmpty;
         ReadOnlySpan<TKey> keySpan = keys.Span;
         ReadOnlySpan<TValue> valueSpan = values.Span;
         int size = _hashData.TableSize;
+        BucketIndex bucketIndex = new BucketIndex(size);
 
         int[] bucketCounts = new int[size];
 
         for (int i = 0; i < keySpan.Length; i++)
         {
             ulong hashCode = _hashData.HashCodes[i];
-            bucketCounts[(int)(hashCode % (uint)size)]++;
+            bucketCounts[bucketIndex.Get(hashCode)]++;
         }
 
         int[] bucketStarts = new int[size + 1];
@@ -63,19 +66,19 @@ internal sealed class HashTableCompactStructure<TKey, TValue> : IStructure<TKey,
         bucketStarts[bucketStarts.Length - 1] = position;
 
         HashTableCompactEntry<TKey>[] entries = new HashTableCompactEntry<TKey>[keySpan.Length];
-        TValue[]? denseValues = values.IsEmpty ? null : new TValue[keySpan.Length];
+        TValue[]? denseValues = hasValues ? new TValue[keySpan.Length] : null;
         int[] bucketOffsets = new int[size];
 
         for (int i = 0; i < keySpan.Length; i++)
         {
             ulong hashCode = _hashData.HashCodes[i];
-            int bucket = (int)(hashCode % (uint)size);
+            int bucket = bucketIndex.Get(hashCode);
             int index = bucketStarts[bucket] + bucketOffsets[bucket]++;
 
             entries[index] = new HashTableCompactEntry<TKey>(hashCode, keySpan[i]);
 
-            if (denseValues != null)
-                denseValues[index] = valueSpan[i];
+            if (hasValues)
+                denseValues![index] = valueSpan[i];
         }
 
         return new HashTableCompactContext<TKey, TValue>(bucketStarts, entries, !_usesIdentityHash, denseValues);
