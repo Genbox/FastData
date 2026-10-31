@@ -4,44 +4,52 @@
         <Platform Name="x64" />
         <Platform Name="x86" />
     </Configurations>
-    <Folder Name="/Analyzer/">
-        <Project Path="Src/FastData.Library.Benchmarking/FastData.Library.Benchmarking.csproj" />
-        <Project Path="Src/FastData.Library.Benchmarking.Tests/FastData.Library.Benchmarking.Tests.csproj" />
-        <Project Path="Src/FastData.Library.Import.Benchmarks/FastData.Library.Import.Benchmarks.csproj" />
-        <Project Path="Src/FastData.Library.Import.Tests/FastData.Library.Import.Tests.csproj" />
-        <Project Path="Src/FastData.Library.Import/FastData.Library.Import.csproj" />
-        <Project Path="Src/FastData.Library.Analysis.Benchmarks/FastData.Library.Analysis.Benchmarks.csproj" />
-        <Project Path="Src/FastData.Library.TestData/FastData.Library.TestData.csproj" />
-        <Project Path="Src/FastData.Library.Analysis.Tests/FastData.Library.Analysis.Tests.csproj" />
-        <Project Path="Src/FastData.Library.Analysis/FastData.Library.Analysis.csproj" />
-    </Folder>
-    <Folder Name="/Cli/">
-        <Project Path="Src/FastData.Cli.Tests/FastData.Cli.Tests.csproj" />
+    <Folder Name="/Frontends/">
         <Project Path="Src/FastData.Cli/FastData.Cli.csproj" />
+        <Project Path="Src/FastData.Cli.Tests/FastData.Cli.Tests.csproj" />
         <Project Path="Src/FastData.Frontend/FastData.Frontend.csproj" />
         <Project Path="Src/FastData.Frontend.Tests/FastData.Frontend.Tests.csproj" />
+        <Project Path="Src/FastData.SourceGenerator.Worker/FastData.SourceGenerator.Worker.csproj" />
+        <Project Path="Src/FastData.SourceGenerator/FastData.SourceGenerator.csproj" />
+        <Project Path="Src/FastData.SourceGenerator.Attributes/FastData.SourceGenerator.Attributes.csproj" />
+        <Project Path="Src/FastData.SourceGenerator.Tests/FastData.SourceGenerator.Tests.csproj" />
     </Folder>
-    <Folder Name="/Cli/PowerShell/">
+    <Folder Name="/Frontends/PowerShell/">
         <File Path="Misc/PowerShell/FastData.psd1" />
         <File Path="Misc/PowerShell/FastData.psm1" />
     </Folder>
     <Folder Name="/Generators/">
+        <Project Path="Src/FastData.Generator.Abstractions/FastData.Generator.Abstractions.csproj" />
+        <Project Path="Src/FastData.Generator/FastData.Generator.csproj" />
         <Project Path="Src/FastData.Generator.CPlusPlus.TestHarness/FastData.Generator.CPlusPlus.TestHarness.csproj" />
         <Project Path="Src/FastData.Generator.CPlusPlus/FastData.Generator.CPlusPlus.csproj" />
         <Project Path="Src/FastData.Generator.CSharp.TestHarness/FastData.Generator.CSharp.TestHarness.csproj" />
         <Project Path="Src/FastData.Generator.CSharp/FastData.Generator.CSharp.csproj" />
-        <Project Path="Src/FastData.Generator.Tests/FastData.Generator.Tests.csproj" />
-        <Project Path="Src/FastData.Generator/FastData.Generator.csproj" />
+        <Project Path="Src/FastData.Generator.Harness/FastData.Generator.Harness.csproj" />
         <Project Path="Src/FastData.Generator.Rust.TestHarness/FastData.Generator.Rust.TestHarness.csproj" />
         <Project Path="Src/FastData.Generator.Rust/FastData.Generator.Rust.csproj" />
-        <Project Path="Src/FastData.Generator.Harness/FastData.Generator.Harness.csproj" />
+        <Project Path="Src/FastData.Generator.Tests/FastData.Generator.Tests.csproj" />
     </Folder>
-    <Folder Name="/SourceGenerator/">
-        <Project Path="Src/FastData.SourceGenerator.Attributes/FastData.SourceGenerator.Attributes.csproj" />
+    <Folder Name="/Library/">
+        <Project Path="Src/FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
+        <Project Path="Src/FastData.Library.Expressions/FastData.Library.Expressions.csproj" />
+        <Project Path="Src/FastData.Library.Analysis/FastData.Library.Analysis.csproj" />
+        <Project Path="Src/FastData.Library.Analysis.Benchmarks/FastData.Library.Analysis.Benchmarks.csproj" />
+        <Project Path="Src/FastData.Library.Analysis.Tests/FastData.Library.Analysis.Tests.csproj" />
+        <Project Path="Src/FastData.Library.Benchmarking/FastData.Library.Benchmarking.csproj" />
+        <Project Path="Src/FastData.Library.Benchmarking.Tests/FastData.Library.Benchmarking.Tests.csproj" />
+        <Project Path="Src/FastData.Library.Import/FastData.Library.Import.csproj" />
+        <Project Path="Src/FastData.Library.Import.Benchmarks/FastData.Library.Import.Benchmarks.csproj" />
+        <Project Path="Src/FastData.Library.Import.Tests/FastData.Library.Import.Tests.csproj" />
+        <Project Path="Src/FastData.Library.Ir/FastData.Library.Ir.csproj" />
+        <Project Path="Src/FastData.Library.Ir.Tests/FastData.Library.Ir.Tests.csproj" />
+        <Project Path="Src/FastData.Library.TestData/FastData.Library.TestData.csproj" />
+        <Project Path="Src/FastData.Library.Testing/FastData.Library.Testing.csproj" />
+    </Folder>
+    <Folder Name="/Samples/">
+        <Project Path="Src/FastData.Visualizer/FastData.Visualizer.csproj" />
+        <Project Path="Src/FastData.Examples/FastData.Examples.csproj" />
         <Project Path="Src/FastData.SourceGenerator.Examples/FastData.SourceGenerator.Examples.csproj" />
-        <Project Path="Src/FastData.SourceGenerator.Tests/FastData.SourceGenerator.Tests.csproj" />
-        <Project Path="Src/FastData.SourceGenerator/FastData.SourceGenerator.csproj" />
-        <Project Path="Src/FastData.SourceGenerator.Worker/FastData.SourceGenerator.Worker.csproj" />
     </Folder>
     <Folder Name="/_Docs/">
         <File Path="Docs/CONTRIBUTING.md" />
@@ -115,16 +123,6 @@
         <File Path="Scripts/Publish.ps1" />
     </Folder>
     <Project Path="Src/FastData.Benchmarks/FastData.Benchmarks.csproj" />
-    <Project Path="Src/FastData.Examples/FastData.Examples.csproj" />
-    <Project Path="Src/FastData.Library.Testing/FastData.Library.Testing.csproj" />
-    <Project Path="Src/FastData.Library.Ir.Tests/FastData.Library.Ir.Tests.csproj" />
-    <Project Path="Src/FastData.Library.Ir/FastData.Library.Ir.csproj" />
     <Project Path="Src/FastData.Tests/FastData.Tests.csproj" />
     <Project Path="Src/FastData/FastData.csproj" />
-    <Folder Name="/Extracted Libraries/">
-        <Project Path="Src/FastData.Generator.Abstractions/FastData.Generator.Abstractions.csproj" />
-        <Project Path="Src/FastData.Library.Expressions/FastData.Library.Expressions.csproj" />
-        <Project Path="Src/FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
-    </Folder>
-    <Project Path="Src/FastData.Visualizer/FastData.Visualizer.csproj" />
 </Solution>

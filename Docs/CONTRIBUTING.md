@@ -69,7 +69,7 @@ dotnet run --project .\Src\<Name>.Benchmarks\<Name>.Benchmarks.csproj -c Release
 
 ## Framework Boundary
 
-Libraries, tools, tests, examples, and benchmarks target .NET 10. Only the Roslyn source-generator entry point and its attribute assembly target `netstandard2.0`. The entry point launches its bundled .NET 10 worker through `DOTNET_HOST_PATH` or `dotnet` on PATH. The worker is extracted into a temporary directory for each request and removed afterward; cancellation stops the worker. Do not add compatibility shims for older runtimes. Libraries targeting .NET 10 are marked `IsAotCompatible` where supported, enabling trim, single-file, and AOT compatibility analysis.
+Libraries, tools, tests, examples, and benchmarks target .NET 10. Only the Roslyn source-generator entry point and its attribute assembly target `netstandard2.0`; the entry point invokes a bundled .NET 10 worker. Do not add compatibility shims for older runtimes. Libraries targeting .NET 10 are marked `IsAotCompatible` where supported, enabling trim, single-file, and AOT compatibility analysis.
 
 ## Application Boundaries
 

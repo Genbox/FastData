@@ -20,8 +20,6 @@ FastData is a code generator that analyzes your data and creates high-performanc
 
 ## Getting started
 
-The libraries and tools require .NET 10.
-
 ### Using the executable
 
 1. [Download](https://github.com/Genbox/FastData/releases/latest) the executable
@@ -30,6 +28,7 @@ The libraries and tools require .NET 10.
 `<lang>` can be one of _rust_, _cpp_, or _csharp_.
 
 ### Using the .NET CLI tool
+
 1. Install the [Genbox.FastData.Cli tool](https://www.nuget.org/packages/Genbox.FastData.Cli/): `dotnet tool install --global Genbox.FastData.Cli`
 2. Run `FastData <lang> dogs.txt`
 
@@ -42,7 +41,7 @@ Requires PowerShell 7.6 or newer (.NET 10).
 
 ### Using the .NET Source Generator
 
-The build machine requires .NET 10. The Roslyn entry point and its attribute assembly remain on .NET Standard 2.0 and invoke the bundled .NET 10 generation worker.
+The build machine and generated C# require .NET 10. The Roslyn entry point remains compatible with .NET Standard 2.0 compiler hosts and invokes its bundled .NET 10 worker.
 
 1. Add the [Genbox.FastData.SourceGenerator](https://www.nuget.org/packages/Genbox.FastData.SourceGenerator/) package to your project
 2. Add `FastDataAttribute` as an assembly level attribute.
@@ -61,7 +60,9 @@ internal static class Program
     }
 }
 ```
+
 ### Using the C# library
+
 1. Add the [Genbox.FastData.Generator.CSharp](https://www.nuget.org/packages/Genbox.FastData.Generator.CSharp/) NuGet package to your project.
 2. Use the `FastDataGenerator.Generate()` method:
 
@@ -73,7 +74,7 @@ internal static class Program
         StringDataConfig config = new StringDataConfig();
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Dogs"));
 
-        string source = FastDataGenerator.Generate(["Labrador", "German Shepherd", "Golden Retriever"], config, generator);
+        string source = FastDataGenerator.Generate(["Labrador", "German Shepherd", "Golden Retriever"], config, generator).Source;
         Console.WriteLine(source);
     }
 }
@@ -84,6 +85,7 @@ internal static class Program
 Generic data structures like arrays, hash tables, etc. are not optimized for your data. If you only need read-only access to a dataset, FastData can provide up to 14x better performance and less memory overhead.
 
 Here is a classic example on just using an array:
+
 ```csharp
 string[] dogs = ["Labrador", "German Shepherd", "Golden Retriever"];
 
@@ -94,6 +96,7 @@ if (dogs.Contains("Beagle"))
 We know our data at compile-time, so why not let a program analyze it and come up with a better way?
 
 The generated lookup specializes the known set. The following illustrates the membership check; exact output depends on the selected structure and generator settings:
+
 ```csharp
 internal static class Dogs
 {
@@ -141,7 +144,7 @@ For more details about the data structures, see [data structures](Docs/Architect
 FastData supports several output programming languages.
 
 * C#: `FastData csharp <input-file>`
-* C++: `FastData cpp <input-file>`
+* C++20 (portable IR backend): `FastData cpp <input-file>`
 * Rust: `FastData rust <input-file>`
 
 Each output language has different settings. Run `FastData <lang> --help` to see the options.
@@ -174,6 +177,7 @@ For a deeper explanation, see [how it works](Docs/Index.md), [data structures](D
 A benchmark of .NET's `Array`, `HashSet<T>` and `FrozenSet<T>` versus FastData's auto-generated data structure really illustrates the difference.
 
 ### Membership queries
+
 | Method    | Categories |      Mean | Factor |
 |-----------|------------|----------:|-------:|
 | Array     | InSet      | 6.5198 ns |      - |
@@ -187,6 +191,7 @@ A benchmark of .NET's `Array`, `HashSet<T>` and `FrozenSet<T>` versus FastData's
 | FastData  | NotInSet   | 0.5284 ns | 14.01x |
 
 ### Keyed queries
+
 | Method           | Categories |     Mean | Factor |
 |------------------|------------|---------:|-------:|
 | Dictionary       | InSet      | 6.890 ns |      - |
@@ -200,28 +205,36 @@ A benchmark of .NET's `Array`, `HashSet<T>` and `FrozenSet<T>` versus FastData's
 ## General FAQ
 
 #### Does FastData use less memory than runtime structures?
+
 Yes and no. For some data structures like Array, it uses the same amount of memory. For others, like HashTable, depending on the data, it can use considerably less memory.
 
 #### Does it support key/value lookup?
+
 Yes, you can specify key/value arrays as input data and FastData will generate a efficient key lookup function that returns a value.
 
 #### Does it support case-insensitive lookups?
+
 Yes. Set `StringDataConfig.IgnoreCase = true` (or `IgnoreCase = true` on the source generator attribute, or `--ignore-case` in the CLI) to use OrdinalIgnoreCase on ASCII string keys.
 
 #### Does it support custom equality comparers?
+
 No, not yet.
 
 #### Are there any best practices for using FastData?
+
 * Put the most often queried items first in the input data. It can speed up query speed for some data structures.
 * Enable string analysis when using string keys to produce a more efficient hash function.
 
 #### Can I use it for dynamic data?
+
 No, FastData is designed for static data only. It generates code at compile time, so the data must be known beforehand.
 
 ## C# FAQ
 
 #### Why not use System.Collections.Frozen?
+
 There are several reasons:
+
 * Frozen comes with considerable runtime overhead
 * Frozen is only available in .NET 8.0+
 * Frozen only provides a few of the optimizations provided in FastData

@@ -103,9 +103,6 @@
           "Genbox.FastData.Library.Expressions": "[1.0.0, )"
         }
       },
-      "Genbox.FastData.Library.Encoding": {
-        "type": "Project"
-      },
       "Genbox.FastData.Library.Expressions": {
         "type": "Project"
       }

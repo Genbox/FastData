@@ -56,7 +56,7 @@ Numeric generation starts in `FastDataGenerator` after input validation, dedupli
 3. `NumericEarlyExits<TKey>.GetExits()` produces analysis-generated candidates.
 4. `structure.GetMandatoryExits()` produces structure-required checks.
 5. `EarlyExitPipeline.CombineAndDedup()` merges mandatory exits and analysis exits while preserving first-seen order.
-6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize()` reduces and merges exits.
+6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize<TKey>()` reduces and merges exits.
 7. `EarlyExitPipeline.Annotate()` converts each `IEarlyExit` to an `AnnotatedExpr` over the input parameter named `key`.
 8. If expression optimization is enabled, `EarlyExitPipeline.OptimizeExpressions()` simplifies the expression trees.
 9. `NumericGeneratorConfig` carries the final annotated expressions to the language generator.
@@ -141,7 +141,7 @@ The flow is:
 3. `StringEarlyExits.GetExits()` produces analysis-generated candidates.
 4. Hash implementations and structures can add mandatory exits.
 5. `EarlyExitPipeline.CombineAndDedup()` merges mandatory exits and analysis exits.
-6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize()` reduces and merges exits.
+6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize<string>()` reduces and merges exits.
 7. `EarlyExitPipeline.Annotate()` converts exits to expression trees and a `UsedFunctionVisitor` records which generator helper functions they use.
 8. If any expression or hash needs string length, `FastDataGenerator` prepends a mandatory `length = Length(key)` allocation.
 9. `AllocationGatherTransform` replaces repeated non-boolean `GeneratorFunctions` calls with local variables placed just before first use. Existing explicit allocations seed the transform, so later uses reference the same expression-tree symbol instead of relying on a matching variable name.
@@ -300,7 +300,7 @@ Order matters because generated code runs early exits in the resulting order. Ma
 
 ## Pipeline Optimization
 
-`EarlyExitPipeline.Optimize()` has two phases.
+`EarlyExitPipeline.Optimize<TKey>()` has two phases.
 
 The reduction phase removes an exit when `current.IsWorseThan(other)` says another exit is strictly stronger. For example, `Length(key) < 3` is weaker than `Length(key) < 5` because every string rejected by the first check is also rejected by the second.
 
@@ -322,39 +322,17 @@ When two list entries are merged, the later index must be removed first. Removin
 
 The optimizer can fold constants, simplify boolean algebra, reduce duplicate comparisons, and simplify arithmetic or bitwise patterns. It keeps the `AnnotatedExpr.Kind` unchanged so assignments remain assignments and early-exit conditions remain early-exit conditions.
 
-## Method Header Emission
+## IR lowering
 
-Every structure template calls `GetMethodHeader()` at the start of generated `Contains` and `TryLookup` methods.
+`FrontendExpressions.EarlyExits()` translates the annotated core expressions into the shared slot-search function. Assignments remain IR assignments; an early-exit condition returns the missing-slot marker `-1` before the structure search runs.
 
-`GetMethodHeader()` does the last transformation step. It applies `EarlyExitConditionTransform` to every annotated expression:
-
-- Assignments remain assignments, such as `int length = Length(key);`.
-- Early-exit conditions become method-specific guard statements.
-
-For `Contains`, the body is equivalent to:
-
-```csharp
-if (condition)
-    return false;
-```
-
-For `TryLookup`, the body is equivalent to:
-
-```csharp
-if (condition)
-{
-    value = default;
-    return false;
-}
-```
-
-After this transform, the language-specific expression compiler renders the block into C#, C++, or Rust source code.
+The public APIs consume that same search result. `Contains` returns whether the slot is nonnegative. `TryLookup` reads the value only for a found slot and otherwise reports a miss (resetting its output value in C#). The IR renderers do not build independent method headers or repeat early-exit decisions.
 
 ## Helper Function Emission
 
 String early exits are expressed with `GeneratorFunctions` calls rather than language-specific source text. Examples include `Length`, `UnitAt`, `UnitAtAsciiLower`, `EqualsAt`, and `EqualsAtAsciiLower`.
 
-`UsedFunctionVisitor` records which helper functions are present in the final expression trees. `StringGeneratorConfig` carries this flag set to the language generator. IR preparation selects builtin implementations, and emitters include the helper functions needed by the generated code.
+`UsedFunctionVisitor` records the core expression dependencies. IR lowering translates generator-function calls into typed operations and builtin declarations; backend preparation resolves native implementations or shared IR fallbacks, and emission includes the required helpers.
 
 Ignore-case lookup helpers, such as case-insensitive compare and equality in C++ and Rust, are emitted when the string generator config has `IgnoreCase = true`.
 
@@ -374,4 +352,4 @@ Given string keys `["cat", "dog", "emu"]`, string analysis sees length `3`, firs
 - `UnitAtLessThanEarlyExit('c', 0)`
 - `UnitAtGreaterThanEarlyExit('e', 0)`
 
-If the unit checks survive scoring, the length guard is kept before them. During template rendering, those conditions become early `return false` checks before the main lookup structure runs.
+If the unit checks survive scoring, the length guard is kept before them. During IR lowering, those conditions become early returns of the missing-slot marker before the main lookup structure runs.

@@ -84,12 +84,6 @@
         "contentHash": "T5o/tuyPw9pHRkyWxW07TkSri4I4pLpqwH922JuhphDjHAM7BUHaGE67h/w+65evHsIar8mYB2Ey6OmOLj9QDw=="
       },
       "Genbox.FastData.Library.Analysis": {
-        "type": "Project",
-        "dependencies": {
-          "Genbox.FastData.Library.Import": "[1.0.0, )"
-        }
-      },
-      "Genbox.FastData.Library.Import": {
         "type": "Project"
       }
     }

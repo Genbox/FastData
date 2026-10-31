@@ -1,6 +1,6 @@
 # Analyzer datasets
 
-Input files for testing `FastData.Library.Analysis.UI` and the Analyzer pipeline by hand. Each file holds one value per line. The files are stored in Git LFS and their bytes are exact (see `.gitattributes`): do not let an editor change line endings, byte-order marks, or encodings.
+Input files for testing the Analyzer pipeline by hand. Each file holds one value per line. The files are stored in Git LFS and their bytes are exact (see `.gitattributes`): do not let an editor change line endings, byte-order marks, or encodings.
 
 Files that combine several slopes or kinds of value separate them with full-line `#` comment headers, which the importer skips. A blank line follows each header and precedes every header except one at the start of the file:
 

@@ -143,7 +143,7 @@ FastData validates these options more strictly than the gperf CLI. Invalid negat
 
 `GPerfAnalyzer.IsAppropriate()` requires a known generator encoding. It also requires ASCII data for ASCII-byte generation and for case-insensitive gperf hashing. It returns no candidates for empty encoded strings or for `SevenBit` data that contains bytes above `0x7f`.
 
-`GPerfStringHash` can add mandatory early exits. It adds a minimum-length early exit when the generated hash assumes at least one byte, and it adds an ASCII-only early exit for ASCII-byte or seven-bit hashes. Its association table is emitted through `AdditionalData` so templates can generate a static array alongside the hash function.
+`GPerfStringHash` can add mandatory early exits. It adds a minimum-length early exit when the generated hash assumes at least one byte, and it adds an ASCII-only early exit for ASCII-byte or seven-bit hashes. Its association table is captured from `AdditionalData` into IR data and emitted alongside the hash function.
 
 ## Expression Hash Builder
 
@@ -162,7 +162,7 @@ Case-insensitive expression hashes apply ASCII byte folding by OR-ing each read 
 
 ## Code Generation Boundary
 
-`FastDataGenerator` stores the selected hash expression and additional data in `StringHashInfo`. Language generators render this into the generated source. In the C# generator, `Functions.ttinclude` renders the expression into a private `Hash()` method, and `Header.ttinclude` emits any `AdditionalData` arrays.
+`FastDataGenerator` stores the selected hash expression and additional data in `StringHashInfo`. The IR frontend lowers the expression into a typed function and captures its `AdditionalData` arrays as IR data. Backend preparation resolves names and builtin implementations; the language emitters render the prepared function and storage.
 
 Hash structures call this generated `Hash()` method and then apply the structure-specific modulo or multiplier logic. Equality checks remain separate from hashing, so non-perfect hash tables can still resolve collisions by comparing stored keys.
 
@@ -191,7 +191,3 @@ The framework is optimized for generated lookup code rather than general-purpose
 * short segments can beat whole-string hashes when they are distinctive enough.
 * gperf can produce very compact and fast hashes, but only when its position and association search succeeds.
 * the default hash keeps generation reliable when analysis is disabled or analyzers fail to improve on the baseline.
-
-## Default hash participation
-
-`StringAnalyzerConfig.IncludeDefaultHash` defaults to `true`, allowing the default string hash to compete with configured analyzers. Set it to `false` to select only from analyzer-produced candidates. This option applies when string analysis is enabled; setting `StringAnalyzerConfig` to `null` retains the default-hash path. If the configured analyzers produce no candidates, generation reports an error.

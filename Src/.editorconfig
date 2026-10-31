@@ -8,11 +8,6 @@ dotnet_diagnostic.CA1062.severity = none
 # CA1861: Avoid constant arrays as arguments
 dotnet_diagnostic.CA1861.severity = none
 
-[FastData.Generator.Template/{TemplateData/**,TemplateModel}.cs]
-# Template expressions read these properties through reflection.
-# Unused auto-property accessor
-resharper_unused_auto_property_accessor_global_highlighting = none
-
 [FastData.Benchmarks/**.cs]
 # BenchmarkDotNet assigns parameter properties through reflection.
 # Unused auto-property accessor
@@ -23,21 +18,6 @@ resharper_unused_auto_property_accessor_global_highlighting = none
 # Unused auto-property accessor
 resharper_unused_auto_property_accessor_global_highlighting = none
 
-[FastData.TestHarness.Runner/**.cs]
-# Keep test inputs local, as in the unit test projects.
-# CA1861: Avoid constant arrays as arguments
-dotnet_diagnostic.CA1861.severity = none
-
-[FastData.TestHarness.Runner/Tests/**.cs]
-# xUnit requires public test and fixture types for discovery.
-# CA1515: Consider making public types internal
-dotnet_diagnostic.CA1515.severity = none
-
-[FastData.TestHarness.Runner/Code/Theory/**.cs]
-# xUnit class data must remain public for discovery by public theory methods.
-# CA1515: Consider making public types internal
-dotnet_diagnostic.CA1515.severity = none
-
-[FastData.Demo/wwwroot/index.html]
+[FastData.Visualizer/wwwroot/index.html]
 # InspectCode fails to resolve IDs declared in this same document.
 resharper_html_id_not_resolved_highlighting = none

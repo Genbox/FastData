@@ -4,17 +4,13 @@ Language generators are the boundary between the language-neutral FastData core 
 
 ## Numeric preparation
 
-Numeric generation and analysis require `unmanaged`, `INumber<TKey>`, and `IMinMaxValue<TKey>` key types. Supported primitive types remain unchanged. String overloads are separate. Numeric test and benchmark data call the core APIs directly with the same constraints.
+Numeric generation and analysis require `unmanaged`, `INumber<TKey>`, and `IMinMaxValue<TKey>` key types. Supported primitive types remain unchanged. String overloads are separate. Numeric test and harness classes call the core APIs directly and do not depend on the frontend.
 
-Deduplication shares generic fixed-domain maps, bounded range maps, bitsets, and vectorized min/max scans. Range checks use unsigned distances before adding one, and offsets preserve signed and unsigned extremes. The `char` min/max scan uses a `ushort` SIMD view. Floating-point keys use sorted compaction; prediction coordinates retain their IEEE representation and canonicalize zero where required.
+Deduplication shares generic fixed-domain maps, bounded range maps, bitsets, and vectorized min/max scans. The one-byte map still avoids a range scan. Range checks use unsigned distances before adding one, and bounded map offsets use unchecked arithmetic to handle signed and unsigned extremes. The `char` min/max scan uses a `ushort` SIMD view. Floating-point keys use sorted compaction; bit coordinates retain their IEEE representation and canonicalize zero where required.
 
-Numeric properties, early exits, and identity hashing use static numeric operations instead of boxed converters. Bulk hashing uses a static hash policy for identity or avalanche hashing. Typed preparation supplies key-storage estimates and hash-storage requirements to shared structures; string key-length structures operate directly on strings.
+Numeric property analysis, early exits, identity hashing, and PGM arithmetic use static numeric members instead of boxed converters. Bulk numeric hashing specializes its loop with a static hash policy, including the avalanche finalizer, without per-key delegates. PGM uses a generic model with Int128 arithmetic after floating keys have been converted to ordered integer coordinates. Type-specific code remains where representation matters, such as floating-point bit patterns and next-representable values. Typed preparation supplies key-storage estimates and hash-storage requirements to shared structures; those structures do not rediscover them from the key type. String-only key-length structures use string keys directly. PGM segmentation uses generic struct readers and sinks instead of per-key callbacks. String analysis specializes encoding and case handling before entering its loops, and numeric hashing selects zero normalization once per batch. Brute-force hash evaluation specializes recognized built-in mixer and avalanche expressions, preserving compiled delegates as a fallback for custom expressions.
 
-PGM construction uses generic numeric operations for key conversion, comparisons, sentinel values, and segment evaluation. Its piecewise-linear model uses `Int128` coordinates and arithmetic; floating-point keys are mapped to ordered unsigned coordinates before construction. Recursive levels retain the same error bounds and lookup rounding margins.
-
-Hash candidate scoring retains each concrete evaluator through the key loop. Built-in mixer and avalanche expressions use specialized implementations, with compiled delegates retained for custom expressions. Segment modes are selected per candidate, and byte reads use eight-byte chunks with explicit four-, two-, and one-byte tails. Bucket indexing uses masking for power-of-two sizes and remainder otherwise; table construction keeps membership and value-storage decisions outside its scatter loops.
-
-The `BruteForcePolicyBenchmarks`, `BruteForceEnumerationBenchmarks`, and `BucketPolicyBenchmarks` classes measure evaluator throughput, candidate enumeration, and bucket/table construction. Run them through `FastData.Benchmarks` using the corresponding `--filter`.
+Batch scoring retains the concrete evaluator through the key loop. Full-tail, fixed-left, and fixed-right segment modes are selected per candidate; byte reads use 8-byte chunks followed by explicit 4/2/1-byte tails. Bucket layout and table construction select masking for power-of-two sizes and remainder otherwise. Compact, perfect-hash, and key-length construction specialize membership versus key/value storage before their scatter loops.
 
 ## IR generation
 
@@ -22,7 +18,7 @@ The context and core configuration are lowered into a portable `FastDataProgram`
 
 Core owns structure selection, hashes, early exits, storage facts, and source-value nullability. Public CLR properties become named IR model records. Internal storage records are separate from user models, allowing C# to emit hash entries as inline structs. Renderers own syntax, configured public API shape, literals, and target-specific operations.
 
-There are no template-based language backends. See [CreatingGenerators.md](../Development/CreatingGenerators.md) for backend authoring.
+There are no template-based language backends. See [CreatingGenerators.md](../Development/CreatingGenerators.md) for backend authoring and [IR migration](../Development/IrMigration.md) for consumer and harness commands.
 
 ## Configuration
 

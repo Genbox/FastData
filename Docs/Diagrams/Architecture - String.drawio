@@ -709,7 +709,7 @@
         <mxCell id="N19zZhkSbhDnsZmjA9L3-222" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1.008;entryY=0.444;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="N19zZhkSbhDnsZmjA9L3-221" target="N19zZhkSbhDnsZmjA9L3-211" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="N19zZhkSbhDnsZmjA9L3-224" value="TypeMap" style="rounded=1;whiteSpace=wrap;fontColor=default;" parent="1" vertex="1">
+        <mxCell id="N19zZhkSbhDnsZmjA9L3-224" value="LiteralFormatter" style="rounded=1;whiteSpace=wrap;fontColor=default;" parent="1" vertex="1">
           <mxGeometry x="903" y="-704.87" width="130" height="20" as="geometry" />
         </mxCell>
         <mxCell id="N19zZhkSbhDnsZmjA9L3-225" value="HashInfo" style="rounded=1;whiteSpace=wrap;fontColor=default;" parent="1" vertex="1">

@@ -4,31 +4,32 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 
 ## Projects
 
-* `Src/FastData`: Core generation API, structure selection, early exits, and structure contexts.
-* `Src/FastData.Library.Analysis`: Strict text-file transcoding, line loading and type classification, dataset preparation, integer/floating-point segment analysis, whole-set string analysis, and integer merged-region analysis.
-* `Src/FastData.Library.Import`: Strict text-file transcoding, line loading, value parsing, and storage-type classification shared by the Analyzer and its UI; see [Import](../Architecture/Import.md).
+* `Src/FastData`: Core generation API, structure selection and construction, hash discovery, and early exits.
+* `Src/FastData.Library.Analysis`: In-memory dataset preparation, integer/floating-point segment analysis, whole-set string analysis, and integer merged-region analysis. It has no dependency on Import; see [Analysis](../Architecture/Analysis.md).
+* `Src/FastData.Library.TestData`: Deterministic statistical-model datasets shared by the Analysis tests and benchmarks.
+* `Src/FastData.Library.Import`: Strict text-file transcoding, line loading, value parsing, and storage-type classification used by the CLI and the Analyzer UI; see [Import](../Architecture/Import.md).
 * `Src/FastData.Library.Import.Tests`: Functional coverage for classification, line loading, value parsing, transcoding, and file imports.
 * `Src/FastData.Library.Import.Benchmarks`: BenchmarkDotNet coverage for type classification, line loading, value parsing, and Unicode transcoding.
 * `Src/FastData.Cli`: Command-line frontend for file-based generation.
-* `Src/FastData.Frontend`: Shared array dispatch and analysis presets for frontends. The CLI and PowerShell module use `FrontendGenerator` for membership and keyed generation from runtime-typed arrays.
-* `Src/FastData.Frontend.Tests`: Coverage for frontend dispatch and analysis presets.
-* `Src/FastData.Library.Analysis.UI`: Avalonia desktop application with feature-local projectors and view models for inspecting integer, floating-point, and string datasets.
-* `Src/FastData.Library.TestData`: Deterministic statistical-model datasets shared by analyzer tests and benchmarks.
+* `Src/FastData.Frontend`: Logic shared by the CLI, source generator, and PowerShell module: `AnalysisLevel` and its analysis presets, and `FrontendGenerator`, which generates from arrays whose element types are only known at runtime. It dispatches without reflection over a closed set: keys can be any integer type, `char`, `float`, `double`, or `string`; values can also be `bool`. Enums and other types are rejected.
+* `Src/FastData.Frontend.Tests`: Coverage for the frontend dispatch and analysis presets.
 * `Src/FastData.Library.Benchmarking`: In-process C# compilation and membership measurement, scheduled through a single-consumer queue.
 * `Src/FastData.Library.Ir`: Typed portable intermediate representation, validation, and interpreter.
-* `Src/FastData.Generator`: Structure-context lowering, backend preparation, and shared IR source emission.
-* `Src/FastData.Generator.CSharp`, `Src/FastData.Generator.CPlusPlus`, and `Src/FastData.Generator.Rust`: IR-based language backends.
-* `Src/FastData.Generator.Harness`: Shared feature programs, native case catalog, Docker execution, snapshot tests, and benchmark controller.
-* `Src/FastData.Generator.*.TestHarness`: One xUnit project per language, with a shared entry point for tests and benchmarks.
-* `Src/FastData.SourceGenerator`: .NET Standard 2.0 Roslyn incremental frontend that reads attributes and invokes its embedded .NET 10 worker.
-* `Src/FastData.SourceGenerator.Worker`: .NET 10 generation executable; typed keys, values, and configuration cross a binary protocol, with generated source returned on stdout.
-* `Src/FastData.SourceGenerator.Attributes`: Assembly-level attribute API consumed by the source generator.
+* `Src/FastData.Library.Testing`: Test vectors, test data, and Roslyn compilation helpers shared by the core, generator, and source generator tests and benchmarks.
+* `Src/FastData.Library.Encoding`: Independent integer codecs and ZigZag transforms. Encoding tests and benchmarks consume this library directly.
+* `Src/FastData.Library.Expressions`: Independent .NET expression optimization and operation counting.
+* `Src/FastData.Generator.Abstractions`: Generator interfaces, configurations, contexts, hash expression contracts, and shared numeric representation helpers. It references only `FastData.Library.Expressions`; both the core and IR generators consume it. `PgmSegment` lives alongside the context entry models in `Generators.Contexts.Misc`.
+* `Src/FastData.Generator`: Structure-context and expression-tree lowering, integer storage selection, backend preparation, and shared IR source emission.
+* `Src/FastData.Generator.CSharp`, `Src/FastData.Generator.CPlusPlus`, and `Src/FastData.Generator.Rust`: The only language backends, targeting .NET 10 C#, C++20, and Rust 2021 respectively.
+* `Src/FastData.Generator.Harness`: Shared harness base: IR feature programs, the native case catalog, Docker management, the abstract snapshot and native tests, and the benchmark controller.
+* `Src/FastData.Generator.*.TestHarness`: One xUnit project per language. Each links `Misc/TestHarness/Program.cs`, so it runs its tests under `dotnet test` and its benchmarks with `dotnet run -- benchmark`.
+* `Src/FastData.SourceGenerator`: .NET Standard 2.0 Roslyn incremental frontend; reads attributes and invokes the embedded worker.
+* `Src/FastData.SourceGenerator.Worker`: .NET 10 generation executable. A binary request preserves typed keys, values, and configuration; generated source is returned on stdout and errors on stderr.
+* `Src/FastData.SourceGenerator.Attributes`: Assembly-level attribute API consumed by the source generator. Its enums are linked from `FastData.Generator.Abstractions`, `FastData.Frontend`, and `FastData.Generator.CSharp`; the `SourceGen` symbol moves them into the attributes namespace.
 * `Src/*Tests`: xUnit tests, snapshot outputs, and source generator verification.
 * `Src/*Benchmarks`: BenchmarkDotNet projects, including focused data-analysis and generator benchmarks.
 
-## Search visualizer
-
-`Src/FastData.Visualizer` hosts an interactive browser visualization of linear, binary, interpolation, 16-ary, and Eytzinger searches. Run `dotnet run --project Src/FastData.Visualizer/FastData.Visualizer.csproj` and open the displayed local URL. Select an algorithm, dataset, and target, then step through the search or play the animation. Array and tree views support zooming and panning; preferences are saved in the browser. The page loads p5.js from jsDelivr.
+The IR generator references `FastData.Generator.Abstractions` and `FastData.Library.Ir`, and has no dependency on the core construction engine. Applications that construct lookups reference `FastData` as well as their chosen backend. Numeric hash selection and instruction-count metadata are computed in the core before creating the generator configuration.
 
 ## Documentation
 

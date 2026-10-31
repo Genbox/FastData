@@ -48,8 +48,9 @@ Write-Host -ForegroundColor $Color "Publish the dll files"
 $PwshFramework = "net10.0" # Requires PowerShell 7.6 or newer (.NET 10).
 Invoke-DotNet publish $Root/Src/FastData/FastData.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
 Invoke-DotNet publish $Root/Src/FastData.Frontend/FastData.Frontend.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
-Invoke-DotNet publish $Root/Src/FastData.Generator/FastData.Generator.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
 Invoke-DotNet publish $Root/Src/FastData.Generator.CSharp/FastData.Generator.CSharp.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
+Invoke-DotNet publish $Root/Src/FastData.Library.Ir/FastData.Library.Ir.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
+Invoke-DotNet publish $Root/Src/FastData.Generator/FastData.Generator.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
 Invoke-DotNet publish $Root/Src/FastData.Generator.CPlusPlus/FastData.Generator.CPlusPlus.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
 Invoke-DotNet publish $Root/Src/FastData.Generator.Rust/FastData.Generator.Rust.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
 
@@ -70,13 +71,13 @@ Write-Host -ForegroundColor $Color "Pack the source generator"
 Invoke-DotNet pack $Root/Src/FastData.SourceGenerator/FastData.SourceGenerator.csproj -c $Config --no-build @PackCommonProperties -p:PackageVersion=$version -o $PublishDir
 
 Write-Host -ForegroundColor $Color "Pack FastData as a library"
+Invoke-DotNet pack $Root/Src/FastData/FastData.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.Abstractions/FastData.Generator.Abstractions.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Library.Expressions/FastData.Library.Expressions.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Library.Encoding/FastData.Library.Encoding.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
-Invoke-DotNet pack $Root/Src/FastData.Library.Ir/FastData.Library.Ir.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
-Invoke-DotNet pack $Root/Src/FastData/FastData.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
-Invoke-DotNet pack $Root/Src/FastData.Generator/FastData.Generator.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.CSharp/FastData.Generator.CSharp.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
+Invoke-DotNet pack $Root/Src/FastData.Library.Ir/FastData.Library.Ir.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
+Invoke-DotNet pack $Root/Src/FastData.Generator/FastData.Generator.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.CPlusPlus/FastData.Generator.CPlusPlus.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.Rust/FastData.Generator.Rust.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 

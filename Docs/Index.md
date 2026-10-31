@@ -39,7 +39,7 @@ The high-level generation pipeline is:
 5. Build any structure-specific data, such as hash tables or bit vectors.
 6. Generate early-exit checks from the analyzed properties.
 7. Create a generator context for the selected structure.
-8. Render language-specific source code from templates.
+8. Lower the structure context to portable IR and render language-specific source code.
 
 The public entry point is `FastDataGenerator`.
 
@@ -88,7 +88,7 @@ See [Hashing.md](Architecture/Hashing.md) for details.
 
 # Expression compilation
 
-Hash and early-exit expression trees are validated and lowered into structured statement programs before C#, C++, or Rust rendering. Lambda-bearing hash contracts use `Expression<TDelegate>`. One validator owns names, scope, and closed-lambda rules; lowering only tracks active locals and represents nested scopes directly as block statements. Result-bearing lambdas own their explicit return contract, while explicit compiler entry points distinguish lambda bodies, statement blocks, and indentation-free inline values.
+Hash and early-exit expression trees are validated, lowered to typed portable IR, and rendered by the C#, C++20, or Rust backend. See [expression compilation](Architecture/ExpressionCompilation.md) and the [IR migration guide](Development/IrMigration.md).
 
 See [ExpressionCompilation.md](Architecture/ExpressionCompilation.md) for the lowering boundary and extension rules.
 # Misc
