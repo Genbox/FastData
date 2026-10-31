@@ -1,3 +1,4 @@
+using System.Globalization;
 using Genbox.FastData.Library.Testing.Helpers;
 using Genbox.FastData.SourceGenerator.Attributes;
 using Microsoft.CodeAnalysis;
@@ -151,6 +152,21 @@ public class SourceGeneratorTests
         Assert.True(contains("item2"));
         Assert.True(contains("item3"));
         Assert.False(contains("dontexist"));
+    }
+
+    [Fact]
+    public void UnsupportedValueTypeReportsDiagnostic()
+    {
+        const string source = """
+                              using Genbox.FastData.SourceGenerator.Attributes;
+
+                              [assembly: FastDataKeyValue<string, object>("StaticData", ["item1", "item2"], [1, 2])]
+                              """;
+
+        SourceGenHelper.RunSourceGenerator<FastDataSourceGenerator>(source, false, out _, out Diagnostic[] codeGenDiagnostics);
+
+        Diagnostic diagnostic = Assert.Single(codeGenDiagnostics);
+        Assert.Contains("does not support 'object' as value type", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     private static string RunGenerator(string source)

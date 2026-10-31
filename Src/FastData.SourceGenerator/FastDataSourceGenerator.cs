@@ -1,24 +1,13 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
-using Genbox.FastData.Config;
-using Genbox.FastData.Config.Analysis;
-using Genbox.FastData.Generator.CSharp;
 using Genbox.FastData.SourceGenerator.Attributes;
 using JetBrains.Annotations;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
-using AttributeClassType = Genbox.FastData.SourceGenerator.Attributes.ClassType;
-using AttributeClassVisibility = Genbox.FastData.SourceGenerator.Attributes.ClassVisibility;
-using CSharpClassType = Genbox.FastData.Generator.CSharp.Enums.ClassType;
-using CSharpClassVisibility = Genbox.FastData.Generator.CSharp.Enums.ClassVisibility;
-using StructureCapability = Genbox.FastData.SourceGenerator.Attributes.StructureCapability;
-using AttributeStructureType = Genbox.FastData.SourceGenerator.Attributes.StructureType;
-using CoreStructureType = Genbox.FastData.Enums.StructureType;
 
 namespace Genbox.FastData.SourceGenerator;
 
@@ -74,59 +63,12 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             if (item is not CombinedConfig combinedCfg)
                 throw new InvalidOperationException("Unknown object type: " + item.GetType().Name);
 
-            Array keys = combinedCfg.Keys;
-            Array? values = combinedCfg.Values;
-            DataConfig fdCfg = combinedCfg.FDConfig;
-            CSharpCodeGenerator generator = new CSharpCodeGenerator(combinedCfg.CSConfig);
-            Type genType = typeof(FastDataGenerator);
-
-            string source;
-
-            if (values == null)
-            {
-                Type keyType = keys.GetType().GetElementType() ?? throw new InvalidOperationException("Key array element type is missing.");
-
-                if (keyType == typeof(string))
-                    source = FastDataGenerator.Generate((string[])keys, (StringDataConfig)fdCfg, generator).Source;
-                else
-                {
-                    object keyMemory = CreateReadOnlyMemory(keys);
-
-                    // The attribute key type is only known through Roslyn metadata, so invocation uses the runtime array element type.
-                    MethodInfo mi = GetGenerateMethod(genType, nameof(FastDataGenerator.Generate), 1, 4, 1)
-                        .MakeGenericMethod(keyType);
-                    source = ((NumericGenerationResult)mi.Invoke(null, [keyMemory, fdCfg, generator, null])!).Source;
-                }
-            }
-            else
-            {
-                Type keyType = keys.GetType().GetElementType() ?? throw new InvalidOperationException("Key array element type is missing.");
-                Type valueType = values.GetType().GetElementType() ?? throw new InvalidOperationException("Value array element type is missing.");
-
-                if (keyType == typeof(string))
-                {
-                    MethodInfo mi = GetGenerateMethod(genType, nameof(FastDataGenerator.GenerateKeyed), 1, 5, 0)
-                        .MakeGenericMethod(valueType);
-                    source = ((StringGenerationResult)mi.Invoke(null, [keys, values, fdCfg, generator, null])!).Source;
-                }
-                else
-                {
-                    object keyMemory = CreateReadOnlyMemory(keys);
-                    object valueMemory = CreateReadOnlyMemory(values);
-
-                    // Key/value generation is invoked the same way to keep the incremental pipeline type-agnostic.
-                    MethodInfo mi = GetGenerateMethod(genType, nameof(FastDataGenerator.GenerateKeyed), 2, 5, 2)
-                        .MakeGenericMethod(keyType, valueType);
-                    source = ((NumericGenerationResult)mi.Invoke(null, [keyMemory, valueMemory, fdCfg, generator, null])!).Source;
-                }
-            }
-
-            spc.AddSource(combinedCfg.CSConfig.ClassName + ".g.cs", SourceText.From(source, Encoding.UTF8));
+            string source = WorkerClient.Generate(combinedCfg.Request, spc.CancellationToken);
+            spc.AddSource(combinedCfg.Request.ClassName + ".g.cs", SourceText.From(source, Encoding.UTF8));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Exception actual = UnwrapTargetInvocationException(ex);
-            spc.ReportDiagnostic(Diagnostic.Create(GenerationError, null, actual.ToString()));
+            spc.ReportDiagnostic(Diagnostic.Create(GenerationError, null, ex.ToString()));
         }
     }
 
@@ -164,8 +106,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Exception actual = UnwrapTargetInvocationException(ex);
-                item = Diagnostic.Create(GenerationError, location, actual.ToString());
+                item = Diagnostic.Create(GenerationError, location, ex.ToString());
             }
 
             yield return item;
@@ -229,7 +170,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             Type? runtimeValueType = ToRuntimeType(genericArg1);
 
             if (runtimeValueType == null)
-                return CreateConfigurationDiagnostic(location, $"Unable to map '{genericArg1.Name}' to a runtime type.");
+                return CreateConfigurationDiagnostic(location, $"FastData does not support '{genericArg1.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}' as value type for '{name}'. Supported value types are bool, char, the integer types, float, double, and string.");
 
             if (values.Length != keys.Length)
                 return CreateConfigurationDiagnostic(location, $"The number of values does not match the number of keys for '{name}'.");
@@ -246,106 +187,54 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
         }
 
         object? structureArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.StructureType)).Value.Value;
-        CoreStructureType structure = structureArg != null ? (CoreStructureType)(byte)(AttributeStructureType)structureArg : CoreStructureType.Auto;
-        object? requiredFunctionsArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.RequiredCapability)).Value.Value;
-        Config.StructureCapability requiredCapability = requiredFunctionsArg != null ? (Config.StructureCapability)(int)(StructureCapability)requiredFunctionsArg : default;
+        object? capabilityArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.RequiredCapability)).Value.Value;
         bool ignoreCase = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.IgnoreCase)).Value.Value is true;
-        object? alArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.AnalysisLevel)).Value.Value;
+        object? levelArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.AnalysisLevel)).Value.Value;
 
-        DataConfig fdCfg;
-        if (runtimeKeyType == typeof(string))
-        {
-            AnalysisLevel level = alArg != null ? (AnalysisLevel)alArg : AnalysisLevel.Balanced;
-            // Source generation must not depend on benchmark timing or process-random seeds.
-            StringAnalyzerConfig? analyzerConfig = level switch
-            {
-                AnalysisLevel.Disabled => null,
-                AnalysisLevel.Fast => new StringAnalyzerConfig
-                {
-                    BenchmarkIterations = 0,
-                    BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig { MaxAttempts = 1000 },
-                    GeneticAnalyzerConfig = new GeneticAnalyzerConfig { PopulationSize = 16, MaxGenerations = 8, RandomSeed = 1 },
-                    GPerfAnalyzerConfig = new GPerfAnalyzerConfig { MaxPositions = 64 }
-                },
-                AnalysisLevel.Balanced => new StringAnalyzerConfig
-                {
-                    BenchmarkIterations = 0,
-                    GeneticAnalyzerConfig = new GeneticAnalyzerConfig { RandomSeed = 1 }
-                },
-                AnalysisLevel.Aggressive => new StringAnalyzerConfig
-                {
-                    BenchmarkIterations = 0,
-                    BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig { MaxAttempts = 157_464 },
-                    GeneticAnalyzerConfig = new GeneticAnalyzerConfig { PopulationSize = 64, MaxGenerations = 100, RandomSeed = 1 },
-                    GPerfAnalyzerConfig = new GPerfAnalyzerConfig { MaxPositions = 255 }
-                },
-                _ => throw new InvalidOperationException("Unsupported AnalysisLevel: " + level)
-            };
-            fdCfg = new StringDataConfig
-            {
-                StructureTypeOverride = structure,
-                RequiredCapability = requiredCapability,
-                IgnoreCase = ignoreCase,
-                StringAnalyzerConfig = analyzerConfig
-            };
-        }
-        else
+        if (runtimeKeyType != typeof(string))
         {
             if (ignoreCase)
                 return CreateConfigurationDiagnostic(location, "IgnoreCase is only supported for string keys.");
-            if (alArg != null)
+            if (levelArg != null)
                 return CreateConfigurationDiagnostic(location, "AnalysisLevel is only supported for string keys.");
-
-            fdCfg = new NumericDataConfig { StructureTypeOverride = structure, RequiredCapability = requiredCapability };
         }
 
-        object? classVisibilityArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.ClassVisibility)).Value.Value;
+        object? visibilityArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.ClassVisibility)).Value.Value;
         object? classTypeArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.ClassType)).Value.Value;
-        CSharpCodeGeneratorConfig csCfg = new CSharpCodeGeneratorConfig(name)
+        GenerationRequest request = new GenerationRequest
         {
-            Namespace = (string?)ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(CSharpCodeGeneratorConfig.Namespace)).Value.Value,
-            ClassVisibility = classVisibilityArg != null ? MapClassVisibility((AttributeClassVisibility)classVisibilityArg) : CSharpClassVisibility.Internal,
-            ClassType = classTypeArg != null ? MapClassType((AttributeClassType)classTypeArg) : CSharpClassType.Static
+            Keys = keysArr,
+            Values = valueArr,
+            ClassName = name,
+            Namespace = (string?)ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.Namespace)).Value.Value,
+            StructureType = structureArg == null ? 0 : Convert.ToInt32(structureArg, CultureInfo.InvariantCulture),
+            RequiredCapability = capabilityArg == null ? 0 : Convert.ToInt32(capabilityArg, CultureInfo.InvariantCulture),
+            IgnoreCase = ignoreCase,
+            AnalysisLevel = levelArg == null ? (int)AnalysisLevel.Balanced : Convert.ToInt32(levelArg, CultureInfo.InvariantCulture),
+            ClassVisibility = visibilityArg == null ? (int)ClassVisibility.Internal : Convert.ToInt32(visibilityArg, CultureInfo.InvariantCulture),
+            ClassType = classTypeArg == null ? (int)ClassType.Static : Convert.ToInt32(classTypeArg, CultureInfo.InvariantCulture)
         };
-
-        return new CombinedConfig(keysArr, valueArr, fdCfg, csCfg, GetIncrementalKey(ad));
+        return new CombinedConfig(request, GetIncrementalKey(ad));
     }
 
-    public static Type? ToRuntimeType(ITypeSymbol symbol)
+    /// <summary>Maps supported attribute key and value types to their runtime types.</summary>
+    public static Type? ToRuntimeType(ITypeSymbol symbol) => symbol.SpecialType switch
     {
-        // handle primitives & string
-        if (symbol.SpecialType != SpecialType.None)
-        {
-            return symbol.SpecialType switch
-            {
-                SpecialType.System_Boolean => typeof(bool),
-                SpecialType.System_Char => typeof(char),
-                SpecialType.System_SByte => typeof(sbyte),
-                SpecialType.System_Byte => typeof(byte),
-                SpecialType.System_Int16 => typeof(short),
-                SpecialType.System_UInt16 => typeof(ushort),
-                SpecialType.System_Int32 => typeof(int),
-                SpecialType.System_UInt32 => typeof(uint),
-                SpecialType.System_Int64 => typeof(long),
-                SpecialType.System_UInt64 => typeof(ulong),
-                SpecialType.System_Single => typeof(float),
-                SpecialType.System_Double => typeof(double),
-                SpecialType.System_String => typeof(string),
-                SpecialType.System_Object => typeof(object),
-                _ => null
-            };
-        }
-
-        // FQN, remove "global::"
-        string metadataName = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                                    .Replace("global::", "");
-
-        // fallback: any loaded assembly
-        return AppDomain.CurrentDomain
-                        .GetAssemblies()
-                        .Select(a => a.GetType(metadataName, false))
-                        .FirstOrDefault(t => t != null);
-    }
+        SpecialType.System_Boolean => typeof(bool),
+        SpecialType.System_Char => typeof(char),
+        SpecialType.System_SByte => typeof(sbyte),
+        SpecialType.System_Byte => typeof(byte),
+        SpecialType.System_Int16 => typeof(short),
+        SpecialType.System_UInt16 => typeof(ushort),
+        SpecialType.System_Int32 => typeof(int),
+        SpecialType.System_UInt32 => typeof(uint),
+        SpecialType.System_Int64 => typeof(long),
+        SpecialType.System_UInt64 => typeof(ulong),
+        SpecialType.System_Single => typeof(float),
+        SpecialType.System_Double => typeof(double),
+        SpecialType.System_String => typeof(string),
+        _ => null
+    };
 
     private static Diagnostic CreateConfigurationDiagnostic(Location? location, string message) => Diagnostic.Create(ConfigurationError, location, message);
 
@@ -386,32 +275,6 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
         builder.Append(':').Append(value.Length).Append(':').Append(value);
     }
 
-    private static Exception UnwrapTargetInvocationException(Exception exception)
-    {
-        while (exception is TargetInvocationException targetInvocation && targetInvocation.InnerException != null)
-            exception = targetInvocation.InnerException;
-
-        return exception;
-    }
-
-    private static CSharpClassVisibility MapClassVisibility(AttributeClassVisibility classVisibility) => classVisibility switch
-    {
-        AttributeClassVisibility.Unknown => CSharpClassVisibility.Unknown,
-        AttributeClassVisibility.Internal => CSharpClassVisibility.Internal,
-        AttributeClassVisibility.Public => CSharpClassVisibility.Public,
-        _ => throw new ArgumentOutOfRangeException(nameof(classVisibility), classVisibility, "Unsupported class visibility.")
-    };
-
-    private static CSharpClassType MapClassType(AttributeClassType classType) => classType switch
-    {
-        AttributeClassType.Unknown => CSharpClassType.Unknown,
-        AttributeClassType.Static => CSharpClassType.Static,
-        AttributeClassType.Instance => CSharpClassType.Instance,
-        AttributeClassType.Struct => CSharpClassType.Struct,
-        _ => throw new ArgumentOutOfRangeException(nameof(classType), classType, "Unsupported class type.")
-    };
-
-
     private static bool AreEqualSymbols(ISymbol a, ISymbol? b)
     {
         if (b == null)
@@ -436,48 +299,6 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
         }
 
         return true;
-    }
-
-    private static object CreateReadOnlyMemory(Array array)
-    {
-        Type elementType = array.GetType().GetElementType() ?? throw new InvalidOperationException("Array element type is missing.");
-        Type romType = typeof(ReadOnlyMemory<>).MakeGenericType(elementType);
-        return Activator.CreateInstance(romType, array) ?? throw new InvalidOperationException("Unable to create ReadOnlyMemory instance.");
-    }
-
-    private static MethodInfo GetGenerateMethod(Type genType, string name, int genericArgCount, int paramCount, int memoryParamCount)
-    {
-        MethodInfo[] methods = genType.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
-
-        MethodInfo? method = Array.Find(methods, m =>
-        {
-            if (m.Name != name || !m.IsGenericMethodDefinition)
-                return false;
-
-            if (m.GetGenericArguments().Length != genericArgCount)
-                return false;
-
-            ParameterInfo[] parms = m.GetParameters();
-
-            if (parms.Length != paramCount)
-                return false;
-
-            int memoryParams = 0;
-
-            for (int i = 0; i < parms.Length; i++)
-            {
-                Type type = parms[i].ParameterType;
-                if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ReadOnlyMemory<>))
-                    memoryParams++;
-            }
-
-            return memoryParams == memoryParamCount;
-        });
-
-        if (method == null)
-            throw new InvalidOperationException($"Unable to find '{name}' overload that accepts ReadOnlyMemory arguments.");
-
-        return method;
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

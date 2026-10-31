@@ -20,6 +20,8 @@ FastData is a code generator that analyzes your data and creates high-performanc
 
 ## Getting started
 
+The libraries and tools require .NET 10.
+
 ### Using the executable
 
 1. [Download](https://github.com/Genbox/FastData/releases/latest) the executable
@@ -32,10 +34,16 @@ FastData is a code generator that analyzes your data and creates high-performanc
 2. Run `FastData <lang> dogs.txt`
 
 ### Using the PowerShell module
+
+Requires PowerShell 7.6 or newer (.NET 10).
+
 1. Install the [PowerShell module](https://www.powershellgallery.com/packages/Genbox.FastData/): `Install-Module -Name Genbox.FastData`
 2. Run `Invoke-FastData -Language <lang> -InputFile dogs.txt`
 
 ### Using the .NET Source Generator
+
+The build machine requires .NET 10. The Roslyn entry point and its attribute assembly remain on .NET Standard 2.0 and invoke the bundled .NET 10 generation worker.
+
 1. Add the [Genbox.FastData.SourceGenerator](https://www.nuget.org/packages/Genbox.FastData.SourceGenerator/) package to your project
 2. Add `FastDataAttribute` as an assembly level attribute.
 

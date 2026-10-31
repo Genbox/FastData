@@ -3,11 +3,10 @@
   <Import Project="../../Imports/Library.props" />
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compat Include="BitConverterCompat;IsExternalInit" />
     <ProjectReference Include="..\FastData.Generator.Ir\FastData.Generator.Ir.csproj" />
   </ItemGroup>
 

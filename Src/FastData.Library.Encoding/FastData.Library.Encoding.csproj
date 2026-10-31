@@ -3,19 +3,9 @@
   <Import Project="../../Imports/Library.props" />
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Description>Integer codecs and signed integer transforms.</Description>
   </PropertyGroup>
-
-
-  <ItemGroup>
-    <Compat Include="@(AvailableCompats)" Exclude="StringBuilderCompat" />
-    <PackageReference Include="System.Memory" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Include="../FastData/Internal/Compat/BitOperations.cs" Link="Compat/BitOperations.cs" />
-  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Tests" />

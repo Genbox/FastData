@@ -50,6 +50,7 @@
         <Project Path="Src/FastData.SourceGenerator.Examples/FastData.SourceGenerator.Examples.csproj" />
         <Project Path="Src/FastData.SourceGenerator.Tests/FastData.SourceGenerator.Tests.csproj" />
         <Project Path="Src/FastData.SourceGenerator/FastData.SourceGenerator.csproj" />
+        <Project Path="Src/FastData.SourceGenerator.Worker/FastData.SourceGenerator.Worker.csproj" />
     </Folder>
     <Folder Name="/_Docs/">
         <File Path="Docs/CONTRIBUTING.md" />

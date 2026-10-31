@@ -69,7 +69,7 @@ dotnet run --project .\Src\<Name>.Benchmarks\<Name>.Benchmarks.csproj -c Release
 
 ## Framework Boundary
 
-The packable library under `Src/<Name>` targets `netstandard2.0` and .NET 10; tests, examples, and benchmarks target .NET 10. Keep shared library code and dependencies compatible with `netstandard2.0`, and use conditional compilation only when a modern target needs a specialized implementation. The .NET 10 target is marked `IsAotCompatible`, which enables trim, single-file, and AOT compatibility analysis without making an unsupported compatibility claim for `netstandard2.0`.
+Libraries, tools, tests, examples, and benchmarks target .NET 10. Only the Roslyn source-generator entry point and its attribute assembly target `netstandard2.0`. The entry point launches its bundled .NET 10 worker through `DOTNET_HOST_PATH` or `dotnet` on PATH. The worker is extracted into a temporary directory for each request and removed afterward; cancellation stops the worker. Do not add compatibility shims for older runtimes. Libraries targeting .NET 10 are marked `IsAotCompatible` where supported, enabling trim, single-file, and AOT compatibility analysis.
 
 ## Application Boundaries
 

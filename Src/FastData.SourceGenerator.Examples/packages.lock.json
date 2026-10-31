@@ -17,12 +17,6 @@
         "resolved": "6.9.3",
         "contentHash": "1CUGgFdyECDKgi5HaUBhdv6k+VG9Iy4OCforGfHyar3xQXAJypZkzymgKtWj/4SPd6nSG0Qi7NH71qHrDSZLaA=="
       },
-      "Genbox.FastData.SourceGenerator": {
-        "type": "Direct",
-        "requested": "[0.2.0, )",
-        "resolved": "0.2.0",
-        "contentHash": "Ljrqg8rIyYUfIR/bxWmKuyVo66V/Wb4rCKeT/x6jA7/vectU8GueVEKfnSfRmA3J3Pr6UjEMvU6RAYg22rZWXA=="
-      },
       "IDisposableAnalyzers": {
         "type": "Direct",
         "requested": "[4.0.8, )",
@@ -76,6 +70,9 @@
         "requested": "[10.35.0.4138, )",
         "resolved": "10.35.0.4138",
         "contentHash": "T5o/tuyPw9pHRkyWxW07TkSri4I4pLpqwH922JuhphDjHAM7BUHaGE67h/w+65evHsIar8mYB2Ey6OmOLj9QDw=="
+      },
+      "Genbox.FastData.SourceGenerator.Attributes": {
+        "type": "Project"
       }
     }
   }

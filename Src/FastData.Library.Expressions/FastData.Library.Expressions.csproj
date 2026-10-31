@@ -3,18 +3,12 @@
   <Import Project="../../Imports/Library.props" />
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Description>Optimization and operation counting for .NET expression trees.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Tests" />
-  </ItemGroup>
-
-
-  <ItemGroup>
-    <Compat Include="@(AvailableCompats)" Exclude="StringBuilderCompat" />
-    <PackageReference Include="System.Memory" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
   </ItemGroup>
 
 </Project>
