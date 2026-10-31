@@ -7,9 +7,9 @@ namespace Genbox.FastData.Library.Encoding;
 /// CBOR major type 0 unsigned integer head encoding.
 /// Reference: RFC 8949 section 3.1, major type 0, https://www.rfc-editor.org/rfc/rfc8949.html#section-3.1
 /// </summary>
-internal sealed class CborEncoding : IIntegerEncoding
+public sealed class CborEncoding : IIntegerEncoding
 {
-    internal static CborEncoding Instance { get; } = new CborEncoding();
+    public static CborEncoding Instance { get; } = new CborEncoding();
 
     public int MaxEncodedLength => 9;
 

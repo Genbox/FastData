@@ -6,9 +6,9 @@ namespace Genbox.FastData.Library.Encoding;
 /// VARU64 tag-byte-framed unsigned 64-bit integer encoding. The first byte either stores values 0-247 directly or encodes the following big-endian payload length.
 /// Reference: Aljoscha Meyer varu64-rs specification, https://github.com/AljoschaMeyer/varu64-rs
 /// </summary>
-internal sealed class Varu64Encoding : IIntegerEncoding
+public sealed class Varu64Encoding : IIntegerEncoding
 {
-    internal static Varu64Encoding Instance { get; } = new Varu64Encoding();
+    public static Varu64Encoding Instance { get; } = new Varu64Encoding();
 
     public int MaxEncodedLength => 9;
 

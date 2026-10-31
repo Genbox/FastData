@@ -7,7 +7,7 @@ namespace Genbox.FastData.Library.Encoding;
 /// bijou32 bijective offset u32 encoding with tag-byte framing and per-tier offsets.
 /// Reference: Ink &amp; Switch bijou32 specification, https://github.com/inkandswitch/bijou/blob/main/bijou32/SPEC.md.
 /// </summary>
-internal sealed class Bijou32Encoding : IIntegerEncoding
+public sealed class Bijou32Encoding : IIntegerEncoding
 {
     private const int TagThreshold = 252;
 
@@ -29,7 +29,7 @@ internal sealed class Bijou32Encoding : IIntegerEncoding
         uint.MaxValue
     ];
 
-    internal static Bijou32Encoding Instance { get; } = new Bijou32Encoding();
+    public static Bijou32Encoding Instance { get; } = new Bijou32Encoding();
 
     public int MaxEncodedLength => 5;
 

@@ -7,7 +7,7 @@ namespace Genbox.FastData.Library.Encoding;
 /// bijou64 bijective offset u64 encoding with VARU64-style tag-byte framing and per-tier offsets.
 /// Reference: Ink &amp; Switch bijou64 specification, https://github.com/inkandswitch/bijou/blob/main/bijou64/SPEC.md and article https://www.inkandswitch.com/tangents/bijou64/
 /// </summary>
-internal sealed class Bijou64Encoding : IIntegerEncoding
+public sealed class Bijou64Encoding : IIntegerEncoding
 {
     private const int TagThreshold = 248;
 
@@ -37,7 +37,7 @@ internal sealed class Bijou64Encoding : IIntegerEncoding
         ulong.MaxValue
     ];
 
-    internal static Bijou64Encoding Instance { get; } = new Bijou64Encoding();
+    public static Bijou64Encoding Instance { get; } = new Bijou64Encoding();
 
     public int MaxEncodedLength => 9;
 

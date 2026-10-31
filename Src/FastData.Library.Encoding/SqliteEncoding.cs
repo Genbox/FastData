@@ -7,12 +7,12 @@ namespace Genbox.FastData.Library.Encoding;
 /// The first eight bytes carry 7 payload bits plus continuation; the ninth byte carries 8 payload bits.
 /// Reference: SQLite database file format, variable-length integer section, https://sqlite.org/fileformat2.html#varint_format
 /// </summary>
-internal sealed class SqliteEncoding : IIntegerEncoding
+public sealed class SqliteEncoding : IIntegerEncoding
 {
     private const uint Slot20 = 0x001fc07f;
     private const uint Slot420 = 0xf01fc07f;
 
-    internal static SqliteEncoding Instance { get; } = new SqliteEncoding();
+    public static SqliteEncoding Instance { get; } = new SqliteEncoding();
 
     public int MaxEncodedLength => 9;
 

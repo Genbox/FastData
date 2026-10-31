@@ -8,9 +8,9 @@ namespace Genbox.FastData.Library.Encoding;
 /// PrefixVarInt unsigned integer encoding. The first byte stores both a unary byte-length prefix and the low value bits, followed by little-endian payload bytes.
 /// Reference: Chromium PrefixVarInt, https://chromium.googlesource.com/chromiumos/third_party/libtextclassifier/+/adbbad2e0138453af45cc08cb3d04317ae2b8ba1/utils/base/prefixvarint.h
 /// </summary>
-internal sealed class PrefixEncoding : IIntegerEncoding
+public sealed class PrefixEncoding : IIntegerEncoding
 {
-    internal static PrefixEncoding Instance { get; } = new PrefixEncoding();
+    public static PrefixEncoding Instance { get; } = new PrefixEncoding();
 
     public int MaxEncodedLength => 9;
 

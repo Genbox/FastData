@@ -7,9 +7,9 @@ namespace Genbox.FastData.Library.Encoding;
 /// This is the generic wire format used by unsigned LEB128, Protocol Buffers varints, and many vbyte variants.
 /// References: DWARF LEB128, WebAssembly binary format, and Protocol Buffers encoding guide at https://protobuf.dev/programming-guides/encoding/#varints.
 /// </summary>
-internal sealed class Leb128Encoding : IIntegerEncoding
+public sealed class Leb128Encoding : IIntegerEncoding
 {
-    internal static Leb128Encoding Instance { get; } = new Leb128Encoding();
+    public static Leb128Encoding Instance { get; } = new Leb128Encoding();
 
     public int MaxEncodedLength => 10;
 

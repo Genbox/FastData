@@ -7,9 +7,9 @@ namespace Genbox.FastData.Library.Encoding;
 /// Dlugosz Revision 2 variable-length integer encoding.
 /// References: Dlugosz variable-length integer https://web.archive.org/web/20210224160104/http://www.dlugosz.com/ZIP2/VLI.html
 /// </summary>
-internal sealed class DlugoszEncoding : IIntegerEncoding
+public sealed class DlugoszEncoding : IIntegerEncoding
 {
-    internal static DlugoszEncoding Instance { get; } = new DlugoszEncoding();
+    public static DlugoszEncoding Instance { get; } = new DlugoszEncoding();
 
     public int MaxEncodedLength => 9;
 

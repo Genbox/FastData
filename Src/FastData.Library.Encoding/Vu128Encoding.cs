@@ -13,10 +13,10 @@ namespace Genbox.FastData.Library.Encoding;
 /// Reference: John Millikin, vu128: Efficient variable-length integers, https://john-millikin.com/vu128-efficient-variable-length-integers
 /// Source: https://github.com/jmillikin/rust-vu128
 /// </summary>
-internal sealed class Vu128Encoding : IIntegerEncoding
+public sealed class Vu128Encoding : IIntegerEncoding
 {
-    internal const int MaxUInt32EncodedLength = 5;
-    internal static Vu128Encoding Instance { get; } = new Vu128Encoding();
+    public const int MaxUInt32EncodedLength = 5;
+    public static Vu128Encoding Instance { get; } = new Vu128Encoding();
 
     public int MaxEncodedLength => 9;
 

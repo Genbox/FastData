@@ -6,9 +6,9 @@ namespace Genbox.FastData.Library.Encoding;
 /// Git pack OBJ_OFS_DELTA offset encoding. Bytes carry big-endian 7-bit groups with MSB continuation and a bijective offset added for multi-byte encodings.
 /// Reference: Git pack-format documentation, offset encoding, https://git-scm.com/docs/pack-format
 /// </summary>
-internal sealed class GitPackEncoding : IIntegerEncoding
+public sealed class GitPackEncoding : IIntegerEncoding
 {
-    internal static GitPackEncoding Instance { get; } = new GitPackEncoding();
+    public static GitPackEncoding Instance { get; } = new GitPackEncoding();
 
     public int MaxEncodedLength => 10;
 

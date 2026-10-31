@@ -7,10 +7,10 @@ namespace Genbox.FastData.Library.Encoding;
 /// QUIC variable-length integer encoding for 1, 2, 4, or 8 byte unsigned integers up to 2^62-1.
 /// Reference: RFC 9000 section 16, Variable-Length Integer Encoding, https://www.rfc-editor.org/rfc/rfc9000.html#section-16
 /// </summary>
-internal sealed class QuicEncoding : IIntegerEncoding
+public sealed class QuicEncoding : IIntegerEncoding
 {
-    internal const ulong MaxValue = 0x3fffffffffffffffUL;
-    internal static QuicEncoding Instance { get; } = new QuicEncoding();
+    public const ulong MaxValue = 0x3fffffffffffffffUL;
+    public static QuicEncoding Instance { get; } = new QuicEncoding();
 
     public int MaxEncodedLength => 8;
 

@@ -7,9 +7,9 @@ namespace Genbox.FastData.Library.Encoding;
 /// This is the generic VLQ layout used by MIDI variable-length quantities, extended here to the full UInt64 range.
 /// References: MIDI 1.0 variable length quantity and general VLQ descriptions.
 /// </summary>
-internal sealed class VlqEncoding : IIntegerEncoding
+public sealed class VlqEncoding : IIntegerEncoding
 {
-    internal static VlqEncoding Instance { get; } = new VlqEncoding();
+    public static VlqEncoding Instance { get; } = new VlqEncoding();
 
     public int MaxEncodedLength => 10;
 
