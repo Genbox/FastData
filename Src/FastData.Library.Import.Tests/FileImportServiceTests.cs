@@ -99,6 +99,28 @@ public class FileImportServiceTests
     }
 
     [Fact]
+    public async Task ReadValuesAsync_LoadsScannedFileAsSelectedStorageType()
+    {
+        string path = CreateTempFile("1\n2\n3\n", GetEncoding(TextEncoding.Utf8, false));
+
+        try
+        {
+            FileScanResult result = await _service.ScanAsync(path, TestContext.Current.CancellationToken);
+
+            Array longs = await _service.ReadValuesAsync(result, StorageType.Int64, TestContext.Current.CancellationToken);
+            Array strings = await _service.ReadValuesAsync(result, StorageType.String, TestContext.Current.CancellationToken);
+
+            Assert.Equal([1L, 2L, 3L], Assert.IsType<long[]>(longs));
+            Assert.Equal(["1", "2", "3"], Assert.IsType<string[]>(strings));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await _service.ReadValuesAsync(result, StorageType.None, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task ReadValuesAsync_LoadsCharacterArray()
     {
         string path = CreateTempFile("a\né\n東", GetEncoding(TextEncoding.Utf8, false));

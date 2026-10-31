@@ -102,6 +102,40 @@ public sealed class FileImportService : IFileImportService
         return values;
     }
 
+    public async ValueTask<Array> ReadValuesAsync(FileScanResult scanResult, StorageType storageType, CancellationToken token = default) => storageType switch
+    {
+        StorageType.SByte => await ReadValuesAsync<sbyte>(scanResult, token).ConfigureAwait(false),
+        StorageType.Byte => await ReadValuesAsync<byte>(scanResult, token).ConfigureAwait(false),
+        StorageType.Int16 => await ReadValuesAsync<short>(scanResult, token).ConfigureAwait(false),
+        StorageType.UInt16 => await ReadValuesAsync<ushort>(scanResult, token).ConfigureAwait(false),
+        StorageType.Int32 => await ReadValuesAsync<int>(scanResult, token).ConfigureAwait(false),
+        StorageType.UInt32 => await ReadValuesAsync<uint>(scanResult, token).ConfigureAwait(false),
+        StorageType.Int64 => await ReadValuesAsync<long>(scanResult, token).ConfigureAwait(false),
+        StorageType.UInt64 => await ReadValuesAsync<ulong>(scanResult, token).ConfigureAwait(false),
+        StorageType.Single => await ReadValuesAsync<float>(scanResult, token).ConfigureAwait(false),
+        StorageType.Double => await ReadValuesAsync<double>(scanResult, token).ConfigureAwait(false),
+        StorageType.Char => await ReadValuesAsync<char>(scanResult, token).ConfigureAwait(false),
+        StorageType.String => await ReadValuesAsync<string>(scanResult, token).ConfigureAwait(false),
+        _ => throw new ArgumentOutOfRangeException(nameof(storageType), storageType, "A concrete storage type is required for parsing.")
+    };
+
+    public async ValueTask<Array> ReadValuesAsync(string filePath, StorageType storageType, CancellationToken token = default) => storageType switch
+    {
+        StorageType.SByte => await ReadValuesAsync<sbyte>(filePath, token).ConfigureAwait(false),
+        StorageType.Byte => await ReadValuesAsync<byte>(filePath, token).ConfigureAwait(false),
+        StorageType.Int16 => await ReadValuesAsync<short>(filePath, token).ConfigureAwait(false),
+        StorageType.UInt16 => await ReadValuesAsync<ushort>(filePath, token).ConfigureAwait(false),
+        StorageType.Int32 => await ReadValuesAsync<int>(filePath, token).ConfigureAwait(false),
+        StorageType.UInt32 => await ReadValuesAsync<uint>(filePath, token).ConfigureAwait(false),
+        StorageType.Int64 => await ReadValuesAsync<long>(filePath, token).ConfigureAwait(false),
+        StorageType.UInt64 => await ReadValuesAsync<ulong>(filePath, token).ConfigureAwait(false),
+        StorageType.Single => await ReadValuesAsync<float>(filePath, token).ConfigureAwait(false),
+        StorageType.Double => await ReadValuesAsync<double>(filePath, token).ConfigureAwait(false),
+        StorageType.Char => await ReadValuesAsync<char>(filePath, token).ConfigureAwait(false),
+        StorageType.String => await ReadValuesAsync<string>(filePath, token).ConfigureAwait(false),
+        _ => throw new ArgumentOutOfRangeException(nameof(storageType), storageType, "A concrete storage type is required for parsing.")
+    };
+
     /// <summary>Converts non-empty file lines in one pass without scanning or allocating a destination array.</summary>
     /// <param name="filePath">The path to a supported Unicode text file.</param>
     /// <param name="handler">Invoked synchronously with each converted value and its 1-based physical line number.</param>

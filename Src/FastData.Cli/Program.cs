@@ -53,7 +53,7 @@ internal static class Program
 
         // Commands
         Command csharpCmd = new Command("csharp", "Generate a C# data structure") { namespaceOpt, classVisibilityOpt, classTypeOpt, classNameOpt, keysFileArg };
-        Command cppCmd = new Command("cpp", "Generate a C++ data structure") { classNameOpt, keysFileArg };
+        Command cppCmd = new Command("cpp", "Generate a C++20 data structure through the portable IR backend") { classNameOpt, keysFileArg };
         Command rustCmd = new Command("rust", "Generate a Rust data structure") { classNameOpt, keysFileArg };
 
         RootCommand rootCmd = new RootCommand("FastData") { csharpCmd, cppCmd, rustCmd };
@@ -126,8 +126,8 @@ internal static class Program
             StructureTypeOverride = opts.StructureType
         };
 
-        Array keys = await ParseFileAsync(opts.InputFile.FullName, opts.KeyType, token);
-        Array? values = opts.ValuesFile == null ? null : await ParseFileAsync(opts.ValuesFile.FullName, opts.ValueType, token);
+        Array keys = await _importer.ReadValuesAsync(opts.InputFile.FullName, opts.KeyType, token);
+        Array? values = opts.ValuesFile == null ? null : await _importer.ReadValuesAsync(opts.ValuesFile.FullName, opts.ValueType, token);
         DataConfig config = opts.KeyType == StorageType.String ? stringConfig : numericConfig;
         string source = FrontendGenerator.Generate(keys, values, config, generator);
 
@@ -179,23 +179,6 @@ internal static class Program
         StructureType.BinarySearchInterpolation or StructureType.BitSet or StructureType.Conditional or
         StructureType.ConstMap or StructureType.HashTableCompact or StructureType.HashTablePerfect or StructureType.HashTable or
         StructureType.Hyble or StructureType.KeyLength or StructureType.Pgm or StructureType.SingleValue;
-
-    private static async Task<Array> ParseFileAsync(string filePath, StorageType keyType, CancellationToken token) => keyType switch
-    {
-        StorageType.String => await _importer.ReadValuesAsync<string>(filePath, token),
-        StorageType.SByte => await _importer.ReadValuesAsync<sbyte>(filePath, token),
-        StorageType.Byte => await _importer.ReadValuesAsync<byte>(filePath, token),
-        StorageType.Int16 => await _importer.ReadValuesAsync<short>(filePath, token),
-        StorageType.UInt16 => await _importer.ReadValuesAsync<ushort>(filePath, token),
-        StorageType.Int32 => await _importer.ReadValuesAsync<int>(filePath, token),
-        StorageType.UInt32 => await _importer.ReadValuesAsync<uint>(filePath, token),
-        StorageType.Int64 => await _importer.ReadValuesAsync<long>(filePath, token),
-        StorageType.UInt64 => await _importer.ReadValuesAsync<ulong>(filePath, token),
-        StorageType.Single => await _importer.ReadValuesAsync<float>(filePath, token),
-        StorageType.Double => await _importer.ReadValuesAsync<double>(filePath, token),
-        StorageType.Char => await _importer.ReadValuesAsync<char>(filePath, token),
-        _ => throw new ArgumentOutOfRangeException(nameof(keyType), keyType, null)
-    };
 
     private readonly record struct CommonOptions(
         FileInfo InputFile,
