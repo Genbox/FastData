@@ -56,7 +56,7 @@ Numeric generation starts in `FastDataGenerator` after input validation, dedupli
 3. `NumericEarlyExits<TKey>.GetExits()` produces analysis-generated candidates.
 4. `structure.GetMandatoryExits()` produces structure-required checks.
 5. `EarlyExitPipeline.CombineAndDedup()` merges mandatory exits and analysis exits while preserving first-seen order.
-6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize<TKey>()` reduces and merges exits.
+6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize()` reduces and merges exits.
 7. `EarlyExitPipeline.Annotate()` converts each `IEarlyExit` to an `AnnotatedExpr` over the input parameter named `key`.
 8. If expression optimization is enabled, `EarlyExitPipeline.OptimizeExpressions()` simplifies the expression trees.
 9. `NumericGeneratorConfig` carries the final annotated expressions to the language generator.
@@ -141,7 +141,7 @@ The flow is:
 3. `StringEarlyExits.GetExits()` produces analysis-generated candidates.
 4. Hash implementations and structures can add mandatory exits.
 5. `EarlyExitPipeline.CombineAndDedup()` merges mandatory exits and analysis exits.
-6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize<string>()` reduces and merges exits.
+6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize()` reduces and merges exits.
 7. `EarlyExitPipeline.Annotate()` converts exits to expression trees and a `UsedFunctionVisitor` records which generator helper functions they use.
 8. If any expression or hash needs string length, `FastDataGenerator` prepends a mandatory `length = Length(key)` allocation.
 9. `AllocationGatherTransform` replaces repeated non-boolean `GeneratorFunctions` calls with local variables placed just before first use. Existing explicit allocations seed the transform, so later uses reference the same expression-tree symbol instead of relying on a matching variable name.
@@ -300,7 +300,7 @@ Order matters because generated code runs early exits in the resulting order. Ma
 
 ## Pipeline Optimization
 
-`EarlyExitPipeline.Optimize<TKey>()` has two phases.
+`EarlyExitPipeline.Optimize()` has two phases.
 
 The reduction phase removes an exit when `current.IsWorseThan(other)` says another exit is strictly stronger. For example, `Length(key) < 3` is weaker than `Length(key) < 5` because every string rejected by the first check is also rejected by the second.
 

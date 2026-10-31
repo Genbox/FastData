@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
-using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Internal.Abstracts;
 
 namespace Genbox.FastData.Internal.Structures;
@@ -9,15 +8,17 @@ namespace Genbox.FastData.Internal.Structures;
 internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey, TValue, HashTablePerfectContext<TKey, TValue>>
 {
     private readonly HashData _hashData;
+    private readonly bool _usesIdentityHash;
 
-    internal HashTablePerfectStructure(HashData hashData)
+    internal HashTablePerfectStructure(HashData hashData, bool usesIdentityHash)
     {
         _hashData = hashData;
+        _usesIdentityHash = usesIdentityHash;
     }
 
     public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
-        bool storeHash = !Type.GetTypeCode(typeof(TKey)).UsesIdentityHash() || _hashData.TableSize != keys.Length;
+        bool storeHash = !_usesIdentityHash || _hashData.TableSize != keys.Length;
         StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup)
         {
             Dimensions = [("entries", _hashData.TableSize)],
@@ -45,7 +46,7 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
         ReadOnlySpan<TValue> valueSpan = values.Span;
         int size = _hashData.TableSize;
         bool hasEmptySlots = size != keySpan.Length;
-        bool storeHashCode = !Type.GetTypeCode(typeof(TKey)).UsesIdentityHash() || hasEmptySlots;
+        bool storeHashCode = !_usesIdentityHash || hasEmptySlots;
         ulong[] hashCodes = _hashData.HashCodes;
         KeyValuePair<TKey, ulong>[] pairs = new KeyValuePair<TKey, ulong>[size];
         TValue[]? denseValues = values.IsEmpty ? null : new TValue[size];

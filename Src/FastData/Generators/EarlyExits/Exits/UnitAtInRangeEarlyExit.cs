@@ -12,6 +12,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Min">The exclusive lower bound of the rejected range.</param>
 /// <param name="Max">The exclusive upper bound of the rejected range.</param>
 /// <param name="Offset">The start-relative index, or a negative end-relative index.</param>
+
 // UnitAt(inputKey, Offset) > Min && UnitAt(inputKey, Offset) < Max;
 public sealed record UnitAtInRangeEarlyExit(char Min, char Max, int Offset = 0) : IEarlyExit
 {

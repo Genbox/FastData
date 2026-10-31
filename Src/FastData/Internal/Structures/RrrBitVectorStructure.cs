@@ -1,13 +1,13 @@
 using System.Diagnostics;
+using System.Numerics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
-using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Internal.Abstracts;
 
 namespace Genbox.FastData.Internal.Structures;
 
-internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TValue, RrrBitVectorContext>
+internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TValue, RrrBitVectorContext> where TKey : INumber<TKey>, IMinMaxValue<TKey>
 {
     private const int BlockSize = 15;
     private readonly TKey _maxValue;
@@ -27,7 +27,7 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
         (string Name, long Value)[] dimensions = [];
         long overheadBytes = 0;
 
-        if (!Type.GetTypeCode(typeof(TKey)).IsIntegral())
+        if (!NumericType<TKey>.IsInteger)
             errors.Add("Only integral keys are supported.");
         else
         {
@@ -122,37 +122,5 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
         return (sparse ? occupied : (int)blocks, sparse, indexBytes);
     }
 
-    private static ulong MapKeyToSortable(TKey key)
-    {
-        if (typeof(TKey) == typeof(char))
-            return Cast<char>(key);
-
-        if (typeof(TKey) == typeof(byte))
-            return Cast<byte>(key);
-
-        if (typeof(TKey) == typeof(ushort))
-            return Cast<ushort>(key);
-
-        if (typeof(TKey) == typeof(uint))
-            return Cast<uint>(key);
-
-        if (typeof(TKey) == typeof(ulong))
-            return Cast<ulong>(key);
-
-        if (typeof(TKey) == typeof(sbyte))
-            return unchecked((byte)(Cast<sbyte>(key) ^ sbyte.MinValue));
-
-        if (typeof(TKey) == typeof(short))
-            return unchecked((ushort)(Cast<short>(key) ^ short.MinValue));
-
-        if (typeof(TKey) == typeof(int))
-            return unchecked((uint)(Cast<int>(key) ^ int.MinValue));
-
-        if (typeof(TKey) == typeof(long))
-            return unchecked((ulong)(Cast<long>(key) ^ long.MinValue));
-
-        throw new InvalidOperationException("RRR bitvector only supports integral key types.");
-    }
-
-    private static T Cast<T>(TKey key) => (T)(object)key!;
+    private static ulong MapKeyToSortable(TKey key) => unchecked(ulong.CreateTruncating(key) - ulong.CreateTruncating(TKey.MinValue));
 }

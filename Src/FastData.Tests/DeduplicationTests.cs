@@ -1,3 +1,4 @@
+using System.Numerics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Internal;
 
@@ -5,6 +6,51 @@ namespace Genbox.FastData.Tests;
 
 public class DeduplicationTests
 {
+    [Fact]
+    public void DeduplicateNumericKeys_FullInt16Domain_SortsAndCompacts()
+    {
+        short[] keys = new short[131072];
+        for (int i = 0; i < keys.Length; i++)
+            keys[i] = unchecked((short)(short.MinValue + (i * 997)));
+
+        Deduplication.DeduplicateNumericKeysInternal(keys, Array.Empty<int>(), out int uniqueCount);
+
+        Assert.Equal(65536, uniqueCount);
+        Assert.Equal(Enumerable.Range(short.MinValue, 65536).Select(static value => (short)value), keys.AsSpan(0, uniqueCount).ToArray());
+    }
+
+    [Theory]
+    [InlineData(long.MinValue)]
+    [InlineData(-2048L)]
+    [InlineData(long.MaxValue - 4095)]
+    public void DeduplicateNumericKeys_Int64BitSet_PreservesFirstValues(long minimum) => AssertBitSetValues(minimum);
+
+    [Fact]
+    public void DeduplicateNumericKeys_UInt64BitSet_PreservesFirstValues() => AssertBitSetValues(ulong.MaxValue - 4095);
+
+    private static void AssertBitSetValues<TKey>(TKey minimum) where TKey : unmanaged, IBinaryInteger<TKey>, IMinMaxValue<TKey>
+    {
+        TKey[] keys = new TKey[8192];
+        int[] values = new int[keys.Length];
+
+        for (int i = 0; i < keys.Length; i++)
+        {
+            keys[i] = minimum + TKey.CreateChecked((i * 997) % 4096);
+            values[i] = i;
+        }
+
+        KeyValuePair<TKey, int>[] expected = keys.Select(static (key, index) => new KeyValuePair<TKey, int>(key, index))
+                                                 .GroupBy(static item => item.Key)
+                                                 .Select(static group => group.First())
+                                                 .OrderBy(static item => item.Key)
+                                                 .ToArray();
+        Deduplication.DeduplicateNumericKeysInternal(keys, values, out int uniqueCount);
+
+        Assert.Equal(expected.Length, uniqueCount);
+        Assert.Equal(expected.Select(static item => item.Key), keys.AsSpan(0, uniqueCount).ToArray());
+        Assert.Equal(expected.Select(static item => item.Value), values.AsSpan(0, uniqueCount).ToArray());
+    }
+
     [Fact]
     public void DeduplicateNumericKeys_UInt8Keys_SortsAndCompacts()
     {

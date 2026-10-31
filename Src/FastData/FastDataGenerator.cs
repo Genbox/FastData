@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using System.Numerics;
 using System.Reflection;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
@@ -35,7 +36,7 @@ public static partial class FastDataGenerator
     /// <returns>The generated source code and the selected structure and early exits.</returns>
     /// <exception cref="ArgumentNullException">Thrown when a required argument is <see langword="null" />.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, contains unsupported values, or uses an unsupported key type.</exception>
-    public static NumericGenerationResult Generate<TKey>(ReadOnlyMemory<TKey> keys, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
+    public static NumericGenerationResult Generate<TKey>(ReadOnlyMemory<TKey> keys, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         ArgumentNullException.ThrowIfNull(fdCfg);
         ArgumentNullException.ThrowIfNull(generator);
@@ -52,7 +53,7 @@ public static partial class FastDataGenerator
     /// <returns>The generated source code and the selected structure and early exits.</returns>
     /// <exception cref="ArgumentNullException">Thrown when a required argument is <see langword="null" />.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, contains unsupported values, or uses an unsupported key type.</exception>
-    public static NumericGenerationResult Generate<TKey>(TKey[] keys, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
+    public static NumericGenerationResult Generate<TKey>(TKey[] keys, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(fdCfg);
@@ -72,7 +73,7 @@ public static partial class FastDataGenerator
     /// <returns>The generated source code and the selected structure and early exits.</returns>
     /// <exception cref="ArgumentNullException">Thrown when a required argument is <see langword="null" />.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, key/value counts differ, contains unsupported values, or uses an unsupported key type.</exception>
-    public static NumericGenerationResult GenerateKeyed<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : struct
+    public static NumericGenerationResult GenerateKeyed<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         ArgumentNullException.ThrowIfNull(fdCfg);
         ArgumentNullException.ThrowIfNull(generator);
@@ -91,7 +92,7 @@ public static partial class FastDataGenerator
     /// <returns>The generated source code and the selected structure and early exits.</returns>
     /// <exception cref="ArgumentNullException">Thrown when a required argument is <see langword="null" />.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the input is empty, key/value counts differ, contains unsupported values, or uses an unsupported key type.</exception>
-    public static NumericGenerationResult GenerateKeyed<TKey, TValue>(TKey[] keys, TValue[] values, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null)
+    public static NumericGenerationResult GenerateKeyed<TKey, TValue>(TKey[] keys, TValue[] values, NumericDataConfig fdCfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(values);
@@ -257,7 +258,7 @@ public static partial class FastDataGenerator
         List<IEarlyExit> earlyExits = EarlyExitPipeline.CombineAndDedup(mandatoryExits, analysisExits);
 
         if (cfg.EarlyExitConfig.Optimize)
-            EarlyExitPipeline.Optimize<string>(earlyExits);
+            EarlyExitPipeline.Optimize(earlyExits);
 
         UsedFunctionVisitor usedVisitor = new UsedFunctionVisitor();
 
@@ -291,7 +292,7 @@ public static partial class FastDataGenerator
 
         StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, transformed, cfg.TypeReductionEnabled, cacheHashInfo, usedVisitor.Functions, requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
         string[] earlyExitNames = earlyExits.Select(x => x.GetType().Name).ToArray();
-        return new PreparedGeneration<string, TValue>(keys, genCfg, structureInfo, res, earlyExitNames, stringHashName, () => structure.Create(keys, values));
+        return new PreparedGeneration<string, TValue>(keys, genCfg, structureInfo, res, earlyExitNames, stringHashName, () => structure.Create(keys, values), KeyStorageInfo.Strings(keys.Span));
 
         IEnumerable<AnnotatedExpr> GetMandatoryExpressions(ParameterExpression key)
         {
@@ -401,22 +402,22 @@ public static partial class FastDataGenerator
         StructureType.BloomFilter => new BloomFilterStructure<string, TValue>(getHashData()),
         StructureType.Conditional => new ConditionalStructure<string, TValue>(),
         StructureType.ConstMap => new ConstMapStructure<string, TValue>(getHashData()),
-        StructureType.HashTable => new HashTableStructure<string, TValue>(getHashData()),
-        StructureType.HashTableCompact => new HashTableCompactStructure<string, TValue>(getHashData()),
-        StructureType.HashTablePerfect => new HashTablePerfectStructure<string, TValue>(getHashData()),
-        StructureType.Hyble => new HybleStructure<string, TValue>(getHashData()),
-        StructureType.KeyLength => new KeyLengthStructure<string, TValue>(props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, encoding),
+        StructureType.HashTable => new HashTableStructure<string, TValue>(getHashData(), false),
+        StructureType.HashTableCompact => new HashTableCompactStructure<string, TValue>(getHashData(), false),
+        StructureType.HashTablePerfect => new HashTablePerfectStructure<string, TValue>(getHashData(), false),
+        StructureType.Hyble => new HybleStructure<string, TValue>(getHashData(), true),
+        StructureType.KeyLength => new KeyLengthStructure<TValue>(props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, encoding),
         StructureType.SingleValue => new SingleValueStructure<string, TValue>(),
         _ => throw new InvalidOperationException($"Unsupported DataStructure {type}")
     };
 
-    private static NumericGenerationResult GenerateNumericInternal<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ICodeGenerator generator, ILoggerFactory? factory = null)
+    private static NumericGenerationResult GenerateNumericInternal<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         PreparedGeneration<TKey, TValue> prepared = PrepareNumeric(keys, values, hasValues, cfg, factory);
         return new NumericGenerationResult(prepared.Render(generator), prepared.EarlyExitNames, prepared.Configuration.StructureType);
     }
 
-    private static PreparedGeneration<TKey, TValue> PrepareNumeric<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ILoggerFactory? factory = null, NumericAnalysis<TKey>? analysis = null)
+    private static PreparedGeneration<TKey, TValue> PrepareNumeric<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ILoggerFactory? factory = null, NumericAnalysis<TKey>? analysis = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         if (keys.IsEmpty)
             throw new InvalidOperationException("No data provided. Please provide at least one item to generate code for.");
@@ -431,21 +432,10 @@ public static partial class FastDataGenerator
         if (type != typeof(char) && type != typeof(sbyte) && type != typeof(byte) && type != typeof(short) && type != typeof(ushort) && type != typeof(int) && type != typeof(uint) && type != typeof(long) && type != typeof(ulong) && type != typeof(float) && type != typeof(double))
             throw new InvalidOperationException($"Unsupported data type: {type.Name}");
 
-        if (keys is ReadOnlyMemory<float> floats)
+        foreach (TKey key in keys.Span)
         {
-            foreach (float key in floats.Span)
-            {
-                if (float.IsNaN(key) || float.IsInfinity(key))
-                    throw new InvalidOperationException("Keys cannot contain NaN or Infinity values.");
-            }
-        }
-        else if (keys is ReadOnlyMemory<double> doubles)
-        {
-            foreach (double key in doubles.Span)
-            {
-                if (double.IsNaN(key) || double.IsInfinity(key))
-                    throw new InvalidOperationException("Keys cannot contain NaN or Infinity values.");
-            }
+            if (!TKey.IsFinite(key))
+                throw new InvalidOperationException("Keys cannot contain NaN or Infinity values.");
         }
 
         factory ??= NullLoggerFactory.Instance;
@@ -472,7 +462,7 @@ public static partial class FastDataGenerator
 
         NumericAnalysis<TKey> state = analysis ?? new NumericAnalysis<TKey>();
         NumericKeyProperties<TKey> props = state.Properties ??= KeyAnalyzer.GetNumericProperties(keys);
-        LogMinMaxValues(logger, props.DataRanges.Min!, props.DataRanges.Max!);
+        LogMinMaxValues(logger, props.DataRanges.Min, props.DataRanges.Max);
 
         (StructureType structureType, IStructure<TKey, TValue, IContext> structure, StructureInfo structureInfo, IContext? ctx) = cfg.StructureTypeOverride != StructureType.Auto ? CreateSelectedNumericStructure(cfg.StructureTypeOverride) : CreateBestNumericStructure();
         LogStructureType(logger, structureType.ToString());
@@ -482,7 +472,7 @@ public static partial class FastDataGenerator
         List<IEarlyExit> exits = EarlyExitPipeline.CombineAndDedup(structureInfo.MandatoryExits, exitsAnalyzed);
 
         if (cfg.EarlyExitConfig.Optimize)
-            EarlyExitPipeline.Optimize<TKey>(exits);
+            EarlyExitPipeline.Optimize(exits);
 
         // Convert the early exits into a set of annotated expressions. We assume the input is called "key".
         ParameterExpression inputKey = Parameter(typeof(TKey), "key");
@@ -505,8 +495,8 @@ public static partial class FastDataGenerator
             earlyExitNames = [structureType == StructureType.Pgm ? "NaNOrOutOfRangeEarlyExit" : "NaNEarlyExit", .. earlyExitNames];
         }
 
-        NumericGeneratorConfig genCfg = NumericGeneratorConfigFactory.Create(structureType, (uint)keys.Length, props.DataRanges.Min!, props.DataRanges.Max!, exprs, cfg.TypeReductionEnabled, props.HasZero, requiredCapabilities, ContainsNull(values.Span));
-        return new PreparedGeneration<TKey, TValue>(keys, genCfg, structureInfo, ctx, earlyExitNames, null, () => structure.Create(keys, values));
+        NumericGeneratorConfig genCfg = NumericGeneratorConfigFactory.Create(structureType, (uint)keys.Length, props.DataRanges.Min, props.DataRanges.Max, exprs, cfg.TypeReductionEnabled, props.HasZero, requiredCapabilities, ContainsNull(values.Span));
+        return new PreparedGeneration<TKey, TValue>(keys, genCfg, structureInfo, ctx, earlyExitNames, null, () => structure.Create(keys, values), KeyStorageInfo.Numeric<TKey>());
 
         (StructureType StructureType, IStructure<TKey, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedNumericStructure(StructureType selType)
         {
@@ -546,14 +536,13 @@ public static partial class FastDataGenerator
 
         HashData EnsureNumericHash(ReadOnlySpan<TKey> keySpan, StructureType selectedType = StructureType.HashTable)
         {
-            if (!state.Hashes.TryGetValue(selectedType, out NumericHashAnalysis<TKey>? hash))
+            if (!state.Hashes.TryGetValue(selectedType, out NumericHashAnalysis? hash))
             {
                 NumericHashInfo? info = selectedType == StructureType.BloomFilter ? AvalancheNumericHash.Info : null;
-                NumericHashFunc<TKey> function = info == null ? DefaultNumericHash.GetHashFunc<TKey>(props.HasZero) : AvalancheNumericHash.GetHashFunc<TKey>(props.HasZero);
-                ulong[] hashCodes = new ulong[keySpan.Length];
-                for (int i = 0; i < keySpan.Length; i++)
-                    hashCodes[i] = function(keySpan[i]);
-                hash = new NumericHashAnalysis<TKey>(function, info, info?.Name ?? DefaultNumericHash.GetName(typeof(TKey)), hashCodes);
+                ulong[] hashCodes = info == null
+                    ? NumericHashing.Compute<TKey, DefaultNumericHash>(keySpan, props.HasZero)
+                    : NumericHashing.Compute<TKey, AvalancheNumericHash>(keySpan, props.HasZero);
+                hash = new NumericHashAnalysis(info, info?.Name ?? DefaultNumericHash.GetName(typeof(TKey)), hashCodes);
                 state.AddHash(selectedType, hash);
             }
 
@@ -561,7 +550,7 @@ public static partial class FastDataGenerator
         }
     }
 
-    private static IStructure<TKey, TValue, IContext> NumericStructureFactory<TKey, TValue>(DataConfig cfg, StructureType type, NumericKeyProperties<TKey> props, Func<HashData> getHashData) => type switch
+    private static IStructure<TKey, TValue, IContext> NumericStructureFactory<TKey, TValue>(DataConfig cfg, StructureType type, NumericKeyProperties<TKey> props, Func<HashData> getHashData) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => type switch
     {
         StructureType.Array => new ArrayStructure<TKey, TValue>(),
         StructureType.BinarySearch => new BinarySearchStructure<TKey, TValue>(),
@@ -571,10 +560,10 @@ public static partial class FastDataGenerator
         StructureType.Conditional => new ConditionalStructure<TKey, TValue>(),
         StructureType.ConstMap => new ConstMapStructure<TKey, TValue>(getHashData()),
         StructureType.EliasFano => new EliasFanoStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max, cfg.StructureSettings.EliasFanoSkipQuantum),
-        StructureType.HashTable => new HashTableStructure<TKey, TValue>(getHashData()),
-        StructureType.HashTableCompact => new HashTableCompactStructure<TKey, TValue>(getHashData()),
-        StructureType.HashTablePerfect => new HashTablePerfectStructure<TKey, TValue>(getHashData()),
-        StructureType.Hyble => new HybleStructure<TKey, TValue>(getHashData()),
+        StructureType.HashTable => new HashTableStructure<TKey, TValue>(getHashData(), NumericType<TKey>.IsInteger),
+        StructureType.HashTableCompact => new HashTableCompactStructure<TKey, TValue>(getHashData(), NumericType<TKey>.IsInteger),
+        StructureType.HashTablePerfect => new HashTablePerfectStructure<TKey, TValue>(getHashData(), NumericType<TKey>.IsInteger),
+        StructureType.Hyble => new HybleStructure<TKey, TValue>(getHashData(), false),
         StructureType.Range => new RangeStructure<TKey, TValue>(props.DataRanges),
         StructureType.RrrBitVector => new RrrBitVectorStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max, cfg.TypeReductionEnabled),
         StructureType.SingleValue => new SingleValueStructure<TKey, TValue>(),
@@ -611,6 +600,7 @@ public static partial class FastDataGenerator
             if (value is null)
                 return true;
         }
+
         return false;
     }
 

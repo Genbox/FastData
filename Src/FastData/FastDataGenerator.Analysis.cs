@@ -1,3 +1,4 @@
+using System.Numerics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Abstracts;
@@ -8,7 +9,7 @@ namespace Genbox.FastData;
 public static partial class FastDataGenerator
 {
     /// <summary>Analyzes an owned copy of numeric keys using immutable settings without rendering source. Automatic selection constructs the chosen structure to confirm it is buildable; an explicitly requested structure is constructed on first render.</summary>
-    public static GenerationInfo<TKey> Analyze<TKey>(ReadOnlyMemory<TKey> keys, NumericDataConfig config)
+    public static GenerationInfo<TKey> Analyze<TKey>(ReadOnlyMemory<TKey> keys, NumericDataConfig config) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         ArgumentNullException.ThrowIfNull(config);
         ReadOnlyMemory<TKey> owned = keys.ToArray();
@@ -33,7 +34,7 @@ public static partial class FastDataGenerator
     }
 
     /// <summary>Analyzes numeric keys, copying the input.</summary>
-    public static GenerationInfo<TKey> Analyze<TKey>(TKey[] keys, NumericDataConfig config) => Analyze((ReadOnlyMemory<TKey>)keys, config);
+    public static GenerationInfo<TKey> Analyze<TKey>(TKey[] keys, NumericDataConfig config) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => Analyze((ReadOnlyMemory<TKey>)keys, config);
 
     /// <summary>Analyzes an owned copy of string keys using immutable settings for the specified encoding.</summary>
     public static GenerationInfo<string> Analyze(ReadOnlyMemory<string> keys, StringDataConfig config, GeneratorEncoding encoding = GeneratorEncoding.Utf16CodeUnits)

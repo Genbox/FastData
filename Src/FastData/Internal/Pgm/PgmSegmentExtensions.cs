@@ -1,3 +1,4 @@
+using System.Numerics;
 using Genbox.FastData.Generators.Contexts.Misc;
 using Genbox.FastData.Generators.Helpers;
 
@@ -16,7 +17,7 @@ internal static class PgmSegmentExtensions
         return new PgmSegment<T>(key, (float)slope, (int)intercept);
     }
 
-    internal static int Evaluate<T>(this PgmSegment<T> segment, T key)
+    internal static int Evaluate<T>(this PgmSegment<T> segment, T key) where T : INumber<T>
     {
         unchecked
         {

@@ -1,7 +1,6 @@
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.Contexts.Misc;
-using Genbox.FastData.Internal.Pgm;
 
 namespace Genbox.FastData.Tests;
 
@@ -16,7 +15,7 @@ public class ContextOverheadTests
         [
             new ArrayContext<int, string>(keys, values),
             new BinarySearchContext<int, string>(keys, values),
-            new BinarySearchInterpolationContext<int, string>(keys, values, 1, 1),
+            new BinarySearchInterpolationContext<int, string>(keys, values, (ulong)keys[0], (ulong)(keys[^1] - keys[0])),
             new ConditionalContext<int, string>(keys, values),
             new RangeContext<int>(new (int Start, int End)[] { (1, 2) }),
             new SingleValueContext<int, string>(1, values.AsMemory(0, 1)),
@@ -76,8 +75,8 @@ public class ContextOverheadTests
     [Fact]
     public void IndexedContextsCountIndexMetadataOnly()
     {
-        HybleContext<int, string> hyble = new HybleContext<int, string>(new KeyValuePair<int, ulong>[5], new ushort[3], 5, 3, 1, new string[5]);
-        HybleContext<string, int> stringHyble = new HybleContext<string, int>(new KeyValuePair<string, ulong>[5], new ushort[3], 5, 3, 1, new int[5]);
+        HybleContext<int, string> hyble = new HybleContext<int, string>(new KeyValuePair<int, ulong>[5], new ushort[3], 5, 3, 1, new string[5], false);
+        HybleContext<string, int> stringHyble = new HybleContext<string, int>(new KeyValuePair<string, ulong>[5], new ushort[3], 5, 3, 1, new int[5], true);
         ConstMapContext<int, string> constMap = new ConstMapContext<int, string>(new int[5], new string[5], new uint[7], 1, 4, 4);
         KeyLengthContext<string> keyLength = new KeyLengthContext<string>(new string?[10], 1, new string[2], new int[4]);
         KeyLengthContext<string> keyLengthWithoutValues = new KeyLengthContext<string>(new string?[10], 1, ReadOnlyMemory<string>.Empty, []);

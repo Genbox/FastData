@@ -9,7 +9,7 @@ using Genbox.FastData.Internal.Abstracts;
 
 namespace Genbox.FastData.Internal.Structures;
 
-internal sealed class KeyLengthStructure<TKey, TValue> : IStructure<TKey, TValue, KeyLengthContext<TValue>>
+internal sealed class KeyLengthStructure<TValue> : IStructure<string, TValue, KeyLengthContext<TValue>>
 {
     private readonly GeneratorEncoding _encoding;
     private readonly int _maxLength;
@@ -22,7 +22,7 @@ internal sealed class KeyLengthStructure<TKey, TValue> : IStructure<TKey, TValue
         _encoding = encoding;
     }
 
-    public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
+    public StructureInfo GetInfo(ReadOnlyMemory<string> keys)
     {
         long slots = ((long)_maxLength - _minLength) + 1;
         StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration)
@@ -32,13 +32,10 @@ internal sealed class KeyLengthStructure<TKey, TValue> : IStructure<TKey, TValue
             KeySlots = slots
         };
 
-        if (typeof(TKey) != typeof(string))
-            info.Errors.Add("Only string keys are supported.");
-
         return info;
     }
 
-    public KeyLengthContext<TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
+    public KeyLengthContext<TValue> Create(ReadOnlyMemory<string> keys, ReadOnlyMemory<TValue> values)
     {
         Debug.Assert(!keys.IsEmpty, "KeyLengthStructure requires at least one key.");
         Debug.Assert(values.IsEmpty || values.Length == keys.Length, "KeyLengthStructure requires value count to match key count when values are present.");
@@ -46,17 +43,16 @@ internal sealed class KeyLengthStructure<TKey, TValue> : IStructure<TKey, TValue
         Debug.Assert(_maxLength >= _minLength, "KeyLengthStructure requires maxLength to be greater than or equal to minLength.");
         Debug.Assert(_encoding != GeneratorEncoding.Unknown, "KeyLengthStructure requires a known string length encoding.");
 
+        Func<string, int> getLength = StringHelper.GetLengthFunc(_encoding);
         int range = (_maxLength - _minLength) + 1; //+1 because we need a place for zero
 
         string?[] lengths = new string?[range];
         int[] offsets = values.IsEmpty ? [] : new int[range];
-        ReadOnlySpan<TKey> keySpan = keys.Span;
-
-        Func<string, int> getLength = StringHelper.GetLengthFunc(_encoding);
+        ReadOnlySpan<string> keySpan = keys.Span;
 
         for (int i = 0; i < keySpan.Length; i++)
         {
-            string str = (string)(object)keySpan[i]!;
+            string str = keySpan[i];
             int idx = getLength(str) - _minLength;
             Debug.Assert((uint)idx < (uint)lengths.Length, "KeyLengthStructure requires every key length to be within the provided min/max range.");
             lengths[idx] = str;

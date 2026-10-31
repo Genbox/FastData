@@ -25,7 +25,7 @@ public class HybleConstructionBenchmarks
             _keys[i] = i;
 
         HashData hashData = HashData.Create(_keys, 1f, static key => SplitMix64.Next((uint)key));
-        _structure = new HybleStructure<int, byte>(hashData);
+        _structure = new HybleStructure<int, byte>(hashData, false);
 
         if (_structure.Create(_keys, ReadOnlyMemory<byte>.Empty) == null)
             throw new InvalidOperationException("Hyble construction failed for the benchmark data set.");

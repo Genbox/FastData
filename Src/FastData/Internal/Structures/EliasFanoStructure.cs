@@ -3,12 +3,11 @@ using System.Numerics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
-using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Internal.Abstracts;
 
 namespace Genbox.FastData.Internal.Structures;
 
-internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue, EliasFanoContext>
+internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue, EliasFanoContext> where TKey : INumber<TKey>, IMinMaxValue<TKey>
 {
     private readonly TKey _maxValue;
     private readonly TKey _minValue;
@@ -24,8 +23,7 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
     public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
         List<string> errors = [];
-        TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
-        bool integral = typeCode.IsIntegral();
+        bool integral = NumericType<TKey>.IsInteger;
 
         if (!integral)
             errors.Add("Only integral keys are supported.");
@@ -38,11 +36,10 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
 
         if (integral)
         {
-            Func<TKey, long> convert = typeCode.GetSignedValueConverter<TKey>();
-            long min = convert(_minValue);
-            long max = convert(_maxValue);
+            long min = long.CreateTruncating(_minValue);
+            long max = long.CreateTruncating(_maxValue);
 
-            if ((typeCode == TypeCode.UInt64 && min < 0) || max < min)
+            if ((!TKey.IsNegative(TKey.MinValue) && min < 0) || max < min)
                 errors.Add("Only supported for ordered key ranges within Int64 bounds.");
             else
             {
@@ -79,10 +76,9 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
         Debug.Assert(values.IsEmpty || values.Length == keys.Length, "EliasFanoStructure requires value count to match key count when values are present.");
 
         ReadOnlySpan<TKey> keysSpan = keys.Span;
-        Func<TKey, long> conv = Type.GetTypeCode(typeof(TKey)).GetSignedValueConverter<TKey>();
-        long max = conv(_maxValue);
-        Debug.Assert(AllKeysInRange(keysSpan, conv, conv(_minValue), max), "EliasFanoStructure requires every key to be within the provided min/max range.");
-        (long effectiveMinValue, int lowerBitCount, ulong upperLength, int lowerWordCount) = GetLayout(keys.Length, conv(_minValue), max);
+        long max = long.CreateTruncating(_maxValue);
+        Debug.Assert(AllKeysInRange(keysSpan, long.CreateTruncating(_minValue), max), "EliasFanoStructure requires every key to be within the provided min/max range.");
+        (long effectiveMinValue, int lowerBitCount, ulong upperLength, int lowerWordCount) = GetLayout(keys.Length, long.CreateTruncating(_minValue), max);
         int upperBitLength = (int)upperLength;
         int upperWordCount = (int)((upperLength + 63) / 64);
 
@@ -95,7 +91,7 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
         {
             for (int i = 0; i < keysSpan.Length; i++)
             {
-                ulong value = unchecked((ulong)conv(keysSpan[i]) - (ulong)effectiveMinValue);
+                ulong value = unchecked((ulong)long.CreateTruncating(keysSpan[i]) - (ulong)effectiveMinValue);
                 int index = (int)(value + (uint)i);
                 upperBits[index >> 6] |= 1UL << (index & 63);
             }
@@ -106,7 +102,7 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
 
             for (int i = 0; i < keysSpan.Length; i++)
             {
-                ulong value = unchecked((ulong)conv(keysSpan[i]) - (ulong)effectiveMinValue);
+                ulong value = unchecked((ulong)long.CreateTruncating(keysSpan[i]) - (ulong)effectiveMinValue);
                 int index = (int)((value >> lowerBitCount) + (uint)i);
                 upperBits[index >> 6] |= 1UL << (index & 63);
 
@@ -231,11 +227,11 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
         return remainder == 0 ? 64 : remainder;
     }
 
-    private static bool AllKeysInRange(ReadOnlySpan<TKey> keys, Func<TKey, long> conv, long min, long max)
+    private static bool AllKeysInRange(ReadOnlySpan<TKey> keys, long min, long max)
     {
         for (int i = 0; i < keys.Length; i++)
         {
-            long key = conv(keys[i]);
+            long key = long.CreateTruncating(keys[i]);
             if (key < min || key > max)
                 return false;
         }

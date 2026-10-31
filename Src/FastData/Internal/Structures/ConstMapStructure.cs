@@ -224,9 +224,9 @@ internal sealed class ConstMapStructure<TKey, TValue> : IStructure<TKey, TValue,
 
             Array.Clear(reverseOrder, 0, keys.Length);
             Array.Clear(occupied, 0, keys.Length);
-            Array.Clear(t2Count, 0, t2Count.Length);
-            Array.Clear(t2Hash, 0, t2Hash.Length);
-            Array.Clear(t2Id, 0, t2Id.Length);
+            Array.Clear(t2Count);
+            Array.Clear(t2Hash);
+            Array.Clear(t2Id);
             seed = SplitMix64.Next(ref rngCounter);
         }
 
@@ -251,22 +251,7 @@ internal sealed class ConstMapStructure<TKey, TValue> : IStructure<TKey, TValue,
         h2 = (h0 + (2 * segmentLength)) ^ (unchecked((uint)hash) & segmentLengthMask);
     }
 
-    private static uint Reduce64(ulong hash, uint range)
-    {
-#if NET5_0_OR_GREATER
-        return (uint)Math.BigMul(hash, range, out _);
-#else
-        unchecked
-        {
-            ulong lo = (uint)hash;
-            ulong hi = hash >> 32;
-            ulong loProduct = lo * range;
-            ulong hiProduct = hi * range;
-            ulong carry = (loProduct >> 32) + (uint)hiProduct;
-            return (uint)((carry >> 32) + (hiProduct >> 32));
-        }
-#endif
-    }
+    private static uint Reduce64(ulong hash, uint range) => (uint)Math.BigMul(hash, range, out _);
 
     private static (uint SegmentLength, ulong SegmentCount) GetParameters(uint size)
     {

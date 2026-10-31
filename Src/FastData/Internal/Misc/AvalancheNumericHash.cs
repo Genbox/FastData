@@ -1,20 +1,24 @@
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Generators.StringHash.Framework;
 using JetBrains.Annotations;
 
 namespace Genbox.FastData.Internal.Misc;
 
 [NoReorder]
-internal static class AvalancheNumericHash
+internal readonly struct AvalancheNumericHash : INumericHash
 {
-    // Initialization order matters: metadata must exist before compiling its expression.
     internal static NumericHashInfo Info { get; } = new NumericHashInfo(CreateExpression(), "64-bit avalanche");
-    private static readonly Func<ulong, ulong> _hash = Info.Expression.Compile();
 
-    internal static NumericHashFunc<T> GetHashFunc<T>(bool hasZero)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ulong Hash(ulong value)
     {
-        NumericHashFunc<T> normalize = DefaultNumericHash.GetHashFunc<T>(hasZero);
-        return value => _hash(normalize(value));
+        unchecked
+        {
+            value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9UL;
+            value = (value ^ (value >> 27)) * 0x94D049BB133111EBUL;
+            return value ^ (value >> 31);
+        }
     }
 
     private static Expression<Func<ulong, ulong>> CreateExpression()

@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Generators.EarlyExits.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.Expressions;
 using Genbox.FastData.Library.Expressions.Optimizer;
@@ -36,10 +37,12 @@ internal static class EarlyExitPipeline
     }
 
     /// <summary>Optimizes early exits by reducing their number and increasing their strength.</summary>
-    internal static void Optimize<TKey>(List<IEarlyExit> exits)
+    internal static void Optimize(List<IEarlyExit> exits)
     {
         Reduce(exits);
-        Merge(exits);
+        MergeLengthBounds(exits);
+        MergeUnitAtBounds(exits);
+        MergeNumericBounds(exits);
         return;
 
         // Removes early exits that are strictly weaker than another exit in the list.
@@ -61,20 +64,6 @@ internal static class EarlyExitPipeline
                     }
                 }
             }
-        }
-
-        // Merges complementary pairs of less-than and greater-than exits into single compound range checks.
-        static void Merge(List<IEarlyExit> exits)
-        {
-            TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
-
-            if (typeCode == TypeCode.String)
-            {
-                MergeLengthBounds(exits);
-                MergeUnitAtBounds(exits);
-            }
-            else
-                MergeNumericBounds<TKey>(exits);
         }
     }
 
@@ -100,49 +89,34 @@ internal static class EarlyExitPipeline
             exprs[i] = new AnnotatedExpr(ExprOptimizer.Visit(exprs[i].Expression), exprs[i].Kind);
     }
 
-    private static void MergeNumericBounds<TKey>(List<IEarlyExit> exits)
+    private static void MergeNumericBounds(List<IEarlyExit> exits)
     {
-        // Find the LessThan/GreaterThan pair and merge them.
-        // It is assumed that reduction has run first, so there should only be the very outer bounds. That is, only one pair.
+        IEarlyExit? merged = null;
+        int lowerIndex = -1;
+        int upperIndex = -1;
 
-        ValueLessThanEarlyExit<TKey>? lt = null;
-        int ltIdx = -1;
-
-        ValueGreaterThanEarlyExit<TKey>? gt = null;
-        int gtIdx = -1;
-
-        for (int i = 0; i < exits.Count; i++)
+        for (int i = 0; i < exits.Count && merged == null; i++)
         {
-            IEarlyExit exit = exits[i];
+            if (exits[i] is not INumericLowerBound lower)
+                continue;
 
-            switch (exit)
+            for (int j = 0; j < exits.Count; j++)
             {
-                case ValueLessThanEarlyExit<TKey> a:
-                    lt = a;
-                    ltIdx = i;
-                    break;
-                case ValueGreaterThanEarlyExit<TKey> b:
-                    gt = b;
-                    gtIdx = i;
-                    break;
+                merged = lower.Merge(exits[j]);
+                if (merged == null)
+                    continue;
+                lowerIndex = i;
+                upperIndex = j;
+                break;
             }
-
-            if (lt != null && gt != null)
-                break; // We found both. Stop.
         }
 
-        if (lt == null || gt == null)
+        if (merged == null)
             return;
-
-        int first = Math.Min(ltIdx, gtIdx);
-        int second = Math.Max(ltIdx, gtIdx);
-
-        // Remove the later index first so the earlier index remains valid.
+        int first = Math.Min(lowerIndex, upperIndex);
+        int second = Math.Max(lowerIndex, upperIndex);
         exits.RemoveAt(second);
-        exits.RemoveAt(first);
-
-        ValueOutOfRangeEarlyExit<TKey> range = new ValueOutOfRangeEarlyExit<TKey>(lt.Value, gt.Value, lt.KeyspaceSize, gt.KeyspaceSize);
-        exits.Insert(first, range); //Insert the new compound at the first early exit we saw
+        exits[first] = merged;
     }
 
     private static void MergeLengthBounds(List<IEarlyExit> exits)

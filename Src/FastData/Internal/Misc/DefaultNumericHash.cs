@@ -1,9 +1,9 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
-using Genbox.FastData.Generators.StringHash.Framework;
 
 namespace Genbox.FastData.Internal.Misc;
 
-internal static class DefaultNumericHash
+internal readonly struct DefaultNumericHash : INumericHash
 {
     internal static string GetName(Type type) => Type.GetTypeCode(type) switch
     {
@@ -20,26 +20,22 @@ internal static class DefaultNumericHash
         _ => 1
     };
 
-    internal static NumericHashFunc<T> GetHashFunc<T>(bool hasZero) => Type.GetTypeCode(typeof(T)) switch
+    public static ulong Hash(ulong value) => value;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static ulong Normalize<T>(T value, bool hasZero) where T : INumber<T>
     {
-        TypeCode.Char => static obj => (char)(object)obj!,
-        TypeCode.SByte => static obj => unchecked((ulong)(sbyte)(object)obj!),
-        TypeCode.Byte => static obj => (byte)(object)obj!,
-        TypeCode.Int16 => static obj => unchecked((ulong)(short)(object)obj!),
-        TypeCode.UInt16 => static obj => (ushort)(object)obj!,
-        TypeCode.Int32 => static obj => unchecked((ulong)(int)(object)obj!),
-        TypeCode.UInt32 => static obj => (uint)(object)obj!,
-        TypeCode.Single => obj => HashF32((float)(object)obj!, hasZero),
-        TypeCode.Int64 => static obj => unchecked((ulong)(long)(object)obj!), //Use value directly
-        TypeCode.UInt64 => static obj => (ulong)(object)obj!, //Use value directly
-        TypeCode.Double => obj => HashF64((double)(object)obj!, hasZero), //Does not fold to 32bit
-        _ => throw new InvalidOperationException($"Unsupported data type: {typeof(T).Name}")
-    };
+        if (typeof(T) == typeof(float))
+            return HashF32(float.CreateChecked(value), hasZero);
+        if (typeof(T) == typeof(double))
+            return HashF64(double.CreateChecked(value), hasZero);
+        return ulong.CreateTruncating(value);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong HashF32(float value, bool hasZero)
     {
-        uint bits = Unsafe.ReadUnaligned<uint>(ref Unsafe.As<float, byte>(ref value));
+        uint bits = BitConverter.SingleToUInt32Bits(value);
 
         unchecked
         {
@@ -53,7 +49,7 @@ internal static class DefaultNumericHash
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong HashF64(double value, bool hasZero)
     {
-        ulong bits = Unsafe.ReadUnaligned<ulong>(ref Unsafe.As<double, byte>(ref value));
+        ulong bits = BitConverter.DoubleToUInt64Bits(value);
 
         unchecked
         {

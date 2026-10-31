@@ -2,6 +2,14 @@
 
 Language generators are the boundary between the language-neutral FastData core and target-language source code. The core pipeline selects a structure, prepares a context, builds a generator config, and then hands both to an `ICodeGenerator` implementation.
 
+## Numeric preparation
+
+Numeric generation and analysis require `unmanaged`, `INumber<TKey>`, and `IMinMaxValue<TKey>` key types. Supported primitive types remain unchanged. String overloads are separate. Numeric test and benchmark data call the core APIs directly with the same constraints.
+
+Deduplication shares generic fixed-domain maps, bounded range maps, bitsets, and vectorized min/max scans. Range checks use unsigned distances before adding one, and offsets preserve signed and unsigned extremes. The `char` min/max scan uses a `ushort` SIMD view. Floating-point keys use sorted compaction; prediction coordinates retain their IEEE representation and canonicalize zero where required.
+
+Numeric properties, early exits, and identity hashing use static numeric operations instead of boxed converters. Bulk hashing uses a static hash policy for identity or avalanche hashing. Typed preparation supplies key-storage estimates and hash-storage requirements to shared structures; string key-length structures operate directly on strings.
+
 ## IR generation
 
 The context and core configuration are lowered into a portable `FastDataProgram`. Its contract describes membership, values, enumeration, direct storage, and exported constants. Preparation resolves builtin implementations and gives records, fields, data, and functions stable target names. C#, C++20, and Rust emitters render that prepared contract.

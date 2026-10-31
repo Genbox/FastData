@@ -1,11 +1,11 @@
-using Genbox.FastData.Generators.Extensions;
+using System.Numerics;
 using Genbox.FastData.Internal.Analysis.Properties;
 
 namespace Genbox.FastData.Internal;
 
 internal static class NumericAnalyzer
 {
-    internal static bool IsWellDistributed<TKey>(ReadOnlySpan<TKey> keys, NumericKeyProperties<TKey> props, int maxHistogramBuckets)
+    internal static bool IsWellDistributed<TKey>(ReadOnlySpan<TKey> keys, NumericKeyProperties<TKey> props, int maxHistogramBuckets) where TKey : INumber<TKey>
     {
         if (keys.Length < 16)
             return false;
@@ -18,58 +18,19 @@ internal static class NumericAnalyzer
             return false;
 
         Span<int> hist = stackalloc int[buckets];
-        Func<TKey, long> conv = Type.GetTypeCode(typeof(TKey)).GetSignedValueConverter<TKey>();
-        ulong min = (ulong)conv(props.DataRanges.Min);
+        ulong min = unchecked((ulong)long.CreateTruncating(props.DataRanges.Min));
 
-        if (typeof(TKey) == typeof(float))
+        foreach (TKey key in keys)
         {
-            for (int i = 0; i < keys.Length; i++)
-            {
-                float key = (float)(object)keys[i]!;
-                if (float.IsNaN(key) || float.IsInfinity(key))
-                    return false;
+            if (!TKey.IsFinite(key))
+                return false;
 
-                ulong value = (ulong)(long)key;
-                ulong diff = value - min;
-                int bucketIndex = (int)((diff * (ulong)buckets) / props.Range);
-
-                if ((uint)bucketIndex >= (uint)buckets)
-                    bucketIndex = buckets - 1;
-
-                hist[bucketIndex]++;
-            }
-        }
-        else if (typeof(TKey) == typeof(double))
-        {
-            for (int i = 0; i < keys.Length; i++)
-            {
-                double key = (double)(object)keys[i]!;
-                if (double.IsNaN(key) || double.IsInfinity(key))
-                    return false;
-
-                ulong value = (ulong)(long)key;
-                ulong diff = value - min;
-                int bucketIndex = (int)((diff * (ulong)buckets) / props.Range);
-
-                if ((uint)bucketIndex >= (uint)buckets)
-                    bucketIndex = buckets - 1;
-
-                hist[bucketIndex]++;
-            }
-        }
-        else
-        {
-            for (int i = 0; i < keys.Length; i++)
-            {
-                ulong value = (ulong)conv(keys[i]);
-                ulong diff = value - min;
-                int bucketIndex = (int)((diff * (ulong)buckets) / props.Range);
-
-                if ((uint)bucketIndex >= (uint)buckets)
-                    bucketIndex = buckets - 1;
-
-                hist[bucketIndex]++;
-            }
+            ulong value = unchecked((ulong)long.CreateTruncating(key));
+            ulong diff = unchecked(value - min);
+            int bucketIndex = (int)((diff * (ulong)buckets) / props.Range);
+            if ((uint)bucketIndex >= (uint)buckets)
+                bucketIndex = buckets - 1;
+            hist[bucketIndex]++;
         }
 
         int minCount = int.MaxValue;

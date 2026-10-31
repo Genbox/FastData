@@ -6,7 +6,7 @@ using Genbox.FastData.Generators.Expressions;
 
 namespace Genbox.FastData.Internal;
 
-internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys, GeneratorConfigBase configuration, StructureInfo info, IContext? context, string[] earlyExitNames, string? stringHashName, Func<IContext?> construct)
+internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys, GeneratorConfigBase configuration, StructureInfo info, IContext? context, string[] earlyExitNames, string? stringHashName, Func<IContext?> construct, KeyStorageInfo keyStorage)
 {
     private readonly Lazy<IContext> _context = new Lazy<IContext>(() => context ?? construct() ?? throw new InvalidOperationException($"Could not construct the requested structure {configuration.StructureType}."));
     internal GeneratorConfigBase Configuration => configuration;
@@ -59,29 +59,13 @@ internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys
 
     private GenerationMemoryInfo GetMemoryUsage()
     {
-        int keySize = Type.GetTypeCode(typeof(TKey)) switch
-        {
-            TypeCode.Byte or TypeCode.SByte => 1,
-            TypeCode.Int16 or TypeCode.UInt16 or TypeCode.Char => 2,
-            TypeCode.Int32 or TypeCode.UInt32 or TypeCode.Single => 4,
-            _ => 8
-        };
-
-        long payload = 0;
-
-        if (typeof(TKey) == typeof(string) && info.KeySlots > 0)
-        {
-            foreach (TKey key in keys.Span)
-                payload += ((string)(object)key!).Length * 2L;
-        }
-
         bool hasHashData = configuration is StringGeneratorConfig { HashInfo.AdditionalData.Length: > 0 };
-        long keyBytes = (info.KeySlots * keySize) + payload;
+        long keyBytes = (info.KeySlots * keyStorage.Size) + (info.KeySlots > 0 ? keyStorage.PayloadBytes : 0);
 
-        List<GenerationMemoryComponent> components = [new GenerationMemoryComponent("keys", keyBytes, typeof(TKey) == typeof(string)), new GenerationMemoryComponent("structure", info.OverheadBytes, info.IsEstimate)];
+        List<GenerationMemoryComponent> components = [new GenerationMemoryComponent("keys", keyBytes, keyStorage.IsEstimate), new GenerationMemoryComponent("structure", info.OverheadBytes, info.IsEstimate)];
         if (hasHashData)
             components.Add(new GenerationMemoryComponent("hash auxiliary data", null, true));
 
-        return new GenerationMemoryInfo(keyBytes + info.OverheadBytes, info.IsEstimate || hasHashData || typeof(TKey) == typeof(string), hasHashData ? (info.Note + " Hash auxiliary data is not included in the estimate.").Trim() : info.Note, components.AsReadOnly());
+        return new GenerationMemoryInfo(keyBytes + info.OverheadBytes, info.IsEstimate || hasHashData || keyStorage.IsEstimate, hasHashData ? (info.Note + " Hash auxiliary data is not included in the estimate.").Trim() : info.Note, components.AsReadOnly());
     }
 }

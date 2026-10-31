@@ -46,49 +46,49 @@ public class ValueHelperBenchmarks
     [Benchmark]
     public (char Min, char Max) Char()
     {
-        ValueHelper.GetCharMinMax(_charKeys, out char min, out char max);
+        ValueHelper.GetIntegerMinMax(_charKeys, out char min, out char max);
         return (min, max);
     }
 
     [Benchmark]
     public (short Min, short Max) Int16()
     {
-        ValueHelper.GetInt16MinMax(_int16Keys, out short min, out short max);
+        ValueHelper.GetIntegerMinMax(_int16Keys, out short min, out short max);
         return (min, max);
     }
 
     [Benchmark]
     public (ushort Min, ushort Max) UInt16()
     {
-        ValueHelper.GetUInt16MinMax(_uint16Keys, out ushort min, out ushort max);
+        ValueHelper.GetIntegerMinMax(_uint16Keys, out ushort min, out ushort max);
         return (min, max);
     }
 
     [Benchmark]
     public (int Min, int Max) Int32()
     {
-        ValueHelper.GetInt32MinMax(_int32Keys, out int min, out int max);
+        ValueHelper.GetIntegerMinMax(_int32Keys, out int min, out int max);
         return (min, max);
     }
 
     [Benchmark]
     public (uint Min, uint Max) UInt32()
     {
-        ValueHelper.GetUInt32MinMax(_uint32Keys, out uint min, out uint max);
+        ValueHelper.GetIntegerMinMax(_uint32Keys, out uint min, out uint max);
         return (min, max);
     }
 
     [Benchmark]
     public (long Min, long Max) Int64()
     {
-        ValueHelper.GetInt64MinMax(_int64Keys, out long min, out long max);
+        ValueHelper.GetIntegerMinMax(_int64Keys, out long min, out long max);
         return (min, max);
     }
 
     [Benchmark]
     public (ulong Min, ulong Max) UInt64()
     {
-        ValueHelper.GetUInt64MinMax(_uint64Keys, out ulong min, out ulong max);
+        ValueHelper.GetIntegerMinMax(_uint64Keys, out ulong min, out ulong max);
         return (min, max);
     }
 }

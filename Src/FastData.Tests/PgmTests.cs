@@ -1,3 +1,4 @@
+using System.Numerics;
 using Genbox.FastData.Generators.Contexts.Misc;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Internal.Pgm;
@@ -59,7 +60,7 @@ public class PgmTests
         Assert.False(Contains(keys, 4, 1.5f));
     }
 
-    private static bool Contains<T>(T[] keys, int epsilon, T key) where T : notnull
+    private static bool Contains<T>(T[] keys, int epsilon, T key) where T : INumber<T>
     {
         PgmStructure<T, byte> structure = new PgmStructure<T, byte>(epsilon);
         PgmContext<T, byte> ctx = structure.Create(keys, Array.Empty<byte>());

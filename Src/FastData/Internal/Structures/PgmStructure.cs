@@ -1,3 +1,4 @@
+using System.Numerics;
 using Genbox.FastData.Generators.Contexts.Misc;
 using System.Diagnostics;
 using System.Globalization;
@@ -11,7 +12,7 @@ using Convert = System.Convert;
 
 namespace Genbox.FastData.Internal.Structures;
 
-internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmContext<TKey, TValue>>
+internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmContext<TKey, TValue>> where TKey : INumber<TKey>
 {
     private readonly int _epsilon;
     private readonly int _epsilonRecursive;

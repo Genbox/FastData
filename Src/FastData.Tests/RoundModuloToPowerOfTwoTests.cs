@@ -68,7 +68,7 @@ public class RoundModuloToPowerOfTwoTests
     {
         int[] keys = [0, 6, 12];
         HashData hashData = HashData.Create(keys, 1f, true, false, 0, static x => (ulong)x);
-        HashTableStructure<int, byte> structure = new HashTableStructure<int, byte>(hashData);
+        HashTableStructure<int, byte> structure = new HashTableStructure<int, byte>(hashData, true);
         HashTableContext<int, byte> context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.Equal(5, context.Buckets.Length);
@@ -106,7 +106,7 @@ public class RoundModuloToPowerOfTwoTests
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         HashData hashData = HashData.Create(keys, 1f, true, true, 0.15f, static x => (ulong)x);
-        HashTableStructure<int, byte> structure = new HashTableStructure<int, byte>(hashData);
+        HashTableStructure<int, byte> structure = new HashTableStructure<int, byte>(hashData, true);
         HashTableContext<int, byte> context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.Equal(8, context.Buckets.Length);
@@ -119,7 +119,7 @@ public class RoundModuloToPowerOfTwoTests
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         HashData hashData = HashData.Create(keys, 1f, true, threshold, static x => (ulong)x);
-        HashTableStructure<int, byte> structure = new HashTableStructure<int, byte>(hashData);
+        HashTableStructure<int, byte> structure = new HashTableStructure<int, byte>(hashData, true);
         HashTableContext<int, byte> context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.Equal(expectedLength, context.Buckets.Length);
@@ -132,7 +132,7 @@ public class RoundModuloToPowerOfTwoTests
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         HashData hashData = HashData.Create(keys, 1f, true, threshold, static x => (ulong)x);
-        HashTableCompactStructure<int, byte> structure = new HashTableCompactStructure<int, byte>(hashData);
+        HashTableCompactStructure<int, byte> structure = new HashTableCompactStructure<int, byte>(hashData, true);
         HashTableCompactContext<int, byte> context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.Equal(expectedLength + 1, context.BucketStarts.Length);
@@ -145,7 +145,7 @@ public class RoundModuloToPowerOfTwoTests
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         HashData hashData = HashData.Create(keys, 1f, true, threshold, static x => (ulong)x);
-        HashTablePerfectStructure<int, byte> structure = new HashTablePerfectStructure<int, byte>(hashData);
+        HashTablePerfectStructure<int, byte> structure = new HashTablePerfectStructure<int, byte>(hashData, true);
         HashTablePerfectContext<int, byte> context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.Equal(expectedLength, context.Data.Length);

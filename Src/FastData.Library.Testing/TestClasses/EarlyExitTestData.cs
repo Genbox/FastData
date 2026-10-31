@@ -45,7 +45,7 @@ internal sealed class EarlyExitTestData<TKey>(
     {
         // Run exits through the pipeline
         List<IEarlyExit> exitList = EarlyExitPipeline.CombineAndDedup([], Exits);
-        EarlyExitPipeline.Optimize<TKey>(exitList);
+        EarlyExitPipeline.Optimize(exitList);
 
         ParameterExpression inputKey = Expression.Parameter(typeof(TKey), "key");
         AnnotatedExpr[] annotated = EarlyExitPipeline.Annotate(exitList, inputKey);
@@ -71,6 +71,12 @@ internal sealed class EarlyExitTestData<TKey>(
         return generator.Generate<TKey, byte>(config, context);
     }
 
+    public BenchmarkQueries GetBenchmarkQueries()
+    {
+        (TKey[] keys, int expected, bool exact) = GetQueries();
+        return new BenchmarkQueries(keys, expected, exact);
+    }
+
     // Serialization is partial: Exits and RequiredFunctions are not serializable and are
     // only available when the instance is constructed directly. This matches the pattern
     // used by TestData<TKey> where serialization supports display names, not full round-trips.
@@ -93,14 +99,6 @@ internal sealed class EarlyExitTestData<TKey>(
         GeneratorFunctions = GeneratorFunction.None;
     }
 
-    public override string ToString() => Identifier;
-
-    public BenchmarkQueries GetBenchmarkQueries()
-    {
-        (TKey[] keys, int expected, bool exact) = GetQueries();
-        return new BenchmarkQueries(keys, expected, exact);
-    }
-
     public (TKey[] Keys, int ExpectedFoundCount, bool ValidateFoundCount) GetQueries()
     {
         int expectedFoundCount = BenchmarkQueryHelper.GetExpectedFoundCount(Workload, QueryCount);
@@ -119,4 +117,6 @@ internal sealed class EarlyExitTestData<TKey>(
 
         return (queryKeys, expectedFoundCount, true);
     }
+
+    public override string ToString() => Identifier;
 }

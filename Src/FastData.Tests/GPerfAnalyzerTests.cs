@@ -503,7 +503,7 @@ public class GPerfAnalyzerTests
             return func(bytes, bytes.Length);
         });
 
-        HashTableStructure<string, byte> structure = new HashTableStructure<string, byte>(hashData);
+        HashTableStructure<string, byte> structure = new HashTableStructure<string, byte>(hashData, false);
         return structure.Create(data, ReadOnlyMemory<byte>.Empty);
     }
 

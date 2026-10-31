@@ -94,10 +94,10 @@ public class GenerationInfoTests
         NumericAnalysis<int> analysis = Assert.IsType<NumericAnalysis<int>>(info.Analysis);
         Assert.Same(analysis, table.Analysis);
         Assert.Same(analysis, bloom.Analysis);
-        NumericHashAnalysis<int> hash = analysis.Hashes[StructureType.HashTable];
+        NumericHashAnalysis hash = analysis.Hashes[StructureType.HashTable];
         foreach (StructureType structure in new[] { StructureType.HashTableCompact, StructureType.HashTablePerfect, StructureType.Hyble, StructureType.ConstMap })
             Assert.Same(hash, analysis.Hashes[structure]);
-        NumericHashAnalysis<int> bloomHash = analysis.Hashes[StructureType.BloomFilter];
+        NumericHashAnalysis bloomHash = analysis.Hashes[StructureType.BloomFilter];
         Assert.NotSame(hash, bloomHash);
         Assert.Equal("64-bit avalanche", bloomHash.Name);
     }

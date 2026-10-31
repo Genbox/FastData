@@ -3,7 +3,7 @@ using Genbox.FastData.Generators.Abstracts;
 namespace Genbox.FastData.Generators.Contexts;
 
 /// <summary>Provides a context for Hyble displacement-based perfect hash structures.</summary>
-public sealed class HybleContext<TKey, TValue>(KeyValuePair<TKey, ulong>[] data, ushort[] displacements, uint approxRange, uint bucketMask, ulong seed, ReadOnlyMemory<TValue> values) : HybleContext(data.LongLength, displacements, approxRange, bucketMask, seed, typeof(TKey) == typeof(string))
+public sealed class HybleContext<TKey, TValue>(KeyValuePair<TKey, ulong>[] data, ushort[] displacements, uint approxRange, uint bucketMask, ulong seed, ReadOnlyMemory<TValue> values, bool storeHashCode) : HybleContext(data.LongLength, displacements, approxRange, bucketMask, seed, storeHashCode)
 {
     /// <summary>Gets the array of keys indexed by final displacement-computed position.</summary>
     public KeyValuePair<TKey, ulong>[] Data { get; } = data;

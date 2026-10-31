@@ -3,12 +3,12 @@ using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
-using Genbox.FastData.Generators.Extensions;
+using Genbox.FastData.Internal;
 using Genbox.FastData.Internal.Analysis.Data;
 
 namespace Genbox.FastData.Generators.EarlyExits;
 
-internal static class NumericEarlyExits<TKey>
+internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
 {
     public static IEarlyExit[] GetExits(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig config)
     {
@@ -37,18 +37,16 @@ internal static class NumericEarlyExits<TKey>
 
     private static IEnumerable<IEarlyExit> ProduceCandidates(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong bitMask, EarlyExitConfig config)
     {
-        TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
-
-        if (config.IsEarlyExitEnabled(typeof(ValueLowByteBitmapEarlyExit)) && typeCode.IsIntegral() && structureType != StructureType.BitSet)
+        if (config.IsEarlyExitEnabled(typeof(ValueLowByteBitmapEarlyExit)) && NumericType<TKey>.IsInteger && structureType != StructureType.BitSet)
         {
-            ValueLowByteBitmapEarlyExit? lowByteExit = CreateLowByteBitmapExit(keys, typeCode);
+            ValueLowByteBitmapEarlyExit? lowByteExit = CreateLowByteBitmapExit(keys);
             if (lowByteExit != null && config.CheckDensityLimits(typeof(ValueLowByteBitmapEarlyExit), lowByteExit.AcceptedDensity))
                 yield return lowByteExit;
         }
 
         // Represents a mask like 01010011010100 where all the ones are bits that are not set in the input values.
         // When there are too many values, the bitset quickly becomes all ones and the check becomes useless.
-        if (config.IsEarlyExitEnabled(typeof(ValueBitMaskEarlyExit)) && typeCode.IsIntegral() && bitMask != 0 && bitMask != ulong.MaxValue)
+        if (config.IsEarlyExitEnabled(typeof(ValueBitMaskEarlyExit)) && NumericType<TKey>.IsInteger && bitMask != 0 && bitMask != ulong.MaxValue)
         {
             float density = GetBitMaskAcceptedDensity(bitMask);
 
@@ -59,11 +57,11 @@ internal static class NumericEarlyExits<TKey>
         // These limits are designed to check for values outside the observed bounds. For example, if all values fall into the range [100..200]
         // the LessThan checks if "x < 100" and GreaterThan "x > 200"
         TKey min = dataRanges.Min;
-        if (config.IsEarlyExitEnabled(typeof(ValueLessThanEarlyExit<>)) && Comparer<TKey>.Default.Compare(min, typeCode.GetMinValue<TKey>()) > 0)
+        if (config.IsEarlyExitEnabled(typeof(ValueLessThanEarlyExit<>)) && min > TKey.MinValue)
             yield return new ValueLessThanEarlyExit<TKey>(min);
 
         TKey max = dataRanges.Max;
-        if (config.IsEarlyExitEnabled(typeof(ValueGreaterThanEarlyExit<>)) && Comparer<TKey>.Default.Compare(max, typeCode.GetMaxValue<TKey>()) < 0)
+        if (config.IsEarlyExitEnabled(typeof(ValueGreaterThanEarlyExit<>)) && max < TKey.MaxValue)
             yield return new ValueGreaterThanEarlyExit<TKey>(max);
 
         // Less/GreaterThan does not cover ranges within the observed values. Instead, we use the RLE map coming from KeyAnalyzer to determine
@@ -82,7 +80,7 @@ internal static class NumericEarlyExits<TKey>
 
         // Pack consecutive small gaps into a single bitmap check when they fit within 64 positions.
         // This covers cases where many small gaps (including singletons) are close together.
-        if (config.IsEarlyExitEnabled(typeof(ValueBitSetEarlyExit<>)) && typeCode.IsIntegral() && dataRanges.Ranges.Count > 2)
+        if (config.IsEarlyExitEnabled(typeof(ValueBitSetEarlyExit<>)) && NumericType<TKey>.IsInteger && dataRanges.Ranges.Count > 2)
         {
             foreach (IEarlyExit packed in PackGapsIntoBitmap(dataRanges))
                 yield return packed;
@@ -93,29 +91,14 @@ internal static class NumericEarlyExits<TKey>
     {
         // Collect all gap values (values NOT in any data range) between consecutive ranges.
         // Then try to fit consecutive gap regions into a single 64-bit bitmap.
-        TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
-
-        // Build a converter from unsigned back to TKey. For unsigned types we use the direct converter,
-        // for signed types we need to go through the signed converter with unchecked semantics.
-        Func<ulong, TKey> fromUlong;
-        Func<TKey, ulong> toUlong = typeCode.GetUnsignedValueConverter<TKey>();
-
-        if (typeCode.IsUnsigned())
-            fromUlong = typeCode.GetUnsignedKeyConverter<TKey>();
-        else
-        {
-            Func<long, TKey> fromSigned = typeCode.GetSignedKeyConverter<TKey>();
-            fromUlong = v => fromSigned(unchecked((long)v));
-        }
-
         // Build a list of (gapStart, gapEnd) in unsigned space, where gapStart/gapEnd are the exclusive bounds of data ranges.
         // The actual missing values are the integers strictly between current.End and next.Start.
         List<(ulong Start, ulong End)> gapRegions = new List<(ulong, ulong)>();
 
         for (int i = 0; i < dataRanges.Ranges.Count - 1; i++)
         {
-            ulong gapStart = toUlong(dataRanges.Ranges[i].End);
-            ulong gapEnd = toUlong(dataRanges.Ranges[i + 1].Start);
+            ulong gapStart = ulong.CreateTruncating(dataRanges.Ranges[i].End);
+            ulong gapEnd = ulong.CreateTruncating(dataRanges.Ranges[i + 1].Start);
 
             // The missing values are (gapStart, gapEnd) exclusive, i.e., gapStart+1 to gapEnd-1.
             if (unchecked(gapEnd - gapStart) > 1)
@@ -161,8 +144,8 @@ internal static class NumericEarlyExits<TKey>
             if (gapsIncluded >= 2 && missingBitSet != 0)
             {
                 ulong lastGapEnd = gapRegions[(start + gapsIncluded) - 1].End;
-                TKey bitmapStartKey = fromUlong(bitmapStart);
-                TKey bitmapEndKey = fromUlong(unchecked(lastGapEnd - 1));
+                TKey bitmapStartKey = TKey.CreateTruncating(bitmapStart);
+                TKey bitmapEndKey = TKey.CreateTruncating(unchecked(lastGapEnd - 1));
                 yield return new ValueBitSetEarlyExit<TKey>(bitmapStartKey, bitmapEndKey, missingBitSet);
 
                 // Skip past the gaps we just packed
@@ -220,9 +203,8 @@ internal static class NumericEarlyExits<TKey>
         _ => 1d
     };
 
-    private static ValueLowByteBitmapEarlyExit? CreateLowByteBitmapExit(ReadOnlyMemory<TKey> keys, TypeCode typeCode)
+    private static ValueLowByteBitmapEarlyExit? CreateLowByteBitmapExit(ReadOnlyMemory<TKey> keys)
     {
-        Func<TKey, ulong> toUlong = typeCode.GetUnsignedValueConverter<TKey>();
         ulong word0 = 0;
         ulong word1 = 0;
         ulong word2 = 0;
@@ -230,7 +212,7 @@ internal static class NumericEarlyExits<TKey>
 
         foreach (TKey key in keys.Span)
         {
-            int bucket = (int)(toUlong(key) & 0xffUL);
+            int bucket = (int)(ulong.CreateTruncating(key) & 0xffUL);
             ulong bit = 1UL << (bucket & 63);
 
             switch (bucket >> 6)

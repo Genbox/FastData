@@ -1,3 +1,5 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Config;
 
 namespace Genbox.FastData.Internal;
@@ -43,7 +45,7 @@ internal static partial class Deduplication
         CompactSorted(keys, values, equalityComparer, out uniqueCount);
     }
 
-    internal static void DeduplicateNumericKeys<TKey, TValue>(DataConfig fdCfg, ref ReadOnlyMemory<TKey> keys, ref ReadOnlyMemory<TValue> values)
+    internal static void DeduplicateNumericKeys<TKey, TValue>(DataConfig fdCfg, ref ReadOnlyMemory<TKey> keys, ref ReadOnlyMemory<TValue> values) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         // Upstream callers validate keys and values before deduplication.
 
@@ -74,81 +76,31 @@ internal static partial class Deduplication
         values = valCopy.Length > 0 ? valCopy.AsMemory(0, uniqueCount) : valCopy;
     }
 
-    internal static void DeduplicateNumericKeysInternal<TKey, TValue>(TKey[] keys, TValue[] values, out int uniqueCount)
+    internal static void DeduplicateNumericKeysInternal<TKey, TValue>(TKey[] keys, TValue[] values, out int uniqueCount) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         // Prefer already-sorted input first: it avoids both Array.Sort and mapped-range setup.
         if (TryCompactSortedInput(keys, values, out uniqueCount))
             return;
 
-        if (ShouldUseBitSet(keys.Length) && TryDeduplicateWithBitSet(keys, values, out uniqueCount))
-            return;
+        if (NumericType<TKey>.IsInteger)
+        {
+            if (Unsafe.SizeOf<TKey>() == 1)
+            {
+                uniqueCount = DeduplicateSmallInteger<TKey, TValue>(keys, values);
+                return;
+            }
 
-        // The bitset implementation only supports 32- and 64-bit integer types. Always try the bounded range implementation afterward so large byte,
-        // sbyte, char, Int16, and UInt16 inputs retain their specialized linear path instead of falling back to sorting.
-        if (TryDeduplicateWithRange(keys, values, out uniqueCount))
-            return;
+            if (Unsafe.SizeOf<TKey>() >= 4 && ShouldUseBitSet(keys.Length) && TryDeduplicateIntegerBitSet(keys, values, out uniqueCount))
+                return;
 
-        SortFallback(keys, values, Comparer<TKey>.Default);
+            if (TryDeduplicateMappedRange(keys, values, out uniqueCount))
+                return;
+        }
+
+        if (values.Length > 0)
+            Array.Sort(keys, values);
+        else
+            Array.Sort(keys);
         CompactSorted(keys, values, out uniqueCount);
-    }
-
-    private static bool TryDeduplicateWithRange<TKey, TValue>(TKey[] keys, TValue[] values, out int uniqueCount)
-    {
-        uniqueCount = 0;
-
-        // Generic numeric math is not available for netstandard2.0, so use type dispatch to keep each hot loop specialized and allocation-aware.
-        if (typeof(TKey) == typeof(byte))
-        {
-            uniqueCount = DeduplicateUInt8((byte[])(object)keys, values);
-            return true;
-        }
-
-        if (typeof(TKey) == typeof(sbyte))
-        {
-            uniqueCount = DeduplicateInt8((sbyte[])(object)keys, values);
-            return true;
-        }
-
-        if (typeof(TKey) == typeof(char))
-            return TryDeduplicateChar((char[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(short))
-            return TryDeduplicateInt16((short[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(ushort))
-            return TryDeduplicateUInt16((ushort[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(int))
-            return TryDeduplicateInt32((int[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(uint))
-            return TryDeduplicateUInt32((uint[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(long))
-            return TryDeduplicateInt64((long[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(ulong))
-            return TryDeduplicateUInt64((ulong[])(object)keys, values, out uniqueCount);
-
-        return false;
-    }
-
-    private static bool TryDeduplicateWithBitSet<TKey, TValue>(TKey[] keys, TValue[] values, out int uniqueCount)
-    {
-        uniqueCount = 0;
-
-        if (typeof(TKey) == typeof(int))
-            return TryDeduplicateInt32BitSet((int[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(uint))
-            return TryDeduplicateUInt32BitSet((uint[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(long))
-            return TryDeduplicateInt64BitSet((long[])(object)keys, values, out uniqueCount);
-
-        if (typeof(TKey) == typeof(ulong))
-            return TryDeduplicateUInt64BitSet((ulong[])(object)keys, values, out uniqueCount);
-
-        return false;
     }
 }

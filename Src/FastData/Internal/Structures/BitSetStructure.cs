@@ -1,14 +1,14 @@
 using System.Diagnostics;
+using System.Numerics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
-using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Internal.Abstracts;
 using Genbox.FastData.Internal.Analysis.Properties;
 
 namespace Genbox.FastData.Internal.Structures;
 
-internal sealed class BitSetStructure<TKey, TValue> : IStructure<TKey, TValue, BitSetContext<TValue>>
+internal sealed class BitSetStructure<TKey, TValue> : IStructure<TKey, TValue, BitSetContext<TValue>> where TKey : INumber<TKey>, IMinMaxValue<TKey>
 {
     private readonly NumericKeyProperties<TKey> _props;
 
@@ -28,7 +28,7 @@ internal sealed class BitSetStructure<TKey, TValue> : IStructure<TKey, TValue, B
             OverheadBytes = words * sizeof(ulong)
         };
 
-        if (typeof(TKey) == typeof(float) || typeof(TKey) == typeof(double))
+        if (!NumericType<TKey>.IsInteger)
             info.Errors.Add("Only integral keys are supported.");
 
         if (_props.Range > int.MaxValue - 1UL)
@@ -50,24 +50,9 @@ internal sealed class BitSetStructure<TKey, TValue> : IStructure<TKey, TValue, B
         ulong[] bitset = hasOccupancy ? new ulong[(int)(((long)range + 63) / 64)] : [];
         TValue[]? denseValues = values.IsEmpty ? null : new TValue[range];
 
-        TypeCode typeCode = Type.GetTypeCode(typeof(TKey));
-
-        if (typeCode.IsUnsigned())
-        {
-            Func<TKey, ulong> conv = typeCode.GetUnsignedValueConverter<TKey>();
-            ulong minKey = conv(_props.DataRanges.Min);
-
-            for (int i = 0; i < keySpan.Length; i++)
-                SetEntry(conv(keySpan[i]) - minKey, denseValues == null ? default! : valueSpan[i]);
-        }
-        else
-        {
-            Func<TKey, long> conv = typeCode.GetSignedValueConverter<TKey>();
-            long minKey = conv(_props.DataRanges.Min);
-
-            for (int i = 0; i < keySpan.Length; i++)
-                SetEntry((ulong)(conv(keySpan[i]) - minKey), denseValues == null ? default! : valueSpan[i]);
-        }
+        ulong minKey = ulong.CreateTruncating(_props.DataRanges.Min);
+        for (int i = 0; i < keySpan.Length; i++)
+            SetEntry(unchecked(ulong.CreateTruncating(keySpan[i]) - minKey), denseValues == null ? default! : valueSpan[i]);
 
         return new BitSetContext<TValue>(bitset, denseValues, hasOccupancy);
 

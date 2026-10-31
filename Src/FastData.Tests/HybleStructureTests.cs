@@ -19,7 +19,7 @@ public sealed class HybleStructureTests
             keys[i] = i;
 
         HashData hashData = HashData.Create(keys, 1f, static key => SplitMix64.Next((uint)key));
-        HybleStructure<int, byte> structure = new HybleStructure<int, byte>(hashData);
+        HybleStructure<int, byte> structure = new HybleStructure<int, byte>(hashData, false);
 
         HybleContext<int, byte>? context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
 
@@ -45,7 +45,7 @@ public sealed class HybleStructureTests
         string[] keys = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
         ulong[] baseHashes = [11, 22, 33, 44, 55, 66];
         HashData hashData = HashData.Create(keys, 1f, key => baseHashes[Array.IndexOf(keys, key)]);
-        HybleStructure<string, int> structure = new HybleStructure<string, int>(hashData);
+        HybleStructure<string, int> structure = new HybleStructure<string, int>(hashData, true);
 
         HybleContext<string, int>? context = structure.Create(keys, ReadOnlyMemory<int>.Empty);
 

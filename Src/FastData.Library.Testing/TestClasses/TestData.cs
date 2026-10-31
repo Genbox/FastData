@@ -1,11 +1,10 @@
-using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Abstracts;
 using Xunit.Sdk;
 
 namespace Genbox.FastData.Library.Testing.TestClasses;
 
-internal class TestData<TKey>(StructureType structureType, TKey[] keys, BenchmarkWorkload workload, int warmupCount = 5, int minSampleCount = 10, int maxSampleCount = 10, int targetIterationTimeMs = 100, double maxErrorPercent = 2.0d) : ITestData, IXunitSerializable
+internal abstract class TestData<TKey>(StructureType structureType, TKey[] keys, BenchmarkWorkload workload, int warmupCount = 5, int minSampleCount = 10, int maxSampleCount = 10, int targetIterationTimeMs = 100, double maxErrorPercent = 2.0d) : ITestData, IXunitSerializable
 {
     private readonly TypeCode _keyType = Type.GetTypeCode(typeof(TKey));
 
@@ -24,16 +23,12 @@ internal class TestData<TKey>(StructureType structureType, TKey[] keys, Benchmar
 
     public string Identifier => $"{StructureType}_{_keyType}_{Keys.Length}_{Workload}";
 
-    public string Generate(ICodeGenerator generator)
+    public abstract string Generate(ICodeGenerator generator);
+
+    public BenchmarkQueries GetBenchmarkQueries()
     {
-        // Benchmark workloads should measure the selected structure, not optional analyzed early exits.
-        // Mandatory structure exits still get emitted because they are part of correct operation.
-        EarlyExitConfig earlyExitConfig = new EarlyExitConfig { Disabled = true };
-
-        if (Keys is string[] strArr)
-            return FastDataGenerator.Generate(strArr, new StringDataConfig { StructureTypeOverride = StructureType, EarlyExitConfig = earlyExitConfig }, generator).Source;
-
-        return FastDataGenerator.Generate(Keys, new NumericDataConfig { StructureTypeOverride = StructureType, EarlyExitConfig = earlyExitConfig }, generator).Source;
+        (TKey[] queries, int expected, bool exact) = GetQueries();
+        return new BenchmarkQueries(queries, expected, exact);
     }
 
     public void Serialize(IXunitSerializationInfo info)
@@ -48,6 +43,27 @@ internal class TestData<TKey>(StructureType structureType, TKey[] keys, Benchmar
         StructureType = info.GetValue<StructureType>(nameof(StructureType));
         Keys = info.GetValue<TKey[]>(nameof(Keys)) ?? throw new InvalidOperationException("The serialized keys are missing.");
         Workload = info.GetValue<BenchmarkWorkload>(nameof(Workload));
+    }
+
+    public (TKey[] Keys, int ExpectedFoundCount, bool ValidateFoundCount) GetQueries()
+    {
+        int expectedFoundCount = BenchmarkQueryHelper.GetExpectedFoundCount(Workload, QueryCount);
+
+        Random rng = new Random(42);
+        TKey[] queryKeys = new TKey[QueryCount];
+        bool[] hitQueries = BenchmarkQueryHelper.CreateHitQueries(Workload, QueryCount, expectedFoundCount, rng);
+        TKey[] hitKeys = Workload == BenchmarkWorkload.Miss ? [] : CreateHitKeys(rng, expectedFoundCount);
+        TKey[] missKeys = Workload == BenchmarkWorkload.Hit ? [] : CreateMissKeys();
+        int hitIndex = 0;
+        int missIndex = 0;
+
+        for (int i = 0; i < queryKeys.Length; i++)
+        {
+            TKey key = hitQueries[i] ? hitKeys[hitIndex++ % hitKeys.Length] : missKeys[missIndex++ % missKeys.Length];
+            queryKeys[i] = key;
+        }
+
+        return (queryKeys, expectedFoundCount, ValidateFoundCount);
     }
 
     public override string ToString() => Identifier;
@@ -76,32 +92,5 @@ internal class TestData<TKey>(StructureType structureType, TKey[] keys, Benchmar
             hitKeys[i] = shuffledKeys[i % shuffledKeys.Length];
 
         return hitKeys;
-    }
-
-    public BenchmarkQueries GetBenchmarkQueries()
-    {
-        (TKey[] queries, int expected, bool exact) = GetQueries();
-        return new BenchmarkQueries(queries, expected, exact);
-    }
-
-    public (TKey[] Keys, int ExpectedFoundCount, bool ValidateFoundCount) GetQueries()
-    {
-        int expectedFoundCount = BenchmarkQueryHelper.GetExpectedFoundCount(Workload, QueryCount);
-
-        Random rng = new Random(42);
-        TKey[] queryKeys = new TKey[QueryCount];
-        bool[] hitQueries = BenchmarkQueryHelper.CreateHitQueries(Workload, QueryCount, expectedFoundCount, rng);
-        TKey[] hitKeys = Workload == BenchmarkWorkload.Miss ? [] : CreateHitKeys(rng, expectedFoundCount);
-        TKey[] missKeys = Workload == BenchmarkWorkload.Hit ? [] : CreateMissKeys();
-        int hitIndex = 0;
-        int missIndex = 0;
-
-        for (int i = 0; i < queryKeys.Length; i++)
-        {
-            TKey key = hitQueries[i] ? hitKeys[hitIndex++ % hitKeys.Length] : missKeys[missIndex++ % missKeys.Length];
-            queryKeys[i] = key;
-        }
-
-        return (queryKeys, expectedFoundCount, ValidateFoundCount);
     }
 }

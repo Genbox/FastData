@@ -1,7 +1,8 @@
 using System.Linq.Expressions;
+using System.Numerics;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Generators.Helpers;
+using Genbox.FastData.Internal;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -18,7 +19,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Max">The inclusive maximum accepted value.</param>
 /// <param name="LessThanKeyspace">The number or estimate of values below <paramref name="Min" />.</param>
 /// <param name="GreaterThanKeyspace">The number or estimate of values above <paramref name="Max" />.</param>
-public sealed record ValueOutOfRangeEarlyExit<T>(T Min, T Max, ulong LessThanKeyspace, ulong GreaterThanKeyspace) : IEarlyExit
+public sealed record ValueOutOfRangeEarlyExit<T>(T Min, T Max, ulong LessThanKeyspace, ulong GreaterThanKeyspace) : IEarlyExit where T : INumber<T>, IMinMaxValue<T>
 {
     /// <inheritdoc />
     public ulong KeyspaceSize => LessThanKeyspace + GreaterThanKeyspace;
@@ -28,10 +29,8 @@ public sealed record ValueOutOfRangeEarlyExit<T>(T Min, T Max, ulong LessThanKey
     {
         ArgumentNullException.ThrowIfNull(key);
 
-        TypeCode typeCode = Type.GetTypeCode(typeof(T));
-
-        if (typeCode.IsIntegral())
-            return BuildUnsignedSubtraction(key, typeCode);
+        if (NumericType<T>.IsInteger)
+            return BuildUnsignedSubtraction(key, Type.GetTypeCode(typeof(T)));
 
         // Floating-point: fall back to OrElse comparison
         Expression min = Constant(Min, key.Type);
@@ -44,9 +43,8 @@ public sealed record ValueOutOfRangeEarlyExit<T>(T Min, T Max, ulong LessThanKey
 
     private BinaryExpression BuildUnsignedSubtraction(ParameterExpression key, TypeCode typeCode)
     {
-        Func<T, ulong> toUlong = typeCode.GetUnsignedValueConverter<T>();
-        ulong minVal = toUlong(Min);
-        ulong maxVal = toUlong(Max);
+        ulong minVal = ulong.CreateTruncating(Min);
+        ulong maxVal = ulong.CreateTruncating(Max);
         ulong rangeVal = unchecked(maxVal - minVal);
         (BinaryExpression diff, ConstantExpression range) = IntegralExpressionHelper.CreateUnsignedRange(key, typeCode, minVal, rangeVal);
         return GreaterThan(diff, range);

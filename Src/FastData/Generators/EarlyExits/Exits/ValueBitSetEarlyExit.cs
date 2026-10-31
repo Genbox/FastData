@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using System.Numerics;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Generators.Helpers;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
@@ -12,7 +11,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Start">The inclusive value represented by bit zero.</param>
 /// <param name="End">The inclusive upper bound of the bitmap window.</param>
 /// <param name="MissingBitSet">The bitmap whose set bits identify rejected values.</param>
-public sealed record ValueBitSetEarlyExit<T>(T Start, T End, ulong MissingBitSet) : IEarlyExit
+public sealed record ValueBitSetEarlyExit<T>(T Start, T End, ulong MissingBitSet) : IEarlyExit where T : INumber<T>, IMinMaxValue<T>
 {
     /// <inheritdoc />
     public Expression GetExpression(ParameterExpression key)
@@ -20,9 +19,8 @@ public sealed record ValueBitSetEarlyExit<T>(T Start, T End, ulong MissingBitSet
         ArgumentNullException.ThrowIfNull(key);
 
         TypeCode typeCode = Type.GetTypeCode(key.Type);
-        Func<T, ulong> toUlong = typeCode.GetUnsignedValueConverter<T>();
-        ulong startVal = toUlong(Start);
-        ulong endVal = toUlong(End);
+        ulong startVal = ulong.CreateTruncating(Start);
+        ulong endVal = ulong.CreateTruncating(End);
         (BinaryExpression diff, ConstantExpression range) = IntegralExpressionHelper.CreateUnsignedRange(key, typeCode, startVal, unchecked(endVal - startVal));
         Expression inRange = LessThanOrEqual(diff, range);
         Expression shift = Convert(diff, typeof(int));

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
@@ -165,12 +166,14 @@ internal static class TestVectorHelper
         yield return CreateTestData(StructureType.Hyble, intKeys);
 
         string[] stringKeys = Enumerable.Range(0, benchmarkSize).Select(static x => $"item-{x}").ToArray();
-        yield return CreateTestData(StructureType.ConstMap, stringKeys);
+        yield return CreateStringTestData(StructureType.ConstMap, stringKeys);
 
         string[] uniqueLengthStringKeys = Enumerable.Range(1, keyLengthBenchmarkSize).Select(x => new string('a', x)).ToArray();
-        yield return CreateTestData(StructureType.KeyLength, uniqueLengthStringKeys);
+        yield return CreateStringTestData(StructureType.KeyLength, uniqueLengthStringKeys);
 
-        ITestData CreateTestData<TKey>(StructureType type, TKey[] keys) => new TestData<TKey>(type, keys, workload, warmupSampleCount, minSampleCount, maxSampleCount, targetIterationTimeMs, maxErrorPercent);
+        ITestData CreateTestData<TKey>(StructureType type, TKey[] keys) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => new NumericTestData<TKey>(type, keys, workload, warmupSampleCount, minSampleCount, maxSampleCount, targetIterationTimeMs, maxErrorPercent);
+
+        ITestData CreateStringTestData(StructureType type, string[] keys) => new StringTestData(type, keys, workload, warmupSampleCount, minSampleCount, maxSampleCount, targetIterationTimeMs, maxErrorPercent);
     }
 
     public static IEnumerable<ITestData> GetEarlyExitBenchmarkData(int warmupSampleCount = 5, int minSampleCount = 10, int maxSampleCount = 10, int targetIterationTimeMs = 100, int benchmarkSize = 1000, BenchmarkWorkload workload = BenchmarkWorkload.Mixed, double maxErrorPercent = 2.0d)

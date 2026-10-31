@@ -24,14 +24,16 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
     private const uint DefaultKeysPerBucket = 5;
     private const uint DefaultDisplacementSearchStride = 57;
     private const uint MaxSeedAttempts = 256;
-    private const ulong InitialSeed = 0x517CC1B727220A95; // odd â€” coprime to 2^64
-    private const ulong SeedMult = 0x9E3779B97F4A7C15; // odd â€” Fibonacci hashing constant, keeps seed odd via multiply
+    private const ulong InitialSeed = 0x517CC1B727220A95; // odd — coprime to 2^64
+    private const ulong SeedMult = 0x9E3779B97F4A7C15; // odd — Fibonacci hashing constant, keeps seed odd via multiply
 
     private readonly HashData _hashData;
+    private readonly bool _storeHashCode;
 
-    internal HybleStructure(HashData hashData)
+    internal HybleStructure(HashData hashData, bool storeHashCode)
     {
         _hashData = hashData;
+        _storeHashCode = storeHashCode;
     }
 
     public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
@@ -78,11 +80,11 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         for (uint attempt = 0; attempt < MaxSeedAttempts; attempt++)
         {
             // seed is always odd (InitialSeed is odd, SeedMult is odd, odd*odd=odd always),
-            // so it is always coprime to 2^64 â€” guaranteeing a bijective multiplier.
+            // so it is always coprime to 2^64 — guaranteeing a bijective multiplier.
             for (int i = 0; i < keyCount; i++)
                 unchecked { Unsafe.Add(ref seededHashesRef, i) = Unsafe.Add(ref baseHashesRef, i) * seed; }
 
-            if (TryBuild(keySpan, valueSpan, workspace, approxRange, bucketMask, seed, out HybleContext<TKey, TValue>? result))
+            if (TryBuild(keySpan, valueSpan, workspace, approxRange, bucketMask, seed, _storeHashCode, out HybleContext<TKey, TValue>? result))
                 return result;
 
             unchecked { seed *= SeedMult; }
@@ -91,7 +93,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         return null;
     }
 
-    private static bool TryBuild(ReadOnlySpan<TKey> keySpan, ReadOnlySpan<TValue> valueSpan, BuildWorkspace workspace, uint approxRange, uint bucketMask, ulong seed, [NotNullWhen(true)]out HybleContext<TKey, TValue>? result)
+    private static bool TryBuild(ReadOnlySpan<TKey> keySpan, ReadOnlySpan<TValue> valueSpan, BuildWorkspace workspace, uint approxRange, uint bucketMask, ulong seed, bool storeHashCode, [NotNullWhen(true)]out HybleContext<TKey, TValue>? result)
     {
         Debug.Assert(!keySpan.IsEmpty, "HybleStructure requires at least one key.");
         Debug.Assert(valueSpan.IsEmpty || valueSpan.Length == keySpan.Length, "HybleStructure requires value count to match key count when values are present.");
@@ -109,7 +111,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         int[] bucketKeyIndices = workspace.BucketKeyIndices;
         ushort[] displacements = workspace.Displacements;
         byte[] freeBitmap = workspace.FreeBitmap;
-        Array.Clear(bucketCounts, 0, bucketCounts.Length);
+        Array.Clear(bucketCounts);
 
         // Step 1: Hash and classify keys into buckets
         for (int i = 0; i < keyCount; i++)
@@ -152,7 +154,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         });
 
         // Step 5: Find displacements
-        Array.Clear(displacements, 0, displacements.Length);
+        Array.Clear(displacements);
         freeBitmap.AsSpan().Fill(byte.MaxValue);
 
         for (int order = 0; order < bucketOrder.Length; order++)
@@ -194,7 +196,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
             // There are empty slots. Fill them with a valid placeholder key so that generated code
             // for languages like C++ and Rust always has a non-null value at every position.
             // Key comparison alone rejects non-members, so the placeholder key just needs to be
-            // a valid value â€” we reuse the first key.
+            // a valid value — we reuse the first key.
             ulong sentinel = GetSentinel(hashes, keyCount);
             KeyValuePair<TKey, ulong> fillEntry = new KeyValuePair<TKey, ulong>(keySpan[0], sentinel);
 
@@ -218,7 +220,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
                 denseValues[index] = valueSpan[i];
         }
 
-        result = new HybleContext<TKey, TValue>(pairs, displacements, approxRange, bucketMask, seed, denseValues);
+        result = new HybleContext<TKey, TValue>(pairs, displacements, approxRange, bucketMask, seed, denseValues, storeHashCode);
         return true;
     }
 
@@ -317,18 +319,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
     {
         Debug.Assert(range > 0, "Hyble hash reduction requires a positive range.");
 
-#if NET5_0_OR_GREATER
         return (uint)Math.BigMul(hash, range, out _);
-#else
-
-        // Manual 128-bit multiply: split hash into two 32-bit halves, compute high word of product.
-        ulong lo = (uint)hash;
-        ulong hi = hash >> 32;
-        ulong loProduct = lo * range;
-        ulong hiProduct = hi * range;
-        ulong carry = (loProduct >> 32) + (uint)hiProduct;
-        return (uint)((carry >> 32) + (hiProduct >> 32));
-#endif
     }
 
     private static ulong ReadMask(byte[] bitmap, int bitIndex)
@@ -409,7 +400,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         if (min != 0)
             return min - 1;
 
-        // Exhaustive search (extremely rare â€” all 64-bit values are used).
+        // Exhaustive search (extremely rare — all 64-bit values are used).
         ulong candidate = 1;
 
         while (true)

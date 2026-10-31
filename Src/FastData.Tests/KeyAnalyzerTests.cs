@@ -120,6 +120,8 @@ public class KeyAnalyzerTests
     }
 
     [Theory]
+    [InlineData(GeneratorEncoding.AsciiBytes, "\u00e9", 1)]
+    [InlineData(GeneratorEncoding.AsciiBytes, "\U0001F600", 2)]
     [InlineData(GeneratorEncoding.Utf8Bytes, "é", 2)]
     [InlineData(GeneratorEncoding.Utf8Bytes, "😀", 4)]
     [InlineData(GeneratorEncoding.Utf16Bytes, "é", 2)]

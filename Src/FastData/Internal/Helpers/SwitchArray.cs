@@ -17,7 +17,7 @@ internal sealed class SwitchArray(uint capacity)
 
         if (_counter == uint.MaxValue)
         {
-            Array.Clear(_data, 0, _data.Length);
+            Array.Clear(_data);
             _counter = 1;
         }
     }

@@ -1,3 +1,4 @@
+using System.Numerics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Abstracts;
 using Microsoft.Extensions.Logging;
@@ -57,7 +58,7 @@ public static class FrontendGenerator
         };
     }
 
-    private static string GenerateNumeric<TKey>(TKey[] keys, Array? values, NumericDataConfig config, ICodeGenerator generator, ILoggerFactory? factory) where TKey : unmanaged
+    private static string GenerateNumeric<TKey>(TKey[] keys, Array? values, NumericDataConfig config, ICodeGenerator generator, ILoggerFactory? factory) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         if (values == null)
             return FastDataGenerator.Generate(keys, config, generator, factory).Source;
@@ -103,7 +104,7 @@ public static class FrontendGenerator
         string Build<TValue>(TValue[] values);
     }
 
-    private readonly struct NumericKeyed<TKey>(TKey[] keys, NumericDataConfig config, ICodeGenerator generator, ILoggerFactory? factory) : IKeyed where TKey : unmanaged
+    private readonly struct NumericKeyed<TKey>(TKey[] keys, NumericDataConfig config, ICodeGenerator generator, ILoggerFactory? factory) : IKeyed where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         public string Build<TValue>(TValue[] values) => FastDataGenerator.GenerateKeyed(keys, values, config, generator, factory).Source;
     }

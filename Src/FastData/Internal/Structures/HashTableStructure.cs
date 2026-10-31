@@ -2,7 +2,6 @@ using System.Diagnostics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.Contexts.Misc;
-using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Internal.Abstracts;
 
 namespace Genbox.FastData.Internal.Structures;
@@ -10,15 +9,17 @@ namespace Genbox.FastData.Internal.Structures;
 internal sealed class HashTableStructure<TKey, TValue> : IStructure<TKey, TValue, HashTableContext<TKey, TValue>>
 {
     private readonly HashData _hashData;
+    private readonly bool _usesIdentityHash;
 
-    internal HashTableStructure(HashData hashData)
+    internal HashTableStructure(HashData hashData, bool usesIdentityHash)
     {
         _hashData = hashData;
+        _usesIdentityHash = usesIdentityHash;
     }
 
     public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
-        int hashSize = Type.GetTypeCode(typeof(TKey)).UsesIdentityHash() ? 0 : sizeof(ulong);
+        int hashSize = _usesIdentityHash ? 0 : sizeof(ulong);
         return new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration)
         {
             Dimensions = [("buckets", _hashData.TableSize), ("entries", keys.Length)],
@@ -55,6 +56,6 @@ internal sealed class HashTableStructure<TKey, TValue> : IStructure<TKey, TValue
             bucket = i + 1;
         }
 
-        return new HashTableContext<TKey, TValue>(buckets, entries, !Type.GetTypeCode(typeof(TKey)).UsesIdentityHash(), values);
+        return new HashTableContext<TKey, TValue>(buckets, entries, !_usesIdentityHash, values);
     }
 }

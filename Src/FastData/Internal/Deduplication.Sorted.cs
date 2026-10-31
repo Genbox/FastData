@@ -1,10 +1,12 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Genbox.FastData.Internal;
 
 internal static partial class Deduplication
 {
-    private static void CompactSorted<TKey, TValue>(Span<TKey> keys, Span<TValue> values, out int uniqueCount)
+    private static void CompactSorted<TKey, TValue>(Span<TKey> keys, Span<TValue> values, out int uniqueCount) where TKey : INumber<TKey>
     {
         TKey current = keys[0];
         uniqueCount = 1;
@@ -13,7 +15,7 @@ internal static partial class Deduplication
         {
             TKey key = keys[i];
 
-            if (EqualityComparer<TKey>.Default.Equals(key, current))
+            if (key == current)
                 continue;
 
             keys[uniqueCount] = key;
@@ -48,77 +50,55 @@ internal static partial class Deduplication
         }
     }
 
-    private static bool TryCompactSortedInput<TKey, TValue>(TKey[] keys, TValue[] values, out int uniqueCount)
+    private static bool TryCompactSortedInput<TKey, TValue>(TKey[] keys, TValue[] values, out int uniqueCount) where TKey : INumber<TKey>
     {
-        // Some callers already provide sorted data. Detect that while compacting and exit on disorder.
-        if (values.Length == 0)
-            return TryCompactSortedComparableKeys(keys, out uniqueCount);
-
-        Comparer<TKey> orderComparer = Comparer<TKey>.Default;
-        EqualityComparer<TKey> equalityComparer = EqualityComparer<TKey>.Default;
-
-        TKey lastOrdered = keys[0];
-        TKey lastUnique = keys[0];
-        uniqueCount = 1;
-
+        // Leave an already-unique prefix untouched. Most unsorted inputs reject here without any writes.
         ref TKey keysRef = ref keys[0];
-        ref TValue valuesRef = ref values[0];
+        TKey previous = keysRef;
 
         for (int i = 1; i < keys.Length; i++)
         {
             TKey key = Unsafe.Add(ref keysRef, i);
 
-            if (orderComparer.Compare(lastOrdered, key) > 0)
+            if (key < previous)
             {
                 uniqueCount = 0;
                 return false;
             }
 
-            lastOrdered = key;
-
-            if (equalityComparer.Equals(key, lastUnique))
-                continue;
-
-            Unsafe.Add(ref keysRef, uniqueCount) = key;
-
-            if (uniqueCount != i)
-                Unsafe.Add(ref valuesRef, uniqueCount) = Unsafe.Add(ref valuesRef, i);
-
-            lastUnique = key;
-            uniqueCount++;
+            if (key == previous)
+                return TryCompactTail(keys, values, i, out uniqueCount);
+            previous = key;
         }
 
+        uniqueCount = keys.Length;
         return true;
 
-        static bool TryCompactSortedComparableKeys(Span<TKey> keys1, out int uniqueCount1)
+        static bool TryCompactTail(Span<TKey> keys, Span<TValue> values, int firstDuplicate, out int uniqueCount)
         {
-            Comparer<TKey> orderComparer = Comparer<TKey>.Default;
-            EqualityComparer<TKey> equalityComparer = EqualityComparer<TKey>.Default;
+            ref TKey keysRef = ref keys[0];
+            ref TValue valuesRef = ref MemoryMarshal.GetReference(values);
+            TKey previous = Unsafe.Add(ref keysRef, firstDuplicate);
+            uniqueCount = firstDuplicate;
 
-            TKey lastOrdered = keys1[0];
-            TKey lastUnique = keys1[0];
-            uniqueCount1 = 1;
-
-            ref TKey keysRef = ref keys1[0];
-
-            for (int i = 1; i < keys1.Length; i++)
+            for (int i = firstDuplicate + 1; i < keys.Length; i++)
             {
                 TKey key = Unsafe.Add(ref keysRef, i);
 
-                if (orderComparer.Compare(lastOrdered, key) > 0)
+                if (key < previous)
                 {
-                    uniqueCount1 = 0;
+                    uniqueCount = 0;
                     return false;
                 }
 
-                lastOrdered = key;
-
-                if (equalityComparer.Equals(key, lastUnique))
+                if (key == previous)
                     continue;
 
-                Unsafe.Add(ref keysRef, uniqueCount1) = key;
-                lastUnique = key;
-                uniqueCount1++;
+                Unsafe.Add(ref keysRef, uniqueCount) = key;
+                if (values.Length != 0)
+                    Unsafe.Add(ref valuesRef, uniqueCount) = Unsafe.Add(ref valuesRef, i);
+                previous = key;
+                uniqueCount++;
             }
 
             return true;
@@ -127,18 +107,6 @@ internal static partial class Deduplication
 
     private static void SortFallback<TKey, TValue>(TKey[] keys, TValue[] values, IComparer<TKey> comparer)
     {
-        // .NET does not always avoid virtual dispatch when the comparer is the default instance.
-        // A type check catches both the singleton and structurally-equivalent default comparers.
-        if (ReferenceEquals(comparer, Comparer<TKey>.Default) || comparer.GetType() == Comparer<TKey>.Default.GetType())
-        {
-            if (values.Length > 0)
-                Array.Sort(keys, values);
-            else
-                Array.Sort(keys);
-
-            return;
-        }
-
         if (values.Length > 0)
             Array.Sort(keys, values, comparer);
         else

@@ -1,3 +1,4 @@
+using System.Numerics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Abstracts;
@@ -207,7 +208,7 @@ public class NumericEarlyExitsTests
         Assert.Empty(exits);
     }
 
-    private static IEarlyExit[] GetExits<T>(List<(T Start, T End)> ranges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig cfg)
+    private static IEarlyExit[] GetExits<T>(List<(T Start, T End)> ranges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig cfg) where T : unmanaged, INumber<T>, IMinMaxValue<T>
     {
         cfg = cfg.WithoutEarlyExit(typeof(ValueLowByteBitmapEarlyExit));
 
