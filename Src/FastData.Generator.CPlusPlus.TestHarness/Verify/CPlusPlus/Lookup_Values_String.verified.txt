@@ -1,0 +1,125 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Array
+#include <algorithm>
+#include <array>
+#include <compare>
+#include <bit>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+
+class LookupTable
+{
+    public:
+
+
+    private:
+    inline static const std::array<std::optional<std::u8string_view>, 3> fdData0Storage =
+    {
+        std::optional<std::u8string_view>{std::u8string_view{u8"\x61\x6C\x70\x68\x61", 5}}, std::optional<std::u8string_view>{std::u8string_view{u8"\x62\x65\x74\x61", 4}}, std::optional<std::u8string_view>{std::u8string_view{u8"\x67\x61\x6D\x6D\x61", 5}}
+    };
+    inline static std::optional<std::span<std::optional<std::u8string_view> const>> const fdData0 = std::span{fdData0Storage};
+    inline static const std::array<std::int32_t, 3> fdData1Storage =
+    {
+        static_cast<std::int32_t>(1), static_cast<std::int32_t>(2), static_cast<std::int32_t>(3)
+    };
+    inline static std::optional<std::span<std::int32_t const>> const fdData1 = std::span{fdData1Storage};
+    public:
+    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
+    private:
+    public:
+    inline static std::int32_t const MinKeyLength = static_cast<std::int32_t>(4);
+    private:
+    public:
+    inline static std::int32_t const MaxKeyLength = static_cast<std::int32_t>(5);
+    private:
+    public:
+    inline static bool const HasNumber = false;
+    private:
+    public:
+    inline static bool const HasUppercase = false;
+    private:
+    public:
+    inline static bool const HasLowercase = true;
+    private:
+    public:
+    inline static bool const HasSymbol = false;
+    private:
+    public:
+    inline static bool const HasWhitespace = false;
+    private:
+    static std::int32_t fdFunction0(std::optional<std::u8string_view> fdVariable0)
+    {
+        std::int32_t fdVariable1{};
+        fdVariable1 = static_cast<std::int32_t>(0);
+        while ((fdVariable1 < static_cast<std::int32_t>(3)))
+        {
+            if (((*(fdData0))[fdVariable1] == fdVariable0))
+            {
+                return fdVariable1;
+            }
+            fdVariable1 = (fdVariable1 + static_cast<std::int32_t>(1));
+        }
+        return static_cast<std::int32_t>(-1);
+    }
+    static std::int64_t fdFunction1(std::int64_t fdVariable0)
+    {
+        if ((fdVariable0 < 2LL))
+        {
+            return (fdVariable0 + 1LL);
+        }
+        return -1LL;
+    }
+    static std::optional<std::u8string_view> fdFunction2(std::int64_t fdVariable0)
+    {
+        return (*(fdData0))[static_cast<std::int32_t>(fdVariable0)];
+    }
+    static std::int32_t fdFunction3(std::int64_t fdVariable0)
+    {
+        return (*(fdData1))[static_cast<std::int32_t>(fdVariable0)];
+    }
+    public:
+    static bool Contains(std::u8string_view key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    static bool TryLookup(std::u8string_view key, std::int32_t& value)
+    {
+        auto slot = fdFunction0(key);
+        if ((slot >= static_cast<std::int32_t>(0)))
+        {
+            value = (*(fdData1))[slot];
+            return true;
+        }
+        value = {};
+        return false;
+    }
+    static auto KeySpan() { return *(fdData0); }
+    static auto ValueSpan() { return *(fdData1); }
+    struct KeysRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction2(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static KeysRange Keys() { return {}; }
+    struct ValuesRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction3(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static ValuesRange Values() { return {}; }
+};

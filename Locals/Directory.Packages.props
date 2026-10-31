@@ -24,6 +24,7 @@
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <PackageVersion Include="Verify.DiffPlex" Version="3.4.0" />
     <PackageVersion Include="Verify.XunitV3" Version="33.3.4" />
+    <PackageVersion Include="xunit.v3.assert" Version="4.0.2" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.2" />
   </ItemGroup>
 </Project>

@@ -18,7 +18,8 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Library.Ir`: Typed portable intermediate representation, validation, and interpreter.
 * `Src/FastData.Generator`: Structure-context lowering, backend preparation, and shared IR source emission.
 * `Src/FastData.Generator.CSharp`, `Src/FastData.Generator.CPlusPlus`, and `Src/FastData.Generator.Rust`: IR-based language backends.
-* `Src/FastData.Generator.Harness` and `Src/FastData.Ir.*Harness.Runner`: Shared IR harness support and cross-language runners.
+* `Src/FastData.Generator.Harness`: Shared feature programs, native case catalog, Docker execution, snapshot tests, and benchmark controller.
+* `Src/FastData.Generator.*.TestHarness`: One xUnit project per language, with a shared entry point for tests and benchmarks.
 * `Src/FastData.SourceGenerator`: .NET Standard 2.0 Roslyn incremental frontend that reads attributes and invokes its embedded .NET 10 worker.
 * `Src/FastData.SourceGenerator.Worker`: .NET 10 generation executable; typed keys, values, and configuration cross a binary protocol, with generated source returned on stdout.
 * `Src/FastData.SourceGenerator.Attributes`: Assembly-level attribute API consumed by the source generator.

@@ -8,7 +8,7 @@ All language generation uses the portable IR. Core analysis and context generato
 2. `ContextLowerer` in `FastData.Generator` converts the context into a typed `FastDataProgram` with lookup, values, enumeration, and direct-storage contracts.
 3. `ExpressionProgramLowerer` validates structured expression-tree control flow. `ExpressionTranslator` translates it to portable IR, sharing hash and early-exit semantics across backends.
 4. Preparation names records/data/functions, selects builtin implementations, and preserves source facts such as value nullability and public model fields.
-5. A backend derived from `CodeGenerator` creates a `SourceEmitter`. The emitter renders prepared declarations and public APIs without selecting a different lookup algorithm or inventing capabilities.
+5. A backend derived from `CodeGenerator` creates an `SourceEmitter`. The emitter renders prepared declarations and public APIs without selecting a different lookup algorithm or inventing capabilities.
 
 Use `CSharpCodeGenerator`, `CPlusPlusCodeGenerator`, or `RustCodeGenerator`. C# accepts `CSharpCodeGeneratorConfig`, including namespace, public/internal visibility, static/instance/struct shape, and conditional branch policy. C++ and Rust accept `CodeGeneratorConfig`.
 
@@ -22,13 +22,39 @@ For Rust, `ITEM_COUNT` is `usize`; public metadata constants use upper snake cas
 
 ## Verification
 
-Run the generator unit tests and the shared native correctness runner:
+Each language has an xUnit harness project, `Src/FastData.Generator.<Language>.TestHarness`, whose tests derive from `HarnessTests<TBackend>` in `Src/FastData.Generator.Harness`. A new backend needs a `HarnessBackend` with a public parameterless constructor and a one-line test class:
 
-```powershell
-dotnet test --project Src/FastData.Generator.Tests/FastData.Generator.Tests.csproj -c Debug
-dotnet run --project Src/FastData.Ir.TestHarness.Runner/FastData.Ir.TestHarness.Runner.csproj -c Debug
+```csharp
+public sealed class RustHarnessTests(NativeHarnessFixture fixture) : HarnessTests<RustHarnessBackend>(fixture);
 ```
 
-The native runner uses the language backends in `FastData.Generator.<Language>.TestHarness` and shared support in `FastData.Generator.Harness`. It compiles and executes generated output in pinned Docker images, checking the shared lookup vectors and exposed capabilities. `FastData.Ir.BenchmarkHarness.Runner` reuses those backends for benchmarks.
+Give the project the `.TestHarness` suffix: `Imports/TestHarness.props` then makes it an xUnit project, references the shared base, and links the shared entry point in `Misc/TestHarness/Program.cs`.
 
-CLI and source generator tests retain Verify snapshots of public output. Review generated `.received.txt` files before updating their `.verified.txt` counterparts.
+```powershell
+dotnet test --solution FastData.slnx -c Debug
+dotnet test --project Src/FastData.Generator.Rust.TestHarness -c Debug -- --filter-not-trait "Requires=Docker"
+```
+
+Every harness inherits these tests:
+
+* **Feature program snapshots.** Hand-written IR programs in `Features/FeaturePrograms.cs` exercise literals, arithmetic, comparisons, logic, conversions, control flow, data, calls, and builtins. Each backend's output is snapshotted with Verify under `Verify/<Backend>/Feature_*.verified.txt` in its harness project. The programs are built with the backend's own encoding and native builtins, so a snapshot also shows which builtins fall back to IR.
+* **Lookup snapshots.** A few small lookups generated through the full pipeline snapshot each emitter's public API (`Lookup_*.verified.txt`). The C# harness also snapshots its declaration options (`Config_*.verified.txt`).
+* **Coverage.** `FeatureProgramsCoverEveryIrConstruct` fails when an IR node, operation, conversion, type, character kind, or builtin is not used by any feature program, so adding one to the IR requires extending the programs.
+* **Native tests.** Every shared vector, early-exit dataset, feature case, and feature program is compiled and run in the backend's pinned Docker image, checking membership, values, enumeration, and slices whenever core promises them. These tests carry the `Requires=Docker` trait and fail rather than skip when Docker is unavailable. Feature programs are self-checking: the generated program compares each function's results with the IR interpreter's.
+
+To approve snapshot changes, review the `.received.txt` files and rename them to `.verified.txt`.
+
+### Benchmarks
+
+```powershell
+dotnet run -c Release --project Src/FastData.Generator.Rust.TestHarness -- benchmark --dry-run
+dotnet run -c Release --project Src/FastData.Generator.CSharp.TestHarness -- benchmark --filter '*HashTable*'
+dotnet run -c Release --project Src/FastData.Generator.CSharp.TestHarness -- benchmark --plot --filter '*HashTable*'
+```
+
+Each harness benchmarks its own backends. Histories go to the shared `BenchmarkResults` directory, so `--plot` from any harness shows every language's series. The diagnostic options (`--emit-only`, `--list`, `--invocations`, `--samples`, `--warmups`, `--size`, `--key-length-size`, `--output`) select the fixed-sample runner instead of the adaptive controller.
+
+
+The C# native gate compiles and executes generated programs against the .NET 10 reference assemblies and runtime in the pinned SDK image.
+
+Floating-point value checks compare independently captured integer bits, including NaN payloads and the sign of zero. The native catalog also exercises default and xxHash64 full-tail string hash loops around read and lane boundaries, with and without ASCII case folding.

@@ -1,5 +1,6 @@
 using Genbox.FastData.Generator.Emission;
 using Genbox.FastData.Generator.Harness;
+using Genbox.FastData.Generator.Harness.Programs;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -39,29 +40,45 @@ public sealed class RustHarnessBackend : HarnessBackend
           }
           """;
 
-    protected override string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments) => operation switch
+    /// <inheritdoc />
+    public override string Compose(string lookup, string harness) => JoinLines(["mod generated {", Indent(lookup), "}", "use generated::*;", harness]);
+
+    protected override string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments)
     {
-        HarnessOperation.Contains => $"LookupTable::contains({Key(emitter.Lookup.Lookup.KeyType, arguments[0])})",
-        HarnessOperation.LookupMatches => $"(LookupTable::try_lookup({Key(emitter.Lookup.Lookup.KeyType, arguments[0])}) == {(FlatValues(emitter) ? arguments[1] : "Some(" + arguments[1] + ")")})",
-        HarnessOperation.LookupMiss => $"LookupTable::try_lookup({Key(emitter.Lookup.Lookup.KeyType, arguments[0])}).is_none()",
-        HarnessOperation.KeyCount => "(Self::actual_keys().len() as i32)",
-        HarnessOperation.KeyAt => $"Self::actual_keys()[{arguments[0]} as usize]",
-        HarnessOperation.ValueCount => "(Self::actual_values().len() as i32)",
-        HarnessOperation.ValueAt => $"Self::actual_values()[{arguments[0]} as usize]",
-        HarnessOperation.KeySpanCount => "(LookupTable::key_slice().len() as i32)",
-        HarnessOperation.KeySpanAt => ReferenceValue(emitter.Lookup.Lookup.KeyType) ? $"Some(LookupTable::key_slice()[{arguments[0]} as usize])" : $"LookupTable::key_slice()[{arguments[0]} as usize]",
-        HarnessOperation.ValueSpanCount => "(LookupTable::value_slice().len() as i32)",
-        HarnessOperation.ValueSpanAt => FlatValues(emitter) ? $"Some(LookupTable::value_slice()[{arguments[0]} as usize])" : $"LookupTable::value_slice()[{arguments[0]} as usize]",
-        HarnessOperation.Clock => "Self::clock()",
-        HarnessOperation.Elapsed => $"((Self::clock() - {arguments[0]}) as f64)",
-        HarnessOperation.Opaque => $"std::hint::black_box({arguments[0]})",
-        HarnessOperation.Consume => $"{{ std::hint::black_box({arguments[0]}); 0i64 }}",
-        HarnessOperation.Report => $"Self::report({string.Join(", ", arguments)})",
-        _ => throw new ArgumentOutOfRangeException(nameof(operation))
-    };
+        ArgumentNullException.ThrowIfNull(emitter);
+        return operation switch
+        {
+            HarnessOperation.Contains => $"LookupTable::contains({Key(emitter.Lookup.Lookup.KeyType, arguments[0])})",
+            HarnessOperation.LookupBitsMatches => $"LookupTable::try_lookup({Key(emitter.Lookup.Lookup.KeyType, arguments[0])}).is_some_and(|value| value.to_bits() == {arguments[1]})",
+            HarnessOperation.LookupMatches when emitter.Lookup.Lookup.ValueType?.IsFloatingPoint == true => $"LookupTable::try_lookup({Key(emitter.Lookup.Lookup.KeyType, arguments[0])}).is_some_and(|value| {ValueEquals(emitter, emitter.Lookup.Lookup.ValueType, "value", arguments[1])})",
+            HarnessOperation.LookupMatches => $"(LookupTable::try_lookup({Key(emitter.Lookup.Lookup.KeyType, arguments[0])}) == {(FlatValues(emitter) ? arguments[1] : "Some(" + arguments[1] + ")")} )",
+            HarnessOperation.LookupMiss => $"LookupTable::try_lookup({Key(emitter.Lookup.Lookup.KeyType, arguments[0])}).is_none()",
+            HarnessOperation.KeyCount => "(Self::actual_keys().len() as i32)",
+            HarnessOperation.KeyAt => $"Self::actual_keys()[{arguments[0]} as usize]",
+            HarnessOperation.ValueCount => "(Self::actual_values().len() as i32)",
+            HarnessOperation.ValueAt => $"Self::actual_values()[{arguments[0]} as usize]",
+            HarnessOperation.KeySpanCount => "(LookupTable::key_slice().len() as i32)",
+            HarnessOperation.KeySpanAt => ReferenceValue(emitter.Lookup.Lookup.KeyType) ? $"Some(LookupTable::key_slice()[{arguments[0]} as usize])" : $"LookupTable::key_slice()[{arguments[0]} as usize]",
+            HarnessOperation.ValueSpanCount => "(LookupTable::value_slice().len() as i32)",
+            HarnessOperation.ValueSpanAt => FlatValues(emitter) ? $"Some(LookupTable::value_slice()[{arguments[0]} as usize])" : $"LookupTable::value_slice()[{arguments[0]} as usize]",
+            HarnessOperation.Clock => "Self::clock()",
+            HarnessOperation.Elapsed => $"((Self::clock() - {arguments[0]}) as f64)",
+            HarnessOperation.Opaque => $"std::hint::black_box({arguments[0]})",
+            HarnessOperation.Consume => $"{{ std::hint::black_box({arguments[0]}); 0i64 }}",
+            HarnessOperation.Report => $"Self::report({string.Join(", ", arguments)})",
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+    }
+
+    protected override string ValueEquals(SourceEmitter emitter, IrType type, string left, string right)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return type.IsFloatingPoint ? $"(({left}).to_bits() == ({right}).to_bits())" : base.ValueEquals(emitter, type, left, right);
+    }
 
     protected override string ApiAdapters(SourceEmitter emitter)
     {
+        ArgumentNullException.ThrowIfNull(emitter);
         FastDataProgram lookup = emitter.Lookup.Lookup;
         SourceWriter writer = new SourceWriter();
 

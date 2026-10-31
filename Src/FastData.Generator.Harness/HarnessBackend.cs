@@ -1,4 +1,5 @@
 using Genbox.FastData.Generator.Emission;
+using Genbox.FastData.Generator.Harness.Programs;
 using Genbox.FastData.Generator.Prepared;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -14,6 +15,9 @@ public abstract class HarnessBackend
     /// <summary>Gets the pinned Docker image.</summary>
     public abstract string Image { get; }
 
+    /// <summary>Gets whether adaptive benchmark runs include this backend.</summary>
+    public virtual bool Benchmarked => true;
+
     /// <summary>Gets the generated source file extension.</summary>
     public abstract string Extension { get; }
 
@@ -22,6 +26,9 @@ public abstract class HarnessBackend
 
     /// <summary>Creates the execution command.</summary>
     public abstract string RunCommand(string id, string arguments);
+
+    /// <summary>Stages target-specific compiler inputs beside the generated source.</summary>
+    public virtual void PrepareBuildFiles(string directory) {}
 
     /// <summary>Creates the lookup generator for this language.</summary>
     public abstract CodeGenerator Generator();
@@ -33,6 +40,9 @@ public abstract class HarnessBackend
     /// <summary>Renders a benchmark harness for the supplied lookup and queries.</summary>
     public string RenderBenchmark(SourceEmitter emitter, IrArrayLiteralBase queries) =>
         Emit(emitter, BenchmarkHarnessBuilder.Build(queries), true);
+
+    /// <summary>Combines the generated library and its consumer harness.</summary>
+    public virtual string Compose(string lookup, string harness) => SourceWriter.JoinLines([lookup, harness]);
 
     private string Emit(SourceEmitter lookup, HarnessProgram program, bool benchmark)
     {
@@ -47,14 +57,18 @@ public abstract class HarnessBackend
         string Render(IrExpression expression, string[] arguments) => expression switch
         {
             HarnessData data => lookup.MemberReference(data.Name),
+            HarnessCall { Operation: HarnessOperation.ValueEquals } call => ValueEquals(lookup, call.Children[0].Type, arguments[0], arguments[1]),
             HarnessCall call => Operation(lookup, call.Operation, arguments),
             HarnessFunctionCall call => $"{lookup.MemberReference(call.Name)}({string.Join(", ", arguments)})",
             _ => throw new NotSupportedException($"Unsupported harness expression '{expression.GetType().Name}'.")
         };
     }
 
-    /// <summary>Renders a harness operation using the lookup contract.</summary>
+    /// <summary>Renders a harness operation using the lookup's key type.</summary>
     protected abstract string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments);
+
+    /// <summary>Renders content equality for a harness value.</summary>
+    protected virtual string ValueEquals(SourceEmitter emitter, IrType type, string left, string right) => $"({left} == {right})";
 
     /// <summary>Indents and wraps members in the language's harness scope and entry point.</summary>
     protected abstract string Wrap(string members, bool benchmark);

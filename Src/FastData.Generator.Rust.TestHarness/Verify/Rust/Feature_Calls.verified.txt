@@ -1,0 +1,75 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Custom
+
+
+
+pub struct LookupTable;
+
+#[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+impl LookupTable
+{
+
+    #[inline(always)]
+    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    #[inline(always)]
+    fn fdFunction0<'a>(mut fdVariable0: i32) -> i32
+    {
+        if ((fdVariable0 == 0i32))
+        {
+            if ((Self::fdFunction1(-9i64) == 81i64))
+            {
+                return 0i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 1i32))
+        {
+            if ((Self::fdFunction2(3i64, 4i64) == 25i64))
+            {
+                return 1i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 2i32))
+        {
+            if (((Self::fdFunction3(Some("hello"), 5i32) == true) && (Self::fdFunction3(Some("hi"), 5i32) == false)))
+            {
+                return 2i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 3i32))
+        {
+            if ((((Self::fdFunction5(7i32, 100u64, true, Some("text")) == 107u64) && (Self::fdFunction5(7i32, 100u64, false, Some("text")) == 100u64)) && (Self::fdFunction5(-1i32, 1u64, true, Some("ab")) == 1u64)))
+            {
+                return 3i32;
+            }
+            return -1i32;
+        }
+        return -1i32;
+    }
+    #[inline(always)]
+    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    {
+        return (fdVariable0 * fdVariable0);
+    }
+    #[inline(always)]
+    fn fdFunction2<'a>(mut fdVariable0: i64, mut fdVariable1: i64) -> i64
+    {
+        return (Self::fdFunction1(fdVariable0) + Self::fdFunction1(fdVariable1));
+    }
+    #[inline(always)]
+    fn fdFunction3<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> bool
+    {
+        return ((fdVariable0.unwrap().len() as i32) >= fdVariable1);
+    }
+    #[inline(always)]
+    fn fdFunction5<'a>(mut fdVariable0: i32, mut fdVariable1: u64, mut fdVariable2: bool, mut fdVariable3: Option<&'a str>) -> u64
+    {
+        if ((fdVariable2 && Self::fdFunction3(fdVariable3, 3i32)))
+        {
+            return (fdVariable1).wrapping_add(((fdVariable0 as u32) as u64));
+        }
+        return fdVariable1;
+    }
+}

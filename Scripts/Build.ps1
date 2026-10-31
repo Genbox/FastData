@@ -13,4 +13,5 @@ $Solution = "$Root/FastData.slnx"
 
 Invoke-DotNet restore $Solution --locked-mode
 Invoke-DotNet build $Solution -c $Config --no-restore
+# The language harnesses run their native tests in Docker as part of the solution tests.
 Invoke-DotNet test --solution $Solution -c $Config --no-build

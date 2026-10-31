@@ -118,9 +118,6 @@
     <Project Path="Src/FastData.Demo/FastData.Demo.csproj" />
     <Project Path="Src/FastData.Examples/FastData.Examples.csproj" />
     <Project Path="Src/FastData.Library.Testing/FastData.Library.Testing.csproj" />
-    <Project Path="Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj" />
-    <Project Path="Src/FastData.Ir.Harness.Runner/FastData.Ir.Harness.Runner.csproj" />
-    <Project Path="Src/FastData.Ir.TestHarness.Runner/FastData.Ir.TestHarness.Runner.csproj" />
     <Project Path="Src/FastData.Library.Ir.Tests/FastData.Library.Ir.Tests.csproj" />
     <Project Path="Src/FastData.Library.Ir/FastData.Library.Ir.csproj" />
     <Project Path="Src/FastData.Tests/FastData.Tests.csproj" />

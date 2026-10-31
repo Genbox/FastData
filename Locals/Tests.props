@@ -1,10 +1,5 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
-  <PropertyGroup>
-    <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
-    <Verify_SponsorshipExemptionUntil>2027-10</Verify_SponsorshipExemptionUntil>
-  </PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="Verify.DiffPlex" PrivateAssets="All" />
     <PackageReference Include="Verify.XunitV3" PrivateAssets="All" />

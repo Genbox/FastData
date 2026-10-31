@@ -5,15 +5,14 @@
 - Core library: `Src/FastData`.
 - Generators: `Src/FastData.Generator*` (CSharp, CPlusPlus, Rust).
 - CLI: `Src/FastData.Cli`.
-- Shared runtime array dispatch and analysis presets: `Src/FastData.Frontend`.
+- Logic shared by the CLI, source generator, and PowerShell module: `Src/FastData.Frontend`.
 - Source generator: `Src/FastData.SourceGenerator` and attributes in `Src/FastData.SourceGenerator.Attributes`.
 - Tests live under `Src/*Tests` (xUnit v3).
 - Benchmarks live under `Src/*Benchmarks` (BenchmarkDotNet).
 - Examples: `Src/FastData.Examples` and `Src/FastData.SourceGenerator.Examples`.
 - Shared test utilities: `Src/FastData.Library.Testing`.
-- Test harnesses: `Src/*TestHarness*` and `Src/FastData.Ir.TestHarness.Runner`.
+- Test harnesses: `Src/FastData.Generator.*.TestHarness` (one xUnit project per language) built on `Src/FastData.Generator.Harness`.
 - Console/demo apps live under `Src/*Console` and `Src/*Demo`.
-- Testbed app: `Src/FastData.Testbed`.
 - Docs live under `Docs/`.
 - Build/publish scripts live under `Scripts/`.
 - Local machine overrides live under `Locals/` (do not commit secrets).
@@ -29,12 +28,16 @@
 - Scripted build: `pwsh Scripts/Build.ps1`.
 - Test full solution: `dotnet test --solution FastData.slnx -c Debug`.
 - Test a single project: `dotnet test --project Src/FastData.Tests/FastData.Tests.csproj -c Debug`.
-- Test harness runner (uses real generators): `dotnet run --project Src/FastData.Ir.TestHarness.Runner/FastData.Ir.TestHarness.Runner.csproj -c Debug`.
+- Language harness tests (snapshots, coverage, and native runs in Docker): `dotnet test --project Src/FastData.Generator.Rust.TestHarness/FastData.Generator.Rust.TestHarness.csproj -c Debug`.
+- Skip the Docker-based native harness tests: append `-- --filter-not-trait "Requires=Docker"`.
 - Test project list:
   - `Src/FastData.Tests/FastData.Tests.csproj`
   - `Src/FastData.Cli.Tests/FastData.Cli.Tests.csproj`
   - `Src/FastData.Generator.Tests/FastData.Generator.Tests.csproj`
   - `Src/FastData.SourceGenerator.Tests/FastData.SourceGenerator.Tests.csproj`
+  - `Src/FastData.Generator.CSharp.TestHarness/FastData.Generator.CSharp.TestHarness.csproj`
+  - `Src/FastData.Generator.Rust.TestHarness/FastData.Generator.Rust.TestHarness.csproj`
+  - `Src/FastData.Generator.CPlusPlus.TestHarness/FastData.Generator.CPlusPlus.TestHarness.csproj`
 - Run a single test class:
   - `dotnet test --project Src/FastData.Tests/FastData.Tests.csproj -c Debug --filter-class "Namespace.ClassName"`
 - Run a single test method:
@@ -43,11 +46,10 @@
   - `dotnet test --project Src/FastData.Tests/FastData.Tests.csproj -c Debug --filter-query "/assemblyName/namespace/type/method[trait=value]"`
 - Optional analyzers (lint-like): `dotnet build FastData.slnx -c Debug -p:RunAnalyzersDuringBuild=true`.
 - Run benchmarks: `dotnet run -c Release --project Src/FastData.Benchmarks/FastData.Benchmarks.csproj`.
-- Generator benchmark harness:
-  - `dotnet run -c Release --project Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj`
-  - `dotnet run -c Release --project Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj -- --language CSharp`
-  - `dotnet run -c Release --project Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj -- --language CPlusPlus`
-  - `dotnet run -c Release --project Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj -- --language Rust`
+- Generator benchmark harness (each language harness benchmarks its own backends):
+  - `dotnet run -c Release --project Src/FastData.Generator.CSharp.TestHarness/FastData.Generator.CSharp.TestHarness.csproj -- benchmark`
+  - `dotnet run -c Release --project Src/FastData.Generator.CPlusPlus.TestHarness/FastData.Generator.CPlusPlus.TestHarness.csproj -- benchmark`
+  - `dotnet run -c Release --project Src/FastData.Generator.Rust.TestHarness/FastData.Generator.Rust.TestHarness.csproj -- benchmark --filter "*HashTable*"`
 - Run a specific benchmark (BenchmarkDotNet): `dotnet run -c Release --project Src/FastData.Benchmarks/FastData.Benchmarks.csproj -- --filter "*Hash*"`.
 
 ## Common Test Examples

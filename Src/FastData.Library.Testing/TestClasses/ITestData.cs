@@ -13,4 +13,5 @@ internal interface ITestData
     int MinSampleCount { get; }
     int MaxSampleCount { get; }
     string Generate(ICodeGenerator generator);
+    BenchmarkQueries GetBenchmarkQueries();
 }

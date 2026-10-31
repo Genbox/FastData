@@ -94,4 +94,29 @@ internal sealed class EarlyExitTestData<TKey>(
     }
 
     public override string ToString() => Identifier;
+
+    public BenchmarkQueries GetBenchmarkQueries()
+    {
+        (TKey[] keys, int expected, bool exact) = GetQueries();
+        return new BenchmarkQueries(keys, expected, exact);
+    }
+
+    public (TKey[] Keys, int ExpectedFoundCount, bool ValidateFoundCount) GetQueries()
+    {
+        int expectedFoundCount = BenchmarkQueryHelper.GetExpectedFoundCount(Workload, QueryCount);
+
+        Random rng = new Random(42);
+        TKey[] queryKeys = new TKey[QueryCount];
+        bool[] hitQueries = BenchmarkQueryHelper.CreateHitQueries(Workload, QueryCount, expectedFoundCount, rng);
+        int hitIndex = 0;
+        int missIndex = 0;
+
+        for (int i = 0; i < queryKeys.Length; i++)
+        {
+            TKey key = hitQueries[i] ? HitKeys[hitIndex++ % HitKeys.Length] : MissKeys[missIndex++ % MissKeys.Length];
+            queryKeys[i] = key;
+        }
+
+        return (queryKeys, expectedFoundCount, true);
+    }
 }

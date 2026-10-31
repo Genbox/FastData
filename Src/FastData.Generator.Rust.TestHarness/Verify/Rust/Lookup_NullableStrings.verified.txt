@@ -1,0 +1,76 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Array
+
+
+
+pub struct LookupTable;
+
+#[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+impl LookupTable
+{
+    const fdData0: Option<&'static [i32]> = Some(&[3i32, 7i32, 11i32]);
+    const fdData1: Option<&'static [Option<&'static str>]> = Some(&[None::<&'static str>, Some("seven"), Some("")]);
+    pub const ITEM_COUNT: usize = (3i32) as usize;
+    pub const MIN_KEY: i32 = 3i32;
+    pub const MAX_KEY: i32 = 11i32;
+    #[inline(always)]
+    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    #[inline(always)]
+    pub fn try_lookup(key: i32) -> Option<Option<&'static str>>
+    {
+        let slot = Self::fdFunction0(key);
+        if (slot >= 0i32) { Some((Self::fdData1).unwrap()[(slot) as usize]) } else { None }
+    }
+    pub fn key_slice() -> &'static [i32] { Self::fdData0.unwrap() }
+    pub fn value_slice() -> &'static [Option<&'static str>] { Self::fdData1.unwrap() }
+    pub fn keys() -> impl Iterator<Item = i32>
+    {
+        let mut position = -1i64;
+        core::iter::from_fn(move || {
+            position = Self::fdFunction1(position);
+            if (position >= 0i64) { Some(Self::fdFunction2(position)) } else { None }
+        }).fuse()
+    }
+    pub fn values() -> impl Iterator<Item = Option<&'static str>>
+    {
+        let mut position = -1i64;
+        core::iter::from_fn(move || {
+            position = Self::fdFunction1(position);
+            if (position >= 0i64) { Some(Self::fdFunction3(position)) } else { None }
+        }).fuse()
+    }
+    #[inline(always)]
+    fn fdFunction0<'a>(mut fdVariable0: i32) -> i32
+    {
+        let mut fdVariable1: i32 = Default::default();
+        fdVariable1 = 0i32;
+        while ((fdVariable1 < 3i32))
+        {
+            if (((Self::fdData0).unwrap()[(fdVariable1) as usize] == fdVariable0))
+            {
+                return fdVariable1;
+            }
+            fdVariable1 = (fdVariable1 + 1i32);
+        }
+        return -1i32;
+    }
+    #[inline(always)]
+    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    {
+        if ((fdVariable0 < 2i64))
+        {
+            return (fdVariable0 + 1i64);
+        }
+        return -1i64;
+    }
+    #[inline(always)]
+    fn fdFunction2<'a>(mut fdVariable0: i64) -> i32
+    {
+        return (Self::fdData0).unwrap()[((fdVariable0 as i32)) as usize];
+    }
+    #[inline(always)]
+    fn fdFunction3<'a>(mut fdVariable0: i64) -> Option<&'a str>
+    {
+        return (Self::fdData1).unwrap()[((fdVariable0 as i32)) as usize];
+    }
+}

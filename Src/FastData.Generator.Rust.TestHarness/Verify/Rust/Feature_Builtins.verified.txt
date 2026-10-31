@@ -1,0 +1,165 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Custom
+
+
+
+pub struct LookupTable;
+
+#[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+impl LookupTable
+{
+
+    #[inline(always)]
+    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    #[inline(always)]
+    fn fdFunction0<'a>(mut fdVariable0: i32) -> i32
+    {
+        if ((fdVariable0 == 0i32))
+        {
+            if ((((Self::fdFunction2(Some("A\u{e9}\u{1f600}z"), 0i32) == 65u8) && (Self::fdFunction2(Some("A\u{e9}\u{1f600}z"), 1i32) == 195u8)) && (Self::fdFunction2(Some("A\u{e9}\u{1f600}z"), 3i32) == 240u8)))
+            {
+                return 0i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 1i32))
+        {
+            if ((((Self::fdFunction4(Some("")) == 0i32) && (Self::fdFunction4(Some("plain")) == 5i32)) && (Self::fdFunction4(Some("A\u{e9}\u{1f600}z")) == 8i32)))
+            {
+                return 1i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 2i32))
+        {
+            if (((((Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 0i32, Some("A")) == true) && (Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 1i32, Some("\u{e9}")) == true)) && (Self::fdFunction6(Some("prefix-suffix"), 7i32, Some("suffix")) == true)) && (Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 0i32, Some("B")) == false)))
+            {
+                return 2i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 3i32))
+        {
+            if (((Self::fdFunction8(Some("plain")) == true) && (Self::fdFunction8(Some("A\u{e9}\u{1f600}z")) == false)))
+            {
+                return 3i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 4i32))
+        {
+            if (((Self::fdFunction10(Some("0123456789abcdef"), 0i32) == 48u32) && (Self::fdFunction10(Some("0123456789abcdef"), 3i32) == 51u32)))
+            {
+                return 4i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 5i32))
+        {
+            if (((Self::fdFunction12(Some("0123456789abcdef"), 0i32) == 12592u32) && (Self::fdFunction12(Some("0123456789abcdef"), 3i32) == 13363u32)))
+            {
+                return 5i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 6i32))
+        {
+            if (((Self::fdFunction14(Some("0123456789abcdef"), 0i32) == 858927408u32) && (Self::fdFunction14(Some("0123456789abcdef"), 3i32) == 909456435u32)))
+            {
+                return 6i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 7i32))
+        {
+            if (((Self::fdFunction16(Some("0123456789abcdef"), 0i32) == 3978425819141910832u64) && (Self::fdFunction16(Some("0123456789abcdef"), 3i32) == 7005692505135330355u64)))
+            {
+                return 7i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 8i32))
+        {
+            if ((((Self::fdFunction18(18446744073709551615u64, 18446744073709551615u64) == 18446744073709551614u64) && (Self::fdFunction18(9223372036854775808u64, 4u64) == 2u64)) && (Self::fdFunction18(12345u64, 678u64) == 0u64)))
+            {
+                return 8i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 9i32))
+        {
+            if ((((((Self::fdFunction20(0u64) == 0i32) && (Self::fdFunction20(1u64) == 1i32)) && (Self::fdFunction20(240u64) == 4i32)) && (Self::fdFunction20(9223372036854775808u64) == 1i32)) && (Self::fdFunction20(18446744073709551615u64) == 64i32)))
+            {
+                return 9i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 10i32))
+        {
+            if ((((((Self::fdFunction22(0u64) == 64i32) && (Self::fdFunction22(1u64) == 0i32)) && (Self::fdFunction22(240u64) == 4i32)) && (Self::fdFunction22(9223372036854775808u64) == 63i32)) && (Self::fdFunction22(18446744073709551615u64) == 0i32)))
+            {
+                return 10i32;
+            }
+            return -1i32;
+        }
+        return -1i32;
+    }
+    #[inline(always)]
+    fn fdFunction2<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u8
+    {
+        return fdVariable0.unwrap().as_bytes()[(fdVariable1) as usize];
+    }
+    #[inline(always)]
+    fn fdFunction4<'a>(mut fdVariable0: Option<&'a str>) -> i32
+    {
+        return (fdVariable0.unwrap().len() as i32);
+    }
+    #[inline(always)]
+    fn fdFunction6<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32, mut fdVariable2: Option<&'a str>) -> bool
+    {
+        return {
+            let (text, offset, fragment) = (fdVariable0.unwrap().as_bytes(), (fdVariable1) as usize, (fdVariable2).unwrap().as_bytes());
+            &text[offset..offset + fragment.len()] == fragment
+        };
+    }
+    #[inline(always)]
+    fn fdFunction8<'a>(mut fdVariable0: Option<&'a str>) -> bool
+    {
+        return fdVariable0.unwrap().is_ascii();
+    }
+    #[inline(always)]
+    fn fdFunction10<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u32
+    {
+        return (fdVariable0.unwrap().as_bytes()[(fdVariable1) as usize] as u32);
+    }
+    #[inline(always)]
+    fn fdFunction12<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u32
+    {
+        return (unsafe { u16::from_le(core::ptr::read_unaligned(fdVariable0.unwrap().as_ptr().add((fdVariable1) as usize) as *const u16)) } as u32);
+    }
+    #[inline(always)]
+    fn fdFunction14<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u32
+    {
+        return (unsafe { u32::from_le(core::ptr::read_unaligned(fdVariable0.unwrap().as_ptr().add((fdVariable1) as usize) as *const u32)) } as u32);
+    }
+    #[inline(always)]
+    fn fdFunction16<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u64
+    {
+        return (unsafe { u64::from_le(core::ptr::read_unaligned(fdVariable0.unwrap().as_ptr().add((fdVariable1) as usize) as *const u64)) } as u64);
+    }
+    #[inline(always)]
+    fn fdFunction18<'a>(mut fdVariable0: u64, mut fdVariable1: u64) -> u64
+    {
+        return (((fdVariable0 as u128) * (fdVariable1 as u128) >> 64) as u64);
+    }
+    #[inline(always)]
+    fn fdFunction20<'a>(mut fdVariable0: u64) -> i32
+    {
+        return ((fdVariable0).count_ones() as i32);
+    }
+    #[inline(always)]
+    fn fdFunction22<'a>(mut fdVariable0: u64) -> i32
+    {
+        return ((fdVariable0).trailing_zeros() as i32);
+    }
+}

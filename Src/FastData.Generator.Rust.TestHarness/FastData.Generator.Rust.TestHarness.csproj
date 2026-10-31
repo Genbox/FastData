@@ -1,15 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <Import Project="../../Imports/Library.props" />
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <IsPackable>false</IsPackable>
   </PropertyGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="../FastData.Generator.Rust/FastData.Generator.Rust.csproj" />
-    <ProjectReference Include="../FastData.Generator.Harness/FastData.Generator.Harness.csproj" />
-  </ItemGroup>
 
 </Project>

@@ -77,4 +77,31 @@ internal class TestData<TKey>(StructureType structureType, TKey[] keys, Benchmar
 
         return hitKeys;
     }
+
+    public BenchmarkQueries GetBenchmarkQueries()
+    {
+        (TKey[] queries, int expected, bool exact) = GetQueries();
+        return new BenchmarkQueries(queries, expected, exact);
+    }
+
+    public (TKey[] Keys, int ExpectedFoundCount, bool ValidateFoundCount) GetQueries()
+    {
+        int expectedFoundCount = BenchmarkQueryHelper.GetExpectedFoundCount(Workload, QueryCount);
+
+        Random rng = new Random(42);
+        TKey[] queryKeys = new TKey[QueryCount];
+        bool[] hitQueries = BenchmarkQueryHelper.CreateHitQueries(Workload, QueryCount, expectedFoundCount, rng);
+        TKey[] hitKeys = Workload == BenchmarkWorkload.Miss ? [] : CreateHitKeys(rng, expectedFoundCount);
+        TKey[] missKeys = Workload == BenchmarkWorkload.Hit ? [] : CreateMissKeys();
+        int hitIndex = 0;
+        int missIndex = 0;
+
+        for (int i = 0; i < queryKeys.Length; i++)
+        {
+            TKey key = hitQueries[i] ? hitKeys[hitIndex++ % hitKeys.Length] : missKeys[missIndex++ % missKeys.Length];
+            queryKeys[i] = key;
+        }
+
+        return (queryKeys, expectedFoundCount, ValidateFoundCount);
+    }
 }

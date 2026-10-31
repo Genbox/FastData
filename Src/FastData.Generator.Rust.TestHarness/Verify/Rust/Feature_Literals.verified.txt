@@ -1,0 +1,591 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Custom
+
+
+
+pub struct LookupTable;
+
+#[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+impl LookupTable
+{
+
+    #[inline(always)]
+    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    #[inline(always)]
+    fn fdFunction0<'a>(mut fdVariable0: i32) -> i32
+    {
+        if ((fdVariable0 == 0i32))
+        {
+            if ((Self::fdFunction1() == true))
+            {
+                return 0i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 1i32))
+        {
+            if ((Self::fdFunction2() == false))
+            {
+                return 1i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 2i32))
+        {
+            if ((Self::fdFunction3() == 65u8))
+            {
+                return 2i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 3i32))
+        {
+            if ((Self::fdFunction4() == 92u8))
+            {
+                return 3i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 4i32))
+        {
+            if ((Self::fdFunction5() == 39u8))
+            {
+                return 4i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 5i32))
+        {
+            if ((Self::fdFunction6() == 34u16))
+            {
+                return 5i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 6i32))
+        {
+            if ((Self::fdFunction7() == 57344u16))
+            {
+                return 6i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 7i32))
+        {
+            if ((Self::fdFunction8() == -128i8))
+            {
+                return 7i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 8i32))
+        {
+            if ((Self::fdFunction9() == 127i8))
+            {
+                return 8i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 9i32))
+        {
+            if ((Self::fdFunction10() == 255u8))
+            {
+                return 9i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 10i32))
+        {
+            if ((Self::fdFunction11() == -32768i16))
+            {
+                return 10i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 11i32))
+        {
+            if ((Self::fdFunction12() == 32767i16))
+            {
+                return 11i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 12i32))
+        {
+            if ((Self::fdFunction13() == 65535u16))
+            {
+                return 12i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 13i32))
+        {
+            if ((Self::fdFunction14() == -2147483648i32))
+            {
+                return 13i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 14i32))
+        {
+            if ((Self::fdFunction15() == 2147483647i32))
+            {
+                return 14i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 15i32))
+        {
+            if ((Self::fdFunction16() == 4294967295u32))
+            {
+                return 15i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 16i32))
+        {
+            if ((Self::fdFunction17() == -9223372036854775808i64))
+            {
+                return 16i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 17i32))
+        {
+            if ((Self::fdFunction18() == 9223372036854775807i64))
+            {
+                return 17i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 18i32))
+        {
+            if ((Self::fdFunction19() == 18446744073709551615u64))
+            {
+                return 18i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 19i32))
+        {
+            if ((((Self::fdFunction20()).to_bits() as u32) == 0u32))
+            {
+                return 19i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 20i32))
+        {
+            if ((((Self::fdFunction21()).to_bits() as u32) == 2147483648u32))
+            {
+                return 20i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 21i32))
+        {
+            if ((((Self::fdFunction22()).to_bits() as u32) == 2143289410u32))
+            {
+                return 21i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 22i32))
+        {
+            if ((((Self::fdFunction23()).to_bits() as u32) == 2139095040u32))
+            {
+                return 22i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 23i32))
+        {
+            if ((((Self::fdFunction24()).to_bits() as u32) == 4286578688u32))
+            {
+                return 23i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 24i32))
+        {
+            if ((((Self::fdFunction25()).to_bits() as u32) == 1u32))
+            {
+                return 24i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 25i32))
+        {
+            if ((((Self::fdFunction26()).to_bits() as u32) == 2139095039u32))
+            {
+                return 25i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 26i32))
+        {
+            if ((((Self::fdFunction27()).to_bits() as u32) == 1069547520u32))
+            {
+                return 26i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 27i32))
+        {
+            if ((((Self::fdFunction28()).to_bits() as u64) == 0u64))
+            {
+                return 27i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 28i32))
+        {
+            if ((((Self::fdFunction29()).to_bits() as u64) == 9223372036854775808u64))
+            {
+                return 28i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 29i32))
+        {
+            if ((((Self::fdFunction30()).to_bits() as u64) == 9221120237041090626u64))
+            {
+                return 29i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 30i32))
+        {
+            if ((((Self::fdFunction31()).to_bits() as u64) == 9218868437227405312u64))
+            {
+                return 30i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 31i32))
+        {
+            if ((((Self::fdFunction32()).to_bits() as u64) == 18442240474082181120u64))
+            {
+                return 31i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 32i32))
+        {
+            if ((((Self::fdFunction33()).to_bits() as u64) == 1u64))
+            {
+                return 32i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 33i32))
+        {
+            if ((((Self::fdFunction34()).to_bits() as u64) == 9218868437227405311u64))
+            {
+                return 33i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 34i32))
+        {
+            if ((((Self::fdFunction35()).to_bits() as u64) == 4591870180066957722u64))
+            {
+                return 34i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 35i32))
+        {
+            if ((Self::fdFunction36() == Some("")))
+            {
+                return 35i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 36i32))
+        {
+            if ((Self::fdFunction37() == Some("plain")))
+            {
+                return 36i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 37i32))
+        {
+            if ((Self::fdFunction38() == Some("quote\"key")))
+            {
+                return 37i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 38i32))
+        {
+            if ((Self::fdFunction39() == Some("back\\slash")))
+            {
+                return 38i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 39i32))
+        {
+            if ((Self::fdFunction40() == Some("line\u{a}feed\u{9}tab\u{d}return")))
+            {
+                return 39i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 40i32))
+        {
+            if ((Self::fdFunction41() == Some("nul\u{0}byte")))
+            {
+                return 40i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 41i32))
+        {
+            if ((Self::fdFunction42() == Some("\u{1f600}")))
+            {
+                return 41i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 42i32))
+        {
+            if ((Self::fdFunction43() == Some("\u{e000}")))
+            {
+                return 42i32;
+            }
+            return -1i32;
+        }
+        if ((fdVariable0 == 43i32))
+        {
+            if ((Self::fdFunction44() == Some("{braces} $dollar #hash %d")))
+            {
+                return 43i32;
+            }
+            return -1i32;
+        }
+        return -1i32;
+    }
+    #[inline(always)]
+    fn fdFunction1<'a>() -> bool
+    {
+        return true;
+    }
+    #[inline(always)]
+    fn fdFunction2<'a>() -> bool
+    {
+        return false;
+    }
+    #[inline(always)]
+    fn fdFunction3<'a>() -> u8
+    {
+        return 65u8;
+    }
+    #[inline(always)]
+    fn fdFunction4<'a>() -> u8
+    {
+        return 92u8;
+    }
+    #[inline(always)]
+    fn fdFunction5<'a>() -> u8
+    {
+        return 39u8;
+    }
+    #[inline(always)]
+    fn fdFunction6<'a>() -> u16
+    {
+        return 34u16;
+    }
+    #[inline(always)]
+    fn fdFunction7<'a>() -> u16
+    {
+        return 57344u16;
+    }
+    #[inline(always)]
+    fn fdFunction8<'a>() -> i8
+    {
+        return -128i8;
+    }
+    #[inline(always)]
+    fn fdFunction9<'a>() -> i8
+    {
+        return 127i8;
+    }
+    #[inline(always)]
+    fn fdFunction10<'a>() -> u8
+    {
+        return 255u8;
+    }
+    #[inline(always)]
+    fn fdFunction11<'a>() -> i16
+    {
+        return -32768i16;
+    }
+    #[inline(always)]
+    fn fdFunction12<'a>() -> i16
+    {
+        return 32767i16;
+    }
+    #[inline(always)]
+    fn fdFunction13<'a>() -> u16
+    {
+        return 65535u16;
+    }
+    #[inline(always)]
+    fn fdFunction14<'a>() -> i32
+    {
+        return -2147483648i32;
+    }
+    #[inline(always)]
+    fn fdFunction15<'a>() -> i32
+    {
+        return 2147483647i32;
+    }
+    #[inline(always)]
+    fn fdFunction16<'a>() -> u32
+    {
+        return 4294967295u32;
+    }
+    #[inline(always)]
+    fn fdFunction17<'a>() -> i64
+    {
+        return -9223372036854775808i64;
+    }
+    #[inline(always)]
+    fn fdFunction18<'a>() -> i64
+    {
+        return 9223372036854775807i64;
+    }
+    #[inline(always)]
+    fn fdFunction19<'a>() -> u64
+    {
+        return 18446744073709551615u64;
+    }
+    #[inline(always)]
+    fn fdFunction20<'a>() -> f32
+    {
+        return f32::from_bits(0u32);
+    }
+    #[inline(always)]
+    fn fdFunction21<'a>() -> f32
+    {
+        return f32::from_bits(2147483648u32);
+    }
+    #[inline(always)]
+    fn fdFunction22<'a>() -> f32
+    {
+        return f32::from_bits(2143289410u32);
+    }
+    #[inline(always)]
+    fn fdFunction23<'a>() -> f32
+    {
+        return f32::from_bits(2139095040u32);
+    }
+    #[inline(always)]
+    fn fdFunction24<'a>() -> f32
+    {
+        return f32::from_bits(4286578688u32);
+    }
+    #[inline(always)]
+    fn fdFunction25<'a>() -> f32
+    {
+        return f32::from_bits(1u32);
+    }
+    #[inline(always)]
+    fn fdFunction26<'a>() -> f32
+    {
+        return f32::from_bits(2139095039u32);
+    }
+    #[inline(always)]
+    fn fdFunction27<'a>() -> f32
+    {
+        return f32::from_bits(1069547520u32);
+    }
+    #[inline(always)]
+    fn fdFunction28<'a>() -> f64
+    {
+        return f64::from_bits(0u64);
+    }
+    #[inline(always)]
+    fn fdFunction29<'a>() -> f64
+    {
+        return f64::from_bits(9223372036854775808u64);
+    }
+    #[inline(always)]
+    fn fdFunction30<'a>() -> f64
+    {
+        return f64::from_bits(9221120237041090626u64);
+    }
+    #[inline(always)]
+    fn fdFunction31<'a>() -> f64
+    {
+        return f64::from_bits(9218868437227405312u64);
+    }
+    #[inline(always)]
+    fn fdFunction32<'a>() -> f64
+    {
+        return f64::from_bits(18442240474082181120u64);
+    }
+    #[inline(always)]
+    fn fdFunction33<'a>() -> f64
+    {
+        return f64::from_bits(1u64);
+    }
+    #[inline(always)]
+    fn fdFunction34<'a>() -> f64
+    {
+        return f64::from_bits(9218868437227405311u64);
+    }
+    #[inline(always)]
+    fn fdFunction35<'a>() -> f64
+    {
+        return f64::from_bits(4591870180066957722u64);
+    }
+    #[inline(always)]
+    fn fdFunction36<'a>() -> Option<&'a str>
+    {
+        return Some("");
+    }
+    #[inline(always)]
+    fn fdFunction37<'a>() -> Option<&'a str>
+    {
+        return Some("plain");
+    }
+    #[inline(always)]
+    fn fdFunction38<'a>() -> Option<&'a str>
+    {
+        return Some("quote\"key");
+    }
+    #[inline(always)]
+    fn fdFunction39<'a>() -> Option<&'a str>
+    {
+        return Some("back\\slash");
+    }
+    #[inline(always)]
+    fn fdFunction40<'a>() -> Option<&'a str>
+    {
+        return Some("line\u{a}feed\u{9}tab\u{d}return");
+    }
+    #[inline(always)]
+    fn fdFunction41<'a>() -> Option<&'a str>
+    {
+        return Some("nul\u{0}byte");
+    }
+    #[inline(always)]
+    fn fdFunction42<'a>() -> Option<&'a str>
+    {
+        return Some("\u{1f600}");
+    }
+    #[inline(always)]
+    fn fdFunction43<'a>() -> Option<&'a str>
+    {
+        return Some("\u{e000}");
+    }
+    #[inline(always)]
+    fn fdFunction44<'a>() -> Option<&'a str>
+    {
+        return Some("{braces} $dollar #hash %d");
+    }
+}

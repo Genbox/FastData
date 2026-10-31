@@ -1,5 +1,6 @@
 using Genbox.FastData.Generator.Emission;
 using Genbox.FastData.Generator.Harness;
+using Genbox.FastData.Generator.Harness.Programs;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -47,29 +48,45 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
           }
           """;
 
-    protected override string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments) => operation switch
+    protected override string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments)
     {
-        HarnessOperation.Contains => $"LookupTable::Contains({Key(emitter.Lookup.Lookup.KeyType, arguments[0])})",
-        HarnessOperation.LookupMatches => $"Matches({arguments[0]}, {arguments[1]})",
-        HarnessOperation.LookupMiss => $"Miss({arguments[0]})",
-        HarnessOperation.KeyCount => "static_cast<std::int32_t>(actualKeys().size())",
-        HarnessOperation.KeyAt => $"actualKeys()[{arguments[0]}]",
-        HarnessOperation.ValueCount => "static_cast<std::int32_t>(actualValues().size())",
-        HarnessOperation.ValueAt => $"actualValues()[{arguments[0]}]",
-        HarnessOperation.KeySpanCount => "static_cast<std::int32_t>(LookupTable::KeySpan().size())",
-        HarnessOperation.KeySpanAt => $"LookupTable::KeySpan()[{arguments[0]}]",
-        HarnessOperation.ValueSpanCount => "static_cast<std::int32_t>(LookupTable::ValueSpan().size())",
-        HarnessOperation.ValueSpanAt => $"LookupTable::ValueSpan()[{arguments[0]}]",
-        HarnessOperation.Clock => "Clock()",
-        HarnessOperation.Elapsed => $"static_cast<double>(Clock() - {arguments[0]})",
-        HarnessOperation.Opaque => $"Opaque({arguments[0]})",
-        HarnessOperation.Consume => $"Consume({arguments[0]})",
-        HarnessOperation.Report => $"Report({string.Join(", ", arguments)})",
-        _ => throw new ArgumentOutOfRangeException(nameof(operation))
-    };
+        ArgumentNullException.ThrowIfNull(emitter);
+        return operation switch
+        {
+            HarnessOperation.Contains => $"LookupTable::Contains({Key(emitter.Lookup.Lookup.KeyType, arguments[0])})",
+            HarnessOperation.LookupMatches => $"Matches({arguments[0]}, {arguments[1]})",
+            HarnessOperation.LookupBitsMatches => $"MatchesBits({arguments[0]}, {arguments[1]})",
+            HarnessOperation.LookupMiss => $"Miss({arguments[0]})",
+            HarnessOperation.KeyCount => "static_cast<std::int32_t>(actualKeys().size())",
+            HarnessOperation.KeyAt => $"actualKeys()[{arguments[0]}]",
+            HarnessOperation.ValueCount => "static_cast<std::int32_t>(actualValues().size())",
+            HarnessOperation.ValueAt => $"actualValues()[{arguments[0]}]",
+            HarnessOperation.KeySpanCount => "static_cast<std::int32_t>(LookupTable::KeySpan().size())",
+            HarnessOperation.KeySpanAt => $"LookupTable::KeySpan()[{arguments[0]}]",
+            HarnessOperation.ValueSpanCount => "static_cast<std::int32_t>(LookupTable::ValueSpan().size())",
+            HarnessOperation.ValueSpanAt => $"LookupTable::ValueSpan()[{arguments[0]}]",
+            HarnessOperation.Clock => "Clock()",
+            HarnessOperation.Elapsed => $"static_cast<double>(Clock() - {arguments[0]})",
+            HarnessOperation.Opaque => $"Opaque({arguments[0]})",
+            HarnessOperation.Consume => $"Consume({arguments[0]})",
+            HarnessOperation.Report => $"Report({string.Join(", ", arguments)})",
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+    }
+
+    protected override string ValueEquals(SourceEmitter emitter, IrType type, string left, string right)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        if (type.IsFloatingPoint)
+            return $"({FloatingBits(type, left)} == {FloatingBits(type, right)})";
+        return type.Kind == IrTypeKind.Record ? $"((!({left}) || !({right})) ? ({left}) == ({right}) : *({left}) == *({right}))" : base.ValueEquals(emitter, type, left, right);
+    }
+
+    private static string FloatingBits(IrType type, string value) => $"std::bit_cast<std::uint{type.BitWidth}_t>({value})";
 
     protected override string ApiAdapters(SourceEmitter emitter)
     {
+        ArgumentNullException.ThrowIfNull(emitter);
         FastDataProgram lookup = emitter.Lookup.Lookup;
         SourceWriter writer = new SourceWriter();
         string keyType = emitter.Type(lookup.KeyType);
@@ -79,6 +96,8 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
         {
             string valueType = emitter.Type(lookup.ValueType!);
             string equals = lookup.ValueType == IrType.String ? new CPlusPlusText(emitter.Lookup.Encoding).Comparison(BinaryOperation.Equal, "value", "expected") : "value == expected";
+            if (lookup.ValueType!.Kind == IrTypeKind.Record || lookup.ValueType.IsFloatingPoint)
+                equals = ValueEquals(emitter, lookup.ValueType, "value", "expected");
 
             writer.Line($$"""
                           static bool Matches({{keyType}} key, {{valueType}} expected)
@@ -92,6 +111,8 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
                               return !LookupTable::TryLookup({{Key(lookup.KeyType, "key")}}, value);
                           }
                           """);
+            if (lookup.ValueType.IsFloatingPoint)
+                writer.Line($"static bool MatchesBits({keyType} key, std::uint{lookup.ValueType.BitWidth}_t expected) {{ {valueType} value{{}}; return LookupTable::TryLookup({Key(lookup.KeyType, "key")}, value) && {FloatingBits(lookup.ValueType, "value")} == expected; }}");
         }
 
         if (lookup.Contract.Enumeration == null)

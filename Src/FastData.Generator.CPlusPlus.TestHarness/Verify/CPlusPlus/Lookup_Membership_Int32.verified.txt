@@ -1,0 +1,75 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Array
+#include <algorithm>
+#include <array>
+#include <compare>
+#include <bit>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+
+class LookupTable
+{
+    public:
+
+
+    private:
+    inline static const std::array<std::int32_t, 3> fdData0Storage =
+    {
+        static_cast<std::int32_t>(3), static_cast<std::int32_t>(7), static_cast<std::int32_t>(11)
+    };
+    inline static std::optional<std::span<std::int32_t const>> const fdData0 = std::span{fdData0Storage};
+    public:
+    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
+    private:
+    public:
+    inline static std::int32_t const MinKey = static_cast<std::int32_t>(3);
+    private:
+    public:
+    inline static std::int32_t const MaxKey = static_cast<std::int32_t>(11);
+    private:
+    static std::int32_t fdFunction0(std::int32_t fdVariable0)
+    {
+        std::int32_t fdVariable1{};
+        fdVariable1 = static_cast<std::int32_t>(0);
+        while ((fdVariable1 < static_cast<std::int32_t>(3)))
+        {
+            if (((*(fdData0))[fdVariable1] == fdVariable0))
+            {
+                return fdVariable1;
+            }
+            fdVariable1 = (fdVariable1 + static_cast<std::int32_t>(1));
+        }
+        return static_cast<std::int32_t>(-1);
+    }
+    static std::int64_t fdFunction1(std::int64_t fdVariable0)
+    {
+        if ((fdVariable0 < 2LL))
+        {
+            return (fdVariable0 + 1LL);
+        }
+        return -1LL;
+    }
+    static std::int32_t fdFunction2(std::int64_t fdVariable0)
+    {
+        return (*(fdData0))[static_cast<std::int32_t>(fdVariable0)];
+    }
+    public:
+    static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    static auto KeySpan() { return *(fdData0); }
+    struct KeysRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction2(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static KeysRange Keys() { return {}; }
+};

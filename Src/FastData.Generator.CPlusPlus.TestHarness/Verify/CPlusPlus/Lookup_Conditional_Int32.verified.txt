@@ -1,0 +1,112 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Conditional
+#include <algorithm>
+#include <array>
+#include <compare>
+#include <bit>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+
+class LookupTable
+{
+    public:
+
+
+    private:
+    inline static const std::array<std::int32_t, 3> fdData0Storage =
+    {
+        static_cast<std::int32_t>(2), static_cast<std::int32_t>(1), static_cast<std::int32_t>(3)
+    };
+    inline static std::optional<std::span<std::int32_t const>> const fdData0 = std::span{fdData0Storage};
+    public:
+    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
+    private:
+    public:
+    inline static std::int32_t const MinKey = static_cast<std::int32_t>(3);
+    private:
+    public:
+    inline static std::int32_t const MaxKey = static_cast<std::int32_t>(11);
+    private:
+    static std::int32_t fdFunction0(std::int32_t fdVariable0)
+    {
+        switch (fdVariable0)
+        {
+            case static_cast<std::int32_t>(3): return static_cast<std::int32_t>(0);
+            case static_cast<std::int32_t>(7): return static_cast<std::int32_t>(1);
+            case static_cast<std::int32_t>(11): return static_cast<std::int32_t>(2);
+        }
+        return static_cast<std::int32_t>(-1);
+    }
+    static std::int64_t fdFunction1(std::int64_t fdVariable0)
+    {
+        if ((fdVariable0 < 2LL))
+        {
+            return (fdVariable0 + 1LL);
+        }
+        return -1LL;
+    }
+    static std::int32_t fdFunction2(std::int64_t fdVariable0)
+    {
+        return fdFunction3(static_cast<std::int32_t>(fdVariable0));
+    }
+    static std::int32_t fdFunction3(std::int32_t fdVariable0)
+    {
+        if ((fdVariable0 == static_cast<std::int32_t>(0)))
+        {
+            return static_cast<std::int32_t>(3);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(1)))
+        {
+            return static_cast<std::int32_t>(7);
+        }
+        return static_cast<std::int32_t>(11);
+    }
+    static std::int32_t fdFunction4(std::int64_t fdVariable0)
+    {
+        return (*(fdData0))[static_cast<std::int32_t>(fdVariable0)];
+    }
+    public:
+    static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    static bool TryLookup(std::int32_t key, std::int32_t& value)
+    {
+        auto slot = fdFunction0(key);
+        if ((slot >= static_cast<std::int32_t>(0)))
+        {
+            value = (*(fdData0))[slot];
+            return true;
+        }
+        value = {};
+        return false;
+    }
+    static auto ValueSpan() { return *(fdData0); }
+    struct KeysRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction2(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static KeysRange Keys() { return {}; }
+    struct ValuesRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction4(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static ValuesRange Values() { return {}; }
+};

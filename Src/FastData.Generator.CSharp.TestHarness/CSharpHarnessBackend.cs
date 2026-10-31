@@ -1,7 +1,9 @@
 using Genbox.FastData.Generator.Emission;
 using Genbox.FastData.Generator.Harness;
+using Genbox.FastData.Generator.Harness.Programs;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Enums;
 using static Genbox.FastData.Generator.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.CSharp.TestHarness;
@@ -41,44 +43,65 @@ public sealed class CSharpHarnessBackend : HarnessBackend
           }
           """;
 
-    protected override string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments) => operation switch
+    protected override string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments)
     {
-        HarnessOperation.Contains => $"LookupTable.Contains({arguments[0]})",
-        HarnessOperation.LookupMatches => $"Matches({arguments[0]}, {arguments[1]})",
-        HarnessOperation.LookupMiss => $"!LookupTable.TryLookup({arguments[0]}, out _)",
-        HarnessOperation.KeyCount => "actualKeys.Length",
-        HarnessOperation.KeyAt => $"actualKeys[{arguments[0]}]",
-        HarnessOperation.ValueCount => "actualValues.Length",
-        HarnessOperation.ValueAt => $"actualValues[{arguments[0]}]",
-        HarnessOperation.KeySpanCount => "LookupTable.KeySpan.Length",
-        HarnessOperation.KeySpanAt => $"LookupTable.KeySpan[{arguments[0]}]",
-        HarnessOperation.ValueSpanCount => "LookupTable.ValueSpan.Length",
-        HarnessOperation.ValueSpanAt => $"LookupTable.ValueSpan[{arguments[0]}]",
-        HarnessOperation.Clock => "System.Diagnostics.Stopwatch.GetTimestamp()",
-        HarnessOperation.Elapsed => $"((System.Diagnostics.Stopwatch.GetTimestamp() - {arguments[0]}) * (1000000000.0 / System.Diagnostics.Stopwatch.Frequency))",
-        HarnessOperation.Opaque => $"Opaque({arguments[0]})",
-        HarnessOperation.Consume => $"Consume({arguments[0]})",
-        HarnessOperation.Report => $"Report({string.Join(", ", arguments)})",
-        _ => throw new ArgumentOutOfRangeException(nameof(operation))
-    };
+        ArgumentNullException.ThrowIfNull(emitter);
+        return operation switch
+        {
+            HarnessOperation.Contains => $"LookupTable.Contains({arguments[0]})",
+            HarnessOperation.LookupMatches => $"Matches({arguments[0]}, {arguments[1]})",
+            HarnessOperation.LookupBitsMatches => $"MatchesBits({arguments[0]}, {arguments[1]})",
+            HarnessOperation.LookupMiss => $"!LookupTable.TryLookup({arguments[0]}, out _)",
+            HarnessOperation.KeyCount => "actualKeys.Length",
+            HarnessOperation.KeyAt => $"actualKeys[{arguments[0]}]",
+            HarnessOperation.ValueCount => "actualValues.Length",
+            HarnessOperation.ValueAt => $"actualValues[{arguments[0]}]",
+            HarnessOperation.KeySpanCount => "LookupTable.KeySpan.Length",
+            HarnessOperation.KeySpanAt => $"LookupTable.KeySpan[{arguments[0]}]",
+            HarnessOperation.ValueSpanCount => "LookupTable.ValueSpan.Length",
+            HarnessOperation.ValueSpanAt => $"LookupTable.ValueSpan[{arguments[0]}]",
+            HarnessOperation.Clock => "System.Diagnostics.Stopwatch.GetTimestamp()",
+            HarnessOperation.Elapsed => $"((System.Diagnostics.Stopwatch.GetTimestamp() - {arguments[0]}) * (1000000000.0 / System.Diagnostics.Stopwatch.Frequency))",
+            HarnessOperation.Opaque => $"Opaque({arguments[0]})",
+            HarnessOperation.Consume => $"Consume({arguments[0]})",
+            HarnessOperation.Report => $"Report({string.Join(", ", arguments)})",
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+    }
+
+    protected override string ValueEquals(SourceEmitter emitter, IrType type, string left, string right)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        if (type.IsFloatingPoint)
+            return $"({FloatingBits(type, left)} == {FloatingBits(type, right)})";
+        return type.Kind == IrTypeKind.Record ? $"object.Equals({left}, {right})" : base.ValueEquals(emitter, type, left, right);
+    }
+
+    private static string FloatingBits(IrType type, string value) => $"System.BitConverter.{(type == IrType.F32 ? "ToUInt32" : "ToUInt64")}(System.BitConverter.GetBytes({value}), 0)";
 
     protected override string ApiAdapters(SourceEmitter emitter)
     {
+        ArgumentNullException.ThrowIfNull(emitter);
         FastDataProgram lookup = emitter.Lookup.Lookup;
         SourceWriter writer = new SourceWriter();
         string keyType = emitter.Type(lookup.KeyType);
         bool keyed = lookup.Contract.Values != null;
 
-        // IEEE equality, matching the C++ and Rust adapters.
         if (keyed)
         {
             string valueType = emitter.Type(lookup.ValueType!);
             string equals = lookup.ValueType == IrType.String ? new CSharpText(emitter.Lookup.Encoding).Equal("value", "expected") : "value == expected";
+            if (lookup.ValueType!.Kind == IrTypeKind.Record)
+                equals = "object.Equals(value, expected)";
+            if (lookup.ValueType.IsFloatingPoint)
+                equals = ValueEquals(emitter, lookup.ValueType, "value", "expected");
 
             writer.Line($"""
                          private static bool Matches({keyType} key, {valueType} expected) =>
                              LookupTable.TryLookup(key, out {valueType} value) && {equals};
                          """);
+            if (lookup.ValueType.IsFloatingPoint)
+                writer.Line($"private static bool MatchesBits({keyType} key, {(lookup.ValueType == IrType.F32 ? "uint" : "ulong")} expected) => LookupTable.TryLookup(key, out {valueType} value) && {FloatingBits(lookup.ValueType, "value")} == expected;");
         }
 
         if (lookup.Contract.Enumeration == null)

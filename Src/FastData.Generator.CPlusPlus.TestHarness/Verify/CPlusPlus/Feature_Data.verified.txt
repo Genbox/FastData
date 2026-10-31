@@ -1,0 +1,360 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Custom
+#include <algorithm>
+#include <array>
+#include <compare>
+#include <bit>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+
+class LookupTable
+{
+    public:
+    struct fdRecord0;
+    struct fdRecord1;
+    struct fdRecord0
+    {
+        std::int32_t fdField0;
+        std::optional<std::u8string_view> fdField1;
+        double fdField2;
+        bool fdField3;
+        friend bool operator==(const fdRecord0& left, const fdRecord0& right) {
+            return (left.fdField0 == right.fdField0) && (left.fdField1 == right.fdField1) && (left.fdField2 == right.fdField2) && (left.fdField3 == right.fdField3);
+        }
+    };
+    struct fdRecord1
+    {
+        const fdRecord0* fdField0;
+        std::uint16_t fdField1;
+        friend bool operator==(const fdRecord1& left, const fdRecord1& right) {
+            return ((!left.fdField0 || !right.fdField0) ? left.fdField0 == right.fdField0 : *left.fdField0 == *right.fdField0) && (left.fdField1 == right.fdField1);
+        }
+    };
+    private:
+    inline static const std::array<std::int8_t, 3> fdData0Storage =
+    {
+        static_cast<std::int8_t>(-128), static_cast<std::int8_t>(-1), static_cast<std::int8_t>(127)
+    };
+    inline static std::optional<std::span<std::int8_t const>> const fdData0 = std::span{fdData0Storage};
+    inline static const std::array<std::uint8_t, 3> fdData1Storage =
+    {
+        static_cast<std::uint8_t>(0), static_cast<std::uint8_t>(127), static_cast<std::uint8_t>(255)
+    };
+    inline static std::optional<std::span<std::uint8_t const>> const fdData1 = std::span{fdData1Storage};
+    inline static const std::array<std::int16_t, 3> fdData2Storage =
+    {
+        static_cast<std::int16_t>(-32768), static_cast<std::int16_t>(-1), static_cast<std::int16_t>(32767)
+    };
+    inline static std::optional<std::span<std::int16_t const>> const fdData2 = std::span{fdData2Storage};
+    inline static const std::array<std::uint16_t, 3> fdData3Storage =
+    {
+        static_cast<std::uint16_t>(0), static_cast<std::uint16_t>(32768), static_cast<std::uint16_t>(65535)
+    };
+    inline static std::optional<std::span<std::uint16_t const>> const fdData3 = std::span{fdData3Storage};
+    inline static const std::array<std::int32_t, 3> fdData4Storage =
+    {
+        (-2147483647 - 1), static_cast<std::int32_t>(-1), static_cast<std::int32_t>(2147483647)
+    };
+    inline static std::optional<std::span<std::int32_t const>> const fdData4 = std::span{fdData4Storage};
+    inline static const std::array<std::uint32_t, 3> fdData5Storage =
+    {
+        0U, 2147483648U, 4294967295U
+    };
+    inline static std::optional<std::span<std::uint32_t const>> const fdData5 = std::span{fdData5Storage};
+    inline static const std::array<std::int64_t, 3> fdData6Storage =
+    {
+        (-9223372036854775807LL - 1), -1LL, 9223372036854775807LL
+    };
+    inline static std::optional<std::span<std::int64_t const>> const fdData6 = std::span{fdData6Storage};
+    inline static const std::array<std::uint64_t, 3> fdData7Storage =
+    {
+        0ULL, 9223372036854775808ULL, 18446744073709551615ULL
+    };
+    inline static std::optional<std::span<std::uint64_t const>> const fdData7 = std::span{fdData7Storage};
+    inline static const std::array<float, 4> fdData8Storage =
+    {
+        std::bit_cast<float>(static_cast<std::uint32_t>(2147483648)), std::bit_cast<float>(static_cast<std::uint32_t>(2143289410)), std::bit_cast<float>(static_cast<std::uint32_t>(4286578688)), std::bit_cast<float>(static_cast<std::uint32_t>(1))
+    };
+    inline static std::optional<std::span<float const>> const fdData8 = std::span{fdData8Storage};
+    inline static const std::array<double, 4> fdData9Storage =
+    {
+        std::bit_cast<double>(9223372036854775808ULL), std::bit_cast<double>(9221120237041090626ULL), std::bit_cast<double>(18442240474082181120ULL), std::bit_cast<double>(1ULL)
+    };
+    inline static std::optional<std::span<double const>> const fdData9 = std::span{fdData9Storage};
+    inline static const std::array<bool, 3> fdData10Storage =
+    {
+        true, false, true
+    };
+    inline static std::optional<std::span<bool const>> const fdData10 = std::span{fdData10Storage};
+    inline static const std::array<std::optional<std::u8string_view>, 4> fdData11Storage =
+    {
+        std::optional<std::u8string_view>{std::u8string_view{u8"\x61\x6C\x70\x68\x61", 5}}, std::optional<std::u8string_view>{}, std::optional<std::u8string_view>{std::u8string_view{u8"", 0}}, std::optional<std::u8string_view>{std::u8string_view{u8"\xF0\x9F\x98\x80", 4}}
+    };
+    inline static std::optional<std::span<std::optional<std::u8string_view> const>> const fdData11 = std::span{fdData11Storage};
+    inline static const fdRecord0 fdLiteral1Storage = { static_cast<std::int32_t>(7), std::optional<std::u8string_view>{std::u8string_view{u8"\x73\x65\x76\x65\x6E", 5}}, std::bit_cast<double>(4602678819172646912ULL), true };
+    inline static const fdRecord0* const fdLiteral1 = &fdLiteral1Storage;
+    inline static const fdRecord1 fdLiteral0Storage = { fdLiteral1, static_cast<std::uint16_t>(3) };
+    inline static const fdRecord1* const fdLiteral0 = &fdLiteral0Storage;
+    inline static const fdRecord1 fdLiteral2Storage = { nullptr, static_cast<std::uint16_t>(65535) };
+    inline static const fdRecord1* const fdLiteral2 = &fdLiteral2Storage;
+    inline static const fdRecord0 fdLiteral4Storage = { static_cast<std::int32_t>(-1), std::optional<std::u8string_view>{}, std::bit_cast<double>(9223372036854775808ULL), false };
+    inline static const fdRecord0* const fdLiteral4 = &fdLiteral4Storage;
+    inline static const fdRecord1 fdLiteral3Storage = { fdLiteral4, static_cast<std::uint16_t>(0) };
+    inline static const fdRecord1* const fdLiteral3 = &fdLiteral3Storage;
+    inline static const std::array<const fdRecord1*, 4> fdData12Storage =
+    {
+        fdLiteral0,
+        nullptr,
+        fdLiteral2,
+        fdLiteral3
+    };
+    inline static std::optional<std::span<const fdRecord1* const>> const fdData12 = std::span{fdData12Storage};
+    static std::int32_t fdFunction0(std::int32_t fdVariable0)
+    {
+        if ((fdVariable0 == static_cast<std::int32_t>(0)))
+        {
+            if ((((fdFunction1(static_cast<std::int32_t>(0)) == static_cast<std::int8_t>(-128)) && (fdFunction1(static_cast<std::int32_t>(1)) == static_cast<std::int8_t>(-1))) && (fdFunction1(static_cast<std::int32_t>(2)) == static_cast<std::int8_t>(127))))
+            {
+                return static_cast<std::int32_t>(0);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(1)))
+        {
+            if ((((fdFunction2(static_cast<std::int32_t>(0)) == static_cast<std::uint8_t>(0)) && (fdFunction2(static_cast<std::int32_t>(1)) == static_cast<std::uint8_t>(127))) && (fdFunction2(static_cast<std::int32_t>(2)) == static_cast<std::uint8_t>(255))))
+            {
+                return static_cast<std::int32_t>(1);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(2)))
+        {
+            if ((((fdFunction3(static_cast<std::int32_t>(0)) == static_cast<std::int16_t>(-32768)) && (fdFunction3(static_cast<std::int32_t>(1)) == static_cast<std::int16_t>(-1))) && (fdFunction3(static_cast<std::int32_t>(2)) == static_cast<std::int16_t>(32767))))
+            {
+                return static_cast<std::int32_t>(2);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(3)))
+        {
+            if ((((fdFunction4(static_cast<std::int32_t>(0)) == static_cast<std::uint16_t>(0)) && (fdFunction4(static_cast<std::int32_t>(1)) == static_cast<std::uint16_t>(32768))) && (fdFunction4(static_cast<std::int32_t>(2)) == static_cast<std::uint16_t>(65535))))
+            {
+                return static_cast<std::int32_t>(3);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(4)))
+        {
+            if ((((fdFunction5(static_cast<std::int32_t>(0)) == (-2147483647 - 1)) && (fdFunction5(static_cast<std::int32_t>(1)) == static_cast<std::int32_t>(-1))) && (fdFunction5(static_cast<std::int32_t>(2)) == static_cast<std::int32_t>(2147483647))))
+            {
+                return static_cast<std::int32_t>(4);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(5)))
+        {
+            if ((((fdFunction6(static_cast<std::int32_t>(0)) == 0U) && (fdFunction6(static_cast<std::int32_t>(1)) == 2147483648U)) && (fdFunction6(static_cast<std::int32_t>(2)) == 4294967295U)))
+            {
+                return static_cast<std::int32_t>(5);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(6)))
+        {
+            if ((((fdFunction7(static_cast<std::int32_t>(0)) == (-9223372036854775807LL - 1)) && (fdFunction7(static_cast<std::int32_t>(1)) == -1LL)) && (fdFunction7(static_cast<std::int32_t>(2)) == 9223372036854775807LL)))
+            {
+                return static_cast<std::int32_t>(6);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(7)))
+        {
+            if ((((fdFunction8(static_cast<std::int32_t>(0)) == 0ULL) && (fdFunction8(static_cast<std::int32_t>(1)) == 9223372036854775808ULL)) && (fdFunction8(static_cast<std::int32_t>(2)) == 18446744073709551615ULL)))
+            {
+                return static_cast<std::int32_t>(7);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(8)))
+        {
+            if (((((std::bit_cast<std::uint32_t>(fdFunction9(static_cast<std::int32_t>(0))) == 2147483648U) && (std::bit_cast<std::uint32_t>(fdFunction9(static_cast<std::int32_t>(1))) == 2143289410U)) && (std::bit_cast<std::uint32_t>(fdFunction9(static_cast<std::int32_t>(2))) == 4286578688U)) && (std::bit_cast<std::uint32_t>(fdFunction9(static_cast<std::int32_t>(3))) == 1U)))
+            {
+                return static_cast<std::int32_t>(8);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(9)))
+        {
+            if (((((std::bit_cast<std::uint64_t>(fdFunction10(static_cast<std::int32_t>(0))) == 9223372036854775808ULL) && (std::bit_cast<std::uint64_t>(fdFunction10(static_cast<std::int32_t>(1))) == 9221120237041090626ULL)) && (std::bit_cast<std::uint64_t>(fdFunction10(static_cast<std::int32_t>(2))) == 18442240474082181120ULL)) && (std::bit_cast<std::uint64_t>(fdFunction10(static_cast<std::int32_t>(3))) == 1ULL)))
+            {
+                return static_cast<std::int32_t>(9);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(10)))
+        {
+            if ((((fdFunction11(static_cast<std::int32_t>(0)) == true) && (fdFunction11(static_cast<std::int32_t>(1)) == false)) && (fdFunction11(static_cast<std::int32_t>(2)) == true)))
+            {
+                return static_cast<std::int32_t>(10);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(11)))
+        {
+            if ((((fdFunction12(static_cast<std::int32_t>(0)) == std::optional<std::u8string_view>{std::u8string_view{u8"\x61\x6C\x70\x68\x61", 5}}) && (fdFunction12(static_cast<std::int32_t>(2)) == std::optional<std::u8string_view>{std::u8string_view{u8"", 0}})) && (fdFunction12(static_cast<std::int32_t>(3)) == std::optional<std::u8string_view>{std::u8string_view{u8"\xF0\x9F\x98\x80", 4}})))
+            {
+                return static_cast<std::int32_t>(11);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(12)))
+        {
+            if (((((fdFunction13(static_cast<std::int32_t>(0)) == false) && (fdFunction13(static_cast<std::int32_t>(1)) == true)) && (fdFunction13(static_cast<std::int32_t>(2)) == false)) && (fdFunction13(static_cast<std::int32_t>(3)) == false)))
+            {
+                return static_cast<std::int32_t>(12);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(13)))
+        {
+            if (((((fdFunction14(static_cast<std::int32_t>(0)) == false) && (fdFunction14(static_cast<std::int32_t>(1)) == true)) && (fdFunction14(static_cast<std::int32_t>(2)) == false)) && (fdFunction14(static_cast<std::int32_t>(3)) == false)))
+            {
+                return static_cast<std::int32_t>(13);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(14)))
+        {
+            if ((((fdFunction15(static_cast<std::int32_t>(0)) == static_cast<std::uint16_t>(3)) && (fdFunction15(static_cast<std::int32_t>(2)) == static_cast<std::uint16_t>(65535))) && (fdFunction15(static_cast<std::int32_t>(3)) == static_cast<std::uint16_t>(0))))
+            {
+                return static_cast<std::int32_t>(14);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(15)))
+        {
+            if ((((fdFunction16(static_cast<std::int32_t>(0)) == false) && (fdFunction16(static_cast<std::int32_t>(2)) == true)) && (fdFunction16(static_cast<std::int32_t>(3)) == false)))
+            {
+                return static_cast<std::int32_t>(15);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(16)))
+        {
+            if (((fdFunction17(static_cast<std::int32_t>(0)) == static_cast<std::int32_t>(7)) && (fdFunction17(static_cast<std::int32_t>(3)) == static_cast<std::int32_t>(-1))))
+            {
+                return static_cast<std::int32_t>(16);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(17)))
+        {
+            if (((fdFunction18(static_cast<std::int32_t>(0)) == false) && (fdFunction18(static_cast<std::int32_t>(3)) == true)))
+            {
+                return static_cast<std::int32_t>(17);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(18)))
+        {
+            if (((std::bit_cast<std::uint64_t>(fdFunction19(static_cast<std::int32_t>(0))) == 4602678819172646912ULL) && (std::bit_cast<std::uint64_t>(fdFunction19(static_cast<std::int32_t>(3))) == 9223372036854775808ULL)))
+            {
+                return static_cast<std::int32_t>(18);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        if ((fdVariable0 == static_cast<std::int32_t>(19)))
+        {
+            if (((fdFunction20(static_cast<std::int32_t>(0)) == true) && (fdFunction20(static_cast<std::int32_t>(3)) == false)))
+            {
+                return static_cast<std::int32_t>(19);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
+        return static_cast<std::int32_t>(-1);
+    }
+    static std::int8_t fdFunction1(std::int32_t fdVariable0)
+    {
+        return (*(fdData0))[fdVariable0];
+    }
+    static std::uint8_t fdFunction2(std::int32_t fdVariable0)
+    {
+        return (*(fdData1))[fdVariable0];
+    }
+    static std::int16_t fdFunction3(std::int32_t fdVariable0)
+    {
+        return (*(fdData2))[fdVariable0];
+    }
+    static std::uint16_t fdFunction4(std::int32_t fdVariable0)
+    {
+        return (*(fdData3))[fdVariable0];
+    }
+    static std::int32_t fdFunction5(std::int32_t fdVariable0)
+    {
+        return (*(fdData4))[fdVariable0];
+    }
+    static std::uint32_t fdFunction6(std::int32_t fdVariable0)
+    {
+        return (*(fdData5))[fdVariable0];
+    }
+    static std::int64_t fdFunction7(std::int32_t fdVariable0)
+    {
+        return (*(fdData6))[fdVariable0];
+    }
+    static std::uint64_t fdFunction8(std::int32_t fdVariable0)
+    {
+        return (*(fdData7))[fdVariable0];
+    }
+    static float fdFunction9(std::int32_t fdVariable0)
+    {
+        return (*(fdData8))[fdVariable0];
+    }
+    static double fdFunction10(std::int32_t fdVariable0)
+    {
+        return (*(fdData9))[fdVariable0];
+    }
+    static bool fdFunction11(std::int32_t fdVariable0)
+    {
+        return (*(fdData10))[fdVariable0];
+    }
+    static std::optional<std::u8string_view> fdFunction12(std::int32_t fdVariable0)
+    {
+        return (*(fdData11))[fdVariable0];
+    }
+    static bool fdFunction13(std::int32_t fdVariable0)
+    {
+        return (!static_cast<bool>((*(fdData11))[fdVariable0]));
+    }
+    static bool fdFunction14(std::int32_t fdVariable0)
+    {
+        return (!static_cast<bool>((*(fdData12))[fdVariable0]));
+    }
+    static std::uint16_t fdFunction15(std::int32_t fdVariable0)
+    {
+        return ((*(fdData12))[fdVariable0])->fdField1;
+    }
+    static bool fdFunction16(std::int32_t fdVariable0)
+    {
+        return (!static_cast<bool>(((*(fdData12))[fdVariable0])->fdField0));
+    }
+    static std::int32_t fdFunction17(std::int32_t fdVariable0)
+    {
+        return (((*(fdData12))[fdVariable0])->fdField0)->fdField0;
+    }
+    static bool fdFunction18(std::int32_t fdVariable0)
+    {
+        return (!static_cast<bool>((((*(fdData12))[fdVariable0])->fdField0)->fdField1));
+    }
+    static double fdFunction19(std::int32_t fdVariable0)
+    {
+        return (((*(fdData12))[fdVariable0])->fdField0)->fdField2;
+    }
+    static bool fdFunction20(std::int32_t fdVariable0)
+    {
+        return (((*(fdData12))[fdVariable0])->fdField0)->fdField3;
+    }
+    public:
+    static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+};

@@ -1,0 +1,126 @@
+﻿// Generated from the FastData portable IR.
+// Structure: Array
+#include <algorithm>
+#include <array>
+#include <compare>
+#include <bit>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+
+class LookupTable
+{
+    public:
+    struct Item;
+    struct Item
+    {
+        std::optional<std::u8string_view> Name;
+        std::int32_t Count;
+        const Item* Child;
+        friend bool operator==(const Item& left, const Item& right) {
+            return (left.Name == right.Name) && (left.Count == right.Count) && ((!left.Child || !right.Child) ? left.Child == right.Child : *left.Child == *right.Child);
+        }
+    };
+    private:
+    inline static const std::array<std::int32_t, 3> fdData0Storage =
+    {
+        static_cast<std::int32_t>(3), static_cast<std::int32_t>(7), static_cast<std::int32_t>(11)
+    };
+    inline static std::optional<std::span<std::int32_t const>> const fdData0 = std::span{fdData0Storage};
+    inline static const Item fdLiteral0Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x66\x69\x72\x73\x74", 5}}, static_cast<std::int32_t>(1), nullptr };
+    inline static const Item* const fdLiteral0 = &fdLiteral0Storage;
+    inline static const Item fdLiteral2Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"", 0}}, static_cast<std::int32_t>(0), nullptr };
+    inline static const Item* const fdLiteral2 = &fdLiteral2Storage;
+    inline static const Item fdLiteral1Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x6C\x61\x73\x74", 4}}, static_cast<std::int32_t>(0), fdLiteral2 };
+    inline static const Item* const fdLiteral1 = &fdLiteral1Storage;
+    inline static const std::array<const Item*, 3> fdData1Storage =
+    {
+        nullptr,
+        fdLiteral0,
+        fdLiteral1
+    };
+    inline static std::optional<std::span<const Item* const>> const fdData1 = std::span{fdData1Storage};
+    public:
+    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
+    private:
+    public:
+    inline static std::int32_t const MinKey = static_cast<std::int32_t>(3);
+    private:
+    public:
+    inline static std::int32_t const MaxKey = static_cast<std::int32_t>(11);
+    private:
+    static std::int32_t fdFunction0(std::int32_t fdVariable0)
+    {
+        std::int32_t fdVariable1{};
+        fdVariable1 = static_cast<std::int32_t>(0);
+        while ((fdVariable1 < static_cast<std::int32_t>(3)))
+        {
+            if (((*(fdData0))[fdVariable1] == fdVariable0))
+            {
+                return fdVariable1;
+            }
+            fdVariable1 = (fdVariable1 + static_cast<std::int32_t>(1));
+        }
+        return static_cast<std::int32_t>(-1);
+    }
+    static std::int64_t fdFunction1(std::int64_t fdVariable0)
+    {
+        if ((fdVariable0 < 2LL))
+        {
+            return (fdVariable0 + 1LL);
+        }
+        return -1LL;
+    }
+    static std::int32_t fdFunction2(std::int64_t fdVariable0)
+    {
+        return (*(fdData0))[static_cast<std::int32_t>(fdVariable0)];
+    }
+    static const Item* fdFunction3(std::int64_t fdVariable0)
+    {
+        return (*(fdData1))[static_cast<std::int32_t>(fdVariable0)];
+    }
+    public:
+    static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    static bool TryLookup(std::int32_t key, const Item*& value)
+    {
+        auto slot = fdFunction0(key);
+        if ((slot >= static_cast<std::int32_t>(0)))
+        {
+            value = (*(fdData1))[slot];
+            return true;
+        }
+        value = {};
+        return false;
+    }
+    static auto KeySpan() { return *(fdData0); }
+    static auto ValueSpan() { return *(fdData1); }
+    struct KeysRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction2(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static KeysRange Keys() { return {}; }
+    struct ValuesRange
+    {
+        struct Sentinel {};
+        struct Iterator
+        {
+            std::int64_t position;
+            auto operator*() const { return fdFunction3(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
+            bool operator!=(Sentinel) const { return (position >= 0LL); }
+        };
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
+        Sentinel end() const { return {}; }
+    };
+    static ValuesRange Values() { return {}; }
+};
