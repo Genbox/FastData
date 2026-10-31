@@ -68,6 +68,7 @@ public class TemplateManager
         AddTemplateReference(generator, typeof(TypeCode));
         AddTemplateReference(generator, typeof(FormatHelper));
         AddTemplateReference(generator, typeof(StructureType));
+        AddTemplateReference(generator, typeof(FastDataGenerator));
         AddTemplateReference(generator, typeof(Expression));
 
         foreach (KeyValuePair<string, object?> pair in variables)

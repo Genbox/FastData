@@ -113,7 +113,7 @@
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Generator": "[1.0.0, )",
-          "Genbox.FastData.Ir": "[1.0.0, )"
+          "Genbox.FastData.Library.Ir": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.Ir.CPlusPlus": {
@@ -161,7 +161,7 @@
           "Genbox.FastData.Generator.Ir.Rust": "[1.0.0, )"
         }
       },
-      "Genbox.FastData.InternalShared": {
+      "Genbox.FastData.Library.Testing": {
         "type": "Project",
         "dependencies": {
           "Docker.DotNet": "[3.125.15, )",
@@ -170,14 +170,14 @@
           "xunit.v3.extensibility.core": "[4.0.2, )"
         }
       },
-      "Genbox.FastData.Ir": {
+      "Genbox.FastData.Library.Ir": {
         "type": "Project"
       },
       "Genbox.FastData.Ir.Harness.Runner": {
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Generator.Ir.Harness": "[1.0.0, )",
-          "Genbox.FastData.InternalShared": "[1.0.0, )"
+          "Genbox.FastData.Library.Testing": "[1.0.0, )"
         }
       },
       "Docker.DotNet": {

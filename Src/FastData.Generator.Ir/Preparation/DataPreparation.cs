@@ -1,7 +1,7 @@
 using Genbox.FastData.Generator.Ir.Prepared;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
-using Genbox.FastData.Ir.Visiting;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Visiting;
 
 namespace Genbox.FastData.Generator.Ir.Preparation;
 

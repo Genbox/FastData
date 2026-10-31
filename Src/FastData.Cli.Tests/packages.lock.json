@@ -287,27 +287,33 @@
       "Genbox.FastData": {
         "type": "Project",
         "dependencies": {
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Encoding": "[1.0.0, )",
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )"
         }
       },
       "Genbox.FastData.Cli": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData.Data.Import": "[1.0.0, )",
           "Genbox.FastData.Generator.CPlusPlus": "[1.0.0, )",
           "Genbox.FastData.Generator.CSharp": "[1.0.0, )",
           "Genbox.FastData.Generator.Rust": "[1.0.0, )",
+          "Genbox.FastData.Library.Import": "[1.0.0, )",
           "Spectre.Console": "[0.57.2, )",
           "System.CommandLine": "[2.0.13, )"
         }
-      },
-      "Genbox.FastData.Data.Import": {
-        "type": "Project"
       },
       "Genbox.FastData.Generator": {
         "type": "Project",
         "dependencies": {
           "Genbox.FastData": "[1.0.0, )"
+        }
+      },
+      "Genbox.FastData.Generator.Abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.CPlusPlus": {
@@ -335,6 +341,15 @@
           "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )",
           "Mono.TextTemplating": "[3.0.0, )"
         }
+      },
+      "Genbox.FastData.Library.Encoding": {
+        "type": "Project"
+      },
+      "Genbox.FastData.Library.Expressions": {
+        "type": "Project"
+      },
+      "Genbox.FastData.Library.Import": {
+        "type": "Project"
       },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "CentralTransitive",

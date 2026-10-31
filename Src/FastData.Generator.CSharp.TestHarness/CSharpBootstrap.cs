@@ -1,8 +1,8 @@
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.CSharp.Internal;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.InternalShared.Harness;
-using Genbox.FastData.InternalShared.Harness.Enums;
+using Genbox.FastData.Library.Testing.Harness;
+using Genbox.FastData.Library.Testing.Harness.Enums;
 
 namespace Genbox.FastData.Generator.CSharp.TestHarness;
 

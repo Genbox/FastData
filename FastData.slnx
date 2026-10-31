@@ -5,15 +5,15 @@
         <Platform Name="x86" />
     </Configurations>
     <Folder Name="/Analyzer/">
-        <Project Path="Src/FastData.Analyzer.Execution/FastData.Analyzer.Execution.csproj" />
-        <Project Path="Src/FastData.Analyzer.Execution.Tests/FastData.Analyzer.Execution.Tests.csproj" />
-        <Project Path="Src/FastData.Data.Import.Benchmarks/FastData.Data.Import.Benchmarks.csproj" />
-        <Project Path="Src/FastData.Data.Import.Tests/FastData.Data.Import.Tests.csproj" />
-        <Project Path="Src/FastData.Data.Import/FastData.Data.Import.csproj" />
-        <Project Path="Src/FastData.Analyzer.Benchmarks/FastData.Analyzer.Benchmarks.csproj" />
-        <Project Path="Src/FastData.Analyzer.Shared/FastData.Analyzer.Shared.csproj" />
-        <Project Path="Src/FastData.Analyzer.Tests/FastData.Analyzer.Tests.csproj" />
-        <Project Path="Src/FastData.Analyzer/FastData.Analyzer.csproj" />
+        <Project Path="Src/FastData.Library.Benchmarking/FastData.Library.Benchmarking.csproj" />
+        <Project Path="Src/FastData.Library.Benchmarking.Tests/FastData.Library.Benchmarking.Tests.csproj" />
+        <Project Path="Src/FastData.Library.Import.Benchmarks/FastData.Library.Import.Benchmarks.csproj" />
+        <Project Path="Src/FastData.Library.Import.Tests/FastData.Library.Import.Tests.csproj" />
+        <Project Path="Src/FastData.Library.Import/FastData.Library.Import.csproj" />
+        <Project Path="Src/FastData.Library.Analysis.Benchmarks/FastData.Library.Analysis.Benchmarks.csproj" />
+        <Project Path="Src/FastData.Library.TestData/FastData.Library.TestData.csproj" />
+        <Project Path="Src/FastData.Library.Analysis.Tests/FastData.Library.Analysis.Tests.csproj" />
+        <Project Path="Src/FastData.Library.Analysis/FastData.Library.Analysis.csproj" />
     </Folder>
     <Folder Name="/Cli/">
         <Project Path="Src/FastData.Cli.Tests/FastData.Cli.Tests.csproj" />
@@ -124,13 +124,18 @@
     <Project Path="Src/FastData.BenchmarkHarness.Runner/FastData.BenchmarkHarness.Runner.csproj" />
     <Project Path="Src/FastData.Demo/FastData.Demo.csproj" />
     <Project Path="Src/FastData.Examples/FastData.Examples.csproj" />
-    <Project Path="Src/FastData.InternalShared/FastData.InternalShared.csproj" />
+    <Project Path="Src/FastData.Library.Testing/FastData.Library.Testing.csproj" />
     <Project Path="Src/FastData.Ir.BenchmarkHarness.Runner/FastData.Ir.BenchmarkHarness.Runner.csproj" />
     <Project Path="Src/FastData.Ir.Harness.Runner/FastData.Ir.Harness.Runner.csproj" />
     <Project Path="Src/FastData.Ir.TestHarness.Runner/FastData.Ir.TestHarness.Runner.csproj" />
-    <Project Path="Src/FastData.Ir.Tests/FastData.Ir.Tests.csproj" />
-    <Project Path="Src/FastData.Ir/FastData.Ir.csproj" />
+    <Project Path="Src/FastData.Library.Ir.Tests/FastData.Library.Ir.Tests.csproj" />
+    <Project Path="Src/FastData.Library.Ir/FastData.Library.Ir.csproj" />
     <Project Path="Src/FastData.TestHarness.Runner/FastData.TestHarness.Runner.csproj" />
     <Project Path="Src/FastData.Tests/FastData.Tests.csproj" />
     <Project Path="Src/FastData/FastData.csproj" />
+    <Folder Name="/Extracted Libraries/">
+        <Project Path="Src/FastData.Generator.Abstractions/FastData.Generator.Abstractions.csproj" />
+        <Project Path="Src/FastData.Library.Expressions/FastData.Library.Expressions.csproj" />
+        <Project Path="Src/FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
+    </Folder>
 </Solution>

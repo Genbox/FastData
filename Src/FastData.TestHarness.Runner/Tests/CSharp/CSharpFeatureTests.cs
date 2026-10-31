@@ -2,7 +2,7 @@ using Genbox.FastData.Generator.CSharp;
 using Genbox.FastData.Generator.CSharp.TestHarness;
 using Genbox.FastData.Generator.Enums;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.InternalShared.Harness;
+using Genbox.FastData.Library.Testing.Harness;
 using Genbox.FastData.TestHarness.Runner.Code.Abstracts;
 
 namespace Genbox.FastData.TestHarness.Runner.Tests.CSharp;

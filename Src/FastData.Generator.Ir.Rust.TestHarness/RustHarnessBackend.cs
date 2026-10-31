@@ -1,7 +1,7 @@
 using Genbox.FastData.Generator.Ir.Emission;
 using Genbox.FastData.Generator.Ir.Harness;
 using Genbox.FastData.Generator.Ir.Model;
-using Genbox.FastData.Ir.Model;
+using Genbox.FastData.Library.Ir.Model;
 using static Genbox.FastData.Generator.Ir.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.Ir.Rust.TestHarness;

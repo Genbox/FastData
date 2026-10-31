@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Genbox.FastData.Generators.Expressions.Optimizer;
+using Genbox.FastData.Library.Expressions.Optimizer;
 using static System.Linq.Expressions.Expression;
 
 namespace Genbox.FastData.Tests;

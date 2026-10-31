@@ -1,4 +1,4 @@
-using Genbox.FastData.InternalShared.TestClasses;
+using Genbox.FastData.Library.Testing.TestClasses;
 
 namespace Genbox.FastData.BenchmarkHarness.Runner.Configuration;
 

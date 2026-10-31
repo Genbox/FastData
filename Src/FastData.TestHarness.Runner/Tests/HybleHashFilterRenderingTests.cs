@@ -4,7 +4,7 @@ using Genbox.FastData.Generator.CPlusPlus;
 using Genbox.FastData.Generator.CSharp;
 using Genbox.FastData.Generator.Rust;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.InternalShared.Helpers;
+using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.TestHarness.Runner.Tests;
 

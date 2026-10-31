@@ -161,6 +161,25 @@
           "System.Runtime.CompilerServices.Unsafe": "6.1.2"
         }
       },
+      "Genbox.FastData.Generator.Abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
+          "System.Memory": "[4.6.3, )"
+        }
+      },
+      "Genbox.FastData.Library.Encoding": {
+        "type": "Project",
+        "dependencies": {
+          "System.Memory": "[4.6.3, )"
+        }
+      },
+      "Genbox.FastData.Library.Expressions": {
+        "type": "Project",
+        "dependencies": {
+          "System.Memory": "[4.6.3, )"
+        }
+      },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "CentralTransitive",
         "requested": "[10.0.13, )",
@@ -272,6 +291,18 @@
         "type": "Transitive",
         "resolved": "10.0.13",
         "contentHash": "G2GrGWNAPZBsii2F6AU8n+JT2tC1/I0Ml/e9ZyNCgPjf3hZqronP7o0X91aAynCmVeae8KkSIUNXXeXCNRmdVQ=="
+      },
+      "Genbox.FastData.Generator.Abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )"
+        }
+      },
+      "Genbox.FastData.Library.Encoding": {
+        "type": "Project"
+      },
+      "Genbox.FastData.Library.Expressions": {
+        "type": "Project"
       }
     }
   }

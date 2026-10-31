@@ -1,6 +1,6 @@
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.InternalShared.Harness;
+using Genbox.FastData.Library.Testing.Harness;
 using static Genbox.FastData.TestHarness.Runner.Code.VerifyHelper;
 
 namespace Genbox.FastData.TestHarness.Runner.Code.Abstracts;

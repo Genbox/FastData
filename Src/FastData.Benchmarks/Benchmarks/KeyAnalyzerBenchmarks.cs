@@ -1,6 +1,6 @@
 using Genbox.FastData.Enums;
 using Genbox.FastData.Internal.Analysis;
-using Genbox.FastData.InternalShared.Helpers;
+using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.Benchmarks.Benchmarks;
 

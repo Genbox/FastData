@@ -1,6 +1,6 @@
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Enums;
-using Genbox.FastData.Ir.Validation;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Validation;
 
 namespace Genbox.FastData.Generator.Ir.Operations;
 

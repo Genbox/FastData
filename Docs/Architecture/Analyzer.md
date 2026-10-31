@@ -1,6 +1,6 @@
 # Analyzer architecture
 
-`FastData.Analyzer` turns typed arrays or imported files into statistical reports for static key sets. Its pipeline loads values, sorts and deduplicates them, analyzes the unique keys, and groups compatible integer segments into regions. Each unique key has equal weight; source order and occurrence frequencies are discarded.
+`FastData.Library.Analysis` turns typed arrays or imported files into statistical reports for static key sets. Its pipeline loads values, sorts and deduplicates them, analyzes the unique keys, and groups compatible integer segments into regions. Each unique key has equal weight; source order and occurrence frequencies are discarded.
 
 The supported types are the eight primitive integers, `Single`, `Double`, and `String`. [Import](Import.md) owns file decoding, scanning, line loading, and value parsing; the Analyzer owns preparation and analysis.
 
@@ -109,4 +109,4 @@ Every `AnalyzerAnalysisResult` exposes the actual storage type, capabilities, an
 
 `Orchestration/` connects the pipeline, `Data/` prepares arrays, `Analysis/` contains analyzers and reports, `Segments/` plans and merges segments, and `Metadata/` defines type capabilities.
 
-`FastData.Analyzer.Tests` covers preparation, statistics, model selection, segmentation, and merging. `FastData.Analyzer.Benchmarks` measures preparation, integer and floating-point analysis, histograms, and orchestration. File loading and parsing benchmarks belong to `FastData.Data.Import.Benchmarks`.
+`FastData.Library.Analysis.Tests` covers preparation, statistics, model selection, segmentation, and merging. `FastData.Library.Analysis.Benchmarks` measures preparation, integer and floating-point analysis, histograms, and orchestration. File loading and parsing benchmarks belong to `FastData.Library.Import.Benchmarks`.

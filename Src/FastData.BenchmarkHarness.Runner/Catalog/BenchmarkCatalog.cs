@@ -4,9 +4,9 @@ using Genbox.FastData.BenchmarkHarness.Runner.Results;
 using Genbox.FastData.Generator.CPlusPlus.TestHarness;
 using Genbox.FastData.Generator.CSharp.TestHarness;
 using Genbox.FastData.Generator.Rust.TestHarness;
-using Genbox.FastData.InternalShared.Harness;
-using Genbox.FastData.InternalShared.Helpers;
-using Genbox.FastData.InternalShared.TestClasses;
+using Genbox.FastData.Library.Testing.Harness;
+using Genbox.FastData.Library.Testing.Helpers;
+using Genbox.FastData.Library.Testing.TestClasses;
 
 namespace Genbox.FastData.BenchmarkHarness.Runner.Catalog;
 

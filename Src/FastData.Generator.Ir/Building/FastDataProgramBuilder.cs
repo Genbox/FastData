@@ -1,11 +1,11 @@
 using Genbox.FastData.Generator.Ir.Model;
 using Genbox.FastData.Generator.Ir.Operations;
 using Genbox.FastData.Generator.Ir.Validation;
-using Genbox.FastData.Ir.Building;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
-using Genbox.FastData.Ir.Model.Enums;
-using Genbox.FastData.Ir.Validation;
+using Genbox.FastData.Library.Ir.Building;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Validation;
 
 namespace Genbox.FastData.Generator.Ir.Building;
 

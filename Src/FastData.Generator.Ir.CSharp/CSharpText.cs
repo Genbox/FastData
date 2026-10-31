@@ -2,7 +2,7 @@ using System.Globalization;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Ir.Emission;
 using Genbox.FastData.Generator.Ir.Operations;
-using Genbox.FastData.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Generator.Ir.CSharp;
 

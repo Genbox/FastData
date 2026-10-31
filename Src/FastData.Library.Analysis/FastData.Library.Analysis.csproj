@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../../Imports/Library.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.Analysis.UI" />
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.TestData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FastData.Library.Import\FastData.Library.Import.csproj" />
+  </ItemGroup>
+
+</Project>

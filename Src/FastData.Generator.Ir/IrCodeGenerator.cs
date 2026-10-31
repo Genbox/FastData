@@ -7,7 +7,7 @@ using Genbox.FastData.Generator.Ir.Preparation;
 using Genbox.FastData.Generator.Ir.Prepared;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Generator.Ir;
 

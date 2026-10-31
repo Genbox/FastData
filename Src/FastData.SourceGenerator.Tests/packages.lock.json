@@ -275,7 +275,7 @@
           "xunit.v3.runner.common": "[4.0.2]"
         }
       },
-      "Genbox.FastData.InternalShared": {
+      "Genbox.FastData.Library.Testing": {
         "type": "Project",
         "dependencies": {
           "Docker.DotNet": "[3.125.15, )",

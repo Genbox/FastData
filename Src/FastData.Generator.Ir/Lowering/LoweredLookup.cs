@@ -1,5 +1,5 @@
 using Genbox.FastData.Generator.Ir.Model;
-using Genbox.FastData.Ir.Model;
+using Genbox.FastData.Library.Ir.Model;
 
 namespace Genbox.FastData.Generator.Ir.Lowering;
 

@@ -1,4 +1,4 @@
-using Genbox.FastData.InternalShared.Helpers;
+using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.TestHarness.Runner.Tests;
 

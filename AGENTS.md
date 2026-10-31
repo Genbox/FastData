@@ -9,7 +9,7 @@
 - Tests live under `Src/*Tests` (xUnit v3).
 - Benchmarks live under `Src/*Benchmarks` (BenchmarkDotNet).
 - Examples: `Src/FastData.Examples` and `Src/FastData.SourceGenerator.Examples`.
-- Shared test utilities: `Src/FastData.InternalShared`.
+- Shared test utilities: `Src/FastData.Library.Testing`.
 - Test harnesses: `Src/*TestHarness*` and `Src/FastData.TestHarness.Runner`.
 - Console/demo apps live under `Src/*Console` and `Src/*Demo`.
 - Testbed app: `Src/FastData.Testbed`.

@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Analysis.Expressions;
 using Genbox.FastData.Internal.Enums;
+using Genbox.FastData.Library.Expressions;
 using ArraySegment = Genbox.FastData.Internal.Misc.ArraySegment;
 
 namespace Genbox.FastData.Tests;

@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FastData.Generator\FastData.Generator.csproj" />
-    <ProjectReference Include="..\FastData.Ir\FastData.Ir.csproj" />
+    <ProjectReference Include="..\FastData.Library.Ir\FastData.Library.Ir.csproj" />
   </ItemGroup>
 
 </Project>

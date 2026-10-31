@@ -1,8 +1,8 @@
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Ir.Lowering;
 using Genbox.FastData.Generators;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Generator.Ir.DataStructures;
 

@@ -1,6 +1,6 @@
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
-using Genbox.FastData.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Generator.Ir.Emission;
 

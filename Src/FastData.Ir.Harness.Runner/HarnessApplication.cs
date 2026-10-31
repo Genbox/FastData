@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Genbox.FastData.Generator.Ir.Harness;
-using Genbox.FastData.InternalShared.Misc;
+using Genbox.FastData.Library.Testing.Misc;
 
 namespace Genbox.FastData.Ir.Harness.Runner;
 

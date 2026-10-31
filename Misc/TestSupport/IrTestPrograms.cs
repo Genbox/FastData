@@ -1,12 +1,12 @@
 using System.Globalization;
-using Genbox.FastData.Ir.Execution;
-using Genbox.FastData.Ir.Interop;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
-using Genbox.FastData.Ir.Model.Enums;
-using static Genbox.FastData.Ir.Building.IrFactory;
+using Genbox.FastData.Library.Ir.Execution;
+using Genbox.FastData.Library.Ir.Interop;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Enums;
+using static Genbox.FastData.Library.Ir.Building.IrFactory;
 
-namespace Genbox.FastData.Ir.TestSupport;
+namespace Genbox.FastData.Library.Ir.TestSupport;
 
 internal static class IrTestPrograms
 {

@@ -1,7 +1,7 @@
 using System.Buffers;
 using System.Text;
 using System.Text.Json;
-using Genbox.FastData.InternalShared.Harness;
+using Genbox.FastData.Library.Testing.Harness;
 
 namespace Genbox.FastData.BenchmarkHarness.Runner.Results;
 

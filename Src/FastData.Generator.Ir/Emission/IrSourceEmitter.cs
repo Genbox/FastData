@@ -1,10 +1,10 @@
 using Genbox.FastData.Generator.Ir.Model;
 using Genbox.FastData.Generator.Ir.Operations;
 using Genbox.FastData.Generator.Ir.Prepared;
-using Genbox.FastData.Ir.Extensions;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
-using Genbox.FastData.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Extensions;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Enums;
 using static Genbox.FastData.Generator.Ir.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.Ir.Emission;

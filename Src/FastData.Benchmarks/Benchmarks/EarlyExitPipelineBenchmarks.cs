@@ -4,7 +4,7 @@ using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits;
 using Genbox.FastData.Generators.Expressions;
-using Genbox.FastData.Generators.Expressions.Optimizer;
+using Genbox.FastData.Library.Expressions.Optimizer;
 using Genbox.FastData.Generators.Helpers;
 
 namespace Genbox.FastData.Benchmarks.Benchmarks;

@@ -3,7 +3,7 @@ using Genbox.FastData.Enums;
 using Genbox.FastData.Internal.Analysis;
 using Genbox.FastData.Internal.Analysis.Properties;
 using Genbox.FastData.Internal.Analysis.SegmentGenerators;
-using Genbox.FastData.InternalShared.Helpers;
+using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.Benchmarks.Benchmarks;
 

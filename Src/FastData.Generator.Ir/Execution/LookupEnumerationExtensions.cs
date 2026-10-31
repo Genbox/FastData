@@ -1,7 +1,7 @@
 using Genbox.FastData.Generator.Ir.Model;
-using Genbox.FastData.Ir.Execution;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Execution;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Generator.Ir.Execution;
 

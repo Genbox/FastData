@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.InternalShared.Harness;
-using Genbox.FastData.InternalShared.TestClasses;
+using Genbox.FastData.Library.Testing.Harness;
+using Genbox.FastData.Library.Testing.TestClasses;
 using Genbox.FastData.TestHarness.Runner.Code.Theory;
 using static Genbox.FastData.TestHarness.Runner.Code.VerifyHelper;
 

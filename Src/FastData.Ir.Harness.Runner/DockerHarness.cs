@@ -1,6 +1,6 @@
 using Genbox.FastData.Generator.Ir.Harness;
-using Genbox.FastData.InternalShared.Helpers;
-using Genbox.FastData.InternalShared.Misc;
+using Genbox.FastData.Library.Testing.Helpers;
+using Genbox.FastData.Library.Testing.Misc;
 
 namespace Genbox.FastData.Ir.Harness.Runner;
 

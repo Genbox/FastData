@@ -1,6 +1,6 @@
 using Genbox.FastData.Enums;
-using Genbox.FastData.InternalShared.Helpers;
-using Genbox.FastData.InternalShared.TestClasses;
+using Genbox.FastData.Library.Testing.Helpers;
+using Genbox.FastData.Library.Testing.TestClasses;
 
 namespace Genbox.FastData.Ir.Harness.Runner;
 

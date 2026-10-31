@@ -3,10 +3,10 @@ using Genbox.FastData.Generator.Ir.Model;
 using Genbox.FastData.Generator.Ir.Operations;
 using Genbox.FastData.Generator.Ir.Prepared;
 using Genbox.FastData.Generator.Ir.Tests.Code;
-using Genbox.FastData.Ir.Building;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
-using static Genbox.FastData.Ir.Building.IrFactory;
+using Genbox.FastData.Library.Ir.Building;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using static Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generator.Ir.Tests;
 

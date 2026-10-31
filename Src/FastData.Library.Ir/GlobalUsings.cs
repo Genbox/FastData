@@ -1,0 +1,1 @@
+﻿global using static Genbox.FastData.Library.Ir.Validation.IrValidation;

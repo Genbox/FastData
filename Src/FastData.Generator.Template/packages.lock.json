@@ -220,6 +220,9 @@
       "Genbox.FastData": {
         "type": "Project",
         "dependencies": {
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Encoding": "[1.0.0, )",
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )",
           "System.Memory": "[4.6.3, )"
         }
@@ -228,6 +231,25 @@
         "type": "Project",
         "dependencies": {
           "Genbox.FastData": "[1.0.0, )"
+        }
+      },
+      "Genbox.FastData.Generator.Abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
+          "System.Memory": "[4.6.3, )"
+        }
+      },
+      "Genbox.FastData.Library.Encoding": {
+        "type": "Project",
+        "dependencies": {
+          "System.Memory": "[4.6.3, )"
+        }
+      },
+      "Genbox.FastData.Library.Expressions": {
+        "type": "Project",
+        "dependencies": {
+          "System.Memory": "[4.6.3, )"
         }
       },
       "Microsoft.Bcl.AsyncInterfaces": {
@@ -396,6 +418,9 @@
       "Genbox.FastData": {
         "type": "Project",
         "dependencies": {
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Encoding": "[1.0.0, )",
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )"
         }
       },
@@ -404,6 +429,18 @@
         "dependencies": {
           "Genbox.FastData": "[1.0.0, )"
         }
+      },
+      "Genbox.FastData.Generator.Abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )"
+        }
+      },
+      "Genbox.FastData.Library.Encoding": {
+        "type": "Project"
+      },
+      "Genbox.FastData.Library.Expressions": {
+        "type": "Project"
       },
       "Microsoft.Extensions.Logging.Abstractions": {
         "type": "CentralTransitive",

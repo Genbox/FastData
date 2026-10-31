@@ -1,4 +1,4 @@
-using Genbox.FastData.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Generator.Ir.Emission;
 

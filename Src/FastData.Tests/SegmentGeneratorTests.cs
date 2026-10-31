@@ -7,7 +7,7 @@ using Genbox.FastData.Internal.Analysis.SegmentGenerators;
 using Genbox.FastData.Internal.Enums;
 using Genbox.FastData.Internal.Helpers;
 using Genbox.FastData.Internal.Misc;
-using Genbox.FastData.InternalShared.Helpers;
+using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.Tests;
 

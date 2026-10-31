@@ -1,10 +1,10 @@
 using Genbox.FastData.Generator.Ir.Lowering;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.Helpers;
-using Genbox.FastData.Ir.Building;
-using Genbox.FastData.Ir.Interop;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Building;
+using Genbox.FastData.Library.Ir.Interop;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Generator.Ir.DataStructures;
 

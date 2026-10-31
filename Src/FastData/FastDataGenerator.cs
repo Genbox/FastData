@@ -505,7 +505,7 @@ public static partial class FastDataGenerator
             earlyExitNames = [structureType == StructureType.Pgm ? "NaNOrOutOfRangeEarlyExit" : "NaNEarlyExit", .. earlyExitNames];
         }
 
-        NumericGeneratorConfig genCfg = new NumericGeneratorConfig(structureType, (uint)keys.Length, props.DataRanges.Min!, props.DataRanges.Max!, exprs, cfg.TypeReductionEnabled, props.HasZero, requiredCapabilities);
+        NumericGeneratorConfig genCfg = NumericGeneratorConfigFactory.Create(structureType, (uint)keys.Length, props.DataRanges.Min!, props.DataRanges.Max!, exprs, cfg.TypeReductionEnabled, props.HasZero, requiredCapabilities);
         return new PreparedGeneration<TKey, TValue>(keys, genCfg, structureInfo, ctx, earlyExitNames, null, () => structure.Create(keys, values));
 
         (StructureType StructureType, IStructure<TKey, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedNumericStructure(StructureType selType)

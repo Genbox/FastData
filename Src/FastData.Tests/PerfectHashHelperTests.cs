@@ -1,4 +1,4 @@
-using Genbox.FastData.InternalShared;
+using Genbox.FastData.Library.Testing;
 using static Genbox.FastData.Internal.Helpers.PerfectHashHelper;
 
 namespace Genbox.FastData.Tests;

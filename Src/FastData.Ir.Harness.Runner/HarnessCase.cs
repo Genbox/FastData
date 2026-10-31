@@ -5,8 +5,8 @@ using Genbox.FastData.Generator.Ir.Emission;
 using Genbox.FastData.Generator.Ir.Harness;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Ir.Interop;
-using Genbox.FastData.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Interop;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Ir.Harness.Runner;
 

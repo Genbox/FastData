@@ -1,6 +1,6 @@
-using Genbox.FastData.InternalShared.Harness;
-using Genbox.FastData.InternalShared.Harness.Enums;
-using Genbox.FastData.InternalShared.Helpers;
+using Genbox.FastData.Library.Testing.Harness;
+using Genbox.FastData.Library.Testing.Harness.Enums;
+using Genbox.FastData.Library.Testing.Helpers;
 using static Genbox.FastData.Generator.Helpers.FormatHelper;
 
 namespace Genbox.FastData.Generator.CPlusPlus.TestHarness;

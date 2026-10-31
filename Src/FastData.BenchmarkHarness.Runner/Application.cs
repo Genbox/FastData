@@ -4,9 +4,9 @@ using Genbox.FastData.BenchmarkHarness.Runner.Configuration;
 using Genbox.FastData.BenchmarkHarness.Runner.Environment;
 using Genbox.FastData.BenchmarkHarness.Runner.Plotting;
 using Genbox.FastData.BenchmarkHarness.Runner.Results;
-using Genbox.FastData.InternalShared.Harness;
-using Genbox.FastData.InternalShared.Helpers;
-using Genbox.FastData.InternalShared.TestClasses;
+using Genbox.FastData.Library.Testing.Harness;
+using Genbox.FastData.Library.Testing.Helpers;
+using Genbox.FastData.Library.Testing.TestClasses;
 
 namespace Genbox.FastData.BenchmarkHarness.Runner;
 

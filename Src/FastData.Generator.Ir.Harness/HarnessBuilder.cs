@@ -1,6 +1,6 @@
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Abstracts;
-using static Genbox.FastData.Ir.Building.IrFactory;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using static Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generator.Ir.Harness;
 

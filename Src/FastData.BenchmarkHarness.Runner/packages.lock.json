@@ -230,7 +230,7 @@
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Generator.CPlusPlus": "[1.0.0, )",
-          "Genbox.FastData.InternalShared": "[1.0.0, )"
+          "Genbox.FastData.Library.Testing": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.CSharp": {
@@ -243,7 +243,7 @@
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Generator.CSharp": "[1.0.0, )",
-          "Genbox.FastData.InternalShared": "[1.0.0, )"
+          "Genbox.FastData.Library.Testing": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.Rust": {
@@ -256,7 +256,7 @@
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Generator.Rust": "[1.0.0, )",
-          "Genbox.FastData.InternalShared": "[1.0.0, )"
+          "Genbox.FastData.Library.Testing": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.Template": {
@@ -267,7 +267,7 @@
           "Mono.TextTemplating": "[3.0.0, )"
         }
       },
-      "Genbox.FastData.InternalShared": {
+      "Genbox.FastData.Library.Testing": {
         "type": "Project",
         "dependencies": {
           "Docker.DotNet": "[3.125.15, )",

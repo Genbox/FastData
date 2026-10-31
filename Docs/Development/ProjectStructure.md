@@ -5,23 +5,23 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 ## Projects
 
 * `Src/FastData`: Core generation API, structure selection, early exits, and structure contexts.
-* `Src/FastData.Analyzer`: Strict text-file transcoding, line loading and type classification, dataset preparation, integer/floating-point segment analysis, whole-set string analysis, and integer merged-region analysis.
-* `Src/FastData.Data.Import`: Strict text-file transcoding, line loading, value parsing, and storage-type classification shared by the Analyzer and its UI; see [Import](../Architecture/Import.md).
-* `Src/FastData.Data.Import.Tests`: Functional coverage for classification, line loading, value parsing, transcoding, and file imports.
-* `Src/FastData.Data.Import.Benchmarks`: BenchmarkDotNet coverage for type classification, line loading, value parsing, and Unicode transcoding.
+* `Src/FastData.Library.Analysis`: Strict text-file transcoding, line loading and type classification, dataset preparation, integer/floating-point segment analysis, whole-set string analysis, and integer merged-region analysis.
+* `Src/FastData.Library.Import`: Strict text-file transcoding, line loading, value parsing, and storage-type classification shared by the Analyzer and its UI; see [Import](../Architecture/Import.md).
+* `Src/FastData.Library.Import.Tests`: Functional coverage for classification, line loading, value parsing, transcoding, and file imports.
+* `Src/FastData.Library.Import.Benchmarks`: BenchmarkDotNet coverage for type classification, line loading, value parsing, and Unicode transcoding.
 * `Src/FastData.Generator`: Shared language abstractions such as type maps and expression rendering.
 * `Src/FastData.Generator.Template`: T4 template rendering and template data models.
 * `Src/FastData.Generator.CSharp`: C# language definition, expression compiler, config, and templates.
 * `Src/FastData.Generator.CPlusPlus`: C++ language definition, expression compiler, config, and templates.
 * `Src/FastData.Generator.Rust`: Rust language definition, expression compiler, config, and templates.
 * `Src/FastData.Cli`: Command-line frontend for file-based generation.
-* `Src/FastData.Analyzer.UI`: Avalonia desktop application with feature-local projectors and view models for inspecting integer, floating-point, and string datasets.
-* `Src/FastData.Analyzer.Shared`: Deterministic statistical-model datasets shared by analyzer tests and benchmarks.
-* `Src/FastData.Analyzer.Execution`: In-process C# compilation and membership measurement, scheduled through a single-consumer queue.
-* `Src/FastData.Ir`: Typed portable intermediate representation, validation, and interpreter.
+* `Src/FastData.Library.Analysis.UI`: Avalonia desktop application with feature-local projectors and view models for inspecting integer, floating-point, and string datasets.
+* `Src/FastData.Library.TestData`: Deterministic statistical-model datasets shared by analyzer tests and benchmarks.
+* `Src/FastData.Library.Benchmarking`: In-process C# compilation and membership measurement, scheduled through a single-consumer queue.
+* `Src/FastData.Library.Ir`: Typed portable intermediate representation, validation, and interpreter.
 * `Src/FastData.Generator.Ir`: Structure-context lowering, backend preparation, and shared IR source emission.
 * `Src/FastData.Generator.Ir.CSharp`, `Src/FastData.Generator.Ir.CPlusPlus`, and `Src/FastData.Generator.Ir.Rust`: IR-based language backends.
-* `Src/FastData.Generator.Ir.Harness` and `Src/FastData.Ir.*Harness.Runner`: Shared IR harness support and cross-language runners.
+* `Src/FastData.Generator.Ir.Harness` and `Src/FastData.Library.Ir.*Harness.Runner`: Shared IR harness support and cross-language runners.
 * `Src/FastData.SourceGenerator`: Roslyn incremental source generator frontend.
 * `Src/FastData.SourceGenerator.Attributes`: Assembly-level attribute API consumed by the source generator.
 * `Src/*Tests`: xUnit tests, snapshot outputs, and source generator verification.

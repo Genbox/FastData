@@ -1,8 +1,9 @@
 using System.Linq.Expressions;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.StringHash.Framework;
+using Genbox.FastData.Generators;
+using Genbox.FastData.Internal;
 
 namespace Genbox.FastData.Tests;
 
@@ -30,7 +31,7 @@ public class HashMetadataTests
     [InlineData(1d, true, 9)]
     public void DefaultNumericHash_ProvidesFixedInstructionCount(object key, bool hasZero, int expected)
     {
-        NumericGeneratorConfig config = new NumericGeneratorConfig(StructureType.HashTable, 1, key, key, [], false, hasZero, StructureCapability.Membership);
+        NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.HashTable, 1, key, key, [], false, hasZero, StructureCapability.Membership);
 
         Assert.Equal(expected, config.HashFunction!.HashInstructionCount);
     }
@@ -41,7 +42,7 @@ public class HashMetadataTests
     [InlineData(1d, 15)]
     public void NumericHashExpression_CountsOperationsAndKeyNormalization(object key, int expected)
     {
-        NumericGeneratorConfig config = new NumericGeneratorConfig(StructureType.BloomFilter, 1, key, key, [], false, false, StructureCapability.Membership);
+        NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.BloomFilter, 1, key, key, [], false, false, StructureCapability.Membership);
 
         Assert.Equal(expected, config.HashFunction!.HashInstructionCount);
     }

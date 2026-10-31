@@ -94,9 +94,9 @@ This lookup maps integer key `7` to string value `"seven"`:
 using Genbox.FastData.Generator.Ir.Building;
 using Genbox.FastData.Generator.Ir.Execution;
 using Genbox.FastData.Generator.Ir.Model;
-using Genbox.FastData.Ir.Execution;
-using Genbox.FastData.Ir.Model;
-using static Genbox.FastData.Ir.Building.IrFactory;
+using Genbox.FastData.Library.Ir.Execution;
+using Genbox.FastData.Library.Ir.Model;
+using static Genbox.FastData.Library.Ir.Building.IrFactory;
 
 FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
 IrDataId values = builder.Program.AddData("values", builder.Program.Text.PackStrings(["seven"]));

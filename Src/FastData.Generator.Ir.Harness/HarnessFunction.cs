@@ -1,6 +1,6 @@
 using Genbox.FastData.Generator.Ir.Prepared;
-using Genbox.FastData.Ir.Building;
-using Genbox.FastData.Ir.Model;
+using Genbox.FastData.Library.Ir.Building;
+using Genbox.FastData.Library.Ir.Model;
 
 namespace Genbox.FastData.Generator.Ir.Harness;
 

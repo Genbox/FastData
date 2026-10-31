@@ -1,6 +1,6 @@
 # Import
 
-`FastData.Data.Import` provides encoding detection, line loading, value conversion, and storage-type classification. `FileImportService` combines these operations for file consumers.
+`FastData.Library.Import` provides encoding detection, line loading, value conversion, and storage-type classification. `FileImportService` combines these operations for file consumers.
 
 ## File Operations
 

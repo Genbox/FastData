@@ -3,7 +3,7 @@ using Genbox.FastData.Generator;
 using Genbox.FastData.Generator.CPlusPlus.TestHarness;
 using Genbox.FastData.Generator.CSharp.TestHarness;
 using Genbox.FastData.Generator.Rust.TestHarness;
-using Genbox.FastData.InternalShared.Harness.Enums;
+using Genbox.FastData.Library.Testing.Harness.Enums;
 
 namespace Genbox.FastData.TestHarness.Runner.Tests;
 

@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.Expressions;
-using Genbox.FastData.Generators.Expressions.Optimizer;
+using Genbox.FastData.Library.Expressions.Optimizer;
 
 namespace Genbox.FastData.Generators.EarlyExits;
 

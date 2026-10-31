@@ -1,7 +1,7 @@
 using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Order;
 using Genbox.FastData.Benchmarks.Code;
-using Genbox.FastData.Internal.Encodings;
+using Genbox.FastData.Library.Encoding;
 
 namespace Genbox.FastData.Benchmarks.Benchmarks;
 

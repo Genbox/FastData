@@ -141,6 +141,9 @@
       "Genbox.FastData": {
         "type": "Project",
         "dependencies": {
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Encoding": "[1.0.0, )",
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )",
           "System.Memory": "[4.6.3, )"
         }
@@ -151,7 +154,26 @@
           "Genbox.FastData": "[1.0.0, )"
         }
       },
-      "Genbox.FastData.Ir": {
+      "Genbox.FastData.Generator.Abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
+          "System.Memory": "[4.6.3, )"
+        }
+      },
+      "Genbox.FastData.Library.Encoding": {
+        "type": "Project",
+        "dependencies": {
+          "System.Memory": "[4.6.3, )"
+        }
+      },
+      "Genbox.FastData.Library.Expressions": {
+        "type": "Project",
+        "dependencies": {
+          "System.Memory": "[4.6.3, )"
+        }
+      },
+      "Genbox.FastData.Library.Ir": {
         "type": "Project",
         "dependencies": {
           "System.Memory": "[4.6.3, )"
@@ -286,6 +308,9 @@
       "Genbox.FastData": {
         "type": "Project",
         "dependencies": {
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Encoding": "[1.0.0, )",
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )"
         }
       },
@@ -295,7 +320,19 @@
           "Genbox.FastData": "[1.0.0, )"
         }
       },
-      "Genbox.FastData.Ir": {
+      "Genbox.FastData.Generator.Abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Library.Expressions": "[1.0.0, )"
+        }
+      },
+      "Genbox.FastData.Library.Encoding": {
+        "type": "Project"
+      },
+      "Genbox.FastData.Library.Expressions": {
+        "type": "Project"
+      },
+      "Genbox.FastData.Library.Ir": {
         "type": "Project"
       },
       "Microsoft.Extensions.Logging.Abstractions": {

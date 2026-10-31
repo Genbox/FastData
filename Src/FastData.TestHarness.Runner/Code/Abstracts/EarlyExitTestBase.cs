@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 using Genbox.FastData.Generator;
-using Genbox.FastData.InternalShared.Harness;
+using Genbox.FastData.Library.Testing.Harness;
 using Genbox.FastData.TestHarness.Runner.Code.Theory;
 using static Genbox.FastData.TestHarness.Runner.Code.VerifyHelper;
 

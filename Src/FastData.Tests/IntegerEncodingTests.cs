@@ -1,5 +1,5 @@
 using System.Globalization;
-using Genbox.FastData.Internal.Encodings;
+using Genbox.FastData.Library.Encoding;
 
 namespace Genbox.FastData.Tests;
 

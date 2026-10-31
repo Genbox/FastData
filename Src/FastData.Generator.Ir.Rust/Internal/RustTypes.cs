@@ -1,7 +1,7 @@
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Ir.Prepared;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Generator.Ir.Rust.Internal;
 

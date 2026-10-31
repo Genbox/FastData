@@ -2,7 +2,7 @@ using BenchmarkDotNet.Running;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.CSharp;
-using Genbox.FastData.InternalShared.Helpers;
+using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.Benchmarks;
 

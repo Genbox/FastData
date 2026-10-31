@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 using static System.Linq.Expressions.Expression;
-using static Genbox.FastData.Generators.Expressions.Optimizer.ExprOptimizer;
+using static Genbox.FastData.Library.Expressions.Optimizer.ExprOptimizer;
 
 namespace Genbox.FastData.Tests;
 

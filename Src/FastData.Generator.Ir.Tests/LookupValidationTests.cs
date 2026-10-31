@@ -1,12 +1,12 @@
 using Genbox.FastData.Generator.Ir.Building;
 using Genbox.FastData.Generator.Ir.Model;
 using Genbox.FastData.Generator.Ir.Operations;
-using Genbox.FastData.Ir.Building;
-using Genbox.FastData.Ir.Model;
-using Genbox.FastData.Ir.Model.Enums;
-using Genbox.FastData.Ir.Validation;
-using static Genbox.FastData.Ir.Building.IrFactory;
-using static Genbox.FastData.Ir.TestSupport.IrTestPrograms;
+using Genbox.FastData.Library.Ir.Building;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Validation;
+using static Genbox.FastData.Library.Ir.Building.IrFactory;
+using static Genbox.FastData.Library.Ir.TestSupport.IrTestPrograms;
 
 namespace Genbox.FastData.Generator.Ir.Tests;
 

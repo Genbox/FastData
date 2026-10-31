@@ -1,6 +1,6 @@
 using BenchmarkDotNet.Order;
 using Genbox.FastData.Internal.Helpers;
-using Genbox.FastData.InternalShared;
+using Genbox.FastData.Library.Testing;
 
 namespace Genbox.FastData.Benchmarks.Benchmarks;
 

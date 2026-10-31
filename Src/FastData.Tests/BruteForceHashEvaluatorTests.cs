@@ -4,6 +4,7 @@ using Genbox.FastData.Internal.Analysis.Analyzers;
 using Genbox.FastData.Internal.Analysis.Expressions;
 using Genbox.FastData.Internal.Enums;
 using Genbox.FastData.Internal.Misc;
+using Genbox.FastData.Library.Expressions;
 using ArraySegment = Genbox.FastData.Internal.Misc.ArraySegment;
 
 namespace Genbox.FastData.Tests;

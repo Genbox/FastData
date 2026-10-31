@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FastData.Data.Import\FastData.Data.Import.csproj" />
+    <ProjectReference Include="..\FastData.Library.Import\FastData.Library.Import.csproj" />
     <ProjectReference Include="..\FastData.Generator.CPlusPlus\FastData.Generator.CPlusPlus.csproj" />
     <ProjectReference Include="..\FastData.Generator.CSharp\FastData.Generator.CSharp.csproj" />
     <ProjectReference Include="..\FastData.Generator.Rust\FastData.Generator.Rust.csproj" />

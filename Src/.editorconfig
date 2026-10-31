@@ -18,7 +18,7 @@ resharper_unused_auto_property_accessor_global_highlighting = none
 # Unused auto-property accessor
 resharper_unused_auto_property_accessor_global_highlighting = none
 
-[FastData.InternalShared/Misc/Person.cs]
+[FastData.Library.Testing/Misc/Person.cs]
 # Values are serialized and inspected by test tooling.
 # Unused auto-property accessor
 resharper_unused_auto_property_accessor_global_highlighting = none
