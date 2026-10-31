@@ -296,12 +296,19 @@
       "Genbox.FastData.Cli": {
         "type": "Project",
         "dependencies": {
+          "Genbox.FastData.Frontend": "[1.0.0, )",
           "Genbox.FastData.Generator.CPlusPlus": "[1.0.0, )",
           "Genbox.FastData.Generator.CSharp": "[1.0.0, )",
           "Genbox.FastData.Generator.Rust": "[1.0.0, )",
           "Genbox.FastData.Library.Import": "[1.0.0, )",
           "Spectre.Console": "[0.57.2, )",
           "System.CommandLine": "[2.0.13, )"
+        }
+      },
+      "Genbox.FastData.Frontend": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator": {

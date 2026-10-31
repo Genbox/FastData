@@ -1,17 +1,16 @@
 using System.CommandLine;
 using System.CommandLine.Help;
 using System.CommandLine.Invocation;
-using System.Reflection;
 using Genbox.FastData.Config;
-using Genbox.FastData.Config.Analysis;
-using Genbox.FastData.Library.Import;
-using Genbox.FastData.Library.Import.Enums;
 using Genbox.FastData.Enums;
+using Genbox.FastData.Frontend;
 using Genbox.FastData.Generator.CPlusPlus;
 using Genbox.FastData.Generator.CSharp;
 using Genbox.FastData.Generator.CSharp.Enums;
 using Genbox.FastData.Generator.Rust;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Library.Import;
+using Genbox.FastData.Library.Import.Enums;
 using Spectre.Console;
 
 namespace Genbox.FastData.Cli;
@@ -102,8 +101,7 @@ internal static class Program
         }
         catch (Exception e)
         {
-            Exception actual = UnwrapTargetInvocationException(e);
-            await Console.Error.WriteLineAsync("An error happened: " + actual.Message);
+            await Console.Error.WriteLineAsync("An error happened: " + e.Message);
             return -1;
         }
     }
@@ -119,7 +117,7 @@ internal static class Program
             AllowApproximation = opts.AllowApproximation,
             RequiredCapability = opts.RequiredCapability,
             StructureTypeOverride = opts.StructureType,
-            StringAnalyzerConfig = CreateStringAnalyzerConfig(opts.AnalysisLevel)
+            StringAnalyzerConfig = AnalysisPresets.Create(opts.AnalysisLevel)
         };
         NumericDataConfig numericConfig = new NumericDataConfig
         {
@@ -131,7 +129,7 @@ internal static class Program
         Array keys = await ParseFileAsync(opts.InputFile.FullName, opts.KeyType, token);
         Array? values = opts.ValuesFile == null ? null : await ParseFileAsync(opts.ValuesFile.FullName, opts.ValueType, token);
         DataConfig config = opts.KeyType == StorageType.String ? stringConfig : numericConfig;
-        string source = GenerateSource(keys, values, config, generator);
+        string source = FrontendGenerator.Generate(keys, values, config, generator);
 
         if (opts.OutputFile == null)
             Console.WriteLine(source);
@@ -181,90 +179,6 @@ internal static class Program
         StructureType.BinarySearchInterpolation or StructureType.BitSet or StructureType.Conditional or
         StructureType.ConstMap or StructureType.HashTableCompact or StructureType.HashTablePerfect or StructureType.HashTable or
         StructureType.Hyble or StructureType.KeyLength or StructureType.Pgm or StructureType.SingleValue;
-
-    private static StringAnalyzerConfig? CreateStringAnalyzerConfig(AnalysisLevel analysisLevel) => analysisLevel switch
-    {
-        AnalysisLevel.Disabled => null,
-        AnalysisLevel.Fast => new StringAnalyzerConfig
-        {
-            BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig { MaxAttempts = 1000 },
-            GeneticAnalyzerConfig = new GeneticAnalyzerConfig { PopulationSize = 16, MaxGenerations = 8 },
-            GPerfAnalyzerConfig = new GPerfAnalyzerConfig { MaxPositions = 64 }
-        },
-        AnalysisLevel.Balanced => new StringAnalyzerConfig(),
-        AnalysisLevel.Aggressive => new StringAnalyzerConfig
-        {
-            BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig { MaxAttempts = 157_464 },
-            GeneticAnalyzerConfig = new GeneticAnalyzerConfig { PopulationSize = 64, MaxGenerations = 100 },
-            GPerfAnalyzerConfig = new GPerfAnalyzerConfig { MaxPositions = 255 }
-        },
-        _ => throw new ArgumentOutOfRangeException(nameof(analysisLevel), analysisLevel, "Unsupported analysis level.")
-    };
-
-    private static string GenerateSource(Array keys, Array? values, DataConfig config, ICodeGenerator generator)
-    {
-        Type keyType = keys.GetType().GetElementType() ?? throw new InvalidOperationException("Key array element type is missing.");
-
-        if (values == null)
-        {
-            if (keyType == typeof(string))
-                return FastDataGenerator.Generate((string[])keys, (StringDataConfig)config, generator).Source;
-
-            MethodInfo mi = GetGenerateMethod(nameof(FastDataGenerator.Generate), 1, 4, 0).MakeGenericMethod(keyType);
-            return ((NumericGenerationResult)mi.Invoke(null, [keys, config, generator, null])!).Source;
-        }
-
-        Type valueType = values.GetType().GetElementType() ?? throw new InvalidOperationException("Value array element type is missing.");
-
-        if (keyType == typeof(string))
-        {
-            MethodInfo mi = GetGenerateMethod(nameof(FastDataGenerator.GenerateKeyed), 1, 5, 0).MakeGenericMethod(valueType);
-            return ((StringGenerationResult)mi.Invoke(null, [keys, values, config, generator, null])!).Source;
-        }
-
-        MethodInfo keyed = GetGenerateMethod(nameof(FastDataGenerator.GenerateKeyed), 2, 5, 0).MakeGenericMethod(keyType, valueType);
-        return ((NumericGenerationResult)keyed.Invoke(null, [keys, values, config, generator, null])!).Source;
-    }
-
-    private static MethodInfo GetGenerateMethod(string name, int genericArgCount, int paramCount, int memoryParamCount)
-    {
-        MethodInfo? method = Array.Find(typeof(FastDataGenerator).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly), m =>
-        {
-            if (m.Name != name || !m.IsGenericMethodDefinition)
-                return false;
-
-            if (m.GetGenericArguments().Length != genericArgCount)
-                return false;
-
-            ParameterInfo[] parms = m.GetParameters();
-            if (parms.Length != paramCount)
-                return false;
-
-            int memoryParams = 0;
-
-            for (int i = 0; i < parms.Length; i++)
-            {
-                Type type = parms[i].ParameterType;
-                if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ReadOnlyMemory<>))
-                    memoryParams++;
-            }
-
-            return memoryParams == memoryParamCount;
-        });
-
-        if (method == null)
-            throw new InvalidOperationException($"Unable to find '{name}' overload.");
-
-        return method;
-    }
-
-    private static Exception UnwrapTargetInvocationException(Exception exception)
-    {
-        while (exception is TargetInvocationException { InnerException: {} innerException })
-            exception = innerException;
-
-        return exception;
-    }
 
     private static async Task<Array> ParseFileAsync(string filePath, StorageType keyType, CancellationToken token) => keyType switch
     {

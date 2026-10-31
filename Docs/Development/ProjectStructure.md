@@ -15,6 +15,8 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Generator.CPlusPlus`: C++ language definition, expression compiler, config, and templates.
 * `Src/FastData.Generator.Rust`: Rust language definition, expression compiler, config, and templates.
 * `Src/FastData.Cli`: Command-line frontend for file-based generation.
+* `Src/FastData.Frontend`: Shared array dispatch and analysis presets for frontends. The CLI and PowerShell module use `FrontendGenerator` for membership and keyed generation from runtime-typed arrays.
+* `Src/FastData.Frontend.Tests`: Coverage for frontend dispatch and analysis presets.
 * `Src/FastData.Library.Analysis.UI`: Avalonia desktop application with feature-local projectors and view models for inspecting integer, floating-point, and string datasets.
 * `Src/FastData.Library.TestData`: Deterministic statistical-model datasets shared by analyzer tests and benchmarks.
 * `Src/FastData.Library.Benchmarking`: In-process C# compilation and membership measurement, scheduled through a single-consumer queue.

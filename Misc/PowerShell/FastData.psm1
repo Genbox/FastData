@@ -13,7 +13,7 @@ function Invoke-FastData
     )
 
     $libDir = Join-Path $PSScriptRoot "lib"
-    Get-ChildItem -Path $libDir -Filter "*.dll" | ForEach-Object {
+    Get-ChildItem -Path $libDir -Filter "Genbox.FastData*.dll" | ForEach-Object {
         [System.Reflection.Assembly]::LoadFrom($_.FullName) | Out-Null
     }
 
@@ -39,21 +39,6 @@ function Invoke-FastData
         }
     }
 
-    function Get-StructureTypeOverride
-    {
-        param ([string]$Name)
-
-        switch ($Name)
-        {
-            "Auto" { return $null }
-            "Array" { return [Type]::GetType("Genbox.FastData.Internal.Structures.ArrayStructure``2, Genbox.FastData", $true) }
-            "BinarySearch" { return [Type]::GetType("Genbox.FastData.Internal.Structures.BinarySearchStructure``2, Genbox.FastData", $true) }
-            "Conditional" { return [Type]::GetType("Genbox.FastData.Internal.Structures.ConditionalStructure``2, Genbox.FastData", $true) }
-            "HashTable" { return [Type]::GetType("Genbox.FastData.Internal.Structures.HashTableStructure``2, Genbox.FastData", $true) }
-            default { throw "Unsupported structure type: $Name" }
-        }
-    }
-
     $typeInfo = Get-DataTypeInfo $DataType
     $keyType = $typeInfo[0]
     $converter = $typeInfo[1]
@@ -74,11 +59,7 @@ function Invoke-FastData
         $config = [Genbox.FastData.Config.NumericDataConfig]::new()
     }
 
-    $structureOverride = Get-StructureTypeOverride $StructureType
-    if ($structureOverride -ne $null)
-    {
-        $config.StructureTypeOverride = $structureOverride
-    }
+    $config.StructureTypeOverride = [System.Enum]::Parse([Genbox.FastData.Enums.StructureType], $StructureType)
 
     if ($Command -eq "csharp")
     {
@@ -97,23 +78,7 @@ function Invoke-FastData
         $generator = [Genbox.FastData.Generator.Rust.RustCodeGenerator]::new($cfg)
     }
 
-    if ($keyType -eq [string])
-    {
-        $source = [Genbox.FastData.FastDataGenerator]::Generate([string[]]$data, $config, $generator)
-    }
-    else
-    {
-        $method = [Genbox.FastData.FastDataGenerator].GetMethods([System.Reflection.BindingFlags]::Public -bor [System.Reflection.BindingFlags]::Static) |
-            Where-Object { $_.Name -eq "Generate" -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Length -eq 1 -and $_.GetParameters().Length -eq 4 -and $_.GetParameters()[0].ParameterType.IsArray } |
-            Select-Object -First 1
-
-        if ($method -eq $null)
-        {
-            throw "Unable to find FastDataGenerator.Generate overload"
-        }
-
-        $source = $method.MakeGenericMethod($keyType).Invoke($null, @($data, $config, $generator, $null))
-    }
+    $source = [Genbox.FastData.Frontend.FrontendGenerator]::Generate($data, $null, $config, $generator, $null)
 
     if ($OutputFile)
     {

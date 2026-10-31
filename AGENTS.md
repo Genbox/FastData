@@ -5,6 +5,7 @@
 - Core library: `Src/FastData`.
 - Generators: `Src/FastData.Generator*` (CSharp, CPlusPlus, Rust, Template).
 - CLI: `Src/FastData.Cli`.
+- Shared runtime array dispatch and analysis presets: `Src/FastData.Frontend`.
 - Source generator: `Src/FastData.SourceGenerator` and attributes in `Src/FastData.SourceGenerator.Attributes`.
 - Tests live under `Src/*Tests` (xUnit v3).
 - Benchmarks live under `Src/*Benchmarks` (BenchmarkDotNet).

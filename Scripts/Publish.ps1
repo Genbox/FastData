@@ -47,6 +47,7 @@ Invoke-DotNet test --solution $Solution -c $Config --no-build @CommonProperties
 Write-Host -ForegroundColor $Color "Publish the dll files"
 $PwshFramework = "netstandard2.0" # Version needed by PowerShell
 Invoke-DotNet publish $Root/Src/FastData/FastData.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
+Invoke-DotNet publish $Root/Src/FastData.Frontend/FastData.Frontend.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
 Invoke-DotNet publish $Root/Src/FastData.Generator/FastData.Generator.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
 Invoke-DotNet publish $Root/Src/FastData.Generator.CSharp/FastData.Generator.CSharp.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir
 Invoke-DotNet publish $Root/Src/FastData.Generator.CPlusPlus/FastData.Generator.CPlusPlus.csproj -c $Config -f $PwshFramework @LibraryPublishProperties -o $ArtifactsDir

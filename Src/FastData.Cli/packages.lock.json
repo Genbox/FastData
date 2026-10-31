@@ -135,6 +135,12 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )"
         }
       },
+      "Genbox.FastData.Frontend": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData": "[1.0.0, )"
+        }
+      },
       "Genbox.FastData.Generator": {
         "type": "Project",
         "dependencies": {

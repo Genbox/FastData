@@ -18,6 +18,8 @@
     <Folder Name="/Cli/">
         <Project Path="Src/FastData.Cli.Tests/FastData.Cli.Tests.csproj" />
         <Project Path="Src/FastData.Cli/FastData.Cli.csproj" />
+        <Project Path="Src/FastData.Frontend/FastData.Frontend.csproj" />
+        <Project Path="Src/FastData.Frontend.Tests/FastData.Frontend.Tests.csproj" />
     </Folder>
     <Folder Name="/Cli/PowerShell/">
         <File Path="Misc/PowerShell/FastData.psd1" />
