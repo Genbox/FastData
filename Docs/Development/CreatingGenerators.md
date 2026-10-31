@@ -55,6 +55,8 @@ dotnet run -c Release --project Src/FastData.Generator.CSharp.TestHarness -- ben
 Each harness benchmarks its own backends. Histories go to the shared `BenchmarkResults` directory, so `--plot` from any harness shows every language's series. The diagnostic options (`--emit-only`, `--list`, `--invocations`, `--samples`, `--warmups`, `--size`, `--key-length-size`, `--output`) select the fixed-sample runner instead of the adaptive controller.
 
 
+For analyzer-specific hash coverage, `StringAnalyzerConfig.IncludeDefaultHash = false` excludes the default hash from candidate selection. The native feature cases assert the chosen core hash name so brute-force, genetic, and gperf coverage cannot silently fall back to another implementation.
+
 The C# native gate compiles and executes generated programs against the .NET 10 reference assemblies and runtime in the pinned SDK image.
 
 Floating-point value checks compare independently captured integer bits, including NaN payloads and the sign of zero. The native catalog also exercises default and xxHash64 full-tail string hash loops around read and lane boundaries, with and without ASCII case folding.

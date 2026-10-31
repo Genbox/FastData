@@ -9,6 +9,9 @@ public sealed record StringAnalyzerConfig
     /// <summary>Gets the default configuration.</summary>
     public static StringAnalyzerConfig Default { get; } = new StringAnalyzerConfig();
 
+    /// <summary>Gets whether the default hash competes with configured analyzers.</summary>
+    public bool IncludeDefaultHash { get; init; } = true;
+
     /// <summary>Gets or sets the maximum percentage increase over the fewest collisions allowed when comparing hash speed. Defaults to 5. Zero admits only candidates with the fewest collisions.</summary>
     public uint CollisionTolerancePercent { get; init; } = 5;
 

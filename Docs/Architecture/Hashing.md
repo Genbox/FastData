@@ -191,3 +191,7 @@ The framework is optimized for generated lookup code rather than general-purpose
 * short segments can beat whole-string hashes when they are distinctive enough.
 * gperf can produce very compact and fast hashes, but only when its position and association search succeeds.
 * the default hash keeps generation reliable when analysis is disabled or analyzers fail to improve on the baseline.
+
+## Default hash participation
+
+`StringAnalyzerConfig.IncludeDefaultHash` defaults to `true`, allowing the default string hash to compete with configured analyzers. Set it to `false` to select only from analyzer-produced candidates. This option applies when string analysis is enabled; setting `StringAnalyzerConfig` to `null` retains the default-hash path. If the configured analyzers produce no candidates, generation reports an error.

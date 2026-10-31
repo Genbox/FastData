@@ -52,6 +52,10 @@ internal static class FeatureCases
         yield return new StringHarnessCase<byte>("HybleHashFilter", StructureType.Hyble, ["alpha-0001", "bravo-0002", "charlie-003", "delta-0004", "echo-00005", "foxtrot-006"], ["alpha-0002", "bravo-0003", "charlie-004"], configuration: Text(StructureType.Hyble));
 
         yield return Hash("Default", null);
+        yield return Hash("PositionLength", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = new PositionLengthAnalyzerConfig(), BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = null, GPerfAnalyzerConfig = null, BenchmarkIterations = 0 });
+        yield return Hash("BruteForce", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig(), GeneticAnalyzerConfig = null, GPerfAnalyzerConfig = null, BenchmarkIterations = 0 });
+        yield return Hash("Genetic", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = new GeneticAnalyzerConfig { RandomSeed = 42 }, GPerfAnalyzerConfig = null, BenchmarkIterations = 0 });
+        yield return Hash("GPerf", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = null, GPerfAnalyzerConfig = new GPerfAnalyzerConfig() });
 
         foreach (bool folded in new[] { false, true })
         {
@@ -97,7 +101,7 @@ internal static class FeatureCases
         new EarlyExitCase<string>(new EarlyExitTestData<string>([exit], [accepted], [rejected], functions, "Variant_" + name, BenchmarkWorkload.Mixed));
 
     private static HarnessCase<string, int> Hash(string name, StringAnalyzerConfig? analyzer) =>
-        new StringHarnessCase<int>("StringHash_" + name, StructureType.HashTable, ["test1", "test2"], ["test3", "absent"], [11, 22], configuration: Text(StructureType.HashTable) with { StringAnalyzerConfig = analyzer }, expectedHash: name switch { "Default" => "Default DJB2", "PositionLength" => "Position/length", "BruteForce" => "Brute force", "GPerf" => "Gperf", _ => name });
+        new StringHarnessCase<int>("StringHash_" + name, StructureType.HashTable, ["test1", "test2"], ["test3", "absent"], [11, 22], configuration: Text(StructureType.HashTable) with { StringAnalyzerConfig = analyzer == null ? null : analyzer with { IncludeDefaultHash = false } }, expectedHash: name switch { "Default" => "Default DJB2", "PositionLength" => "Position/length", "BruteForce" => "Brute force", "GPerf" => "Gperf", _ => name });
 
     private static NumericDataConfig Numeric(StructureType structure) => new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
     private static StringDataConfig Text(StructureType structure) => new StringDataConfig { StructureTypeOverride = structure, StringAnalyzerConfig = null, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };

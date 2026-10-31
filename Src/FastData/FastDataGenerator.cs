@@ -366,7 +366,7 @@ public static partial class FastDataGenerator
                 candidate = new Candidate(XxHash64StringHash.GetInstance(encoding, cfg.IgnoreCase), 0, 0);
             else if (cfg.StringAnalyzerConfig != null)
             {
-                candidate = HashBenchmark.GetBestHash(keySpan, props, cfg.StringAnalyzerConfig, factory, encoding, true, cfg.IgnoreCase);
+                candidate = HashBenchmark.GetBestHash(keySpan, props, cfg.StringAnalyzerConfig, factory, encoding, cfg.StringAnalyzerConfig.IncludeDefaultHash, cfg.IgnoreCase);
                 LogStringHashFitness(logger, candidate.Fitness);
             }
             else
