@@ -8,4 +8,13 @@
     <DefineConstants>$(DefineConstants);SourceGen</DefineConstants>
   </PropertyGroup>
 
+  <!--The attribute API mirrors these enums. SourceGen moves them into this assembly's namespace.-->
+  <ItemGroup>
+    <Compile Include="..\FastData.Generator.Abstractions\Enums\StructureType.cs" Link="StructureType.cs" />
+    <Compile Include="..\FastData.Generator.Abstractions\Config\StructureCapability.cs" Link="StructureCapability.cs" />
+    <Compile Include="..\FastData.Frontend\AnalysisLevel.cs" Link="AnalysisLevel.cs" />
+    <Compile Include="..\FastData.Generator.CSharp\ClassType.cs" Link="ClassType.cs" />
+    <Compile Include="..\FastData.Generator.CSharp\ClassVisibility.cs" Link="ClassVisibility.cs" />
+  </ItemGroup>
+
 </Project>

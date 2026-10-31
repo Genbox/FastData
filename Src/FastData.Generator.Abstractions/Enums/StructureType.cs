@@ -1,8 +1,18 @@
 using System.ComponentModel;
+#if SourceGen
+using System.Diagnostics.CodeAnalysis;
 
+namespace Genbox.FastData.SourceGenerator.Attributes;
+#else
 namespace Genbox.FastData.Enums;
+#endif
+
+// This file is also compiled into FastData.SourceGenerator.Attributes, which defines SourceGen.
 
 /// <summary>Specifies the data structure used for generated lookups.</summary>
+#if SourceGen
+[SuppressMessage("Design", "CA1027:Mark enums with FlagsAttribute", Justification = "Each value selects exactly one structure; values are sequential identifiers, not combinable flags.")]
+#endif
 public enum StructureType : byte
 {
     /// <summary>Selects the best structure automatically based on the input data.</summary>

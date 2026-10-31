@@ -1,4 +1,10 @@
+#if SourceGen
+namespace Genbox.FastData.SourceGenerator.Attributes;
+#else
 namespace Genbox.FastData.Config;
+#endif
+
+// This file is also compiled into FastData.SourceGenerator.Attributes, which defines SourceGen.
 
 /// <summary>Specifies generated data-structure capabilities required by the caller.</summary>
 [Flags]
