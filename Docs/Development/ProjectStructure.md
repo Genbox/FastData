@@ -26,6 +26,10 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/*Tests`: xUnit tests, snapshot outputs, and source generator verification.
 * `Src/*Benchmarks`: BenchmarkDotNet projects, including focused data-analysis and generator benchmarks.
 
+## Search visualizer
+
+`Src/FastData.Visualizer` hosts an interactive browser visualization of linear, binary, interpolation, 16-ary, and Eytzinger searches. Run `dotnet run --project Src/FastData.Visualizer/FastData.Visualizer.csproj` and open the displayed local URL. Select an algorithm, dataset, and target, then step through the search or play the animation. Array and tree views support zooming and panning; preferences are saved in the browser. The page loads p5.js from jsDelivr.
+
 ## Documentation
 
 * `Docs/Index.md`: High-level overview of FastData and the generation pipeline.

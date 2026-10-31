@@ -127,4 +127,5 @@
         <Project Path="Src/FastData.Library.Expressions/FastData.Library.Expressions.csproj" />
         <Project Path="Src/FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
     </Folder>
+    <Project Path="Src/FastData.Visualizer/FastData.Visualizer.csproj" />
 </Solution>
