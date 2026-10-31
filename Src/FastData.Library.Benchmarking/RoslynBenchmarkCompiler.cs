@@ -10,7 +10,7 @@ namespace Genbox.FastData.Library.Benchmarking;
 
 internal static class RoslynBenchmarkCompiler
 {
-    private const string RunnerTypeName = "Genbox.FastData.Library.Analysis.BenchmarkExecution.BenchmarkLoop";
+    private const string RunnerTypeName = "Genbox.FastData.Library.Benchmarking.Generated.BenchmarkLoop";
 
     // Generated sources select APIs with the standard target-framework symbols.
     private static readonly string[] Net10PreprocessorSymbols =
@@ -137,7 +137,7 @@ internal static class RoslynBenchmarkCompiler
                  using System.Runtime.CompilerServices;
                  using System.Threading;
 
-                 namespace Genbox.FastData.Library.Analysis.BenchmarkExecution;
+                 namespace Genbox.FastData.Library.Benchmarking.Generated;
 
                  public static class BenchmarkLoop
                  {

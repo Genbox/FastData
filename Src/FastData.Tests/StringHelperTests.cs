@@ -20,7 +20,7 @@ public class StringHelperTests
     [Fact]
     public void GetBytesFunc_ReturnsEncodingBytes()
     {
-        const string value = "Hello";
+        const string value = "A\u00E9\uD83D\uDE00\uD800";
 
         byte[] ascii = StringHelper.GetBytesFunc(GeneratorEncoding.AsciiBytes)(value);
         Assert.Equal(Encoding.ASCII.GetBytes(value), ascii);
@@ -30,6 +30,9 @@ public class StringHelperTests
 
         byte[] utf16 = StringHelper.GetBytesFunc(GeneratorEncoding.Utf16Bytes)(value);
         Assert.Equal(Encoding.Unicode.GetBytes(value), utf16);
+
+        byte[] codeUnits = StringHelper.GetBytesFunc(GeneratorEncoding.Utf16CodeUnits)(value);
+        Assert.Equal(new byte[] { 0x41, 0x00, 0xE9, 0x00, 0x3D, 0xD8, 0x00, 0xDE, 0x00, 0xD8 }, codeUnits);
     }
 
     [Fact]

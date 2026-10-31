@@ -1301,9 +1301,9 @@ public sealed class ExprOptimizerTests
     }
 
     private static Task VerifyOptimizedAsync(Expression optimized, string testName) => Verify(optimized.ToString())
-                                                                                        .UseDirectory("Verify/ExpressionOptimizer")
-                                                                                        .UseFileName(testName)
-                                                                                        .DisableDiff();
+                                                                                       .UseDirectory("Verify/ExpressionOptimizer")
+                                                                                       .UseFileName(testName)
+                                                                                       .DisableDiff();
 
     private static void AssertOptimizerPreservesSemantics(Expression expression, ParameterExpression x, ParameterExpression y)
     {

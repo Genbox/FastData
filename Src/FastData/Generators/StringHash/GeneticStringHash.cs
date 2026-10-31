@@ -1,11 +1,10 @@
-using Genbox.FastData.Internal.Analysis.Expressions;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Abstracts;
-using Genbox.FastData.Library.Expressions;
+using Genbox.FastData.Internal.Analysis.Expressions;
 using Genbox.FastData.Internal.Misc;
 using static Genbox.FastData.Generators.Helpers.ExpressionHelper;
 

@@ -1,10 +1,9 @@
-using Genbox.FastData.Internal.Analysis.Expressions;
 using System.Linq.Expressions;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Abstracts;
-using Genbox.FastData.Library.Expressions;
+using Genbox.FastData.Internal.Analysis.Expressions;
 using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Generators.StringHash;

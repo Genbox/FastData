@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Internal.Abstracts;
 using Genbox.FastData.Internal.Analysis.Properties;
@@ -10,7 +9,6 @@ namespace Genbox.FastData.Internal.Analysis.SegmentGenerators;
 
 internal static class SegmentManager
 {
-    [SuppressMessage("Performance", "MA0159:Use \'Order\' instead of \'OrderBy\'", Justification = ".NET Standard 2.0 does not have that method")]
     internal static IEnumerable<ArraySegment> Generate(StringKeyProperties props, SegmentGeneratorConfig config)
     {
         HashSet<ArraySegment> uniq = new HashSet<ArraySegment>();
@@ -30,7 +28,7 @@ internal static class SegmentManager
             }
         }
 
-        foreach (ArraySegment segment in uniq.OrderByDescending(x => x, new SegmentComparer(props)))
+        foreach (ArraySegment segment in uniq.OrderDescending(new SegmentComparer(props)))
             yield return segment;
     }
 

@@ -72,7 +72,6 @@ public sealed record GPerfAnalyzerConfig : IAnalyzerConfig
         return (int)maxPositions - 1;
     }
 
-    [SuppressMessage("Globalization", "CA1307:Specify StringComparison for clarity", Justification = "Searching for a single ASCII wildcard has no culture-sensitive semantics, and the StringComparison char overload is unavailable on netstandard2.0.")]
     private static (int[]? Positions, bool UseAll) ParseKeyPositions(string? keyPositions)
     {
         if (keyPositions == null || string.IsNullOrWhiteSpace(keyPositions))
@@ -82,7 +81,7 @@ public sealed record GPerfAnalyzerConfig : IAnalyzerConfig
         if (text == "*")
             return (null, true);
 
-        if (text.Contains('*'))
+        if (text.Contains('*', StringComparison.Ordinal))
             throw new ArgumentException("The all-positions wildcard must be the entire key-position expression.", nameof(KeyPositions));
 
         List<int> positions = new List<int>();
@@ -103,10 +102,9 @@ public sealed record GPerfAnalyzerConfig : IAnalyzerConfig
         return (positions.ToArray(), false);
     }
 
-    [SuppressMessage("Globalization", "CA1307:Specify StringComparison for clarity", Justification = "Searching for a single ASCII delimiter has no culture-sensitive semantics, and the StringComparison char overload is unavailable on netstandard2.0.")]
     private static void AddKeyPositionItem(List<int> positions, bool[] seen, string item)
     {
-        int rangeSeparator = item.IndexOf('-');
+        int rangeSeparator = item.IndexOf('-', StringComparison.Ordinal);
 
         if (rangeSeparator < 0)
         {

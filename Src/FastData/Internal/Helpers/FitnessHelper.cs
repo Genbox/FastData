@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
-using Genbox.FastData.Library.Expressions;
 using Genbox.FastData.Internal.Analysis.Properties;
 using Genbox.FastData.Internal.Misc;
+using Genbox.FastData.Library.Expressions;
 
 namespace Genbox.FastData.Internal.Helpers;
 

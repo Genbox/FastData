@@ -19,12 +19,9 @@ public static class FrontendGenerator
     /// <exception cref="NotSupportedException">The key or value element type is not supported.</exception>
     public static string Generate(Array keys, Array? values, DataConfig config, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        if (keys == null)
-            throw new ArgumentNullException(nameof(keys));
-        if (config == null)
-            throw new ArgumentNullException(nameof(config));
-        if (generator == null)
-            throw new ArgumentNullException(nameof(generator));
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(generator);
 
         TypeCode keyType = GetTypeCode(keys, nameof(keys));
 

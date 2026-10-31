@@ -110,7 +110,7 @@ public static class DataGenerator
     public static double[] GenerateUniformRandom(int count)
     {
         double[] values = new double[count];
-        HashSet<ulong> uniqueSamples = new HashSet<ulong>();
+        HashSet<ulong> uniqueSamples = new HashSet<ulong>(count);
         ulong state = 173UL;
         int index = 0;
 
@@ -232,7 +232,7 @@ public static class DataGenerator
     private static ulong[] GenerateUniqueRandom(int count, ulong seed, ulong valueMask, int shift)
     {
         // Algorithm: generate deterministic unique SplitMix64 values, sort them, and normalize to zero.
-        HashSet<ulong> unique = new HashSet<ulong>();
+        HashSet<ulong> unique = new HashSet<ulong>(count);
         ulong state = seed;
 
         while (unique.Count < count)

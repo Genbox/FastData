@@ -26,6 +26,20 @@ internal sealed class BenchmarkExecutionQueue : IBenchmarkRunner, IDisposable, I
         _cache = cache;
     }
 
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        await _shutdown.CancelAsync().ConfigureAwait(false);
+
+        // The active execution observes the shutdown token and releases the gate; its program must stay loaded until then.
+        await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        _cache?.Dispose();
+        _shutdown.Dispose();
+    }
+
     public async Task<BenchmarkExecutionResult> ExecuteAsync(BenchmarkExecutionRequest request, CancellationToken token = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -55,18 +69,4 @@ internal sealed class BenchmarkExecutionQueue : IBenchmarkRunner, IDisposable, I
     }
 
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_disposed)
-            return;
-
-        _disposed = true;
-        await _shutdown.CancelAsync().ConfigureAwait(false);
-
-        // The active execution observes the shutdown token and releases the gate; its program must stay loaded until then.
-        await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-        _cache?.Dispose();
-        _shutdown.Dispose();
-    }
 }

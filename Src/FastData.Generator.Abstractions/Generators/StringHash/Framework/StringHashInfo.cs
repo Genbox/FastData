@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using Genbox.FastData.Library.Expressions;
@@ -32,10 +31,9 @@ public sealed class StringHashInfo(Expression<StringHashFunc> expression, Additi
         return expression;
     }
 
-    [SuppressMessage("ReSharper", "CanSimplifyDictionaryLookupWithTryAdd")]
     private static Dictionary<string, AdditionalData> ValidateAdditionalData(AdditionalData[]? additionalData)
     {
-        Dictionary<string, AdditionalData> dataByName = new Dictionary<string, AdditionalData>(StringComparer.Ordinal);
+        Dictionary<string, AdditionalData> dataByName = new Dictionary<string, AdditionalData>(additionalData?.Length ?? 0, StringComparer.Ordinal);
         if (additionalData == null)
             return dataByName;
 
@@ -47,9 +45,8 @@ public sealed class StringHashInfo(Expression<StringHashFunc> expression, Additi
                 throw new ArgumentException("Additional data names cannot be empty.", nameof(additionalData));
             if (data.Type == null || data.Values == null || data.Values.Rank != 1 || data.Values.GetType().GetElementType() != data.Type)
                 throw new ArgumentException($"Additional data '{data.Name}' must use a one-dimensional value array matching its element type.", nameof(additionalData));
-            if (dataByName.ContainsKey(data.Name))
+            if (!dataByName.TryAdd(data.Name, data))
                 throw new ArgumentException($"Additional data name '{data.Name}' is duplicated.", nameof(additionalData));
-            dataByName.Add(data.Name, data);
         }
 
         return dataByName;

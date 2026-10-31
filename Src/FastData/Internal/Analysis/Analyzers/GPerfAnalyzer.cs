@@ -496,10 +496,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
     private int[] FindAlphaIncrements(List<Keyword> keywords, int maxKeyLen, SelectedPositions positions)
     {
         bool trace = _logger.IsEnabled(LogLevel.Trace);
-        HashSet<Keyword> duplicateDetector = new HashSet<Keyword>(GetSelectedCharsComparer(_hashIncludesLength));
-#if NET6_0_OR_GREATER
-        duplicateDetector.EnsureCapacity(keywords.Count);
-#endif
+        HashSet<Keyword> duplicateDetector = new HashSet<Keyword>(keywords.Count, GetSelectedCharsComparer(_hashIncludesLength));
         uint duplicatesGoal = CountDuplicates(keywords, positions, ComputeAlphaUnify(), null, duplicateDetector);
         if (trace)
             LogGPerfDebug(_logger, "duplicates_goal: " + duplicatesGoal);
@@ -917,10 +914,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
             int totalDuplicates = 0;
 
             // Duplicate representatives compare selected-character multisets and, when length is part of the hash, keyword length.
-            HashSet<Keyword> representatives = new HashSet<Keyword>(GetSelectedCharsComparer(hashIncludesLength));
-#if NET6_0_OR_GREATER
-            representatives.EnsureCapacity(keywords.Count);
-#endif
+            HashSet<Keyword> representatives = new HashSet<Keyword>(keywords.Count, GetSelectedCharsComparer(hashIncludesLength));
 
             // Compute the occurrences of each character in the alphabet.
             Occurrences = new int[alphaSize];
@@ -1097,18 +1091,16 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
             CollisionDetector = new BoolArray(_maxHash + 1, logger);
         }
 
-        [SuppressMessage("Performance", "MA0089:Use an overload with char instead of string", Justification = ".NET Standard 2.0 does not provide the char overload.")]
         private void FindAssoValues(List<Keyword> keywords, ref int assoValueMax, int initialAssociationValue, int jump, Random? random, int maxSelCharsLength, int alphaSize, int maxHashBase)
         {
-            Array.Clear(Values, 0, Values.Length);
+            Array.Clear(Values);
             Step? steps = null;
 
             // Determine the steps, starting with the last one.
             bool[] undetermined = new bool[alphaSize];
 
             bool[] determined = new bool[alphaSize];
-            for (uint c = 0; c < alphaSize; c++)
-                determined[c] = true;
+            Array.Fill(determined, true);
 
             while (true)
             {
@@ -1217,7 +1209,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                     sb.AppendFormat(CultureInfo.InvariantCulture,
                           "Step {0} chooses _asso_values[{1}], expected number of iterations between {2:F6} and {3:F6}.",
                           stepNum,
-                          string.Join(",", step.Changing.Select(x => "'" + (char)x + "'")),
+                          string.Join(',', step.Changing.Select(x => "'" + (char)x + "'")),
                           step.ExpectedLower,
                           step.ExpectedUpper)
                       .AppendLine();
@@ -1400,7 +1392,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                 }
 
                 if (logger.IsEnabled(LogLevel.Trace))
-                    LogGPerfDebug(logger, $"Step {stepNo} chose _asso_values[{string.Join(",", step.Changing.Select(x => "'" + (char)x + "'"))}] in {iterations} iterations.");
+                    LogGPerfDebug(logger, $"Step {stepNo} chose _asso_values[{string.Join(',', step.Changing.Select(x => "'" + (char)x + "'"))}] in {iterations} iterations.");
             }
         }
 
@@ -1587,7 +1579,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
             if (_iterationNumber == 0)
             {
                 _iterationNumber = 1;
-                Array.Clear(_storageArray, 0, _storageArray.Length);
+                Array.Clear(_storageArray);
             }
         }
     }

@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 
 namespace Genbox.FastData.Library.Expressions.Optimizer;
 
+/// <summary>Simplifies .NET expression trees through constant folding, comparison reduction, and Boolean algebra.</summary>
 public static class ExprOptimizer
 {
     private static readonly Func<Expression, Expression>[] ConstantReductions =
@@ -53,6 +54,7 @@ public static class ExprOptimizer
         .. BooleanAlgebraReductions
     ];
 
+    /// <summary>Optimizes an expression and its children until no further reductions apply.</summary>
     public static Expression Visit(Expression exp) => DoReduction(VisitChildren(exp));
 
     private static Expression DoReduction(Expression exp)

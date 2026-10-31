@@ -2,8 +2,6 @@ using System.Runtime.Loader;
 
 namespace Genbox.FastData.Library.Benchmarking;
 
-internal delegate long BenchmarkLoop<in T>(T[] queries, int repetitions, CancellationToken token);
-
 internal sealed class CompiledBenchmark<T>(AssemblyLoadContext loadContext, Func<T, bool> contains, BenchmarkLoop<T> run, BenchmarkLoop<T> baseline, BenchmarkLoop<T>? hash = null) : IDisposable
 {
     internal BenchmarkLoop<T>? Hash => hash;
