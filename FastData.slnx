@@ -115,7 +115,6 @@
         <File Path="Scripts/Publish.ps1" />
     </Folder>
     <Project Path="Src/FastData.Benchmarks/FastData.Benchmarks.csproj" />
-    <Project Path="Src/FastData.Demo/FastData.Demo.csproj" />
     <Project Path="Src/FastData.Examples/FastData.Examples.csproj" />
     <Project Path="Src/FastData.Library.Testing/FastData.Library.Testing.csproj" />
     <Project Path="Src/FastData.Library.Ir.Tests/FastData.Library.Ir.Tests.csproj" />

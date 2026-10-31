@@ -12,15 +12,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Testbed" />
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.Testing" />
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.TestHarness.Runner" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../FastData.Generator.Abstractions/FastData.Generator.Abstractions.csproj" />
     <ProjectReference Include="../FastData.Library.Expressions/FastData.Library.Expressions.csproj" />
-    <ProjectReference Include="../FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
   </ItemGroup>
 
 </Project>

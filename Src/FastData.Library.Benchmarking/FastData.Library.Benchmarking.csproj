@@ -6,8 +6,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.Analysis.UI" />
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.Analysis.UI.Tests" />
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.Benchmarking.Tests" />
   </ItemGroup>
 

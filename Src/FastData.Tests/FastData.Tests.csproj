@@ -8,4 +8,9 @@
     <ProjectReference Include="..\FastData.Library.Testing\FastData.Library.Testing.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
+    <ProjectReference Include="../FastData.Library.Expressions/FastData.Library.Expressions.csproj" />
+  </ItemGroup>
+
 </Project>
