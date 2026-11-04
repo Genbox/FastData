@@ -88,7 +88,7 @@ See [Hashing.md](Architecture/Hashing.md) for details.
 
 # Expression compilation
 
-Hash and early-exit expression trees are validated, lowered to typed portable IR, and rendered by the C#, C++20, or Rust backend. See [expression compilation](Architecture/ExpressionCompilation.md) and the [IR migration guide](Development/IrMigration.md).
+Hash functions and early exits are constructed directly in typed portable IR and rendered by the C#, C++20, or Rust backend. See [expression compilation](Architecture/ExpressionCompilation.md) and the [IR migration guide](Development/IrMigration.md).
 
 See [ExpressionCompilation.md](Architecture/ExpressionCompilation.md) for the lowering boundary and extension rules.
 # Misc

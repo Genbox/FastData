@@ -12,14 +12,16 @@ An early exit is not the source of truth. It can only reject impossible keys. If
 public interface IEarlyExit
 {
     ulong KeyspaceSize { get; }
-    Expression GetExpression(ParameterExpression key);
+    IrExpression GetCondition(IEarlyExitIrContext context);
     bool IsWorseThan(IEarlyExit other);
 }
 ```
 
-`KeyspaceSize` estimates how much of the measured keyspace the check rejects. `GetExpression()` returns the expression-tree condition that means "reject this key". `IsWorseThan()` tells the optimizer when another early exit makes this one redundant.
+`KeyspaceSize` estimates how much of the measured keyspace the check rejects. `GetCondition()` constructs the IR predicate that means "reject this key". `IsWorseThan()` tells the optimizer when another early exit makes this one redundant.
 
-Early exits are carried through the generator as `AnnotatedExpr` values. The annotation distinguishes executable early-exit conditions from local-variable allocations used by generated expressions.
+`EarlyExitPlan` carries ordered predicates and optimization settings. `IEarlyExitIrContext` supplies the lookup key and target-aware text operations. Built-in and custom exits use this same contract; there is no expression-tree fallback.
+
+`IEarlyExit.GetExpression`, `AnnotatedExpr`, and `IExprTransform` have been removed. `GeneratorConfigBase.EarlyExits` now exposes an `EarlyExitPlan`. Custom exits construct their predicates through `GetCondition`; helper declarations follow from the resulting IR. `EarlyExitInfo.OperationCount` replaces `ExpressionOperationCount` and counts IR predicate operations, excluding cached reads and helper bodies; these estimates can differ from the former expression-tree counts.
 
 ## Configuration
 
@@ -45,7 +47,7 @@ Analysis-generated early exit candidates are filtered by a rejection ratio thres
 
 Only the best candidates are kept. The default is `EarlyExitConfig.MaxCandidates = 4`, sorted by rejection ratio divided by estimated cost. Candidates can also be disabled globally, per structure, per early-exit type, or by type-specific density limits. Both numeric and string candidate analysis are skipped when the item count is less than or equal to `EarlyExitConfig.MinItemCount`.
 
-After mandatory and analysis-generated exits are combined, FastData removes duplicate exits and, when expression optimization is enabled, removes weaker overlapping bounds. For example, `Length(input) < 3` is removed if `Length(input) < 5` is also present.
+After mandatory and analysis-generated exits are combined, FastData removes duplicate exits and, when early-exit optimization is enabled, removes weaker overlapping bounds. For example, `Length(input) < 3` is removed if `Length(input) < 5` is also present.
 
 ## Numeric Flow
 
@@ -54,12 +56,12 @@ Numeric generation starts in `FastDataGenerator` after input validation, dedupli
 1. Numeric key analysis produces `NumericKeyProperties`, including observed min/max values, data ranges, density, range size, and bit masks.
 2. A numeric structure is selected or created from the user override.
 3. `NumericEarlyExits<TKey>.GetExits()` produces analysis-generated candidates.
-4. `structure.GetMandatoryExits()` produces structure-required checks.
+4. `StructureInfo.MandatoryExits` carries the structure-required checks. Floating-point guards are ordinary mandatory exits: the Bloom filter declares `NaNEarlyExit` because it has no key comparison that would reject NaN, and PGM declares `NaNOrOutOfRangeEarlyExit<TKey>` (or the value bounds for integral keys) because segment prediction is only defined inside the stored range. Other structures reject NaN through their own comparisons. Value bounds that a `NaNOrOutOfRangeEarlyExit` already covers are removed by optimization.
 5. `EarlyExitPipeline.CombineAndDedup()` merges mandatory exits and analysis exits while preserving first-seen order.
-6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize<TKey>()` reduces and merges exits.
-7. `EarlyExitPipeline.Annotate()` converts each `IEarlyExit` to an `AnnotatedExpr` over the input parameter named `key`.
-8. If expression optimization is enabled, `EarlyExitPipeline.OptimizeExpressions()` simplifies the expression trees.
-9. `NumericGeneratorConfig` carries the final annotated expressions to the language generator.
+6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize()` reduces and merges exits.
+7. `EarlyExitPlan` collects predicates and their optimization settings.
+8. `NumericGeneratorConfig` carries the plan to the language generator.
+9. `EarlyExitLowerer` constructs the predicates in IR, applying `EarlyExitOptimizer` when optimization is enabled.
 
 Numeric candidates come from `NumericEarlyExits<TKey>.ProduceCandidates()`. Candidates are filtered by rejection ratio, scored by rejection ratio divided by estimated cost, then capped by `MaxCandidates`.
 
@@ -128,7 +130,7 @@ if ((value & 1) != 0)
 
 `ValueLowByteBitmapEarlyExit` records the observed low bytes of integral keys in four 64-bit words. It rejects a key when its low byte is absent, but still lets non-members through when they share a low byte with an observed key. It is not generated for `BitSet`, and the default density limit requires at most half of the 256 low-byte values to be present.
 
-`ValueNotEqualEarlyExit<TKey>` is implemented as an expression type, but it is not currently produced by the numeric early-exit analyzer.
+`ValueNotEqualEarlyExit<TKey>` is implemented as an early-exit type, but it is not currently produced by the numeric early-exit analyzer.
 
 ## String Flow
 
@@ -141,14 +143,13 @@ The flow is:
 3. `StringEarlyExits.GetExits()` produces analysis-generated candidates.
 4. Hash implementations and structures can add mandatory exits.
 5. `EarlyExitPipeline.CombineAndDedup()` merges mandatory exits and analysis exits.
-6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize<string>()` reduces and merges exits.
-7. `EarlyExitPipeline.Annotate()` converts exits to expression trees and a `UsedFunctionVisitor` records which generator helper functions they use.
-8. If any expression or hash needs string length, `FastDataGenerator` prepends a mandatory `length = Length(key)` allocation.
-9. `AllocationGatherTransform` replaces repeated non-boolean `GeneratorFunctions` calls with local variables placed just before first use. Existing explicit allocations seed the transform, so later uses reference the same expression-tree symbol instead of relying on a matching variable name.
-10. `DeduplicateAllocationTransform` removes only exact identity assignments left by gathering. Helper-call caches are invalidated when their result or an input symbol is assigned, so the pipeline does not assume that expression symbols are immutable.
-11. If expression optimization is enabled, `EarlyExitPipeline.OptimizeExpressions()` simplifies the expression trees.
-12. The expressions are visited again so helper functions introduced by transforms are included in `StringGeneratorConfig`.
-13. The language generator emits the final checks into each generated lookup method.
+6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize()` reduces and merges exits.
+7. `EarlyExitPlan` collects predicates in execution order.
+8. The lowering context creates a shared length local only when a predicate requests length. Hash programs obtain their own length argument; no unused early-exit local is emitted for them.
+9. `EarlyExitLowerer` constructs target-aware IR and caches length and unit reads just before their first use, preserving safety-guard ordering. The test harness uses the same read caching as production.
+10. When optimization is enabled, `EarlyExitOptimizer` simplifies the IR predicates.
+11. The language generator emits the checks into the shared lookup search function.
+
 
 String candidates come from `StringEarlyExits.ProduceCandidates()`.
 
@@ -300,7 +301,7 @@ Order matters because generated code runs early exits in the resulting order. Ma
 
 ## Pipeline Optimization
 
-`EarlyExitPipeline.Optimize<TKey>()` has two phases.
+`EarlyExitPipeline.Optimize()` has two phases.
 
 The reduction phase removes an exit when `current.IsWorseThan(other)` says another exit is strictly stronger. For example, `Length(key) < 3` is weaker than `Length(key) < 5` because every string rejected by the first check is also rejected by the second.
 
@@ -316,23 +317,21 @@ This subtraction form is intentional: it packs the lower-bound and upper-bound t
 
 When two list entries are merged, the later index must be removed first. Removing the earlier index first shifts the later index and can remove the wrong item or throw.
 
-## Expression Optimization
+## Predicate Optimization
 
-`EarlyExitPipeline.OptimizeExpressions()` runs expression-tree simplification after exits have been annotated and, for string keys, after allocation transforms have run.
+`EarlyExitOptimizer` simplifies built-in IR predicates after construction. It reduces boolean constants, redundant conversions, integral arithmetic and bitwise identities, and comparisons with type bounds. Integral wrapping and floating-point NaN behavior are preserved.
 
-The optimizer can fold constants, simplify boolean algebra, reduce duplicate comparisons, and simplify arithmetic or bitwise patterns. It keeps the `AnnotatedExpr.Kind` unchanged so assignments remain assignments and early-exit conditions remain early-exit conditions.
 
 ## IR lowering
 
-`FrontendExpressions.EarlyExits()` translates the annotated core expressions into the shared slot-search function. Assignments remain IR assignments; an early-exit condition returns the missing-slot marker `-1` before the structure search runs.
+`LookupFunctions.EarlyExits()` lowers the `EarlyExitPlan` directly through `EarlyExitLowerer` into the shared slot-search function: an early-exit condition returns the missing-slot marker `-1` before the structure search runs.
 
 The public APIs consume that same search result. `Contains` returns whether the slot is nonnegative. `TryLookup` reads the value only for a found slot and otherwise reports a miss (resetting its output value in C#). The IR renderers do not build independent method headers or repeat early-exit decisions.
 
 ## Helper Function Emission
 
-String early exits are expressed with `GeneratorFunctions` calls rather than language-specific source text. Examples include `Length`, `UnitAt`, `UnitAtAsciiLower`, `EqualsAt`, and `EqualsAtAsciiLower`.
+String exits construct typed text operations through `IEarlyExitIrContext` without separate helper flags. Length and unit reads use the target encoding; suffix checks derive their position from the encoded fragment. Backend preparation resolves native implementations or shared IR fallbacks from the IR declarations, and emission includes the required helpers. Generator configurations no longer carry a duplicate helper-function mask.
 
-`UsedFunctionVisitor` records the core expression dependencies. IR lowering translates generator-function calls into typed operations and builtin declarations; backend preparation resolves native implementations or shared IR fallbacks, and emission includes the required helpers.
 
 Ignore-case lookup helpers, such as case-insensitive compare and equality in C++ and Rust, are emitted when the string generator config has `IgnoreCase = true`.
 

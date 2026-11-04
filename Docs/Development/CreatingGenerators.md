@@ -6,7 +6,7 @@ All language generation uses the portable IR. Core analysis and context generato
 
 1. `FastDataGenerator` selects and constructs a structure context and its `GeneratorConfigBase` metadata.
 2. `ContextLowerer` in `FastData.Generator` converts the context into a typed `FastDataProgram` with lookup, values, enumeration, and direct-storage contracts.
-3. `ExpressionProgramLowerer` validates structured expression-tree control flow. `ExpressionTranslator` translates it to portable IR, sharing hash and early-exit semantics across backends.
+3. Hash functions and early exits are built directly as portable IR and imported into the lookup program, sharing their semantics across backends.
 4. Preparation names records/data/functions, selects builtin implementations, and preserves source facts such as value nullability and public model fields.
 5. A backend derived from `CodeGenerator` creates an `SourceEmitter`. The emitter renders prepared declarations and public APIs without selecting a different lookup algorithm or inventing capabilities.
 
@@ -16,7 +16,7 @@ Custom CLR values are captured from public readable properties into named IR rec
 
 ## Target requirements
 
-Generated C# requires .NET 10 and a current C# compiler. Generator libraries also target .NET 10. The Roslyn entry point and its attribute assembly retain .NET Standard 2.0 for compiler-host compatibility; generation runs in a bundled .NET 10 worker. The build machine must have the .NET 10 runtime available through `DOTNET_HOST_PATH` or `dotnet` on PATH. The worker is embedded in the analyzer package, extracted into a temporary directory for each request, and removed after completion. Cancellation stops the worker. PowerShell requires version 7.6 or newer. C++ output requires C++20. Rust output targets edition 2021 and uses the standard library.
+Generated C# requires .NET 10 and a current C# compiler. Generator libraries also target .NET 10. The Roslyn entry point and its attribute assembly retain .NET Standard 2.0 for compiler-host compatibility; generation runs in a bundled .NET 10 worker. The build machine must have the .NET 10 runtime available through `DOTNET_HOST_PATH` or `dotnet` on PATH. The worker is embedded in the analyzer package, extracted once into a content-addressed temporary directory, and reused by later requests. Cancellation stops the worker. PowerShell requires version 7.6 or newer. C++ output requires C++20. Rust output targets edition 2021 and uses the standard library.
 
 For Rust, `ITEM_COUNT` is `usize`; public metadata constants use upper snake case. Keys are exposed as plain references through iterators and slices. Non-null reference values use `Option<&T>` for lookup success; datasets containing null values retain an inner `Option` to distinguish a found null from a missing key. Model types and fields are public.
 

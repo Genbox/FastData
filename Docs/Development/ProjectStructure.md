@@ -18,8 +18,8 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Library.Testing`: Test vectors, test data, and Roslyn compilation helpers shared by the core, generator, and source generator tests and benchmarks.
 * `Src/FastData.Library.Encoding`: Independent integer codecs and ZigZag transforms. Encoding tests and benchmarks consume this library directly.
 * `Src/FastData.Library.Expressions`: Independent .NET expression optimization and operation counting.
-* `Src/FastData.Generator.Abstractions`: Generator interfaces, configurations, contexts, hash IR contracts, and shared numeric representation helpers. It references `FastData.Library.Ir` for hash programs and `FastData.Library.Expressions` for early exits; both the core and IR generators consume it. `PgmSegment` lives alongside the context entry models in `Generators.Contexts.Misc`.
-* `Src/FastData.Generator`: Structure-context and expression-tree lowering, integer storage selection, backend preparation, and shared IR source emission.
+* `Src/FastData.Generator.Abstractions`: Generator interfaces, configurations, contexts, hash and early-exit IR contracts, and shared numeric representation helpers. It references `FastData.Library.Ir` for direct generation; both the core and IR generators consume it. `PgmSegment` lives alongside the context entry models in `Generators.Contexts.Misc`.
+* `Src/FastData.Generator`: Structure-context and built-in early-exit lowering, integer storage selection, backend preparation, and shared IR source emission.
 * `Src/FastData.Generator.CSharp`, `Src/FastData.Generator.CPlusPlus`, and `Src/FastData.Generator.Rust`: The only language backends, targeting .NET 10 C#, C++20, and Rust 2021 respectively.
 * `Src/FastData.Generator.Harness`: Shared harness base: IR feature programs, the native case catalog, Docker management, the abstract snapshot and native tests, and the benchmark controller.
 * `Src/FastData.Generator.*.TestHarness`: One xUnit project per language. Each links `Misc/TestHarness/Program.cs`, so it runs its tests under `dotnet test` and its benchmarks with `dotnet run -- benchmark`.
@@ -36,7 +36,7 @@ The IR generator references `FastData.Generator.Abstractions` and `FastData.Libr
 * `Docs/Index.md`: High-level overview of FastData and the generation pipeline.
 * `Docs/Architecture/`: Architecture docs, data-structure docs, and early-exit docs.
 * `Docs/Architecture/Import.md`: File encodings, line loading, value parsing, classification, and import benchmarks.
-* `Docs/Architecture/ExpressionCompilation.md`: Expression lowering and target-language rendering contracts.
+* `Docs/Architecture/ExpressionCompilation.md`: Hash and early-exit IR construction and target-language rendering contracts.
 * `Docs/Development/`: Development-oriented documentation for contributors.
 * `Docs/Diagrams/`: Architecture and structure diagrams.
 * `Docs/Misc/Optimizations.md`: Optimization notes and links to detailed optimization docs.

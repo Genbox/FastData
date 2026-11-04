@@ -18,7 +18,7 @@ Shared lowering, lookup contracts, and backend preparation for IR-based FastData
 
 `LoweringContext` holds per-lookup builders and storage identities. `IntegerStorageBuilder` returns typed data IDs; the stored element type is available from `id.Type.ElementType`. Its unsigned overloads infer the full storage width from the input array, with nonnegative `int[]` values using `U32`. It shares array storage, optional stored-hash comparisons, and sparse hash-entry setup. The nongeneric `LookupEnumerationBuilder` derives key and value types from the builder bindings. `LookupEnumerationBuilder.AddCursor` handles cursor-to-slot conversion for both dense and sparse arrays; sparse structures supply an occupancy expression. Pure integral conversions live in `LoweringHelpers`.
 
-`FrontendExpressions` translates early exits and hashes, sharing captured data across translator scopes. Operator and shift lowering use the translated operands' IR types directly. Lowering receives only the text encoding and emits builtin declarations independently of backend capabilities. `LoweredLookup` carries the completed core program and directly exposable storage into preparation.
+`LookupFunctions` lowers early-exit IR and imports hash programs. Operator and shift lowering use the translated operands' IR types directly. Lowering receives only the text encoding and emits builtin declarations independently of backend capabilities. `LoweredLookup` carries the completed core program and directly exposable storage into preparation.
 
 ## Prepare for a backend
 
@@ -114,6 +114,6 @@ bool found = slot.Value >= 0; // Slot 0 holds "seven".
 
 Declare storage, helpers, and exports before calling `Build` once. Pass a directly built lookup to `generator.CreateEmitter(lookup)`, using the generator's encoding and builtin support when constructing the program. The generator prepares the lookup internally; the returned emitter exposes it through `Lookup`.
 
-String queries must be non-null; stored floating-point keys must be finite. Floating-point searches reject NaN and treat signed zeros equally.
+String queries must be non-null; stored floating-point keys must be finite. The search body must make NaN queries miss: `Build` adds no guard, and `Keys.Compare` requires ordered operands. Signed zeros compare equal.
 
 For enumerable lookups, use `lookup.Contract.Enumeration.EnumerateKeys(interpreter)` and `EnumerateValues(interpreter)`. The original program remains available as `prepared.Lookup.Program` for reference execution.
