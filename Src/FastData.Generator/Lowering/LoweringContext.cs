@@ -18,14 +18,14 @@ internal sealed class LoweringContext<TKey, TValue>
         IrType keyType = IrClrConverter.FromClrType(typeof(TKey));
         bool ignoreCase = config is StringGeneratorConfig { IgnoreCase: true };
         Builder = new FastDataProgramBuilder(keyType, textEncoding, ignoreCase ? LookupText.CreateAsciiFold : null);
-        Expressions = new FrontendExpressions(config, Builder, typeof(TKey));
+        Functions = new LookupFunctions(config, Builder);
         Enumeration = new LookupEnumerationBuilder(Builder);
         Objects = new IrObjectConverter(Builder.Program);
         Storage = new IntegerStorageBuilder(Builder.Program, config.TypeReductionEnabled);
     }
 
     public FastDataProgramBuilder Builder { get; }
-    public FrontendExpressions Expressions { get; }
+    public LookupFunctions Functions { get; }
     public LookupEnumerationBuilder Enumeration { get; }
     public IntegerStorageBuilder Storage { get; }
     public bool ValuesMayBeNull => Config.ValuesMayBeNull;

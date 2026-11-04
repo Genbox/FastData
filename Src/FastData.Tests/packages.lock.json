@@ -273,14 +273,19 @@
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
-          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )"
+        }
+      },
+      "Genbox.FastData.Generator": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastData.Library.Ir": "[1.0.0, )"
         }
       },
       "Genbox.FastData.Generator.Abstractions": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
           "Genbox.FastData.Library.Ir": "[1.0.0, )"
         }
       },

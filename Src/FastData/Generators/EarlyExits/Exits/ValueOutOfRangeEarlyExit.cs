@@ -1,8 +1,7 @@
-using System.Linq.Expressions;
 using System.Numerics;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Generators.Helpers;
-using Genbox.FastData.Internal;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -21,32 +20,11 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="GreaterThanKeyspace">The number or estimate of values above <paramref name="Max" />.</param>
 public sealed record ValueOutOfRangeEarlyExit<T>(T Min, T Max, ulong LessThanKeyspace, ulong GreaterThanKeyspace) : IEarlyExit where T : INumber<T>, IMinMaxValue<T>
 {
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.OutsideRange(context.Key, Min, Max);
+
     /// <inheritdoc />
     public ulong KeyspaceSize => LessThanKeyspace + GreaterThanKeyspace;
 
     /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-
-        if (NumericType<T>.IsInteger)
-            return BuildUnsignedSubtraction(key, Type.GetTypeCode(typeof(T)));
-
-        // Floating-point: fall back to OrElse comparison
-        Expression min = Constant(Min, key.Type);
-        Expression max = Constant(Max, key.Type);
-        return OrElse(LessThan(key, min), GreaterThan(key, max));
-    }
-
-    /// <inheritdoc />
-    public bool IsWorseThan(IEarlyExit other) => false;
-
-    private BinaryExpression BuildUnsignedSubtraction(ParameterExpression key, TypeCode typeCode)
-    {
-        ulong minVal = ulong.CreateTruncating(Min);
-        ulong maxVal = ulong.CreateTruncating(Max);
-        ulong rangeVal = unchecked(maxVal - minVal);
-        (BinaryExpression diff, ConstantExpression range) = IntegralExpressionHelper.CreateUnsignedRange(key, typeCode, minVal, rangeVal);
-        return GreaterThan(diff, range);
-    }
+    public bool IsWorseThan(IEarlyExit other) => other is NaNOrOutOfRangeEarlyExit<T> guard && Min <= guard.Minimum && Max >= guard.Maximum;
 }

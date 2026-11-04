@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
+using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Internal.Abstracts;
 using Genbox.FastData.Internal.Misc;
 
@@ -21,6 +22,8 @@ internal sealed class BloomFilterStructure<TKey, TValue> : IStructure<TKey, TVal
         int words = GetWordCount(keys.Length);
         return new StructureInfo(StructureCapability.Membership)
         {
+            // There is no key comparison after the bit test, so a NaN query could otherwise hit by chance.
+            MandatoryExits = typeof(TKey) == typeof(float) || typeof(TKey) == typeof(double) ? [new NaNEarlyExit()] : [],
             Dimensions = [("words", words)],
             OverheadBytes = (long)words * sizeof(ulong)
         };

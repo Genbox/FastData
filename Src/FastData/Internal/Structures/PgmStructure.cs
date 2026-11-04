@@ -2,8 +2,10 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using Genbox.FastData.Config;
+using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.Contexts.Misc;
+using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.Extensions;
 using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Internal.Abstracts;
@@ -29,6 +31,7 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
     {
         StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup | StructureCapability.Enumeration | StructureCapability.DirectAccess)
         {
+            MandatoryExits = GetMandatoryExits(keys.Span[0], keys.Span[keys.Length - 1]),
             Dimensions = [("keys", keys.Length)],
             KeySlots = keys.Length,
             IsEstimate = true,
@@ -46,6 +49,20 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
             info.Errors.Add("The value " + Convert.ToString(Sentinel, CultureInfo.InvariantCulture) + " is reserved as a sentinel.");
 
         return info;
+    }
+
+    // Segment prediction is only defined for keys inside the stored range.
+    private static IEarlyExit[] GetMandatoryExits(TKey min, TKey max)
+    {
+        if (!NumericType<TKey>.IsInteger)
+            return [new NaNOrOutOfRangeEarlyExit<TKey>(min, max)];
+
+        List<IEarlyExit> exits = new List<IEarlyExit>(2);
+        if (min > TKey.MinValue)
+            exits.Add(new ValueLessThanEarlyExit<TKey>(min));
+        if (max < TKey.MaxValue)
+            exits.Add(new ValueGreaterThanEarlyExit<TKey>(max));
+        return exits.ToArray();
     }
 
     public PgmContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)

@@ -1,11 +1,7 @@
-using System.Linq.Expressions;
-using System.Reflection;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits;
-using Genbox.FastData.Generators.Expressions;
-using Genbox.FastData.Generators.Helpers;
 using Xunit.Sdk;
 
 namespace Genbox.FastData.Library.Testing.TestClasses;
@@ -14,7 +10,6 @@ internal sealed class EarlyExitTestData<TKey>(
     IEarlyExit[] exits,
     TKey[] hitKeys,
     TKey[] missKeys,
-    GeneratorFunction generatorFunctions,
     string exitName,
     BenchmarkWorkload workload,
     int warmupCount = 5,
@@ -28,7 +23,6 @@ internal sealed class EarlyExitTestData<TKey>(
     public IEarlyExit[] Exits { get; private set; } = exits;
     public TKey[] HitKeys { get; private set; } = hitKeys;
     public TKey[] MissKeys { get; private set; } = missKeys;
-    public GeneratorFunction GeneratorFunctions { get; private set; } = generatorFunctions;
     public string ExitName { get; private set; } = exitName;
     public BenchmarkWorkload Workload { get; private set; } = workload;
     public double MaxErrorPercent { get; } = maxErrorPercent;
@@ -47,28 +41,9 @@ internal sealed class EarlyExitTestData<TKey>(
         List<IEarlyExit> exitList = EarlyExitPipeline.CombineAndDedup([], Exits);
         EarlyExitPipeline.Optimize(exitList);
 
-        ParameterExpression inputKey = Expression.Parameter(typeof(TKey), "key");
-        AnnotatedExpr[] annotated = EarlyExitPipeline.Annotate(exitList, inputKey);
-
-        // For string exits, we need to apply the allocation gather and deduplication transforms
-        if (typeof(TKey) == typeof(string) && GeneratorFunctions.HasFlag(GeneratorFunction.Length))
-        {
-            MethodInfo methodInfo = typeof(GeneratorFunctions).GetMethod(nameof(Generators.GeneratorFunctions.Length), [typeof(string)])!;
-            ParameterExpression length = Expression.Variable(typeof(int), "length");
-            AnnotatedExpr lengthAlloc = AnnotatedExpr.Allocation(Expression.Assign(length, Expression.Call(methodInfo, inputKey)));
-
-            AnnotatedExpr[] combined = [lengthAlloc, .. annotated];
-            annotated = ExpressionHelper.Transform(combined,
-            [
-                new AllocationGatherTransform(),
-                new DeduplicateAllocationTransform()
-            ]).ToArray();
-        }
-
-        EarlyExitOnlyGeneratorConfig config = new EarlyExitOnlyGeneratorConfig(annotated, GeneratorFunctions);
-        EarlyExitOnlyContext context = new EarlyExitOnlyContext();
-
-        return generator.Generate<TKey, byte>(config, context);
+        EarlyExitPlan plan = new EarlyExitPlan(exitList.ToArray(), false);
+        EarlyExitOnlyGeneratorConfig config = new EarlyExitOnlyGeneratorConfig(plan);
+        return generator.Generate<TKey, byte>(config, new EarlyExitOnlyContext());
     }
 
     public BenchmarkQueries GetBenchmarkQueries()
@@ -77,7 +52,7 @@ internal sealed class EarlyExitTestData<TKey>(
         return new BenchmarkQueries(keys, expected, exact);
     }
 
-    // Serialization is partial: Exits and RequiredFunctions are not serializable and are
+    // Serialization is partial: Exits are not serializable and are
     // only available when the instance is constructed directly. This matches the pattern
     // used by TestData<TKey> where serialization supports display names, not full round-trips.
 
@@ -96,7 +71,6 @@ internal sealed class EarlyExitTestData<TKey>(
         MissKeys = info.GetValue<TKey[]>(nameof(MissKeys)) ?? throw new InvalidOperationException("The serialized miss keys are missing.");
         Workload = info.GetValue<BenchmarkWorkload>(nameof(Workload));
         Exits = [];
-        GeneratorFunctions = GeneratorFunction.None;
     }
 
     public (TKey[] Keys, int ExpectedFoundCount, bool ValidateFoundCount) GetQueries()

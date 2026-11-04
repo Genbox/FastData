@@ -100,12 +100,8 @@
       "Genbox.FastData.Generator.Abstractions": {
         "type": "Project",
         "dependencies": {
-          "Genbox.FastData.Library.Expressions": "[1.0.0, )",
           "Genbox.FastData.Library.Ir": "[1.0.0, )"
         }
-      },
-      "Genbox.FastData.Library.Expressions": {
-        "type": "Project"
       },
       "Genbox.FastData.Library.Ir": {
         "type": "Project"

@@ -1,6 +1,6 @@
-using System.Linq.Expressions;
-using System.Reflection;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -8,7 +8,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// Rejects strings whose character at the given offset falls strictly inside a missing interior range: values in
 /// <c>(Min, Max)</c> exclusive were never observed, using a single unsigned subtraction check.
 /// </summary>
-/// <remarks>Since <see cref="GeneratorFunctions.UnitAt" /> returns <see cref="uint" />, the subtraction is naturally unsigned and no cast is needed.</remarks>
+/// <remarks>Since the unit read returns <see cref="uint" />, the subtraction is naturally unsigned and no cast is needed.</remarks>
 /// <param name="Min">The exclusive lower bound of the rejected range.</param>
 /// <param name="Max">The exclusive upper bound of the rejected range.</param>
 /// <param name="Offset">The start-relative index, or a negative end-relative index.</param>
@@ -16,20 +16,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 // UnitAt(inputKey, Offset) > Min && UnitAt(inputKey, Offset) < Max;
 public sealed record UnitAtInRangeEarlyExit(char Min, char Max, int Offset = 0) : IEarlyExit
 {
-    /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        if (KeyspaceSize == 0)
-            return Constant(false);
-
-        MethodInfo methodInfo = typeof(GeneratorFunctions).GetMethod(nameof(GeneratorFunctions.UnitAt), [typeof(string), typeof(int)])!;
-        Expression charValue = Call(methodInfo, key, Constant(Offset));
-
-        // UnitAt returns uint, so subtraction is naturally unsigned.
-        Expression diff = Subtract(charValue, Constant((uint)(Min + 1), typeof(uint)));
-        uint range = unchecked((uint)(Max - Min - 2));
-        return LessThanOrEqual(diff, Constant(range, typeof(uint)));
-    }
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => KeyspaceSize == 0 ? Ir.Bool(false) : Ir.LessOrEqual(Ir.Subtract(context.UnitAt(Offset, false), Ir.U32((uint)(Min + 1))), Ir.U32(unchecked((uint)(Max - Min - 2))));
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other)

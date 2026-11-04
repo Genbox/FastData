@@ -5,6 +5,7 @@ using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generator.Operations;
 using Genbox.FastData.Generator.Tests.Code;
 using Genbox.FastData.Library.Ir.Execution;
+using Genbox.FastData.Library.Ir.Interop;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 
@@ -48,6 +49,48 @@ public class StructureLoweringTests
         IrLiteral[] actualKeys = enumeration.EnumerateKeys(interpreter).ToArray();
         Assert.Equal(keys.Order(), actualKeys.Cast<IrI32Literal>().Select(key => key.Value).Order());
         Assert.Equal(actualKeys.Cast<IrI32Literal>().Select(key => new IrStringLiteral($"value{key.Value}")), enumeration.EnumerateValues(interpreter));
+    }
+
+    [Theory]
+    [InlineData(StructureType.Array)]
+    [InlineData(StructureType.BinarySearch)]
+    [InlineData(StructureType.BinarySearchInterpolation)]
+    [InlineData(StructureType.BloomFilter)]
+    [InlineData(StructureType.Conditional)]
+    [InlineData(StructureType.HashTable)]
+    [InlineData(StructureType.HashTableCompact)]
+    [InlineData(StructureType.HashTablePerfect)]
+    [InlineData(StructureType.Hyble)]
+    [InlineData(StructureType.ConstMap)]
+    [InlineData(StructureType.Pgm)]
+    [InlineData(StructureType.SingleValue)]
+    public void FloatingStructuresRejectNaNAndKeysOutsideTheirRange(StructureType structure)
+    {
+        double[] keys = structure == StructureType.SingleValue ? [2] : [-3.5, -1, 0, 2.25, 7, 100];
+        double[] misses = [double.NaN, -double.NaN, double.PositiveInfinity, double.NegativeInfinity, double.MaxValue, double.MinValue, -4.5, 101];
+
+        foreach (bool disabled in new[] { true, false })
+        {
+            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = new EarlyExitConfig { Disabled = disabled } };
+            PreparingGenerator doubles = new PreparingGenerator();
+            FastDataGenerator.Generate(keys, config, doubles);
+            PreparingGenerator singles = new PreparingGenerator();
+            FastDataGenerator.Generate(keys.Select(static key => (float)key).ToArray(), config, singles);
+
+            foreach (double miss in misses)
+            {
+                Assert.Equal(-1, Find(doubles.Lookup.Lookup, IrClrConverter.FromValue(miss)));
+                Assert.Equal(-1, Find(singles.Lookup.Lookup, IrClrConverter.FromValue((float)miss)));
+            }
+
+            foreach (double key in keys)
+            {
+                Assert.True(Find(doubles.Lookup.Lookup, IrClrConverter.FromValue(key)) >= 0);
+                Assert.True(Find(singles.Lookup.Lookup, IrClrConverter.FromValue((float)key)) >= 0);
+            }
+        }
+
+        static int Find(FastDataProgram lookup, IrLiteral key) => ((IrI32Literal)new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program)).Invoke(lookup.Contract.FindFunctionId, key)).Value;
     }
 
     [Theory]

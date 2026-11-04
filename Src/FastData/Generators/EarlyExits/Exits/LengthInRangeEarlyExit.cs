@@ -1,6 +1,7 @@
-using System.Linq.Expressions;
-using System.Reflection;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -10,19 +11,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Max">The exclusive upper bound of the rejected range.</param>
 public sealed record LengthInRangeEarlyExit(int Min, int Max) : IEarlyExit
 {
-    /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        MethodInfo methodInfo = typeof(GeneratorFunctions).GetMethod(nameof(GeneratorFunctions.Length), [typeof(string)])!;
-        Expression length = Call(methodInfo, key);
-
-        if (KeyspaceSize == 0)
-            return Constant(false);
-
-        Expression diff = Convert(Subtract(length, Constant(Min + 1)), typeof(uint));
-        Expression range = Constant(unchecked((uint)(Max - Min - 2)));
-        return LessThanOrEqual(diff, range);
-    }
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => KeyspaceSize == 0 ? Ir.Bool(false) : Ir.LessOrEqual(Ir.Convert(IrType.U32, EarlyExitIr.SignedSubtract(context.Length(), Ir.I32(Min + 1))), Ir.U32(unchecked((uint)(Max - Min - 2))));
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other)

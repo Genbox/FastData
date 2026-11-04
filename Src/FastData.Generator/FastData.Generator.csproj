@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Tests" />
     <ProjectReference Include="..\FastData.Generator.Abstractions\FastData.Generator.Abstractions.csproj" />
     <ProjectReference Include="..\FastData.Library.Ir\FastData.Library.Ir.csproj" />
   </ItemGroup>

@@ -1,0 +1,150 @@
+using Genbox.FastData.Generator.Building;
+using Genbox.FastData.Generator.Execution;
+using Genbox.FastData.Generator.Lowering;
+using Genbox.FastData.Generator.Model;
+using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Generators.EarlyExits;
+using Genbox.FastData.Generators.EarlyExits.Exits;
+using Genbox.FastData.Library.Ir.Execution;
+using Genbox.FastData.Library.Ir.Interop;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Visiting;
+
+namespace Genbox.FastData.Generator.Tests;
+
+using static Genbox.FastData.Library.Ir.Building.IrFactory;
+
+public class EarlyExitIrTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BuiltinPredicatesRejectTheirExcludedValues(bool optimize)
+    {
+        foreach (IrTextEncoding encoding in new[] { IrTextEncoding.Utf8, IrTextEncoding.Utf16 })
+        {
+            Check(new LengthLessThanEarlyExit(2), "a", "ab", optimize, encoding);
+            Check(new LengthGreaterThanEarlyExit(2), "abc", "ab", optimize, encoding);
+            Check(new LengthNotEqualEarlyExit(2), "a", "ab", optimize, encoding);
+            Check(new LengthInRangeEarlyExit(1, 3), "ab", "abc", optimize, encoding);
+            Check(new LengthOutOfRangeEarlyExit(2, 3), "a", "ab", optimize, encoding);
+            Check(new LengthBitmapEarlyExit(2), "a", "ab", optimize, encoding);
+            Check(new UnitAtLessThanEarlyExit('b'), "a", "b", optimize, encoding);
+            Check(new UnitAtGreaterThanEarlyExit('b'), "c", "b", optimize, encoding);
+            Check(new UnitAtNotEqualEarlyExit('b', true), "a", "B", optimize, encoding);
+            Check(new UnitAtInRangeEarlyExit('a', 'c'), "b", "c", optimize, encoding);
+            Check(new UnitAtOutOfRangeEarlyExit('a', 'b'), "c", "b", optimize, encoding);
+            Check(new UnitAtBitmapEarlyExit(0, 1UL << 33, true), "b", "A", optimize, encoding);
+            Check(new UnitAtBitmapEarlyExit(1UL << 32, 0, false), "a", " ", optimize, encoding);
+            Check(new UnitAtBitmapEarlyExit(1UL << 32, 1UL << 33, false), "b", "a", optimize, encoding);
+            Check(new EqualsAtEarlyExit("ab", 0, true), "ac", "AB", optimize, encoding);
+            Check(new EqualsAtEarlyExit("ab", -1, true), "xxac", "xxAB", optimize, encoding);
+            Check(new IsAsciiOnlyEarlyExit(), "Æ", "a", optimize, encoding);
+        }
+        Check(new ValueLessThanEarlyExit<int>(0), -1, 0, optimize);
+        Check(new ValueGreaterThanEarlyExit<int>(0), 1, 0, optimize);
+        Check(new ValueNotEqualEarlyExit<int>(0), 1, 0, optimize);
+        Check(new ValueInRangeEarlyExit<int>(-2, 2), 0, 2, optimize);
+        Check(new ValueOutOfRangeEarlyExit<int>(-2, 2, 0, 0), int.MinValue, -2, optimize);
+        Check(new ValueOutOfRangeEarlyExit<sbyte>(-2, 2, 0, 0), sbyte.MinValue, (sbyte)-2, optimize);
+        Check(new ValueOutOfRangeEarlyExit<short>(-2, 2, 0, 0), short.MinValue, (short)-2, optimize);
+        Check(new ValueOutOfRangeEarlyExit<byte>(2, 4, 0, 0), (byte)0, (byte)2, optimize);
+        Check(new ValueOutOfRangeEarlyExit<ushort>(2, 4, 0, 0), (ushort)0, (ushort)2, optimize);
+        Check(new ValueOutOfRangeEarlyExit<uint>(2, 4, 0, 0), uint.MaxValue, 2U, optimize);
+        Check(new ValueOutOfRangeEarlyExit<long>(-2, 2, 0, 0), long.MinValue, -2L, optimize);
+        Check(new ValueOutOfRangeEarlyExit<ulong>(ulong.MaxValue - 2, ulong.MaxValue, 0, 0), 0UL, ulong.MaxValue, optimize);
+        Check(new ValueOutOfRangeEarlyExit<double>(-2, 2, 0, 0), double.PositiveInfinity, -2.0, optimize);
+        Check(new ValueInRangeEarlyExit<float>(-2, 2), 0F, 2F, optimize);
+        Check(new ValueBitMaskEarlyExit(128), (sbyte)-1, (sbyte)1, optimize);
+        Check(new ValueBitSetEarlyExit<long>(-2, 2, 4), 0L, long.MinValue, optimize);
+        Check(new ValueLowByteBitmapEarlyExit(2, 0, ulong.MaxValue, 0), -1, 1, optimize);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LengthGuardPrecedesCachedSuffixRead(bool optimize)
+    {
+        FastDataProgram lookup = Build(IrType.String, [new LengthLessThanEarlyExit(1), new UnitAtNotEqualEarlyExit('a', false, -1), new UnitAtLessThanEarlyExit('a', -1)], optimize, IrTextEncoding.Utf8);
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+        Assert.Equal(-1, Invoke(interpreter, lookup, "", IrTextEncoding.Utf8));
+        Assert.Equal(-1, Invoke(interpreter, lookup, "b", IrTextEncoding.Utf8));
+        Assert.Equal(0, Invoke(interpreter, lookup, "a", IrTextEncoding.Utf8));
+        Assert.Equal(2, lookup.Program.Resolve(lookup.Contract.FindFunctionId).Locals.Count);
+    }
+
+    [Fact]
+    public void EndRelativeUnitReadReusesCachedLength()
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
+        EarlyExitPlan plan = new EarlyExitPlan([new LengthLessThanEarlyExit(1), new UnitAtNotEqualEarlyExit('a', false, -1)], false);
+        List<IrStatement> body = new EarlyExitLowerer(builder, plan).Build();
+        AssertSingleLengthCallFirst(builder, body);
+    }
+
+    [Fact]
+    public void EndRelativeUnitReadDefinesLengthBeforeUse()
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
+        EarlyExitPlan plan = new EarlyExitPlan([new UnitAtNotEqualEarlyExit('a', false, -1)], false);
+        List<IrStatement> body = new EarlyExitLowerer(builder, plan).Build();
+        AssertSingleLengthCallFirst(builder, body);
+        Assert.IsType<IrAssignmentStatement>(body[1]);
+    }
+
+    [Theory]
+    [InlineData(IrTextEncoding.Utf8, 0)]
+    [InlineData(IrTextEncoding.Utf16, -1)]
+    public void LengthUsesTargetEncodingUnits(IrTextEncoding encoding, int expected)
+    {
+        FastDataProgram lookup = Build(IrType.String, [new LengthLessThanEarlyExit(2)], true, encoding);
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+        Assert.Equal(expected, Invoke(interpreter, lookup, "Æ", encoding));
+    }
+
+    private static void Check<T>(IEarlyExit exit, T rejected, T accepted, bool optimize, IrTextEncoding encoding = IrTextEncoding.Utf16)
+    {
+        FastDataProgram lookup = Build(IrClrConverter.FromClrType(typeof(T)), [exit], optimize, encoding);
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+        Assert.Equal(-1, Invoke(interpreter, lookup, rejected!, encoding));
+        Assert.Equal(0, Invoke(interpreter, lookup, accepted!, encoding));
+    }
+
+    private static FastDataProgram Build(IrType type, IEarlyExit[] exits, bool optimize, IrTextEncoding encoding)
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(type, encoding);
+        EarlyExitPlan plan = new EarlyExitPlan(exits, optimize);
+        List<IrStatement> body = new EarlyExitLowerer(builder, plan).Build();
+        body.Add(Return(I32(0)));
+        return builder.Build(new IrBlock(body.ToArray()));
+    }
+
+    private static int Invoke(IrInterpreter interpreter, FastDataProgram lookup, object key, IrTextEncoding encoding) => Assert.IsType<IrI32Literal>(interpreter.Invoke(lookup.Contract.FindFunctionId, IrClrConverter.FromValue(key, encoding: encoding))).Value;
+
+    private static void AssertSingleLengthCallFirst(FastDataProgramBuilder builder, List<IrStatement> body)
+    {
+        IrFunctionId lengthId = builder.Text.Length(Read(builder.KeyParameterId)).FunctionId;
+        LengthCallCounter counter = new LengthCallCounter(lengthId);
+        foreach (IrStatement statement in body)
+            counter.Visit(statement);
+
+        Assert.Equal(1, counter.Count);
+        IrAssignmentStatement first = Assert.IsType<IrAssignmentStatement>(body[0]);
+        Assert.Equal(lengthId, Assert.IsType<IrFunctionCallExpression>(first.Value).FunctionId);
+    }
+
+    private sealed class LengthCallCounter(IrFunctionId lengthId) : IrWalker
+    {
+        internal int Count { get; private set; }
+
+        public override void VisitCall(IrFunctionCallExpression call)
+        {
+            if (call.FunctionId == lengthId)
+                Count++;
+
+            base.VisitCall(call);
+        }
+    }
+}

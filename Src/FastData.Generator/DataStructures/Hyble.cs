@@ -17,7 +17,7 @@ internal static class Hyble<TKey, TValue>
 
         return
         [
-            Assign(hash, Multiply(lowering.Expressions.Hash(), U64(context.Seed))),
+            Assign(hash, Multiply(lowering.Functions.Hash(), U64(context.Seed))),
             Assign(index,
                 Int(Add(lowering.MultiplyHigh(Read(hash), U64(context.ApproxRange)), Unsigned(Index(Read(displacements), bucket))))),
             If(match(Read(index), Read(hash)), Return(Read(index))),

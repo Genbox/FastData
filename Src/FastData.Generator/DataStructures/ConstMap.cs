@@ -20,7 +20,7 @@ internal static class ConstMap<TKey, TValue>
 
         return
         [
-            Assign(hash, Add(lowering.Expressions.Hash(), U64(context.Seed))),
+            Assign(hash, Add(lowering.Functions.Hash(), U64(context.Seed))),
             Assign(hash, Multiply(Xor(Read(hash), ShiftRight(Read(hash), I32(33))), U64(0xff51afd7ed558ccd))),
             Assign(hash, Multiply(Xor(Read(hash), ShiftRight(Read(hash), I32(33))), U64(0xc4ceb9fe1a85ec53))),
             Assign(hash, Xor(Read(hash), ShiftRight(Read(hash), I32(33)))),

@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Abstracts;
@@ -95,11 +94,10 @@ public class StringEarlyExitsTests
 
         Assert.DoesNotContain(exits, static x => x is UnitAtLessThanEarlyExit or UnitAtGreaterThanEarlyExit);
 
-        ParameterExpression parameter = Expression.Parameter(typeof(string), "key");
 
         foreach (IEarlyExit exit in exits)
         {
-            Func<string, bool> func = Expression.Lambda<Func<string, bool>>(exit.GetExpression(parameter), parameter).Compile();
+            Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
             Assert.False(func("Alpha"));
             Assert.False(func("BRAVO"));
             Assert.False(func("charlie"));
@@ -186,9 +184,8 @@ public class StringEarlyExitsTests
     [Fact]
     public void IsAsciiOnlyEarlyExit_RejectsOnlyNonAsciiInput()
     {
-        ParameterExpression parameter = Expression.Parameter(typeof(string), "key");
         IsAsciiOnlyEarlyExit exit = new IsAsciiOnlyEarlyExit();
-        Func<string, bool> func = Expression.Lambda<Func<string, bool>>(exit.GetExpression(parameter), parameter).Compile();
+        Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
 
         Assert.False(func("abc"));
         Assert.False(func("abc\u007f"));

@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators;
@@ -17,8 +16,7 @@ public class ValueLowByteBitmapEarlyExitTests
     public void RejectsMissingLowByteButKeepsCollisions()
     {
         ValueLowByteBitmapEarlyExit earlyExit = new ValueLowByteBitmapEarlyExit(0UL, 0b10UL, 0UL, 0UL);
-        ParameterExpression key = Expression.Parameter(typeof(char), "key");
-        Func<char, bool> compiled = Expression.Lambda<Func<char, bool>>(earlyExit.GetExpression(key), key).Compile();
+        Func<char, bool> compiled = EarlyExitTestEvaluator.Create<char>(earlyExit);
 
         Assert.False(compiled('A'));
         Assert.False(compiled('\u0141'));
@@ -29,8 +27,7 @@ public class ValueLowByteBitmapEarlyExitTests
     public void RejectsMissingLowByteForIntKeys()
     {
         ValueLowByteBitmapEarlyExit earlyExit = new ValueLowByteBitmapEarlyExit(1UL, 0UL, 0UL, 0UL);
-        ParameterExpression key = Expression.Parameter(typeof(int), "key");
-        Func<int, bool> compiled = Expression.Lambda<Func<int, bool>>(earlyExit.GetExpression(key), key).Compile();
+        Func<int, bool> compiled = EarlyExitTestEvaluator.Create<int>(earlyExit);
 
         Assert.False(compiled(0));
         Assert.False(compiled(256));
@@ -50,7 +47,7 @@ public class ValueLowByteBitmapEarlyExitTests
         Assert.True(context.Keys.Span.SequenceEqual(SparseKeys));
         Assert.True(context.Values.Span.SequenceEqual(DenseValues));
         Assert.Equal(StructureType.Conditional, generator.Config?.StructureType);
-        Assert.NotEmpty(generator.Config?.EarlyExits ?? []);
+        Assert.NotEmpty(generator.Config?.EarlyExits.Exits ?? []);
     }
 
     private sealed class CapturingGenerator : ICodeGenerator

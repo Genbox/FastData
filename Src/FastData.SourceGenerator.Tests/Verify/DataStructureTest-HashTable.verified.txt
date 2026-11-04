@@ -45,8 +45,8 @@ internal static class StaticData
     {
         get
         {
-            for (long position = fdFunction2(-1L); (position >= 0L); position = fdFunction2(position))
-                yield return fdFunction3(position);
+            for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
+                yield return fdFunction2(position);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -54,25 +54,23 @@ internal static class StaticData
     {
         unchecked
         {
-            int fdVariable1 = default!;
-            ulong fdVariable2 = default!;
-            int fdVariable3 = default!;
-            fdVariable1 = fdVariable0.Length;
-            fdVariable2 = fdFunction4(fdVariable0, (fdVariable0.Length * 2));
-            fdVariable3 = (((int)(fdData1)[((int)(fdVariable2 % 3UL))]) - 1);
-            while ((fdVariable3 >= 0))
+            ulong fdVariable1 = default!;
+            int fdVariable2 = default!;
+            fdVariable1 = fdFunction3(fdVariable0, (fdVariable0.Length * 2));
+            fdVariable2 = (((int)(fdData1)[((int)(fdVariable1 % 3UL))]) - 1);
+            while ((fdVariable2 >= 0))
             {
-                if (((((fdData0)[fdVariable3]!).fdField2 == fdVariable2) && (((fdData0)[fdVariable3]!).fdField0 == fdVariable0)))
+                if (((((fdData0)[fdVariable2]!).fdField2 == fdVariable1) && (((fdData0)[fdVariable2]!).fdField0 == fdVariable0)))
                 {
-                    return fdVariable3;
+                    return fdVariable2;
                 }
-                fdVariable3 = ((int)((fdData0)[fdVariable3]!).fdField1);
+                fdVariable2 = ((int)((fdData0)[fdVariable2]!).fdField1);
             }
             return -1;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static long fdFunction2(long fdVariable0)
+    private static long fdFunction1(long fdVariable0)
     {
         unchecked
         {
@@ -84,7 +82,7 @@ internal static class StaticData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction3(long fdVariable0)
+    private static string fdFunction2(long fdVariable0)
     {
         unchecked
         {
@@ -92,7 +90,7 @@ internal static class StaticData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong fdFunction4(string fdVariable0, int fdVariable1)
+    private static ulong fdFunction3(string fdVariable0, int fdVariable1)
     {
         unchecked
         {

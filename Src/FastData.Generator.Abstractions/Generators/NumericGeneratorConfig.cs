@@ -1,6 +1,6 @@
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Generators.Expressions;
+using Genbox.FastData.Generators.EarlyExits;
 using Genbox.FastData.Generators.StringHash.Framework;
 using JetBrains.Annotations;
 
@@ -10,7 +10,7 @@ namespace Genbox.FastData.Generators;
 [PublicAPI]
 public sealed class NumericGeneratorConfig : GeneratorConfigBase
 {
-    internal NumericGeneratorConfig(StructureType structureType, uint itemCount, object minValue, object maxValue, AnnotatedExpr[] earlyExits, bool typeReductionEnabled, bool hasZero, StructureCapability requiredCapabilities, NumericHashInfo? hashInfo, string hashName, int hashInstructionCount) : base(structureType, earlyExits, itemCount, typeReductionEnabled, requiredCapabilities)
+    internal NumericGeneratorConfig(StructureType structureType, uint itemCount, object minValue, object maxValue, EarlyExitPlan earlyExits, bool typeReductionEnabled, bool hasZero, StructureCapability requiredCapabilities, NumericHashInfo? hashInfo, string hashName, int hashInstructionCount) : base(structureType, earlyExits, itemCount, typeReductionEnabled, requiredCapabilities)
     {
         Constants = new NumericConstants(minValue, maxValue);
         HasZero = hasZero;

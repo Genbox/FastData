@@ -1,4 +1,5 @@
-using System.Linq.Expressions;
+using Genbox.FastData.Generators.EarlyExits;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Generators.Abstracts;
 
@@ -9,10 +10,8 @@ public interface IEarlyExit
     /// <remarks>Callers divide it by the observed span of the inspected property to estimate a rejection ratio. It is not an exact count of rejected keys.</remarks>
     ulong KeyspaceSize { get; }
 
-    /// <summary>Creates the expression that detects whether a key can exit early.</summary>
-    /// <param name="key">The key expression to inspect.</param>
-    /// <returns>The early-exit condition.</returns>
-    Expression GetExpression(ParameterExpression key);
+    /// <summary>Constructs the IR condition that rejects a key.</summary>
+    IrExpression GetCondition(IEarlyExitIrContext context);
 
     /// <summary>Determines whether this early exit is less useful than another candidate.</summary>
     /// <param name="other">The candidate to compare with.</param>

@@ -68,17 +68,10 @@ public sealed class FastDataProgramBuilder
         return id;
     }
 
-    /// <summary>Defines the search body with its NaN guard, then validates and freezes the lookup program.</summary>
+    /// <summary>Defines the search body, then validates and freezes the lookup program.</summary>
     /// <remarks>Building completes this builder; call this method once after declaring locals, helpers, and exports.</remarks>
     public FastDataProgram Build(IrBlock body)
     {
-        // Ordering helpers assume non-NaN keys; reject NaN before any search strategy can report a hit.
-        if (KeyParameterId.Type.IsFloatingPoint)
-        {
-            IrExpression key = Read(KeyParameterId);
-            body = Block(body.Statements.Prepend(If(NotEqual(key, key), Return(I32(-1)))).ToArray());
-        }
-
         _find.Define(body);
         IrProgram program = Program.Build();
 

@@ -1,6 +1,7 @@
-using System.Linq.Expressions;
-using System.Reflection;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -12,22 +13,10 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Max">The inclusive maximum accepted length.</param>
 public sealed record LengthOutOfRangeEarlyExit(int Min, int Max) : IEarlyExit
 {
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => Ir.Greater(Ir.Convert(IrType.U32, EarlyExitIr.SignedSubtract(context.Length(), Ir.I32(Min))), Ir.U32(unchecked((uint)(Max - Min))));
+
     /// <inheritdoc />
     public ulong KeyspaceSize => (ulong)Min + (ulong)(int.MaxValue - Max);
-
-    /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        MethodInfo methodInfo = typeof(GeneratorFunctions).GetMethod(nameof(GeneratorFunctions.Length), [typeof(string)])!;
-        Expression length = Call(methodInfo, key);
-
-        // (uint)(Length(key) - Min) > (uint)(Max - Min)
-        Expression diff = Convert(Subtract(length, Constant(Min)), typeof(uint));
-        uint rangeVal = unchecked((uint)(Max - Min));
-        Expression range = Constant(rangeVal);
-
-        return GreaterThan(diff, range);
-    }
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other) => false;

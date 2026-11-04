@@ -15,7 +15,7 @@ internal static class HashTablePerfect<TKey, TValue>
 
         return
         [
-            Assign(hash, lowering.Expressions.Hash()),
+            Assign(hash, lowering.Functions.Hash()),
             Assign(index, Int(Mod(Read(hash), U64((ulong)context.Data.Length)))),
             If(match(Read(index), Read(hash)), Return(Read(index))),
             Return(I32(-1))

@@ -1,24 +1,23 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Linq.Expressions;
 using System.Numerics;
-using System.Reflection;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits;
-using Genbox.FastData.Generators.Expressions;
+using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.Helpers;
-using Genbox.FastData.Generators.StringHash;
 using Genbox.FastData.Generators.StringHash.Framework;
-using Genbox.FastData.Internal;
+using Genbox.FastData.Generators.StringHash;
+using Genbox.FastData.Generators;
 using Genbox.FastData.Internal.Abstracts;
-using Genbox.FastData.Internal.Analysis;
 using Genbox.FastData.Internal.Analysis.Properties;
+using Genbox.FastData.Internal.Analysis;
 using Genbox.FastData.Internal.Misc;
 using Genbox.FastData.Internal.Structures;
-using Microsoft.Extensions.Logging;
+using Genbox.FastData.Internal;
+using Genbox.FastData.Library.Ir.Interop;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 
 namespace Genbox.FastData;
 
@@ -260,49 +259,13 @@ public static partial class FastDataGenerator
         if (cfg.EarlyExitConfig.Optimize)
             EarlyExitPipeline.Optimize(earlyExits);
 
-        UsedFunctionVisitor usedVisitor = new UsedFunctionVisitor();
-
-        ParameterExpression inputKey = Parameter(typeof(string), "key");
-
-        // All exits use "key" - length and char exits are adjusted to work on the original key
-        AnnotatedExpr[] exprs = EarlyExitPipeline.Annotate(earlyExits, inputKey, usedVisitor);
-
-        // Only emit the length allocation when it is actually referenced: either by an early exit that uses Length(), or by a hash function that takes length as a parameter.
-        // We don't have any system-wide mandatory early exits, and only some structures are hash based. It makes this the path of least resistance.
-        bool needsLength = usedVisitor.Functions.HasFlag(GeneratorFunction.Length) || cacheHashInfo != null;
-        AnnotatedExpr[] mandatoryExprs = needsLength ? GetMandatoryExpressions(inputKey).ToArray() : [];
-
-        // Now we transform the expressions into more efficient representations
-        AnnotatedExpr[] combinedExprs = mandatoryExprs.Concat(exprs).ToArray();
-        AnnotatedExpr[] transformed = ExpressionHelper.Transform(combinedExprs,
-        [
-            new AllocationGatherTransform(),
-            new DeduplicateAllocationTransform()
-        ]).ToArray();
-
-        if (cfg.EarlyExitConfig.Optimize)
-            EarlyExitPipeline.OptimizeExpressions(transformed);
-
-        foreach (AnnotatedExpr expr in transformed)
-            usedVisitor.Visit(expr.Expression);
-
-        // Visit the hash expression so that ReadU8/U16/U32/U64 helpers used by the hash are included in the generated source
-        // Hash dependencies are supplied directly by the IR hash.
-
-        StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, transformed, cfg.TypeReductionEnabled, cacheHashInfo, usedVisitor.Functions | (cacheHashInfo?.UsedFunctions ?? GeneratorFunction.None), requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
+        EarlyExitPlan irExits = new EarlyExitPlan(earlyExits.ToArray(), cfg.EarlyExitConfig.Optimize);
+        StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, irExits, cfg.TypeReductionEnabled, cacheHashInfo, requiredCapabilities)
+        {
+            ValuesMayBeNull = ContainsNull(values.Span)
+        };
         string[] earlyExitNames = earlyExits.Select(x => x.GetType().Name).ToArray();
         return new PreparedGeneration<string, TValue>(keys, genCfg, structureInfo, res, earlyExitNames, stringHashName, () => structure.Create(keys, values), KeyStorageInfo.Strings(keys.Span));
-
-        IEnumerable<AnnotatedExpr> GetMandatoryExpressions(ParameterExpression key)
-        {
-            // This produces an allocation for length: int length = key.Length;
-            // It is needed for length-based early exits and for hash functions, where length is passed as a parameter.
-            // The caller guards this so it is only invoked when length is actually referenced.
-
-            MethodInfo methodInfo = typeof(GeneratorFunctions).GetMethod(nameof(GeneratorFunctions.Length), [typeof(string)])!;
-            ParameterExpression length = Variable(typeof(int), "length");
-            return [AnnotatedExpr.Allocation(Assign(length, Call(methodInfo, key)))];
-        }
 
         (StructureType StructureType, IStructure<string, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedStringStructure(StructureType selectedType)
         {
@@ -473,28 +436,9 @@ public static partial class FastDataGenerator
         if (cfg.EarlyExitConfig.Optimize)
             EarlyExitPipeline.Optimize(exits);
 
-        // Convert the early exits into a set of annotated expressions. We assume the input is called "key".
-        ParameterExpression inputKey = Parameter(typeof(TKey), "key");
-        AnnotatedExpr[] exprs = EarlyExitPipeline.Annotate(exits, inputKey);
-
-        if (cfg.EarlyExitConfig.Optimize)
-            EarlyExitPipeline.OptimizeExpressions(exprs);
-
+        EarlyExitPlan irExits = new EarlyExitPlan(exits.ToArray(), cfg.EarlyExitConfig.Optimize);
         string[] earlyExitNames = exits.Select(x => x.GetType().Name).ToArray();
-
-        // NaN must miss even when optional early exits are disabled, before ordering or interpolation.
-        if ((type == typeof(float) || type == typeof(double)) && structureType is not (StructureType.HashTable or StructureType.HashTableCompact or StructureType.HashTablePerfect))
-        {
-            Expression reject = NotEqual(inputKey, inputKey);
-
-            // PGM's predicted position must not overflow on infinity or distant finite queries.
-            if (structureType == StructureType.Pgm)
-                reject = OrElse(reject, OrElse(LessThan(inputKey, Constant(props.DataRanges.Min, type)), GreaterThan(inputKey, Constant(props.DataRanges.Max, type))));
-            exprs = [AnnotatedExpr.EarlyExit(reject), .. exprs];
-            earlyExitNames = [structureType == StructureType.Pgm ? "NaNOrOutOfRangeEarlyExit" : "NaNEarlyExit", .. earlyExitNames];
-        }
-
-        NumericGeneratorConfig genCfg = NumericGeneratorConfigFactory.Create(structureType, (uint)keys.Length, props.DataRanges.Min, props.DataRanges.Max, exprs, cfg.TypeReductionEnabled, props.HasZero, requiredCapabilities, ContainsNull(values.Span));
+        NumericGeneratorConfig genCfg = NumericGeneratorConfigFactory.Create(structureType, (uint)keys.Length, props.DataRanges.Min, props.DataRanges.Max, irExits, cfg.TypeReductionEnabled, props.HasZero, requiredCapabilities, ContainsNull(values.Span));
         return new PreparedGeneration<TKey, TValue>(keys, genCfg, structureInfo, ctx, earlyExitNames, null, () => structure.Create(keys, values), KeyStorageInfo.Numeric<TKey>());
 
         (StructureType StructureType, IStructure<TKey, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedNumericStructure(StructureType selType)
@@ -601,24 +545,5 @@ public static partial class FastDataGenerator
         }
 
         return false;
-    }
-
-    private sealed class UsedFunctionVisitor : ExpressionVisitor
-    {
-        internal GeneratorFunction Functions { get; private set; }
-
-        protected override Expression VisitMethodCall(MethodCallExpression node)
-        {
-            if (!Enum.TryParse(node.Method.Name, false, out GeneratorFunction value))
-                throw new InvalidOperationException($"The method '{node.Method.Name}' is unknown.");
-
-            Functions |= value;
-
-            // Every generator implements UnitAtAsciiLower on top of UnitAt, so the helper must be emitted too.
-            if (value == GeneratorFunction.UnitAtAsciiLower)
-                Functions |= GeneratorFunction.UnitAt;
-
-            return base.VisitMethodCall(node);
-        }
     }
 }

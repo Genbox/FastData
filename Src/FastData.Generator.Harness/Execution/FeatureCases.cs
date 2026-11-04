@@ -87,18 +87,18 @@ internal static class FeatureCases
             {
                 string unitMatch = (offset, folded) switch { (0, true) => "Xray", (0, false) => "xray", (_, true) => "boX", _ => "box" };
                 string fragmentMatch = (offset, folded) switch { (0, true) => "Prelude", (0, false) => "prefix", (_, true) => "EndSUF", _ => "endsuf" };
-                yield return Exit(new UnitAtNotEqualEarlyExit('x', folded, offset), unitMatch, offset == 0 ? "Zulu" : "cargo", "NotEqual_" + offset + "_" + folded, GeneratorFunction.UnitAt);
-                yield return Exit(new UnitAtBitmapEarlyExit(0, (1UL << ('x' - 64)) | (1UL << ('y' - 64)), folded, offset), unitMatch, offset == 0 ? "bravo" : "cargo", "Bitmap_" + offset + "_" + folded, GeneratorFunction.UnitAt);
-                yield return Exit(new EqualsAtEarlyExit(offset == 0 ? "pre" : "suf", offset, folded), fragmentMatch, "ending", "Equals_" + offset + "_" + folded, GeneratorFunction.EqualsAt);
+                yield return Exit(new UnitAtNotEqualEarlyExit('x', folded, offset), unitMatch, offset == 0 ? "Zulu" : "cargo", "NotEqual_" + offset + "_" + folded);
+                yield return Exit(new UnitAtBitmapEarlyExit(0, (1UL << ('x' - 64)) | (1UL << ('y' - 64)), folded, offset), unitMatch, offset == 0 ? "bravo" : "cargo", "Bitmap_" + offset + "_" + folded);
+                yield return Exit(new EqualsAtEarlyExit(offset == 0 ? "pre" : "suf", offset, folded), fragmentMatch, "ending", "Equals_" + offset + "_" + folded);
             }
 
-            yield return Exit(new UnitAtLessThanEarlyExit('m', offset), offset == 0 ? "omega" : "jam", offset == 0 ? "alpha" : "gamma", "Less_" + offset, GeneratorFunction.UnitAt);
-            yield return Exit(new UnitAtGreaterThanEarlyExit('m', offset), offset == 0 ? "mango" : "ram", offset == 0 ? "zulu" : "cargo", "Greater_" + offset, GeneratorFunction.UnitAt);
+            yield return Exit(new UnitAtLessThanEarlyExit('m', offset), offset == 0 ? "omega" : "jam", offset == 0 ? "alpha" : "gamma", "Less_" + offset);
+            yield return Exit(new UnitAtGreaterThanEarlyExit('m', offset), offset == 0 ? "mango" : "ram", offset == 0 ? "zulu" : "cargo", "Greater_" + offset);
         }
     }
 
-    private static EarlyExitCase<string> Exit(IEarlyExit exit, string accepted, string rejected, string name, GeneratorFunction functions) =>
-        new EarlyExitCase<string>(new EarlyExitTestData<string>([exit], [accepted], [rejected], functions, "Variant_" + name, BenchmarkWorkload.Mixed));
+    private static EarlyExitCase<string> Exit(IEarlyExit exit, string accepted, string rejected, string name) =>
+        new EarlyExitCase<string>(new EarlyExitTestData<string>([exit], [accepted], [rejected], "Variant_" + name, BenchmarkWorkload.Mixed));
 
     private static HarnessCase<string, int> Hash(string name, StringAnalyzerConfig? analyzer) =>
         new StringHarnessCase<int>("StringHash_" + name, StructureType.HashTable, ["test1", "test2"], ["test3", "absent"], [11, 22], configuration: Text(StructureType.HashTable) with { StringAnalyzerConfig = analyzer == null ? null : analyzer with { IncludeDefaultHash = false } }, expectedHash: name switch { "Default" => "Default DJB2", "PositionLength" => "Position/length", "BruteForce" => "Brute force", "GPerf" => "Gperf", _ => name });

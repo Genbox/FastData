@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
+    <ProjectReference Include="../FastData.Generator/FastData.Generator.csproj" />
     <ProjectReference Include="../FastData.Library.Expressions/FastData.Library.Expressions.csproj" />
   </ItemGroup>
 

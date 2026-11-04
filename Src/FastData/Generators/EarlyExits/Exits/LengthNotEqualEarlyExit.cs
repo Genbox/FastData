@@ -1,20 +1,19 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Generators.EarlyExits.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
 // return Length(inputKey) != value;
 /// <summary>Rejects strings whose length differs from the required length.</summary>
 /// <param name="Value">The only accepted string length.</param>
-public sealed record LengthNotEqualEarlyExit(int Value) : MethodComparisonEarlyExitBase<int>(Value, nameof(GeneratorFunctions.Length))
+public sealed record LengthNotEqualEarlyExit(int Value) : IEarlyExit
 {
-    /// <inheritdoc />
-    public override ulong KeyspaceSize => 1;
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => Ir.NotEqual(context.Length(), Ir.I32(Value));
 
     /// <inheritdoc />
-    protected override BinaryExpression Compare(Expression left, Expression right) => NotEqual(left, right);
+    public ulong KeyspaceSize => 1;
 
     /// <inheritdoc />
-    public override bool IsWorseThan(IEarlyExit other) => false;
+    public bool IsWorseThan(IEarlyExit other) => false;
 }

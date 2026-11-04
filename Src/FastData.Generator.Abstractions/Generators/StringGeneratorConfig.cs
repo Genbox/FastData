@@ -1,7 +1,7 @@
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Enums;
-using Genbox.FastData.Generators.Expressions;
+using Genbox.FastData.Generators.EarlyExits;
 using Genbox.FastData.Generators.StringHash.Framework;
 using JetBrains.Annotations;
 
@@ -11,7 +11,7 @@ namespace Genbox.FastData.Generators;
 [PublicAPI]
 public sealed class StringGeneratorConfig : GeneratorConfigBase
 {
-    internal StringGeneratorConfig(StructureType structureType, uint itemCount, int minLen, int maxLen, bool ignoreCase, CharacterClass classes, GeneratorEncoding encoding, AnnotatedExpr[] earlyExits, bool typeReductionEnabled, StringHashInfo? hashInfo, GeneratorFunction generatorFunctions, StructureCapability requiredCapabilities) : base(structureType, earlyExits, itemCount, typeReductionEnabled, requiredCapabilities)
+    internal StringGeneratorConfig(StructureType structureType, uint itemCount, int minLen, int maxLen, bool ignoreCase, CharacterClass classes, GeneratorEncoding encoding, EarlyExitPlan earlyExits, bool typeReductionEnabled, StringHashInfo? hashInfo, StructureCapability requiredCapabilities) : base(structureType, earlyExits, itemCount, typeReductionEnabled, requiredCapabilities)
     {
         // We reduce the dependencies in generators by only providing a subset of StringKeyProperties
         Constants = new StringConstants
@@ -25,7 +25,6 @@ public sealed class StringGeneratorConfig : GeneratorConfigBase
         IgnoreCase = ignoreCase;
 
         HashInfo = hashInfo;
-        GeneratorFunctions = generatorFunctions;
     }
 
     /// <summary>Gets the selected string hash IR and immutable data, when string hash analysis is active.</summary>
@@ -33,9 +32,6 @@ public sealed class StringGeneratorConfig : GeneratorConfigBase
 
     /// <summary>Gets string metadata constants emitted with the generated structure.</summary>
     public StringConstants Constants { get; }
-
-    /// <summary>Gets the helper functions that generated expressions use to hash and compare strings.</summary>
-    public GeneratorFunction GeneratorFunctions { get; }
 
     /// <summary>Gets the encoding used for string keys.</summary>
     public GeneratorEncoding Encoding { get; }

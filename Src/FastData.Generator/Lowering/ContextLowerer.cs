@@ -14,7 +14,7 @@ internal static class ContextLowerer
     public static LoweredLookup Lower<TKey, TValue>(GeneratorConfigBase config, IContext context, IrTextEncoding textEncoding)
     {
         LoweringContext<TKey, TValue> lowering = new LoweringContext<TKey, TValue>(config, textEncoding);
-        List<IrStatement> body = lowering.Expressions.EarlyExits();
+        List<IrStatement> body = lowering.Functions.EarlyExits();
         body.AddRange(context switch
         {
             EarlyExitOnlyContext => [Return(I32(0))],

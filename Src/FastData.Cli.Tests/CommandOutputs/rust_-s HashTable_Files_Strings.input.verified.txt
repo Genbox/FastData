@@ -37,31 +37,29 @@ impl FastData
     {
         let mut position = -1i64;
         core::iter::from_fn(move || {
-            position = Self::fdFunction2(position);
-            if (position >= 0i64) { Some((Self::fdFunction3(position)).unwrap()) } else { None }
+            position = Self::fdFunction1(position);
+            if (position >= 0i64) { Some((Self::fdFunction2(position)).unwrap()) } else { None }
         }).fuse()
     }
     #[inline(always)]
     fn fdFunction0<'a>(mut fdVariable0: Option<&'a str>) -> i32
     {
-        let mut fdVariable1: i32 = Default::default();
-        let mut fdVariable2: u64 = Default::default();
-        let mut fdVariable3: i32 = Default::default();
-        fdVariable1 = (fdVariable0.unwrap().len() as i32);
-        fdVariable2 = Self::fdFunction4(fdVariable0, (fdVariable0.unwrap().len() as i32));
-        fdVariable3 = (((Self::fdData1).unwrap()[(((fdVariable2 % 2u64) as i32)) as usize] as i32) - 1i32);
-        while ((fdVariable3 >= 0i32))
+        let mut fdVariable1: u64 = Default::default();
+        let mut fdVariable2: i32 = Default::default();
+        fdVariable1 = Self::fdFunction3(fdVariable0, (fdVariable0.unwrap().len() as i32));
+        fdVariable2 = (((Self::fdData1).unwrap()[(((fdVariable1 % 2u64) as i32)) as usize] as i32) - 1i32);
+        while ((fdVariable2 >= 0i32))
         {
-            if (((((Self::fdData0).unwrap()[(fdVariable3) as usize]).unwrap().fdField2 == fdVariable2) && (((Self::fdData0).unwrap()[(fdVariable3) as usize]).unwrap().fdField0 == fdVariable0)))
+            if (((((Self::fdData0).unwrap()[(fdVariable2) as usize]).unwrap().fdField2 == fdVariable1) && (((Self::fdData0).unwrap()[(fdVariable2) as usize]).unwrap().fdField0 == fdVariable0)))
             {
-                return fdVariable3;
+                return fdVariable2;
             }
-            fdVariable3 = (((Self::fdData0).unwrap()[(fdVariable3) as usize]).unwrap().fdField1 as i32);
+            fdVariable2 = (((Self::fdData0).unwrap()[(fdVariable2) as usize]).unwrap().fdField1 as i32);
         }
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction2<'a>(mut fdVariable0: i64) -> i64
+    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
     {
         if ((fdVariable0 < 1i64))
         {
@@ -70,12 +68,12 @@ impl FastData
         return -1i64;
     }
     #[inline(always)]
-    fn fdFunction3<'a>(mut fdVariable0: i64) -> Option<&'a str>
+    fn fdFunction2<'a>(mut fdVariable0: i64) -> Option<&'a str>
     {
         return ((Self::fdData0).unwrap()[((fdVariable0 as i32)) as usize]).unwrap().fdField0;
     }
     #[inline(always)]
-    fn fdFunction4<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u64
+    fn fdFunction3<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u64
     {
         let mut fdVariable2: i32 = Default::default();
         let mut fdVariable3: u64 = Default::default();

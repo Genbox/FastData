@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 
 namespace Genbox.FastData.Tests;
@@ -17,11 +16,10 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void LengthInRangeEarlyExit_ExpressionIsExclusive()
+    public void LengthInRangeEarlyExit_PredicateIsExclusive()
     {
         LengthInRangeEarlyExit exit = new LengthInRangeEarlyExit(2, 5);
-        ParameterExpression parameter = Expression.Parameter(typeof(string), "s");
-        Func<string, bool> func = Expression.Lambda<Func<string, bool>>(exit.GetExpression(parameter), parameter).Compile();
+        Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
 
         Assert.False(func("ab"));
         Assert.True(func("abc"));
@@ -41,11 +39,10 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void ValueInRangeEarlyExit_ExpressionIsExclusive()
+    public void ValueInRangeEarlyExit_PredicateIsExclusive()
     {
         ValueInRangeEarlyExit<int> exit = new ValueInRangeEarlyExit<int>(10, 20);
-        ParameterExpression parameter = Expression.Parameter(typeof(int), "x");
-        Func<int, bool> func = Expression.Lambda<Func<int, bool>>(exit.GetExpression(parameter), parameter).Compile();
+        Func<int, bool> func = EarlyExitTestEvaluator.Create<int>(exit);
 
         Assert.False(func(10));
         Assert.True(func(11));
@@ -67,11 +64,10 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void UnitAtInRangeEarlyExit_ExpressionIsExclusive_FirstOffset()
+    public void UnitAtInRangeEarlyExit_PredicateIsExclusive_FirstOffset()
     {
         UnitAtInRangeEarlyExit exit = new UnitAtInRangeEarlyExit('b', 'e');
-        ParameterExpression parameter = Expression.Parameter(typeof(string), "key");
-        Func<string, bool> func = Expression.Lambda<Func<string, bool>>(exit.GetExpression(parameter), parameter).Compile();
+        Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
 
         Assert.False(func("bat"));
         Assert.True(func("cat"));
@@ -80,11 +76,10 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void UnitAtInRangeEarlyExit_ExpressionIsExclusive_LastOffset()
+    public void UnitAtInRangeEarlyExit_PredicateIsExclusive_LastOffset()
     {
         UnitAtInRangeEarlyExit exit = new UnitAtInRangeEarlyExit('b', 'e', -1);
-        ParameterExpression parameter = Expression.Parameter(typeof(string), "key");
-        Func<string, bool> func = Expression.Lambda<Func<string, bool>>(exit.GetExpression(parameter), parameter).Compile();
+        Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
 
         Assert.False(func("crab"));
         Assert.True(func("bloc"));
@@ -96,8 +91,7 @@ public class EarlyExitRangeTests
     public void UnitAtInRangeEarlyExit_EmptyGapAlwaysRejectsNothing()
     {
         UnitAtInRangeEarlyExit exit = new UnitAtInRangeEarlyExit('a', 'b');
-        ParameterExpression parameter = Expression.Parameter(typeof(string), "key");
-        Func<string, bool> func = Expression.Lambda<Func<string, bool>>(exit.GetExpression(parameter), parameter).Compile();
+        Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
 
         Assert.Equal(0UL, exit.KeyspaceSize);
         Assert.False(func("apple"));

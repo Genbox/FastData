@@ -1,13 +1,10 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
-using Genbox.FastData.Generators.Expressions;
-using Genbox.FastData.Library.Expressions.Optimizer;
 
 namespace Genbox.FastData.Generators.EarlyExits;
 
-/// <summary>Provides the combine, reduce, and annotate pipeline steps for early exit processing.</summary>
+/// <summary>Provides the combination and reduction pipeline steps for early exit processing.</summary>
 internal static class EarlyExitPipeline
 {
     /// <summary>Merges mandatory and analysis-generated early exits into a single deduplicated list.</summary>
@@ -67,56 +64,25 @@ internal static class EarlyExitPipeline
         }
     }
 
-    /// <summary>Converts early exits into annotated expression trees using the specified input parameter.</summary>
-    internal static AnnotatedExpr[] Annotate(List<IEarlyExit> exits, ParameterExpression inputKey, ExpressionVisitor? visitor = null)
-    {
-        AnnotatedExpr[] exprs = new AnnotatedExpr[exits.Count];
-
-        for (int i = 0; i < exits.Count; i++)
-        {
-            Expression expression = exits[i].GetExpression(inputKey);
-            visitor?.Visit(expression);
-            exprs[i] = new AnnotatedExpr(expression, ExprKind.EarlyExit);
-        }
-
-        return exprs;
-    }
-
-    /// <summary>Applies expression-level optimizations (constant folding, bitwise simplification, comparison reduction) to the annotated expressions.</summary>
-    internal static void OptimizeExpressions(AnnotatedExpr[] exprs)
-    {
-        for (int i = 0; i < exprs.Length; i++)
-            exprs[i] = new AnnotatedExpr(ExprOptimizer.Visit(exprs[i].Expression), exprs[i].Kind);
-    }
-
     private static void MergeNumericBounds(List<IEarlyExit> exits)
     {
-        IEarlyExit? merged = null;
-        int lowerIndex = -1;
-        int upperIndex = -1;
-
-        for (int i = 0; i < exits.Count && merged == null; i++)
+        for (int i = 0; i < exits.Count; i++)
         {
             if (exits[i] is not INumericLowerBound lower)
                 continue;
 
             for (int j = 0; j < exits.Count; j++)
             {
-                merged = lower.Merge(exits[j]);
+                IEarlyExit? merged = lower.Merge(exits[j]);
                 if (merged == null)
                     continue;
-                lowerIndex = i;
-                upperIndex = j;
-                break;
+                int first = Math.Min(i, j);
+                int second = Math.Max(i, j);
+                exits.RemoveAt(second);
+                exits[first] = merged;
+                return;
             }
         }
-
-        if (merged == null)
-            return;
-        int first = Math.Min(lowerIndex, upperIndex);
-        int second = Math.Max(lowerIndex, upperIndex);
-        exits.RemoveAt(second);
-        exits[first] = merged;
     }
 
     private static void MergeLengthBounds(List<IEarlyExit> exits)
@@ -150,10 +116,7 @@ internal static class EarlyExitPipeline
 
         // Remove the later index first so the earlier index remains valid.
         exits.RemoveAt(second);
-        exits.RemoveAt(first);
-
-        LengthOutOfRangeEarlyExit range = new LengthOutOfRangeEarlyExit(lt.Value, gt.Value);
-        exits.Insert(first, range); //Insert the new compound at the first early exit we saw
+        exits[first] = new LengthOutOfRangeEarlyExit(lt.Value, gt.Value);
     }
 
     private static void MergeUnitAtBounds(List<IEarlyExit> exits)
@@ -178,8 +141,7 @@ internal static class EarlyExitPipeline
                 int first = Math.Min(i, j);
                 int second = Math.Max(i, j);
                 exits.RemoveAt(second);
-                exits.RemoveAt(first);
-                exits.Insert(first, compound);
+                exits[first] = compound;
 
                 // Restart since indices changed.
                 i = exits.Count;

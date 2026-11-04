@@ -66,23 +66,21 @@ class FastData
     private:
     static std::int32_t fdFunction0(std::optional<std::u8string_view> fdVariable0)
     {
-        std::int32_t fdVariable1{};
-        std::uint64_t fdVariable2{};
-        std::int32_t fdVariable3{};
-        fdVariable1 = static_cast<std::int32_t>((fdVariable0)->size());
-        fdVariable2 = fdFunction4(fdVariable0, static_cast<std::int32_t>((fdVariable0)->size()));
-        fdVariable3 = (static_cast<std::int32_t>((*(fdData1))[static_cast<std::int32_t>((fdVariable2 % 2ULL))]) - static_cast<std::int32_t>(1));
-        while ((fdVariable3 >= static_cast<std::int32_t>(0)))
+        std::uint64_t fdVariable1{};
+        std::int32_t fdVariable2{};
+        fdVariable1 = fdFunction3(fdVariable0, static_cast<std::int32_t>((fdVariable0)->size()));
+        fdVariable2 = (static_cast<std::int32_t>((*(fdData1))[static_cast<std::int32_t>((fdVariable1 % 2ULL))]) - static_cast<std::int32_t>(1));
+        while ((fdVariable2 >= static_cast<std::int32_t>(0)))
         {
-            if (((((*(fdData0))[fdVariable3])->fdField2 == fdVariable2) && (((*(fdData0))[fdVariable3])->fdField0 == fdVariable0)))
+            if (((((*(fdData0))[fdVariable2])->fdField2 == fdVariable1) && (((*(fdData0))[fdVariable2])->fdField0 == fdVariable0)))
             {
-                return fdVariable3;
+                return fdVariable2;
             }
-            fdVariable3 = static_cast<std::int32_t>(((*(fdData0))[fdVariable3])->fdField1);
+            fdVariable2 = static_cast<std::int32_t>(((*(fdData0))[fdVariable2])->fdField1);
         }
         return static_cast<std::int32_t>(-1);
     }
-    static std::int64_t fdFunction2(std::int64_t fdVariable0)
+    static std::int64_t fdFunction1(std::int64_t fdVariable0)
     {
         if ((fdVariable0 < 1LL))
         {
@@ -90,11 +88,11 @@ class FastData
         }
         return -1LL;
     }
-    static std::optional<std::u8string_view> fdFunction3(std::int64_t fdVariable0)
+    static std::optional<std::u8string_view> fdFunction2(std::int64_t fdVariable0)
     {
         return ((*(fdData0))[static_cast<std::int32_t>(fdVariable0)])->fdField0;
     }
-    static std::uint64_t fdFunction4(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint64_t fdFunction3(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
     {
         std::int32_t fdVariable2{};
         std::uint64_t fdVariable3{};
@@ -121,11 +119,11 @@ class FastData
         struct Iterator
         {
             std::int64_t position;
-            auto operator*() const { return fdFunction3(position); }
-            Iterator& operator++() { position = fdFunction2(position); return *this; }
+            auto operator*() const { return fdFunction2(position); }
+            Iterator& operator++() { position = fdFunction1(position); return *this; }
             bool operator!=(Sentinel) const { return (position >= 0LL); }
         };
-        Iterator begin() const { return { fdFunction2(-1LL) }; }
+        Iterator begin() const { return { fdFunction1(-1LL) }; }
         Sentinel end() const { return {}; }
     };
     static KeysRange Keys() { return {}; }

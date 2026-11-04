@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Generators.Expressions;
 
 namespace Genbox.FastData.Internal;
 
@@ -26,13 +25,11 @@ internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys
         EarlyExitInfo[] exits = new EarlyExitInfo[earlyExitNames.Length];
         int exitIndex = 0;
 
-        foreach (AnnotatedExpr expression in configuration.EarlyExits)
+        EarlyExitOperationCounter.Context countContext = new EarlyExitOperationCounter.Context(typeof(TKey));
+        foreach (IEarlyExit exit in configuration.EarlyExits.Exits)
         {
-            if (expression.Kind == ExprKind.EarlyExit)
-            {
-                exits[exitIndex] = new EarlyExitInfo(earlyExitNames[exitIndex], expression.ExpressionOperationCount);
-                exitIndex++;
-            }
+            exits[exitIndex] = new EarlyExitInfo(earlyExitNames[exitIndex], EarlyExitOperationCounter.Count(configuration.EarlyExits.GetCondition(exit, countContext)));
+            exitIndex++;
         }
 
         Dictionary<string, long> dimensions = new Dictionary<string, long>(StringComparer.Ordinal) { ["items"] = configuration.ItemCount };

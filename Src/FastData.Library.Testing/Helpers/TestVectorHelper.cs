@@ -184,45 +184,45 @@ internal static class TestVectorHelper
 
         yield return CreateEarlyExitData([new ValueLessThanEarlyExit<int>(500)],
             intHitKeys, Enumerable.Range(0, benchmarkSize).Select(x => x % 500).ToArray(),
-            GeneratorFunction.None, "ValueLessThan");
+            "ValueLessThan");
 
         yield return CreateEarlyExitData([new ValueGreaterThanEarlyExit<int>(500)],
             Enumerable.Range(0, benchmarkSize).Select(x => x % 501).ToArray(),
             Enumerable.Range(501, benchmarkSize).ToArray(),
-            GeneratorFunction.None, "ValueGreaterThan");
+            "ValueGreaterThan");
 
         yield return CreateEarlyExitData([new ValueNotEqualEarlyExit<int>(500)],
             Enumerable.Repeat(500, benchmarkSize).ToArray(),
             Enumerable.Range(0, benchmarkSize).Select(x => x >= 500 ? x + 1 : x).ToArray(),
-            GeneratorFunction.None, "ValueNotEqual");
+            "ValueNotEqual");
 
         yield return CreateEarlyExitData([new ValueInRangeEarlyExit<int>(400, 600)],
             Enumerable.Range(0, benchmarkSize).Select(x => x % 401).ToArray(),
             Enumerable.Range(0, benchmarkSize).Select(x => 401 + (x % 199)).ToArray(),
-            GeneratorFunction.None, "ValueInRange");
+            "ValueInRange");
 
         ValueLessThanEarlyExit<int> valueLowerBound = new ValueLessThanEarlyExit<int>(400);
         ValueGreaterThanEarlyExit<int> valueUpperBound = new ValueGreaterThanEarlyExit<int>(600);
         yield return CreateEarlyExitData([new ValueOutOfRangeEarlyExit<int>(400, 600, valueLowerBound.KeyspaceSize, valueUpperBound.KeyspaceSize)],
             Enumerable.Range(0, benchmarkSize).Select(x => 400 + (x % 201)).ToArray(),
             Enumerable.Range(0, benchmarkSize).Select(x => x % 2 == 0 ? x % 400 : 601 + x).ToArray(),
-            GeneratorFunction.None, "ValueOutOfRange");
+            "ValueOutOfRange");
 
         yield return CreateEarlyExitData([new ValueBitMaskEarlyExit(0x00FF00ul)],
             Enumerable.Range(0, benchmarkSize).Select(x => x % 256).ToArray(),
             Enumerable.Range(0, benchmarkSize).Select(x => 256 + x).ToArray(),
-            GeneratorFunction.None, "ValueBitMask");
+            "ValueBitMask");
 
         const ulong missingEvenOffsets = 0x5555555555555555ul;
         yield return CreateEarlyExitData([new ValueBitSetEarlyExit<int>(500, 563, missingEvenOffsets)],
             Enumerable.Range(0, benchmarkSize).Select(x => 501 + ((x % 32) * 2)).ToArray(),
             Enumerable.Range(0, benchmarkSize).Select(x => 500 + ((x % 32) * 2)).ToArray(),
-            GeneratorFunction.None, "ValueBitSet");
+            "ValueBitSet");
 
         yield return CreateEarlyExitData([new ValueLowByteBitmapEarlyExit(0x00000000FFFFFFFFul, 0, 0, 0)],
             Enumerable.Range(0, benchmarkSize).Select(x => x % 32).ToArray(),
             Enumerable.Range(0, benchmarkSize).Select(x => 32 + (x % 224)).ToArray(),
-            GeneratorFunction.None, "ValueLowByteBitmap");
+            "ValueLowByteBitmap");
 
         // --- Individual string exits ---
 
@@ -232,85 +232,85 @@ internal static class TestVectorHelper
 
         yield return CreateEarlyExitData([new LengthLessThanEarlyExit(5)],
             strHitKeys, strMissKeys,
-            GeneratorFunction.Length, "LengthLessThan");
+            "LengthLessThan");
 
         yield return CreateEarlyExitData([new LengthGreaterThanEarlyExit(10)],
             Enumerable.Range(1, stringSize).Select(x => new string('a', (x % 10) + 1)).ToArray(),
             Enumerable.Range(1, stringSize).Select(x => new string('b', x + 10)).ToArray(),
-            GeneratorFunction.Length, "LengthGreaterThan");
+            "LengthGreaterThan");
 
         yield return CreateEarlyExitData([new LengthNotEqualEarlyExit(8)],
             Enumerable.Repeat(new string('a', 8), stringSize).ToArray(),
             Enumerable.Range(0, stringSize).Select(x => new string('b', (x % 7) + 1)).ToArray(),
-            GeneratorFunction.Length, "LengthNotEqual");
+            "LengthNotEqual");
 
         yield return CreateEarlyExitData([new LengthInRangeEarlyExit(5, 10)],
             Enumerable.Range(0, stringSize).Select(x => new string('a', x % 2 == 0 ? 5 : 10)).ToArray(),
             Enumerable.Range(0, stringSize).Select(x => new string('b', 6 + (x % 4))).ToArray(),
-            GeneratorFunction.Length, "LengthInRange");
+            "LengthInRange");
 
         yield return CreateEarlyExitData([new LengthOutOfRangeEarlyExit(5, 15)],
             Enumerable.Range(0, stringSize).Select(x => new string('a', 5 + (x % 11))).ToArray(),
             Enumerable.Range(0, stringSize).Select(x => new string('b', x % 2 == 0 ? 4 : 16)).ToArray(),
-            GeneratorFunction.Length, "LengthOutOfRange");
+            "LengthOutOfRange");
 
         ulong lengthBitmap = (1ul << 2) | (1ul << 4) | (1ul << 6) | (1ul << 8);
         yield return CreateEarlyExitData([new LengthBitmapEarlyExit(lengthBitmap)],
             Enumerable.Range(0, stringSize).Select(x => new string('a', OddLengths[x % OddLengths.Length])).ToArray(),
             Enumerable.Range(0, stringSize).Select(x => new string('b', EvenLengths[x % EvenLengths.Length])).ToArray(),
-            GeneratorFunction.Length, "LengthBitmap");
+            "LengthBitmap");
 
         ulong charBitmapHigh = (1ul << ('a' - 64)) | (1ul << ('b' - 64)) | (1ul << ('c' - 64)) | (1ul << ('d' - 64)) | (1ul << ('e' - 64)) | (1ul << ('f' - 64));
 
         yield return CreateEarlyExitData([new UnitAtBitmapEarlyExit(0ul, charBitmapHigh, false)],
             Enumerable.Range(0, stringSize).Select(x => (char)('a' + (x % 6)) + "test").ToArray(),
             Enumerable.Range(0, stringSize).Select(x => (char)('g' + (x % 20)) + "test").ToArray(),
-            GeneratorFunction.UnitAt | GeneratorFunction.Length, "UnitAtBitmap");
+            "UnitAtBitmap");
 
         yield return CreateEarlyExitData([new UnitAtLessThanEarlyExit('m')],
             Enumerable.Range(0, stringSize).Select(x => (char)('m' + (x % 14)) + "test").ToArray(),
             Enumerable.Range(0, stringSize).Select(x => (char)('a' + (x % 12)) + "test").ToArray(),
-            GeneratorFunction.UnitAt, "UnitAtLessThan");
+            "UnitAtLessThan");
 
         yield return CreateEarlyExitData([new UnitAtGreaterThanEarlyExit('m')],
             Enumerable.Range(0, stringSize).Select(x => (char)('a' + (x % 13)) + "test").ToArray(),
             Enumerable.Range(0, stringSize).Select(x => (char)('n' + (x % 13)) + "test").ToArray(),
-            GeneratorFunction.UnitAt, "UnitAtGreaterThan");
+            "UnitAtGreaterThan");
 
         yield return CreateEarlyExitData([new UnitAtNotEqualEarlyExit('m', false)],
             Enumerable.Repeat("mtest", stringSize).ToArray(),
             Enumerable.Range(0, stringSize).Select(x => (char)('a' + (x % 12)) + "test").ToArray(),
-            GeneratorFunction.UnitAt, "UnitAtNotEqual");
+            "UnitAtNotEqual");
 
         yield return CreateEarlyExitData([new UnitAtInRangeEarlyExit('d', 'm')],
             Enumerable.Range(0, stringSize).Select(x => (x % 2 == 0 ? 'd' : 'm') + "test").ToArray(),
             Enumerable.Range(0, stringSize).Select(x => (char)('e' + (x % 8)) + "test").ToArray(),
-            GeneratorFunction.UnitAt, "UnitAtInRange");
+            "UnitAtInRange");
 
         yield return CreateEarlyExitData([new UnitAtOutOfRangeEarlyExit('d', 'm')],
             Enumerable.Range(0, stringSize).Select(x => (char)('d' + (x % 10)) + "test").ToArray(),
             Enumerable.Range(0, stringSize).Select(x => (x % 2 == 0 ? 'c' : 'n') + "test").ToArray(),
-            GeneratorFunction.UnitAt, "UnitAtOutOfRange");
+            "UnitAtOutOfRange");
 
         yield return CreateEarlyExitData([new EqualsAtEarlyExit("pre", 0, false)],
             Enumerable.Range(0, stringSize).Select(x => $"pre{x}").ToArray(),
             Enumerable.Range(0, stringSize).Select(x => $"other{x}").ToArray(),
-            GeneratorFunction.EqualsAt, "EqualsAt");
+            "EqualsAt");
 
         yield return CreateEarlyExitData([new IsAsciiOnlyEarlyExit()],
             Enumerable.Range(0, stringSize).Select(x => $"ascii-{x}").ToArray(),
             Enumerable.Range(0, stringSize).Select(x => $"non-ascii-\u00e9-{x}").ToArray(),
-            GeneratorFunction.IsAsciiOnly, "IsAsciiOnly");
+            "IsAsciiOnly");
 
         // --- Combined exits ---
 
         yield return CreateEarlyExitData([new LengthLessThanEarlyExit(3), new UnitAtBitmapEarlyExit(0ul, charBitmapHigh, false)],
             Enumerable.Range(0, stringSize).Select(x => (char)('a' + (x % 6)) + new string('x', (x % 10) + 2)).ToArray(),
             Enumerable.Range(0, stringSize).Select(x => x % 2 == 0 ? new string('g', 1) : (char)('g' + (x % 20)) + "test").ToArray(),
-            GeneratorFunction.UnitAt | GeneratorFunction.Length, "LengthLessThan_UnitAtBitmap");
+            "LengthLessThan_UnitAtBitmap");
 
-        ITestData CreateEarlyExitData<TKey>(IEarlyExit[] exits, TKey[] hitKeys, TKey[] missKeys, GeneratorFunction functions, string name) =>
-            new EarlyExitTestData<TKey>(exits, hitKeys, missKeys, functions, name, workload, warmupSampleCount, minSampleCount, maxSampleCount, targetIterationTimeMs, maxErrorPercent);
+        ITestData CreateEarlyExitData<TKey>(IEarlyExit[] exits, TKey[] hitKeys, TKey[] missKeys, string name) =>
+            new EarlyExitTestData<TKey>(exits, hitKeys, missKeys, name, workload, warmupSampleCount, minSampleCount, maxSampleCount, targetIterationTimeMs, maxErrorPercent);
     }
 
     private static float[] CreatePerfectFloatHashKeys(int size)

@@ -17,7 +17,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../FastData.Generator.Abstractions/FastData.Generator.Abstractions.csproj" />
-    <ProjectReference Include="../FastData.Library.Expressions/FastData.Library.Expressions.csproj" />
   </ItemGroup>
 
 </Project>

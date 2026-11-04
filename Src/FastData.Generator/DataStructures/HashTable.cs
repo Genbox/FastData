@@ -64,7 +64,7 @@ internal static class HashTable<TKey, TValue>
 
         return
         [
-            Assign(hash, lowering.Expressions.Hash()),
+            Assign(hash, lowering.Functions.Hash()),
             Assign(index, Subtract(Convert(IrType.I32, Index(Read(buckets), bucket)), I32(1))),
             While(GreaterOrEqual(Read(index), I32(0)),
                 If(match, Return(Read(index))),

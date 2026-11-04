@@ -20,7 +20,7 @@ internal static class HashTableCompact<TKey, TValue>
 
         return
         [
-            Assign(hash, lowering.Expressions.Hash()),
+            Assign(hash, lowering.Functions.Hash()),
             Assign(bucket, Int(Mod(Read(hash), U64((ulong)context.BucketStarts.Length - 1)))),
             Assign(index, Int(Index(Read(starts), Read(bucket)))),
             Assign(end, Int(Index(Read(starts), Add(Read(bucket), I32(1))))),

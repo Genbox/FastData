@@ -1,7 +1,7 @@
-using System.Linq.Expressions;
 using System.Numerics;
 using Genbox.FastData.Generators.Abstracts;
-using static Genbox.FastData.Generators.Helpers.TypeHelper;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -10,20 +10,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Mask">The mask of bits that cannot be set in an accepted key.</param>
 public sealed record ValueBitMaskEarlyExit(ulong Mask) : IEarlyExit
 {
-    /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-
-        Type keyType = key.Type;
-        Type unsignedType = GetUnsignedType(keyType);
-        Expression keyValue = keyType == unsignedType ? key : Convert(key, unsignedType);
-        object maskValue = ConvertValueToType(Mask, unsignedType);
-        Expression masked = And(keyValue, Constant(maskValue, unsignedType));
-        object zeroValue = ConvertValueToType(0, unsignedType);
-
-        return NotEqual(masked, Constant(zeroValue, unsignedType));
-    }
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.BitMask(context.Key, Mask);
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other) => false;

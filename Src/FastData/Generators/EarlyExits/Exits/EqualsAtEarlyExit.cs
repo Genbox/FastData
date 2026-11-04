@@ -1,6 +1,6 @@
-using System.Linq.Expressions;
-using System.Reflection;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -12,13 +12,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="IgnoreCase">Whether to compare ASCII letters without regard to case.</param>
 public sealed record EqualsAtEarlyExit(string Fragment, int Offset, bool IgnoreCase) : IEarlyExit
 {
-    /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        string method = IgnoreCase ? nameof(GeneratorFunctions.EqualsAtAsciiLower) : nameof(GeneratorFunctions.EqualsAt);
-        MethodInfo methodInfo = typeof(GeneratorFunctions).GetMethod(method, [typeof(string), typeof(int), typeof(string)])!;
-        return Not(Call(methodInfo, key, Constant(Offset), Constant(Fragment)));
-    }
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => Ir.Not(context.EqualsAt(Fragment, Offset, IgnoreCase));
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other) => false;

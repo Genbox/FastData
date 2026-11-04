@@ -6,6 +6,4 @@ public sealed class StringHashInfo(HashProgram program, string name = "Custom")
     public HashProgram Program { get; } = program;
     public string Name { get; } = name;
     public int HashInstructionCount => Program.InstructionCount;
-
-    internal GeneratorFunction UsedFunctions => HashReadFinder.Find(Program);
 }

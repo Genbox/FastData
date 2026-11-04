@@ -38,7 +38,7 @@ public class HashMetadataTests
     [InlineData(1d, true, 9)]
     public void DefaultNumericHash_ProvidesFixedInstructionCount(object key, bool hasZero, int expected)
     {
-        NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.HashTable, 1, key, key, [], false, hasZero, StructureCapability.Membership);
+        NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.HashTable, 1, key, key, new Genbox.FastData.Generators.EarlyExits.EarlyExitPlan([]), false, hasZero, StructureCapability.Membership);
 
         Assert.Equal(expected, config.HashFunction!.HashInstructionCount);
     }
@@ -49,7 +49,7 @@ public class HashMetadataTests
     [InlineData(1d, 15)]
     public void NumericHashExpression_CountsOperationsAndKeyNormalization(object key, int expected)
     {
-        NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.BloomFilter, 1, key, key, [], false, false, StructureCapability.Membership);
+        NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.BloomFilter, 1, key, key, new Genbox.FastData.Generators.EarlyExits.EarlyExitPlan([]), false, false, StructureCapability.Membership);
 
         Assert.Equal(expected, config.HashFunction!.HashInstructionCount);
     }

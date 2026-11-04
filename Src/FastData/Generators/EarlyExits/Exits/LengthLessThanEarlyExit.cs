@@ -1,20 +1,19 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Generators.EarlyExits.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
 // Length(inputKey) < Value;
 /// <summary>Rejects strings whose length is less than the configured minimum.</summary>
 /// <param name="Value">The inclusive minimum accepted length.</param>
-public sealed record LengthLessThanEarlyExit(int Value) : MethodComparisonEarlyExitBase<int>(Value, nameof(GeneratorFunctions.Length))
+public sealed record LengthLessThanEarlyExit(int Value) : IEarlyExit
 {
-    /// <inheritdoc />
-    public override ulong KeyspaceSize => (ulong)Value;
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => Ir.Less(context.Length(), Ir.I32(Value));
 
     /// <inheritdoc />
-    protected override BinaryExpression Compare(Expression left, Expression right) => LessThan(left, right);
+    public ulong KeyspaceSize => (ulong)Value;
 
     /// <inheritdoc />
-    public override bool IsWorseThan(IEarlyExit other) => (other is LengthOutOfRangeEarlyExit range && Value <= range.Min) || (other is LengthLessThanEarlyExit otherExit && Value < otherExit.Value) || (other is LengthNotEqualEarlyExit exact && Value == exact.Value);
+    public bool IsWorseThan(IEarlyExit other) => (other is LengthOutOfRangeEarlyExit range && Value <= range.Min) || (other is LengthLessThanEarlyExit otherExit && Value < otherExit.Value) || (other is LengthNotEqualEarlyExit exact && Value == exact.Value);
 }

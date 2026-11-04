@@ -1,7 +1,7 @@
-using System.Linq.Expressions;
 using System.Numerics;
-using System.Reflection;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -10,16 +10,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="BitSet">The bitmap of accepted lengths from 1 through 64.</param>
 public sealed record LengthBitmapEarlyExit(ulong BitSet) : IEarlyExit
 {
-    /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        MethodInfo methodInfo = typeof(GeneratorFunctions).GetMethod(nameof(GeneratorFunctions.Length), [typeof(string)])!;
-
-        Expression shift = And(Subtract(Call(methodInfo, key), Constant(1)), Constant(63));
-        Expression shiftedBit = LeftShift(Constant(1UL), Convert(shift, typeof(int)));
-        Expression masked = And(Constant(BitSet), shiftedBit);
-        return Equal(masked, Constant(0UL));
-    }
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.LengthBitmap(context.Length(), BitSet);
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other) => false;

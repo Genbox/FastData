@@ -1,8 +1,8 @@
-using System.Linq.Expressions;
 using System.Numerics;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Internal;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -13,20 +13,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Max">The exclusive upper bound of the rejected range.</param>
 public sealed record ValueInRangeEarlyExit<T>(T Min, T Max) : IEarlyExit where T : INumber<T>, IMinMaxValue<T>
 {
-    /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-
-        if (NumericType<T>.IsInteger)
-            return BuildUnsignedSubtraction(key, Type.GetTypeCode(typeof(T)));
-
-        Expression min = Constant(Min, key.Type);
-        Expression max = Constant(Max, key.Type);
-        Expression lower = GreaterThan(key, min);
-        Expression upper = LessThan(key, max);
-        return AndAlso(lower, upper);
-    }
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.InsideRange(context.Key, Min, Max);
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other)
@@ -61,18 +48,5 @@ public sealed record ValueInRangeEarlyExit<T>(T Min, T Max) : IEarlyExit where T
 
             return (ulong)diff;
         }
-    }
-
-    private Expression BuildUnsignedSubtraction(ParameterExpression key, TypeCode typeCode)
-    {
-        ulong minVal = ulong.CreateTruncating(Min);
-        ulong maxVal = ulong.CreateTruncating(Max);
-        ulong keyspaceSize = unchecked(maxVal - minVal - 1);
-
-        if (keyspaceSize == 0)
-            return Constant(false);
-
-        (BinaryExpression diff, ConstantExpression range) = IntegralExpressionHelper.CreateUnsignedRange(key, typeCode, unchecked(minVal + 1), unchecked(keyspaceSize - 1));
-        return LessThanOrEqual(diff, range);
     }
 }

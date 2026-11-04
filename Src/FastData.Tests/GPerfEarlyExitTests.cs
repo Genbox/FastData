@@ -3,6 +3,7 @@ using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Generators.EarlyExits.Exits;
 
 namespace Genbox.FastData.Tests;
 
@@ -29,8 +30,7 @@ public class GPerfEarlyExitTests
 
         StringGeneratorConfig generatorConfig = Assert.IsType<StringGeneratorConfig>(generator.Config);
         Assert.NotNull(generatorConfig.HashInfo);
-        Assert.True(generatorConfig.GeneratorFunctions.HasFlag(GeneratorFunction.Length));
-        Assert.True(generatorConfig.GeneratorFunctions.HasFlag(GeneratorFunction.IsAsciiOnly));
+        Assert.Contains(generatorConfig.EarlyExits.Exits, static exit => exit is IsAsciiOnlyEarlyExit);
         Assert.Equal(StructureType.HashTable, result.StructureType);
         Assert.Equal("GPerfStringHash", result.StringHashName);
         Assert.Contains("IsAsciiOnlyEarlyExit", result.EarlyExits, StringComparer.Ordinal);
@@ -56,7 +56,7 @@ public class GPerfEarlyExitTests
         FastDataGenerator.Generate(keys, config, generator);
 
         StringGeneratorConfig generatorConfig = Assert.IsType<StringGeneratorConfig>(generator.Config);
-        Assert.False(generatorConfig.GeneratorFunctions.HasFlag(GeneratorFunction.IsAsciiOnly));
+        Assert.DoesNotContain(generatorConfig.EarlyExits.Exits, static exit => exit is IsAsciiOnlyEarlyExit);
     }
 
     [Fact]

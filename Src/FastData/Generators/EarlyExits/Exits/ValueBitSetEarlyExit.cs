@@ -1,7 +1,7 @@
-using System.Linq.Expressions;
 using System.Numerics;
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Generators.Helpers;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -13,23 +13,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="MissingBitSet">The bitmap whose set bits identify rejected values.</param>
 public sealed record ValueBitSetEarlyExit<T>(T Start, T End, ulong MissingBitSet) : IEarlyExit where T : INumber<T>, IMinMaxValue<T>
 {
-    /// <inheritdoc />
-    public Expression GetExpression(ParameterExpression key)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-
-        TypeCode typeCode = Type.GetTypeCode(key.Type);
-        ulong startVal = ulong.CreateTruncating(Start);
-        ulong endVal = ulong.CreateTruncating(End);
-        (BinaryExpression diff, ConstantExpression range) = IntegralExpressionHelper.CreateUnsignedRange(key, typeCode, startVal, unchecked(endVal - startVal));
-        Expression inRange = LessThanOrEqual(diff, range);
-        Expression shift = Convert(diff, typeof(int));
-        Expression bit = LeftShift(Constant(1UL), shift);
-        Expression masked = And(Constant(MissingBitSet), bit);
-        Expression missing = NotEqual(masked, Constant(0UL));
-
-        return AndAlso(inRange, missing);
-    }
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.ValueBitmap(context.Key, ulong.CreateTruncating(Start), ulong.CreateTruncating(End), MissingBitSet);
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other) => false;
