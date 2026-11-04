@@ -343,7 +343,7 @@ internal sealed class ExpressionTranslator(FastDataProgramBuilder builder, Func<
             {
                 object captured = ReadMember(member, closure);
                 if (reduceIntegers && captured is Array array)
-                    captured = Reduce(array);
+                    captured = CapturedArrayStorage.Reduce(array);
 
                 IrLiteral value = IrClrConverter.FromValue(captured, IrClrConverter.FromClrType(captured.GetType()), program.Text.Encoding);
                 id = program.AddData(member.Member.Name, value);
@@ -351,35 +351,6 @@ internal sealed class ExpressionTranslator(FastDataProgramBuilder builder, Func<
             }
 
             return id;
-        }
-
-        /// <summary>Stores non-negative integral arrays, such as hash association tables, in the smallest unsigned type.</summary>
-        private static Array Reduce(Array array)
-        {
-            Type element = array.GetType().GetElementType()!;
-            if (Type.GetTypeCode(element) is < TypeCode.SByte or > TypeCode.UInt64)
-                return array;
-
-            Type storage = IntegralTypeReducer.GetSmallestNonNegativeStorageType(element, array);
-            if (storage == element)
-                return array;
-
-            return Type.GetTypeCode(storage) switch
-            {
-                TypeCode.Byte => Convert<byte>(array),
-                TypeCode.UInt16 => Convert<ushort>(array),
-                TypeCode.UInt32 => Convert<uint>(array),
-                _ => array
-            };
-        }
-
-        private static T[] Convert<T>(Array array)
-        {
-            T[] converted = new T[array.Length];
-            for (int i = 0; i < array.Length; i++)
-                converted[i] = (T)IntegralValueConverter.ConvertChecked(array.GetValue(i)!, typeof(T));
-
-            return converted;
         }
 
         private static object ReadMember(MemberExpression member, ConstantExpression closure) => member.Member switch
