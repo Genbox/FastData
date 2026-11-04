@@ -1,5 +1,5 @@
-using System.Linq.Expressions;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Internal.Misc;
 
-internal delegate Expression Avalanche(Expression hash);
+internal delegate IrExpression Avalanche(IrExpression hash);

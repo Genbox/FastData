@@ -3,17 +3,12 @@ using System.Linq.Expressions;
 using System.Reflection;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Expressions;
-using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Generators.Helpers;
 
 /// <summary>Provides diagnostic printing and transformation helpers for generator expressions.</summary>
 public static class ExpressionHelper
 {
-    internal static string Print(Mixer mixer) => mixer(Variable(typeof(ulong), "hash"), Variable(typeof(ulong), "Value")).ToString();
-
-    internal static string Print(Avalanche avalanche) => avalanche(Variable(typeof(ulong), "hash")).ToString();
-
     /// <summary>Formats an expression using the runtime diagnostic representation.</summary>
     /// <param name="exp">The expression to format.</param>
     /// <returns>The diagnostic expression text.</returns>

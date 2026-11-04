@@ -1,9 +1,12 @@
-using System.Linq.Expressions;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Genbox.FastData.Generators;
+using Genbox.FastData.Internal.Analysis.Hashing;
 using Genbox.FastData.Internal.Enums;
 using Genbox.FastData.Internal.Misc;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Internal.Analysis.Analyzers;
 
@@ -19,61 +22,62 @@ internal static class BruteForceHashEvaluator
 
     private static Func<ulong, ulong, ulong> CreateMixer(Mixer mixer)
     {
-        ParameterExpression hash = Parameter(typeof(ulong), "hash");
-        ParameterExpression read = Parameter(typeof(ulong), "read");
-        Expression expression = mixer(hash, read);
+        HashBuildContext context = new HashBuildContext(new IrVariable("hash", IrType.U64), new IrVariable("read", IrType.U64));
+        IrVariableExpression hash = context.Parameter(0);
+        IrVariableExpression read = context.Parameter(1);
+        IrExpression expression = mixer(hash, read);
 
         if (expression == read)
             return static (_, read) => read;
 
-        if (expression is BinaryExpression { Method: null } binary && binary.Right == read)
+        if (expression is IrBinaryExpression binary && binary.Right == read)
         {
             if (binary.Left == hash)
             {
-                switch (binary.NodeType)
+                switch (binary.Operation)
                 {
-                    case ExpressionType.Add: return static (hash, read) => unchecked(hash + read);
-                    case ExpressionType.Subtract: return static (hash, read) => unchecked(hash - read);
-                    case ExpressionType.Multiply: return static (hash, read) => unchecked(hash * read);
-                    case ExpressionType.ExclusiveOr: return static (hash, read) => hash ^ read;
+                    case BinaryOperation.Add: return static (hash, read) => unchecked(hash + read);
+                    case BinaryOperation.Subtract: return static (hash, read) => unchecked(hash - read);
+                    case BinaryOperation.Multiply: return static (hash, read) => unchecked(hash * read);
+                    case BinaryOperation.ExclusiveOr: return static (hash, read) => hash ^ read;
                 }
             }
 
-            if (binary.NodeType == ExpressionType.ExclusiveOr)
+            if (binary.Operation == BinaryOperation.ExclusiveOr)
             {
-                if (binary.Left is BinaryExpression { Method: null, NodeType: ExpressionType.Or, Left: BinaryExpression { Method: null } left, Right: BinaryExpression { Method: null } right }
+                if (binary.Left is IrBinaryExpression { Operation: BinaryOperation.Or, Left: IrBinaryExpression left, Right: IrBinaryExpression right }
                     && left.Left == hash && right.Left == hash
-                    && left.Right is ConstantExpression { Value: int shift } && right.Right is ConstantExpression { Value: int complement }
+                    && left.Right is IrI32Literal { Value: int shift } && right.Right is IrI32Literal { Value: int complement }
                     && shift is > 0 and < 64 && complement == 64 - shift)
                 {
-                    switch (left.NodeType, right.NodeType)
+                    switch (left.Operation, right.Operation)
                     {
-                        case (ExpressionType.LeftShift, ExpressionType.RightShift): return (hash, read) => BitOperations.RotateLeft(hash, shift) ^ read;
-                        case (ExpressionType.RightShift, ExpressionType.LeftShift): return (hash, read) => BitOperations.RotateRight(hash, shift) ^ read;
+                        case (BinaryOperation.ShiftLeft, BinaryOperation.ShiftRight): return (hash, read) => BitOperations.RotateLeft(hash, shift) ^ read;
+                        case (BinaryOperation.ShiftRight, BinaryOperation.ShiftLeft): return (hash, read) => BitOperations.RotateRight(hash, shift) ^ read;
                     }
                 }
 
-                if (binary.Left is BinaryExpression { Method: null, NodeType: ExpressionType.ExclusiveOr } xor
+                if (binary.Left is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } xor
                     && xor.Left == hash && TryShift(xor.Right, hash, out int xorShift))
                     return (hash, read) => hash ^ (hash >> xorShift) ^ read;
 
-                if (binary.Left is BinaryExpression
+                if (binary.Left is IrBinaryExpression
                     {
-                        Method: null, NodeType: ExpressionType.Add,
-                        Left: BinaryExpression { Method: null, NodeType: ExpressionType.Or, Left: ConstantExpression { Value: 1UL } } or,
-                        Right: BinaryExpression { Method: null, NodeType: ExpressionType.Multiply } square
+                        Operation: BinaryOperation.Add,
+                        Left: IrBinaryExpression { Operation: BinaryOperation.Or, Left: IrU64Literal { Value: 1UL } } or,
+                        Right: IrBinaryExpression { Operation: BinaryOperation.Multiply } square
                     }
                     && or.Right == hash && square.Left == hash && square.Right == hash)
                     return static (hash, read) => unchecked((1UL | hash) + (hash * hash)) ^ read;
             }
         }
 
-        return Lambda<Func<ulong, ulong, ulong>>(expression, hash, read).Compile();
+        return context.Finish([], expression).CompileMixer();
     }
 
-    private static bool TryShift(Expression expression, ParameterExpression hash, out int shift)
+    private static bool TryShift(IrExpression expression, IrVariableExpression hash, out int shift)
     {
-        if (expression is BinaryExpression { Method: null, NodeType: ExpressionType.RightShift, Right: ConstantExpression { Value: int value } } binary && binary.Left == hash)
+        if (expression is IrBinaryExpression { Operation: BinaryOperation.ShiftRight, Right: IrI32Literal { Value: int value } } binary && binary.Left == hash)
         {
             shift = value;
             return true;
@@ -85,15 +89,16 @@ internal static class BruteForceHashEvaluator
 
     private static Func<ulong, ulong> CreateAvalanche(Avalanche avalanche)
     {
-        ParameterExpression hash = Parameter(typeof(ulong), "hash");
-        Expression expression = avalanche(hash);
+        HashBuildContext context = new HashBuildContext(new IrVariable("hash", IrType.U64));
+        IrVariableExpression hash = context.Parameter(0);
+        IrExpression expression = avalanche(hash);
         if (expression == hash)
             return static hash => hash;
-        if (expression is BinaryExpression { Method: null, NodeType: ExpressionType.Multiply, Right: ConstantExpression { Value: ulong factor } } multiply && multiply.Left == hash)
+        if (expression is IrBinaryExpression { Operation: BinaryOperation.Multiply, Right: IrU64Literal { Value: ulong factor } } multiply && multiply.Left == hash)
             return hash => unchecked(hash * factor);
-        if (expression is BinaryExpression { Method: null, NodeType: ExpressionType.ExclusiveOr } xor && xor.Left == hash && TryShift(xor.Right, hash, out int shift))
+        if (expression is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } xor && xor.Left == hash && TryShift(xor.Right, hash, out int shift))
             return hash => hash ^ (hash >> shift);
-        return Lambda<Func<ulong, ulong>>(expression, hash).Compile();
+        return context.Finish([], expression).CompileNumeric();
     }
 
     private sealed class Evaluator(ArraySegment segment, Func<ulong, ulong, ulong> mix, Func<ulong, ulong> avalanche, bool ignoreCase) : IHashEvaluator

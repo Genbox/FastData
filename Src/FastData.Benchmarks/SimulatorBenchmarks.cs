@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using BenchmarkDotNet.Order;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.StringHash;
@@ -9,6 +8,10 @@ using Genbox.FastData.Internal.Analysis.Properties;
 using Genbox.FastData.Internal.Enums;
 using Genbox.FastData.Internal.Helpers;
 using Genbox.FastData.Internal.Misc;
+using Genbox.FastData.Library.Ir.Building;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using HashIr = Genbox.FastData.Internal.Analysis.Hashing.HashIr;
 
 namespace Genbox.FastData.Benchmarks;
 
@@ -47,5 +50,5 @@ public class SimulatorBenchmarks
     [Benchmark]
     public int RunWithFitness() => _simulator.Run(_bruteForceHash, expression => FitnessHelper.CalculateFitness(_properties, _bruteForceHash.Segment, expression)).Collisions;
 
-    private static BinaryExpression Mix(Expression hash, Expression read) => Expression.Add(Expression.Multiply(hash, Expression.Constant(131UL)), read);
+    private static IrBinaryExpression Mix(IrExpression hash, IrExpression read) => IrFactory.Add(IrFactory.Multiply(hash, HashIr.Constant(131UL)), read);
 }

@@ -21,15 +21,15 @@ public class StringHashTests
     internal void XxHash64MatchesGoSum64String(string value, ulong vector)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(value);
-        StringHashFunc hash = XxHash64StringHash.Instance.GetExpression().Compile();
+        StringHashFunc hash = XxHash64StringHash.Instance.GetProgram().Compile();
 
         Assert.Equal(vector, hash(bytes, bytes.Length));
     }
 
     public static TheoryData<StringHashFunc, bool, string, ulong> GetDefaultHashSpecs() => new TheoryData<StringHashFunc, bool, string, ulong>
     {
-        { DefaultStringHash.UTF16Instance.GetExpression().Compile(), true, "hello world", 16317555765854685474 },
-        { DefaultStringHash.UTF8Instance.GetExpression().Compile(), false, "hello world", 16317555765854685474 }
+        { DefaultStringHash.UTF16Instance.GetProgram().Compile(), true, "hello world", 16317555765854685474 },
+        { DefaultStringHash.UTF8Instance.GetProgram().Compile(), false, "hello world", 16317555765854685474 }
     };
 
     public static TheoryData<string, ulong> GetGoXxHash64Specs() => new TheoryData<string, ulong>

@@ -3,7 +3,6 @@ using System.Linq.Expressions;
 using Genbox.FastData.Generator.Building;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Expressions;
-using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -46,34 +45,20 @@ internal sealed class FrontendExpressions(GeneratorConfigBase config, FastDataPr
             IrFunctionCallExpression bits = Call(builder.Keys.AddNumericHashHelper(), Read(builder.KeyParameterId));
             if (config is not NumericGeneratorConfig { HashInfo: {} numericHash })
                 return bits;
-            IrFunctionBuilder numericFunction = builder.Program.Function("Hash", IrType.U64);
-            LambdaExpression numericLambda = numericHash.Expression;
-            IrVariableId normalized = numericFunction.Parameter("hash", IrType.U64);
-            Dictionary<ParameterExpression, IrVariableId> numericVariables = new Dictionary<ParameterExpression, IrVariableId> { [numericLambda.Parameters[0]] = normalized };
-            numericFunction.Define(new ExpressionTranslator(builder, numericFunction.Local, numericVariables, _shared).TranslateLambda(numericLambda));
-            return Call(numericFunction.Id, bits);
+            IrFunctionId numericFunction = new HashProgramImporter(builder).Import(numericHash.Program, config.TypeReductionEnabled);
+            return Call(numericFunction, bits);
         }
 
         if (config is not StringGeneratorConfig { HashInfo: {} info })
-            throw new InvalidOperationException("String hash tables require a hash expression.");
+            throw new InvalidOperationException("String hash tables require a hash program.");
 
-        IrFunctionBuilder function = builder.Program.Function("Hash", IrType.U64);
-        LambdaExpression lambda = info.Expression;
-        IrVariableId data = function.Parameter("data", IrType.String);
-        IrVariableId length = function.Parameter("length", IrType.I32);
-        Dictionary<ParameterExpression, IrVariableId> variables = new Dictionary<ParameterExpression, IrVariableId>
-        {
-            [lambda.Parameters[0]] = data,
-            [lambda.Parameters[1]] = length
-        };
-
-        function.Define(new ExpressionTranslator(builder, function.Local, variables, _shared).TranslateLambda(lambda));
+        IrFunctionId function = new HashProgramImporter(builder).Import(info.Program, config.TypeReductionEnabled);
 
         // Frontend hashes consume bytes, while text lengths count the selected code units.
         IrExpression byteLength = builder.Text.Length(Read(builder.KeyParameterId));
         if (builder.Program.Text.Encoding == IrTextEncoding.Utf16)
             byteLength = Multiply(byteLength, I32(2));
-        return Call(function.Id, Read(builder.KeyParameterId), byteLength);
+        return Call(function, Read(builder.KeyParameterId), byteLength);
     }
 
     /// <summary>Finds the frontend's "key" parameter, which early exits reference by instance rather than through a lambda.</summary>

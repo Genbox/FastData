@@ -1,10 +1,11 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Analysis.Analyzers;
-using Genbox.FastData.Internal.Analysis.Expressions;
+using Genbox.FastData.Internal.Analysis.Hashing;
 using Genbox.FastData.Internal.Enums;
 using Genbox.FastData.Internal.Misc;
+using Genbox.FastData.Library.Ir.Building;
 using ArraySegment = Genbox.FastData.Internal.Misc.ArraySegment;
+using HashIr = Genbox.FastData.Internal.Analysis.Hashing.HashIr;
 
 namespace Genbox.FastData.Tests;
 
@@ -36,22 +37,22 @@ public class BruteForceHashEvaluatorTests
         Mixer[] mixers =
         [
             static (_, read) => read,
-            Expression.Add,
-            Expression.Subtract,
-            Expression.Multiply,
-            Expression.ExclusiveOr,
-            static (hash, read) => Expression.ExclusiveOr(Expression.Or(Expression.LeftShift(hash, Expression.Constant(12)), Expression.RightShift(hash, Expression.Constant(52))), read),
-            static (hash, read) => Expression.ExclusiveOr(Expression.Or(Expression.RightShift(hash, Expression.Constant(36)), Expression.LeftShift(hash, Expression.Constant(28))), read),
-            static (hash, read) => Expression.ExclusiveOr(Expression.ExclusiveOr(hash, Expression.RightShift(hash, Expression.Constant(20))), read),
-            static (hash, read) => Expression.ExclusiveOr(Expression.Add(Expression.Or(Expression.Constant(1UL), hash), Expression.Multiply(hash, hash)), read),
-            static (hash, read) => Expression.Add(Expression.ExclusiveOr(hash, read), Expression.Constant(7UL))
+            IrFactory.Add,
+            IrFactory.Subtract,
+            IrFactory.Multiply,
+            IrFactory.Xor,
+            static (hash, read) => IrFactory.Xor(IrFactory.Or(IrFactory.ShiftLeft(hash, HashIr.Constant(12)), IrFactory.ShiftRight(hash, HashIr.Constant(52))), read),
+            static (hash, read) => IrFactory.Xor(IrFactory.Or(IrFactory.ShiftRight(hash, HashIr.Constant(36)), IrFactory.ShiftLeft(hash, HashIr.Constant(28))), read),
+            static (hash, read) => IrFactory.Xor(IrFactory.Xor(hash, IrFactory.ShiftRight(hash, HashIr.Constant(20))), read),
+            static (hash, read) => IrFactory.Xor(IrFactory.Add(IrFactory.Or(HashIr.Constant(1UL), hash), IrFactory.Multiply(hash, hash)), read),
+            static (hash, read) => IrFactory.Add(IrFactory.Xor(hash, read), HashIr.Constant(7UL))
         ];
         Avalanche[] avalanches =
         [
             static hash => hash,
-            static hash => Expression.Multiply(hash, Expression.Constant(0xFF51AFD7ED558CCDUL)),
-            static hash => Expression.ExclusiveOr(hash, Expression.RightShift(hash, Expression.Constant(36))),
-            static hash => Expression.Or(hash, Expression.Constant(0x5555UL))
+            static hash => IrFactory.Multiply(hash, HashIr.Constant(0xFF51AFD7ED558CCDUL)),
+            static hash => IrFactory.Xor(hash, IrFactory.ShiftRight(hash, HashIr.Constant(36))),
+            static hash => IrFactory.Or(hash, HashIr.Constant(0x5555UL))
         ];
 
         foreach (Mixer mixer in mixers)
@@ -59,7 +60,7 @@ public class BruteForceHashEvaluatorTests
             foreach (Avalanche avalanche in avalanches)
             {
                 IHashEvaluator evaluator = BruteForceHashEvaluator.CreateFactory(mixer, avalanche, ignoreCase)(segment);
-                StringHashFunc generated = ExpressionHashBuilder.Build([segment], mixer, avalanche, ignoreCase).Compile();
+                StringHashFunc generated = IrHashBuilder.Build(segment, mixer, avalanche, ignoreCase).Compile();
 
                 Assert.Equal(generated(data, inputLength), evaluator.Evaluate(data, inputLength));
             }

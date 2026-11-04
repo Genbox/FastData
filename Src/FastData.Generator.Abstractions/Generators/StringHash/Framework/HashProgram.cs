@@ -19,10 +19,10 @@ public sealed class HashProgram(IrFunction function, IReadOnlyList<IrData> data,
     /// <summary>Immutable data referenced by the hash.</summary>
     public IReadOnlyList<IrData> Data { get; } = data;
 
-    /// <summary>The stable construction-node cost used for candidate fitness.</summary>
+    /// <summary>The number of IR nodes (statements, blocks and expressions, plus the function and its variables), used for candidate fitness.</summary>
     public int NodeCount { get; } = nodeCount;
 
-    /// <summary>The static operation count, with loop bodies counted once.</summary>
+    /// <summary>The static count of operation nodes (assignments, branches, loops, binary operations, conversions, calls and indexing), with loop bodies counted once.</summary>
     public int InstructionCount { get; } = instructionCount;
 
     /// <summary>Builds a validated standalone program for IR interpretation or inspection.</summary>

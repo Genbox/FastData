@@ -50,7 +50,7 @@ public class GPerfAnalyzerTests
         ArgumentNullException.ThrowIfNull(data);
 
         Candidate candidate = GetCandidate(data, ignoreCase);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
         AssertRawHashesUnique(name, data, func, GeneratorEncoding.AsciiBytes);
 
         HashTableContext<string, byte> context = CreateHashTable(data, func, GeneratorEncoding.AsciiBytes);
@@ -67,7 +67,7 @@ public class GPerfAnalyzerTests
     {
         string[] data = ["while", "return", "switch", "case"];
         Candidate candidate = GetCandidate(data, true);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         byte[] lower = "return"u8.ToArray();
         byte[] upper = "RETURN"u8.ToArray();
@@ -79,7 +79,7 @@ public class GPerfAnalyzerTests
     public void GetCandidates_UpstreamSmtpIgnoreCase_UsesUnifiedAssociationValues()
     {
         Candidate candidate = GetCandidate(GetSmtpHeaderFields(), true);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         byte[] original = "Content-MD5"u8.ToArray();
         byte[] swappedCase = "cONTENT-md5"u8.ToArray();
@@ -92,7 +92,7 @@ public class GPerfAnalyzerTests
     {
         string[] data = ["a", "bb", "ccc", "dddd"];
         Candidate candidate = GetCandidate(data, false);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         foreach (string key in data)
         {
@@ -108,7 +108,7 @@ public class GPerfAnalyzerTests
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes, config);
         GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = hash.GetExpression().Compile();
+        StringHashFunc func = hash.GetProgram().Compile();
 
         Assert.Equal(_thirdBytePosition, hash.Positions);
         AssertRawHashesUnique("utf8 explicit key position", data, func, GeneratorEncoding.Utf8Bytes);
@@ -121,7 +121,7 @@ public class GPerfAnalyzerTests
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "$", NoLength = true };
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
         GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = hash.GetExpression().Compile();
+        StringHashFunc func = hash.GetProgram().Compile();
 
         Assert.Equal(new[] { -1 }, hash.Positions);
         AssertRawHashesUnique("last byte key position", data, func, GeneratorEncoding.AsciiBytes);
@@ -145,7 +145,7 @@ public class GPerfAnalyzerTests
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "*", NoLength = true };
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
         GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = hash.GetExpression().Compile();
+        StringHashFunc func = hash.GetProgram().Compile();
 
         Assert.Equal(2, hash.Positions.Length);
         Assert.Equal(1, hash.Positions[0]);
@@ -198,7 +198,7 @@ public class GPerfAnalyzerTests
             SizeMultiple = 0.5
         };
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         AssertRawHashesUnique("configured association search", data, func, GeneratorEncoding.AsciiBytes);
     }
@@ -323,7 +323,7 @@ public class GPerfAnalyzerTests
         string[] data = ["abc", "acb", "bca", "cab"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { MultipleIterations = 5 };
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         AssertRawHashesUnique("multiple iterations", data, func, GeneratorEncoding.AsciiBytes);
     }
@@ -334,7 +334,7 @@ public class GPerfAnalyzerTests
         string[] data = ["az", "za", "ay", "ya"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { Random = true, RandomSeed = 123, Jump = 0 };
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         AssertRawHashesUnique("random association search", data, func, GeneratorEncoding.AsciiBytes);
     }
@@ -369,7 +369,7 @@ public class GPerfAnalyzerTests
         string[] data = ["\u010desky", "Dansk", "Fran\u00e7ais", "\u65e5\u672c\u8a9e", "\ud55c\uae00"];
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes);
         GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         LengthLessThanEarlyExit exit = Assert.IsType<LengthLessThanEarlyExit>(Assert.Single(hash.GetMandatoryExits()));
         Assert.Equal(5, exit.Value);
@@ -410,7 +410,7 @@ public class GPerfAnalyzerTests
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { MaxPositions = 2, NoLength = true };
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
         GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = hash.GetExpression().Compile();
+        StringHashFunc func = hash.GetProgram().Compile();
 
         Assert.Equal(_thirdBytePosition, hash.Positions);
         AssertRawHashesUnique("mandatory position outside max positions", data, func, GeneratorEncoding.AsciiBytes);
@@ -422,7 +422,7 @@ public class GPerfAnalyzerTests
         string[] data = ["a\0x", "a\0y"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes, config);
-        StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         AssertRawHashesUnique("nul byte input", data, func, GeneratorEncoding.Utf8Bytes);
     }
@@ -440,7 +440,7 @@ public class GPerfAnalyzerTests
         for (int run = 0; run < 2; run++)
         {
             Candidate candidate = Assert.Single(analyzer.GetCandidates(data));
-            StringHashFunc func = candidate.StringHash.GetExpression().Compile();
+            StringHashFunc func = candidate.StringHash.GetProgram().Compile();
             AssertRawHashesUnique($"smtp.gperf run {run}", data, func, GeneratorEncoding.AsciiBytes);
         }
     }

@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Generators.StringHash.Framework;
@@ -26,29 +25,29 @@ internal sealed class Simulator
     internal int UnitSize { get; }
     internal byte[][] EncodedData { get; }
 
-    internal Candidate Run(IStringHash stringHash, Func<Expression, double>? extraFitness = null, StringHashFunc? evaluate = null)
+    internal Candidate Run(IStringHash stringHash, Func<HashProgram, double>? extraFitness = null, StringHashFunc? evaluate = null)
     {
-        Expression<StringHashFunc> expression = stringHash.GetExpression();
-        StringHashFunc function = evaluate ?? expression.Compile();
+        HashProgram program = stringHash.GetProgram();
+        StringHashFunc function = evaluate ?? program.Compile();
         int collisions = HashScoring.Count(EncodedData, _buckets, new DelegateHashEvaluator(function));
-        return Finish(stringHash, expression, extraFitness, collisions, evaluate == null ? function : null);
+        return Finish(stringHash, program, extraFitness, collisions, evaluate == null ? function : null);
     }
 
-    internal Candidate RunBatch(IStringHash stringHash, IHashEvaluator evaluator, Func<Expression, double>? extraFitness = null)
+    internal Candidate RunBatch(IStringHash stringHash, IHashEvaluator evaluator, Func<HashProgram, double>? extraFitness = null)
     {
-        Expression<StringHashFunc> expression = stringHash.GetExpression();
+        HashProgram program = stringHash.GetProgram();
         int collisions = evaluator.CountCollisions(EncodedData, _buckets);
-        return Finish(stringHash, expression, extraFitness, collisions, null);
+        return Finish(stringHash, program, extraFitness, collisions, null);
     }
 
-    private Candidate Finish(IStringHash stringHash, Expression<StringHashFunc> expression, Func<Expression, double>? extraFitness, int collisions, StringHashFunc? compiled)
+    private Candidate Finish(IStringHash stringHash, HashProgram program, Func<HashProgram, double>? extraFitness, int collisions, StringHashFunc? compiled)
     {
         double fitness = (_capacity - collisions) / (double)_capacity;
 
         if (extraFitness != null)
-            fitness = (fitness + extraFitness(expression)) * 0.5;
+            fitness = (fitness + extraFitness(program)) * 0.5;
 
-        // A scoring evaluator interprets the hash; only a delegate compiled from the expression is kept for benchmarking.
-        return new Candidate(stringHash, fitness, collisions, expression, compiled);
+        // A scoring evaluator interprets the hash; only a delegate compiled from the program is kept for benchmarking.
+        return new Candidate(stringHash, fitness, collisions, program, compiled);
     }
 }

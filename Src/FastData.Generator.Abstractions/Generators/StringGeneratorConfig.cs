@@ -28,7 +28,7 @@ public sealed class StringGeneratorConfig : GeneratorConfigBase
         GeneratorFunctions = generatorFunctions;
     }
 
-    /// <summary>Gets the selected string hash expression and additional data, when string hash analysis is active.</summary>
+    /// <summary>Gets the selected string hash IR and immutable data, when string hash analysis is active.</summary>
     public StringHashInfo? HashInfo { get; }
 
     /// <summary>Gets string metadata constants emitted with the generated structure.</summary>

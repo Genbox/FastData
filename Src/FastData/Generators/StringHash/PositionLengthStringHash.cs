@@ -1,13 +1,18 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Abstracts;
-using Genbox.FastData.Internal.Analysis.Expressions;
+using Genbox.FastData.Internal.Analysis.Hashing;
+using Genbox.FastData.Library.Ir.Building;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Generators.StringHash;
+
+using static HashIr;
+using static IrFactory;
 
 internal sealed record PositionLengthStringHash : IStringHash
 {
@@ -27,34 +32,31 @@ internal sealed record PositionLengthStringHash : IStringHash
     internal int[] Positions { get; }
     internal bool IncludeLength { get; }
     public string Name => "Position/length";
-    public AdditionalData[]? AdditionalData => null;
 
     public IEnumerable<IEarlyExit> GetMandatoryExits() => _minUnitLength > 0 ? [new LengthLessThanEarlyExit(_minUnitLength)] : [];
 
-    public Expression<StringHashFunc> GetExpression()
+    public HashProgram GetProgram()
     {
-        ParameterExpression value = Parameter(typeof(byte[]), "data");
-        ParameterExpression length = Parameter(typeof(int), "length");
-        ParameterExpression hash = Variable(typeof(ulong), "hash");
+        HashBuildContext context = HashBuildContext.ForStringHash();
+        IrVariableExpression value = context.Parameter(0);
+        IrVariableExpression length = context.Parameter(1);
+        IrVariableExpression hash = context.Variable(IrType.U64, "hash");
 
-        List<Expression> ex =
+        List<IrStatement> statements =
         [
-            Assign(hash, IncludeLength ? Convert(length, typeof(ulong)) : Constant(0UL))
+            Assign(hash, IncludeLength ? Convert(length, IrType.U64) : Constant(0UL))
         ];
 
         foreach (int pos in Positions)
         {
-            Expression add = AddAssign(hash, ReadPosition(value, length, pos));
+            IrStatement add = AddAssign(hash, ReadPosition(value, length, pos));
             if (pos == -1 || pos + _readSize <= _minUnitLength)
-                ex.Add(add);
+                statements.Add(add);
             else
-                ex.Add(IfThen(GreaterThanOrEqual(length, Constant(pos + _readSize)), add));
+                statements.Add(IfThen(GreaterOrEqual(length, Constant(pos + _readSize)), add));
         }
 
-        ex.Add(hash);
-
-        BlockExpression body = Block([hash], ex);
-        return Lambda<StringHashFunc>(body, value, length);
+        return context.Finish(statements, hash);
     }
 
     internal static PositionLengthStringHash CreateFirstLastLength(GeneratorEncoding encoding, bool ignoreCase = false)
@@ -63,11 +65,11 @@ internal sealed record PositionLengthStringHash : IStringHash
         return new PositionLengthStringHash([0, -1], true, 1, unitSize, ignoreCase);
     }
 
-    private UnaryExpression ReadPosition(Expression value, Expression length, int pos)
+    private IrExpression ReadPosition(IrExpression value, IrExpression length, int pos)
     {
-        Expression offset = pos == -1 ? Subtract(length, Constant(_readSize)) : Constant(pos);
-        Expression read = ExpressionHashBuilder.GetReadFunc(value, offset, _readSize, _ignoreCase);
-        return Convert(read, typeof(ulong));
+        IrExpression offset = pos == -1 ? Subtract(length, Constant(_readSize)) : Constant(pos);
+        IrExpression read = IrHashBuilder.GetReadFunc(value, offset, _readSize, _ignoreCase);
+        return Convert(read, IrType.U64);
     }
 
     public override string ToString() => $"{nameof(Positions)} = {string.Join(", ", Positions)}\n{nameof(IncludeLength)} = {IncludeLength}\n{nameof(_ignoreCase)} = {_ignoreCase}\n";

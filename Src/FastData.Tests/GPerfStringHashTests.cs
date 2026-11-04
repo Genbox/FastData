@@ -15,7 +15,7 @@ public class GPerfStringHashTests
     {
         int[] association = Enumerable.Range(0, 256).ToArray();
         GPerfStringHash hash = new GPerfStringHash(association, new int[256], [3, 0], 2, false);
-        StringHashFunc func = hash.GetExpression().Compile();
+        StringHashFunc func = hash.GetProgram().Compile();
 
         byte[] left = [10, 20, 30, 40];
         byte[] right = [10, 99, 88, 40];
@@ -28,7 +28,7 @@ public class GPerfStringHashTests
     {
         int[] association = Enumerable.Range(0, 256).ToArray();
         GPerfStringHash hash = new GPerfStringHash(association, new int[256], [3], 2, false);
-        StringHashFunc func = hash.GetExpression().Compile();
+        StringHashFunc func = hash.GetProgram().Compile();
 
         byte[] value = [10, 20, 30, 40];
 
@@ -40,7 +40,7 @@ public class GPerfStringHashTests
     {
         int[] association = Enumerable.Range(0, 256).ToArray();
         GPerfStringHash hash = new GPerfStringHash(association, new int[256], [-1], 1, false);
-        StringHashFunc func = hash.GetExpression().Compile();
+        StringHashFunc func = hash.GetProgram().Compile();
 
         byte[] value = [10, 20, 30, 40];
 

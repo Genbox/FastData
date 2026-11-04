@@ -24,10 +24,10 @@ public class NumericHashingTests
     }
 
     [Fact]
-    public void AvalancheMatchesGeneratedHashExpression()
+    public void AvalancheMatchesGeneratedHashProgram()
     {
         ulong[] keys = [0, 1, 0x123456789ABCDEF0, 0x8000000000000000, ulong.MaxValue];
-        Func<ulong, ulong> generated = AvalancheNumericHash.Info.Expression.Compile();
+        Func<ulong, ulong> generated = AvalancheNumericHash.Info.Program.CompileNumeric();
         ulong[] hashes = NumericHashing.Compute<ulong, AvalancheNumericHash>(keys, false);
         Assert.Equal(keys.Select(generated), hashes);
     }

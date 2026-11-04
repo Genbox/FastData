@@ -1,9 +1,13 @@
-using System.Linq.Expressions;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal;
+using Genbox.FastData.Internal.Analysis.Hashing;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using static Genbox.FastData.Internal.Analysis.Hashing.HashIr;
+using static Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Tests;
 
@@ -12,10 +16,13 @@ public class HashMetadataTests
     [Fact]
     public void ExpressionOperations_CountCalculationsInsteadOfParametersAndConstants()
     {
-        Expression<StringHashFunc> expression = (_, length) => (ulong)(length + 1);
-        StringHashInfo simple = new StringHashInfo(expression, null, "Length plus one");
-        Expression<StringHashFunc> mixedExpression = (_, length) => (ulong)(length + 1) ^ 123UL;
-        StringHashInfo mixed = new StringHashInfo(mixedExpression, null, "Mixed length");
+        HashBuildContext context = HashBuildContext.ForStringHash();
+        IrVariableExpression length = context.Parameter(1);
+        IrExpression result = Convert(Add(length, Constant(1)), IrType.U64);
+        HashProgram expression = context.Finish([], result);
+        StringHashInfo simple = new StringHashInfo(expression, "Length plus one");
+        HashProgram mixedExpression = context.Finish([], Xor(result, Constant(123UL)));
+        StringHashInfo mixed = new StringHashInfo(mixedExpression, "Mixed length");
 
         Assert.Equal("Length plus one", simple.Name);
         Assert.Equal(2, simple.HashInstructionCount);

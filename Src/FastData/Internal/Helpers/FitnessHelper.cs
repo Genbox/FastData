@@ -1,13 +1,12 @@
-using System.Linq.Expressions;
+using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Analysis.Properties;
 using Genbox.FastData.Internal.Misc;
-using Genbox.FastData.Library.Expressions;
 
 namespace Genbox.FastData.Internal.Helpers;
 
 internal static class FitnessHelper
 {
-    internal static double CalculateFitness(StringKeyProperties props, ArraySegment segment, Expression expression)
+    internal static double CalculateFitness(StringKeyProperties props, ArraySegment segment, HashProgram program)
     {
         //The length of segment is a factor
         int minLen = props.LengthData.MinByteLength;
@@ -31,7 +30,7 @@ internal static class FitnessHelper
             segFit = segLen == 1 ? 1.0 : 0.0;
 
         //The number of operations is a factor
-        int count = ExpressionCounter.CountNodes(expression);
+        int count = program.NodeCount;
         double countFit = 1.0 / count;
 
         return (segFit + countFit) / 2.0;

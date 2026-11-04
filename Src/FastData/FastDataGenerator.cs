@@ -287,10 +287,9 @@ public static partial class FastDataGenerator
             usedVisitor.Visit(expr.Expression);
 
         // Visit the hash expression so that ReadU8/U16/U32/U64 helpers used by the hash are included in the generated source
-        if (cacheHashInfo != null)
-            usedVisitor.Visit(cacheHashInfo.Expression);
+        // Hash dependencies are supplied directly by the IR hash.
 
-        StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, transformed, cfg.TypeReductionEnabled, cacheHashInfo, usedVisitor.Functions, requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
+        StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, transformed, cfg.TypeReductionEnabled, cacheHashInfo, usedVisitor.Functions | (cacheHashInfo?.UsedFunctions ?? GeneratorFunction.None), requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
         string[] earlyExitNames = earlyExits.Select(x => x.GetType().Name).ToArray();
         return new PreparedGeneration<string, TValue>(keys, genCfg, structureInfo, res, earlyExitNames, stringHashName, () => structure.Create(keys, values), KeyStorageInfo.Strings(keys.Span));
 
@@ -371,13 +370,13 @@ public static partial class FastDataGenerator
             }
             else
             {
-                // When string analysis is disabled, we still produce an expression that needs compilation. This is because the hashes are produced in FastData's core
+                // When string analysis is disabled, we still produce IR that needs compilation. This is because the hashes are produced in FastData's core
                 // and the generated code's hash function must match, otherwise the generated hashes will be different from the runtime's hashes.
                 candidate = new Candidate(DefaultStringHash.GetInstance(encoding, cfg.IgnoreCase), 0, 0);
             }
 
             IStringHash stringHash = candidate.StringHash;
-            Expression<StringHashFunc> expression = candidate.Expression;
+            HashProgram program = candidate.Program;
             StringHashFunc hashFunc = candidate.GetHashFunc();
             IEarlyExit[] hashExits = stringHash.GetMandatoryExits().ToArray();
 
@@ -391,7 +390,7 @@ public static partial class FastDataGenerator
                 hashCodes[i] = hashFunc(buffer, byteCount);
             }
 
-            return new StringHashAnalysis(hashFunc, new StringHashInfo(expression, stringHash.AdditionalData, stringHash.Name), hashExits, stringHash.GetType().Name, hashCodes);
+            return new StringHashAnalysis(hashFunc, new StringHashInfo(program, stringHash.Name), hashExits, stringHash.GetType().Name, hashCodes);
         }
     }
 

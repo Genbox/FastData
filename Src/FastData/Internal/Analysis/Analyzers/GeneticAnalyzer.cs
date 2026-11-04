@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using Genbox.FastData.Config.Analysis;
-using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Generators.StringHash;
 using Genbox.FastData.Internal.Abstracts;
 using Genbox.FastData.Internal.Analysis.Analyzers.Genetic;
@@ -10,6 +9,7 @@ using Genbox.FastData.Internal.Analysis.Analyzers.Genetic.Mutation;
 using Genbox.FastData.Internal.Analysis.Analyzers.Genetic.Reinsertion;
 using Genbox.FastData.Internal.Analysis.Analyzers.Genetic.Selection;
 using Genbox.FastData.Internal.Analysis.Analyzers.Genetic.Termination;
+using Genbox.FastData.Internal.Analysis.Hashing;
 using Genbox.FastData.Internal.Analysis.Misc;
 using Genbox.FastData.Internal.Analysis.Properties;
 using Genbox.FastData.Internal.Analysis.SegmentGenerators;
@@ -126,7 +126,7 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
             Candidate candidate = new Candidate(CreateHash(key), entity.Fitness, entity.Tag);
 
             if (heap.Add(candidate.Fitness, candidate) && logger.IsEnabled(LogLevel.Debug))
-                LogBetterCandidate(logger, candidate.Fitness, candidate.Collisions, ExpressionHelper.Print(candidate.Expression));
+                LogBetterCandidate(logger, candidate.Fitness, candidate.Collisions, HashPrinter.Print(candidate.Program));
 
             if (heap.HasMaxFitness)
                 break;

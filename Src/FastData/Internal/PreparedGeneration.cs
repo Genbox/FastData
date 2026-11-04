@@ -59,7 +59,7 @@ internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys
 
     private GenerationMemoryInfo GetMemoryUsage()
     {
-        bool hasHashData = configuration is StringGeneratorConfig { HashInfo.AdditionalData.Length: > 0 };
+        bool hasHashData = configuration is StringGeneratorConfig { HashInfo.Program.Data.Count: > 0 };
         long keyBytes = (info.KeySlots * keyStorage.Size) + (info.KeySlots > 0 ? keyStorage.PayloadBytes : 0);
 
         List<GenerationMemoryComponent> components = [new GenerationMemoryComponent("keys", keyBytes, keyStorage.IsEstimate), new GenerationMemoryComponent("structure", info.OverheadBytes, info.IsEstimate)];

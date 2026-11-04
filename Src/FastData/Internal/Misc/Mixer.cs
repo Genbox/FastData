@@ -1,5 +1,5 @@
-using System.Linq.Expressions;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Internal.Misc;
 
-internal delegate Expression Mixer(Expression hash, Expression readFunc);
+internal delegate IrExpression Mixer(IrExpression hash, IrExpression readFunc);
