@@ -18,7 +18,7 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Library.Testing`: Test vectors, test data, and Roslyn compilation helpers shared by the core, generator, and source generator tests and benchmarks.
 * `Src/FastData.Library.Encoding`: Independent integer codecs and ZigZag transforms. Encoding tests and benchmarks consume this library directly.
 * `Src/FastData.Library.Expressions`: Independent .NET expression optimization and operation counting.
-* `Src/FastData.Generator.Abstractions`: Generator interfaces, configurations, contexts, hash expression contracts, and shared numeric representation helpers. It references only `FastData.Library.Expressions`; both the core and IR generators consume it. `PgmSegment` lives alongside the context entry models in `Generators.Contexts.Misc`.
+* `Src/FastData.Generator.Abstractions`: Generator interfaces, configurations, contexts, hash IR contracts, and shared numeric representation helpers. It references `FastData.Library.Ir` for hash programs and `FastData.Library.Expressions` for early exits; both the core and IR generators consume it. `PgmSegment` lives alongside the context entry models in `Generators.Contexts.Misc`.
 * `Src/FastData.Generator`: Structure-context and expression-tree lowering, integer storage selection, backend preparation, and shared IR source emission.
 * `Src/FastData.Generator.CSharp`, `Src/FastData.Generator.CPlusPlus`, and `Src/FastData.Generator.Rust`: The only language backends, targeting .NET 10 C#, C++20, and Rust 2021 respectively.
 * `Src/FastData.Generator.Harness`: Shared harness base: IR feature programs, the native case catalog, Docker management, the abstract snapshot and native tests, and the benchmark controller.

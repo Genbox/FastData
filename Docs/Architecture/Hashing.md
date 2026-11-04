@@ -5,7 +5,7 @@ FastData uses hashing in two places:
 * numeric keys use a mostly direct numeric hash path.
 * string keys can use a generated hash function selected from several candidates.
 
-This document focuses on the string hash generation framework. The central implementation is in `Src/FastData/Internal/HashBenchmark.cs`, `Src/FastData/Internal/Analysis/Analyzers`, `Src/FastData/Generators/StringHash`, and `Src/FastData/Internal/Analysis/Expressions/ExpressionHashBuilder.cs`.
+This document focuses on the string hash generation framework. The central implementation is in `Src/FastData/Internal/HashBenchmark.cs`, `Src/FastData/Internal/Analysis/Analyzers`, `Src/FastData/Generators/StringHash`, and `Src/FastData/Internal/Analysis/Hashing/IrHashBuilder.cs`.
 
 ## Pipeline
 
@@ -17,18 +17,18 @@ The flow is:
 2. `FastDataGenerator` calls `EnsureHashData()` lazily during string structure selection or structure creation.
 3. If `StringDataConfig.StringAnalyzerConfig` is enabled, `HashBenchmark.GetBestHash()` gathers candidates from the configured analyzers plus the default hash.
 4. If string analysis is disabled, `DefaultStringHash` is used directly.
-5. The selected `IStringHash` produces an `Expression<StringHashFunc>`.
-6. The expression is compiled in the core pipeline to compute `HashData` for the input keys.
-7. The same expression and any extra static data are carried in `StringHashInfo` so target-language generators can render a matching generated `Hash()` function.
+5. The selected `IStringHash.GetProgram()` produces a `HashProgram` containing a typed IR function and immutable data.
+6. `HashCompiler` emits IL directly from that IR to compute `HashData` for the input keys. Hash construction and compilation do not use `System.Linq.Expressions`.
+7. `StringHashInfo.Program` carries the same IR into `HashProgramImporter`, which rebinds variables, data, and byte-read operations into the lookup program.
 
-This matching is important: the core pipeline hashes the input keys at generation time, and the generated lookup code hashes user input at runtime. Both sides must use the same expression and encoding semantics.
+This matching is important: the core pipeline hashes the input keys at generation time, and the generated lookup code hashes user input at runtime. Both sides must use the same hash operations and encoding semantics.
 
 ## Shared Contracts
 
 `IStringHash` is the common contract for generated string hashes. It provides:
 
-* `GetExpression()`: the hash expression over `byte[] data` and `int length`.
-* `AdditionalData`: optional static arrays required by the generated hash, currently used by `GPerfStringHash` for association values.
+* `GetProgram()`: the hash IR over encoded `byte[] data` and byte-count `int length`.
+* `HashProgram.Data`: immutable IR data declarations, used by `GPerfStringHash` for association values.
 * `GetMandatoryExits()`: required early exits that must run before the lookup, such as minimum length or ASCII-only checks.
 
 `StringHashFunc` is `ulong StringHashFunc(byte[] value, int length)`. All string hash candidates operate on encoded bytes rather than `string` characters. The generator encoding (`AsciiBytes`, `Utf8Bytes`, or `Utf16CodeUnits`) decides how source strings are converted before analysis, simulation, and generated lookup.
@@ -44,7 +44,7 @@ This matching is important: the core pipeline hashes the input keys at generatio
 
 Each analyzer returns one or more `Candidate` objects. A candidate contains the `IStringHash`, a fitness score, a collision count, and optionally a benchmark time.
 
-`Simulator` evaluates a candidate by inserting every encoded key into a bucket array without doing equality checks. Brute-force scoring uses a shared segment evaluator with lazily compiled mixer and avalanche operators, reused across segment combinations. It still builds each candidate expression for the same fitness calculation, but compiles complete hashes only for shortlisted speed measurements and final generation. For other analyzers, the simulator continues compiling candidate expressions as before. The brute-force candidate order, stopping conditions and full `MaxAttempts` budget are unchanged. A second item landing in an occupied bucket counts as a collision. Fitness starts as `(capacity - collisions) / capacity`, where capacity is the simulated bucket count. Brute-force and genetic candidates also add an extra fitness term from `FitnessHelper` that favors shorter byte segments and smaller expressions.
+`Simulator` evaluates a candidate by inserting every encoded key into a bucket array without doing equality checks. Brute-force scoring uses a shared segment evaluator with lazily compiled mixer and avalanche operators, reused across segment combinations. It still builds each candidate IR function for the same fitness calculation, but compiles complete hashes only for shortlisted speed measurements and final generation. For other analyzers, the simulator continues compiling candidate IR functions as before. The brute-force candidate order, stopping conditions and full `MaxAttempts` budget are unchanged. A second item landing in an occupied bucket counts as a collision. Fitness starts as `(capacity - collisions) / capacity`, where capacity is the simulated bucket count. Brute-force and genetic candidates also add an extra fitness term from `FitnessHelper` that favors shorter byte segments and smaller expressions.
 
 Selection uses collision quality to reject poor candidates before comparing hash-evaluation speed:
 
@@ -65,7 +65,7 @@ After selection, `HashData.Create()` computes final hash codes and the final tab
 * mixer: `(((hash << 5) | (hash >> 27)) + hash) ^ read`
 * avalanche: `352654597 + (hash * 1566083941)`
 
-It is available for ASCII bytes, UTF-8 bytes, and UTF-16 code units. When `IgnoreCase` is enabled it applies the same byte-level case folding in the expression builder as the other expression-based hashes.
+It is available for ASCII bytes, UTF-8 bytes, and UTF-16 code units. When `IgnoreCase` is enabled it applies the same byte-level case folding in the IR builder as the other hash strategies.
 
 The default hash has no additional data and no mandatory early exits.
 
@@ -143,11 +143,11 @@ FastData validates these options more strictly than the gperf CLI. Invalid negat
 
 `GPerfAnalyzer.IsAppropriate()` requires a known generator encoding. It also requires ASCII data for ASCII-byte generation and for case-insensitive gperf hashing. It returns no candidates for empty encoded strings or for `SevenBit` data that contains bytes above `0x7f`.
 
-`GPerfStringHash` can add mandatory early exits. It adds a minimum-length early exit when the generated hash assumes at least one byte, and it adds an ASCII-only early exit for ASCII-byte or seven-bit hashes. Its association table is captured from `AdditionalData` into IR data and emitted alongside the hash function.
+`GPerfStringHash` can add mandatory early exits. It adds a minimum-length early exit when the generated hash assumes at least one byte, and it adds an ASCII-only early exit for ASCII-byte or seven-bit hashes. Its association table is declared directly as immutable IR data and emitted alongside the hash function.
 
-## Expression Hash Builder
+## IR Hash Builder
 
-`ExpressionHashBuilder` converts hash specifications into expression trees. There are two paths:
+`IrHashBuilder` constructs typed FastData IR from hash specifications. There are two paths:
 
 * `BuildOneByOne()` emits the simple serial loop used by `DefaultStringHash`.
 * `Build()` emits segment-based hashes used by brute-force and genetic hashes.
@@ -158,11 +158,11 @@ A segment length of `-1` means a full-tail segment: read from the segment offset
 
 Full-tail hashing uses an advanced loop for large inputs. When at least 32 bytes remain, the builder creates four independent 64-bit lanes (`v1` through `v4`). Each loop iteration performs four independent 8-byte reads and mixer updates, then merges the lanes into the main hash. This exposes instruction-level parallelism to the JIT or target compiler because the four lane updates do not depend on each other. After the 32-byte loop, the builder handles remaining 8, 4, 2, and 1 byte tails normally.
 
-Case-insensitive expression hashes apply ASCII byte folding by OR-ing each read chunk with `0x20` masks. This is intentionally byte-level and must match between generation-time hashing and runtime hashing.
+Case-insensitive hashes apply ASCII byte folding by OR-ing each read chunk with `0x20` masks. This is intentionally byte-level and must match between generation-time hashing and runtime hashing.
 
 ## Code Generation Boundary
 
-`FastDataGenerator` stores the selected hash expression and additional data in `StringHashInfo`. The IR frontend lowers the expression into a typed function and captures its `AdditionalData` arrays as IR data. Backend preparation resolves names and builtin implementations; the language emitters render the prepared function and storage.
+`FastDataGenerator` stores the selected `HashProgram` in `StringHashInfo`. `HashProgramImporter` maps its function-local variable IDs and data IDs to the destination program. Byte-array inputs become encoded text, and hash read calls become the existing lookup byte-read builtins. Integer data reduction and the wrapping form of generated offset arithmetic are preserved. Backend preparation resolves names and builtin implementations; the language emitters render the prepared function and storage.
 
 Hash structures call this generated `Hash()` method and then apply the structure-specific modulo or multiplier logic. Equality checks remain separate from hashing, so non-perfect hash tables can still resolve collisions by comparing stored keys.
 
@@ -191,3 +191,11 @@ The framework is optimized for generated lookup code rather than general-purpose
 * short segments can beat whole-string hashes when they are distinctive enough.
 * gperf can produce very compact and fast hashes, but only when its position and association search succeeds.
 * the default hash keeps generation reliable when analysis is disabled or analyzers fail to improve on the baseline.
+
+## Execution and search costs
+
+The hash IL compiler supports the integral operations, variables, assignments, branches, loops, returns, immutable association tables, and little-endian byte reads used by the built-in strategies. It compiles to the same `StringHashFunc` delegate used for scoring and timing. Brute-force scoring retains specialized delegates for recognized mixers and finalizers, with direct IL compilation as the fallback.
+
+`HashBuildContext` records the established static instruction and search-node costs while constructing IR. Compound assignments still count once, loop bodies are counted once, and flattened construction blocks retain their original search cost. These costs are intentionally stable across representation changes so deterministic candidate ranking is preserved.
+
+`NumericHashInfo.Program` uses the same IR and compiler for the 64-bit avalanche. The existing specialized numeric preparation path remains unchanged.

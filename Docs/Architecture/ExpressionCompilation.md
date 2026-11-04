@@ -1,6 +1,6 @@
 # Expression Compilation
 
-Core hash functions and early exits use `System.Linq.Expressions` as a construction format. The IR frontend converts them once into typed portable operations; language backends render those operations.
+Early exits use `System.Linq.Expressions` as a construction format. The expression frontend converts them into typed portable operations. Hash functions are constructed directly in FastData IR and compiled to IL for build-time evaluation; `HashProgramImporter` rebinds that IR into the lookup program. Language backends render the resulting portable operations. See [Hashing](Hashing.md).
 
 `ExpressionSymbolValidator` owns names, lexical scopes, declaration identity, captured-data collisions, and the closed-lambda invariant. `ExpressionProgramLowerer` preserves blocks, assignments, conditions, loops, break/continue, and explicit returns. Validated values retain their source expression and local-read identities. Definite-assignment analysis marks locals requiring defaults, including reads in nested scopes and loops.
 
