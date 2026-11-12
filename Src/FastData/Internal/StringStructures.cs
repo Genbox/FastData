@@ -23,9 +23,7 @@ internal static class StringStructures
         if (config.IsEnabled(StructureType.Conditional) && config.CheckItemCountLimits(StructureType.Conditional, keyCount))
             return StructureType.Conditional;
 
-        HashData hashData = getHashData(keys);
-
-        if (config.IsEnabled(StructureType.HashTablePerfect) && hashData.HashCodesPerfect)
+        if (config.IsEnabled(StructureType.HashTablePerfect) && getHashData(keys).HashCodesPerfect)
             return StructureType.HashTablePerfect;
 
         if (config.IsEnabled(StructureType.Hyble))

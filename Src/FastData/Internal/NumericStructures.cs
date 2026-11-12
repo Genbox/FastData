@@ -39,9 +39,7 @@ internal static class NumericStructures<TKey> where TKey : INumber<TKey>
         if (config.IsEnabled(StructureType.EliasFano) && NumericType<TKey>.IsInteger && !hasValues && config.CheckItemCountLimits(StructureType.EliasFano, keyCount) && config.CheckDensityLimits(StructureType.EliasFano, density))
             return StructureType.EliasFano;
 
-        HashData hashData = getHashData(keys);
-
-        if (config.IsEnabled(StructureType.HashTablePerfect) && hashData.HashCodesPerfect)
+        if (config.IsEnabled(StructureType.HashTablePerfect) && getHashData(keys).HashCodesPerfect)
             return StructureType.HashTablePerfect;
 
         if (config.IsEnabled(StructureType.Hyble))

@@ -289,7 +289,12 @@ public static partial class FastDataGenerator
 
             while (true)
             {
-                StructureType selectedType = StringStructures.GetBest(keys, hasValues, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.AllowApproximation, props.LengthData.UniqueLengths, structureConfig, x => EnsureHashData(x.Span));
+                // Hash metadata must only describe the hash used by the structure that is finally selected.
+                cacheHashInfo = null;
+                cacheHashExits = [];
+                stringHashName = null;
+
+                StructureType selectedType = StringStructures.GetBest(keys, hasValues, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.AllowApproximation, props.LengthData.UniqueLengths, structureConfig, x => state.GetHashData(GetHashAnalysis(x.Span, StructureType.HashTable), cfg));
                 IStructure<string, TValue, IContext> selectedStructure = StringStructureFactory<TValue>(selectedType, props, () => EnsureHashData(keys.Span, selectedType), encoding);
                 StructureInfo info = selectedStructure.GetInfo(keys);
 
@@ -304,7 +309,7 @@ public static partial class FastDataGenerator
             }
         }
 
-        HashData EnsureHashData(ReadOnlySpan<string> keySpan, StructureType selectedType = StructureType.HashTable)
+        StringHashAnalysis GetHashAnalysis(ReadOnlySpan<string> keySpan, StructureType selectedType)
         {
             if (!state.Hashes.TryGetValue(selectedType, out StringHashAnalysis? hash))
             {
@@ -312,6 +317,12 @@ public static partial class FastDataGenerator
                 state.AddHash(selectedType, hash);
             }
 
+            return hash;
+        }
+
+        HashData EnsureHashData(ReadOnlySpan<string> keySpan, StructureType selectedType = StructureType.HashTable)
+        {
+            StringHashAnalysis hash = GetHashAnalysis(keySpan, selectedType);
             cacheHashInfo = hash.Info;
             cacheHashExits = hash.MandatoryExits;
             stringHashName = hash.ImplementationName;
