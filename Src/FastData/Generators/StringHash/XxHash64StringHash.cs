@@ -46,20 +46,18 @@ internal sealed record XxHash64StringHash : IStringHash
         IrVariableExpression v3 = context.Variable(IrType.U64, "v3");
         IrVariableExpression v4 = context.Variable(IrType.U64, "v4");
 
-        IrStatement[] largeInputExpressions =
-        [
-            Assign(v1, Constant(unchecked(Prime1 + Prime2))),
-            Assign(v2, Constant(Prime2)),
-            Assign(v3, Constant(0UL)),
-            Assign(v4, Constant(unchecked(0UL - Prime1))),
-            BuildStripeLoop(input, offset, remaining, v1, v2, v3, v4),
-            Assign(hash, Add(Add(RotateLeft(v1, 1), RotateLeft(v2, 7)), Add(RotateLeft(v3, 12), RotateLeft(v4, 18)))),
-            .. BuildMergeRound(hash, v1, round),
-            .. BuildMergeRound(hash, v2, round),
-            .. BuildMergeRound(hash, v3, round),
-            .. BuildMergeRound(hash, v4, round)
-        ];
-        IrBlock largeInput = Block(largeInputExpressions);
+        List<IrStatement> largeInputExpressions = new List<IrStatement>();
+        largeInputExpressions.Add(Assign(v1, Constant(unchecked(Prime1 + Prime2))));
+        largeInputExpressions.Add(Assign(v2, Constant(Prime2)));
+        largeInputExpressions.Add(Assign(v3, Constant(0UL)));
+        largeInputExpressions.Add(Assign(v4, Constant(unchecked(0UL - Prime1))));
+        largeInputExpressions.Add(BuildStripeLoop(input, offset, remaining, v1, v2, v3, v4));
+        largeInputExpressions.Add(Assign(hash, Add(Add(RotateLeft(v1, 1), RotateLeft(v2, 7)), Add(RotateLeft(v3, 12), RotateLeft(v4, 18)))));
+        largeInputExpressions.AddRange(BuildMergeRound(hash, v1, round));
+        largeInputExpressions.AddRange(BuildMergeRound(hash, v2, round));
+        largeInputExpressions.AddRange(BuildMergeRound(hash, v3, round));
+        largeInputExpressions.AddRange(BuildMergeRound(hash, v4, round));
+        IrBlock largeInput = new IrBlock(largeInputExpressions);
 
         List<IrStatement> expressions =
         [
@@ -129,10 +127,13 @@ internal sealed record XxHash64StringHash : IStringHash
         Assign(result, Multiply(result, Constant(Prime1)))
     ];
 
-    private static IrStatement[] BuildMergeRound(IrVariableExpression hash, IrExpression value, IrVariableExpression round) =>
-    [
-        .. BuildRound(Constant(0UL), value, round),
-        Assign(hash, Xor(hash, round)),
-        Assign(hash, Add(Multiply(hash, Constant(Prime1)), Constant(Prime4)))
-    ];
+    private static IrStatement[] BuildMergeRound(IrVariableExpression hash, IrExpression value, IrVariableExpression round)
+    {
+        IrStatement[] round1 = BuildRound(Constant(0UL), value, round);
+        IrStatement[] result = new IrStatement[round1.Length + 2];
+        Array.Copy(round1, result, round1.Length);
+        result[round1.Length] = Assign(hash, Xor(hash, round));
+        result[round1.Length + 1] = Assign(hash, Add(Multiply(hash, Constant(Prime1)), Constant(Prime4)));
+        return result;
+    }
 }
