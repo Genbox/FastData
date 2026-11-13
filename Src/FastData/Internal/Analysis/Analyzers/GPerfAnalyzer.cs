@@ -1778,7 +1778,8 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                 if (ignoreCase)
                     c = ToLowerAscii(c);
 
-                h = (h << 4) + c;
+                // The sum wraps for long selections with high bytes, as in the unsigned C original.
+                h = unchecked((h << 4) + c);
 
                 uint high = h & 0xf0000000;
 
