@@ -116,7 +116,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
     private static object TransformAttribute(AttributeData ad, HashSet<string> names, Location? location)
     {
         if (ad.ConstructorArguments.Length is not (2 or 3))
-            return CreateConfigurationDiagnostic(location, "Expected 2 constructor arguments");
+            return CreateConfigurationDiagnostic(location, "Expected 2 or 3 constructor arguments");
 
         string? nameValue = (string?)ad.ConstructorArguments[0].Value;
 
