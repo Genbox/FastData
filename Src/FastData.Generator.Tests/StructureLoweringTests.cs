@@ -112,6 +112,31 @@ public class StructureLoweringTests
             Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key)));
     }
 
+    [Theory]
+    [InlineData(2f)]
+    [InlineData(1.5f)]
+    public void SparsePerfectHashTableRejectsAbsentKeyMatchingEmptySlotFiller(float factor)
+    {
+        long[] keys = factor > 1.5f ? [-1, 1, 2] : [-1, 1, 2, 3];
+        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTablePerfect, EarlyExitConfig = new EarlyExitConfig { Disabled = true } };
+        config = config with { StructureSettings = config.StructureSettings with { HashTableCapacityFactor = factor } };
+        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, config, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        HashSet<int> slots = new HashSet<int>();
+
+        foreach (long key in keys)
+        {
+            int slot = ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI64Literal(key))).Value;
+            Assert.True(slot >= 0);
+            Assert.True(slots.Add(slot));
+        }
+
+        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI64Literal(0)));
+    }
+
     [Fact]
     public void SparseRrrFindsKeysAcrossTheFullUnsignedUniverse()
     {

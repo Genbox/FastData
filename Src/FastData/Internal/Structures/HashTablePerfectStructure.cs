@@ -54,12 +54,16 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
         KeyValuePair<TKey, ulong>[] pairs = new KeyValuePair<TKey, ulong>[size];
         TValue[]? denseValues = hasValues ? new TValue[size] : null;
 
-        if (storeHashCode && hasEmptySlots)
+        if (hasEmptySlots)
         {
             ulong sentinel = GetSentinel(_hashData, hashCodes, keySpan.Length);
 
+            // Fill with a real key rather than default: the sentinel hash may equal the hash of an absent key
+            // (e.g. 0), but a lookup of the real key always lands on its own occupied slot, so no absent key matches.
+            KeyValuePair<TKey, ulong> fillEntry = new KeyValuePair<TKey, ulong>(keySpan[0], sentinel);
+
             for (int i = 0; i < size; i++)
-                pairs[i] = new KeyValuePair<TKey, ulong>(default!, sentinel);
+                pairs[i] = fillEntry;
         }
 
         //We need to reorder the data to match hashes
