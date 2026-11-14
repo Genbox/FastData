@@ -1,1 +1,0 @@
-﻿new BoolHolder() {Value = p}

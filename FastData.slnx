@@ -32,7 +32,6 @@
     </Folder>
     <Folder Name="/Library/">
         <Project Path="Src/FastData.Library.Encoding/FastData.Library.Encoding.csproj"/>
-        <Project Path="Src/FastData.Library.Expressions/FastData.Library.Expressions.csproj"/>
         <Project Path="Src/FastData.Library.Analysis/FastData.Library.Analysis.csproj"/>
         <Project Path="Src/FastData.Library.Analysis.Benchmarks/FastData.Library.Analysis.Benchmarks.csproj"/>
         <Project Path="Src/FastData.Library.Analysis.Tests/FastData.Library.Analysis.Tests.csproj"/>

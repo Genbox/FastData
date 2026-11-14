@@ -292,9 +292,6 @@
       "Genbox.FastData.Library.Encoding": {
         "type": "Project"
       },
-      "Genbox.FastData.Library.Expressions": {
-        "type": "Project"
-      },
       "Genbox.FastData.Library.Ir": {
         "type": "Project"
       },

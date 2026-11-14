@@ -73,7 +73,6 @@ Invoke-DotNet pack $Root/Src/FastData.SourceGenerator/FastData.SourceGenerator.c
 Write-Host -ForegroundColor $Color "Pack FastData as a library"
 Invoke-DotNet pack $Root/Src/FastData/FastData.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.Abstractions/FastData.Generator.Abstractions.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
-Invoke-DotNet pack $Root/Src/FastData.Library.Expressions/FastData.Library.Expressions.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Library.Encoding/FastData.Library.Encoding.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.CSharp/FastData.Generator.CSharp.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Library.Ir/FastData.Library.Ir.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
