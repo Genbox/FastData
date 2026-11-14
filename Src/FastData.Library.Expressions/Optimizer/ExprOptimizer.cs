@@ -47,12 +47,7 @@ public static class ExprOptimizer
         BoolAlgebraReduction.BalanceTree
     ];
 
-    private static List<Func<Expression, Expression>> AllMethods { get; } =
-    [
-        .. ConstantReductions,
-        .. ComparisonReductions,
-        .. BooleanAlgebraReductions
-    ];
+    private static readonly Func<Expression, Expression>[][] ReductionGroups = [ConstantReductions, ComparisonReductions, BooleanAlgebraReductions];
 
     /// <summary>Optimizes an expression and its children until no further reductions apply.</summary>
     public static Expression Visit(Expression exp) => DoReduction(VisitChildren(exp));
@@ -64,8 +59,11 @@ public static class ExprOptimizer
         while (true)
         {
             Expression optimized = current;
-            foreach (Func<Expression, Expression> method in AllMethods)
-                optimized = method(optimized);
+            foreach (Func<Expression, Expression>[] group in ReductionGroups)
+            {
+                foreach (Func<Expression, Expression> method in group)
+                    optimized = method(optimized);
+            }
 
             if (ReferenceEquals(optimized, current))
                 return current;
