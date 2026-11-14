@@ -39,7 +39,7 @@ internal static class LookupTable
             }
             if ((fdVariable0 == 2))
             {
-                if (((((fdFunction6("A\u00E9\uD83D\uDE00z", 0, "A") == true) && (fdFunction6("A\u00E9\uD83D\uDE00z", 1, "\u00E9") == true)) && (fdFunction6("prefix-suffix", 7, "suffix") == true)) && (fdFunction6("A\u00E9\uD83D\uDE00z", 0, "B") == false)))
+                if (((fdFunction6("A\u00E9\uD83D\uDE00z", 0, "A") && fdFunction6("A\u00E9\uD83D\uDE00z", 1, "\u00E9")) && (fdFunction6("prefix-suffix", 7, "suffix") && (fdFunction6("A\u00E9\uD83D\uDE00z", 0, "B") == false))))
                 {
                     return 2;
                 }
@@ -47,7 +47,7 @@ internal static class LookupTable
             }
             if ((fdVariable0 == 3))
             {
-                if (((fdFunction8("plain") == true) && (fdFunction8("A\u00E9\uD83D\uDE00z") == false)))
+                if ((fdFunction8("plain") && (fdFunction8("A\u00E9\uD83D\uDE00z") == false)))
                 {
                     return 3;
                 }
@@ -95,7 +95,7 @@ internal static class LookupTable
             }
             if ((fdVariable0 == 9))
             {
-                if ((((((fdFunction20(0UL) == 0) && (fdFunction20(1UL) == 1)) && (fdFunction20(240UL) == 4)) && (fdFunction20(9223372036854775808UL) == 1)) && (fdFunction20(18446744073709551615UL) == 64)))
+                if (((((fdFunction20(0UL) == 0) && (fdFunction20(1UL) == 1)) && ((fdFunction20(240UL) == 4) && (fdFunction20(9223372036854775808UL) == 1))) && (fdFunction20(18446744073709551615UL) == 64)))
                 {
                     return 9;
                 }
@@ -103,7 +103,7 @@ internal static class LookupTable
             }
             if ((fdVariable0 == 10))
             {
-                if ((((((fdFunction22(0UL) == 64) && (fdFunction22(1UL) == 0)) && (fdFunction22(240UL) == 4)) && (fdFunction22(9223372036854775808UL) == 63)) && (fdFunction22(18446744073709551615UL) == 0)))
+                if (((((fdFunction22(0UL) == 64) && (fdFunction22(1UL) == 0)) && ((fdFunction22(240UL) == 4) && (fdFunction22(9223372036854775808UL) == 63))) && (fdFunction22(18446744073709551615UL) == 0)))
                 {
                     return 10;
                 }

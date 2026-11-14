@@ -1,0 +1,5 @@
+﻿Before:
+(v0:I32 * 1:I32)
+
+After:
+v0:I32

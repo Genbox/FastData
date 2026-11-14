@@ -1,0 +1,13 @@
+﻿Before:
+fn Select(x#0: I32) -> Bool {
+    if ((x#0 > 0:I32)) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+After:
+fn Select(x#0: I32) -> Bool {
+    return (x#0 > 0:I32);
+}

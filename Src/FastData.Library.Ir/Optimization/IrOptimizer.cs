@@ -1,0 +1,34 @@
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Model.Enums;
+
+namespace Genbox.FastData.Library.Ir.Optimization;
+
+/// <summary>Reduces generic IR and materializes statement-local common subexpressions.</summary>
+/// <remarks>Functions retain their signatures and variable IDs; temporary locals are appended. Calls are shared only when proven pure. The input and its retained collections are never modified.</remarks>
+public static class IrOptimizer
+{
+    /// <summary>Optimizes all defined functions while retaining callable, data, record, and contract identities.</summary>
+    public static IrProgram Optimize(IrProgram program, IrOptimizerOptions? options = null)
+    {
+        IrOptimizationContext context = new IrOptimizationContext(options ?? new IrOptimizerOptions(), program.TextEncoding, program);
+        IrCallable[] callables = new IrCallable[program.Callables.Count];
+        bool changed = false;
+
+        for (int i = 0; i < callables.Length; i++)
+        {
+            callables[i] = program.Callables[i] is IrFunction function ? new IrFunctionOptimizer(context, function).Optimize() : program.Callables[i];
+            changed |= !ReferenceEquals(callables[i], program.Callables[i]);
+        }
+
+        return changed ? new IrProgram(callables, program.Data, program.Records, program.TextEncoding) : program;
+    }
+
+    /// <summary>Optimizes a standalone function. Supply execution facts for any callees.</summary>
+    public static IrFunction Optimize(IrFunction function, IrOptimizerOptions? options = null, IrTextEncoding encoding = IrTextEncoding.Utf16)
+        => new IrFunctionOptimizer(new IrOptimizationContext(options ?? new IrOptimizerOptions(), encoding), function).Optimize();
+
+    /// <summary>Reduces an expression without introducing temporary locals. Use a function or program for CSE.</summary>
+    public static IrExpression Simplify(IrExpression expression, IrOptimizerOptions? options = null, IrTextEncoding encoding = IrTextEncoding.Utf16)
+        => new IrExpressionReducer(new IrOptimizationContext(options ?? new IrOptimizerOptions(), encoding)).Visit(expression);
+}

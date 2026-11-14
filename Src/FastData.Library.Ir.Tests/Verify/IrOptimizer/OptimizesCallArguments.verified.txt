@@ -1,0 +1,5 @@
+﻿Before:
+call#0((2:I32 + 3:I32), (v0:Bool && true)):I32
+
+After:
+call#0(5:I32, v0:Bool):I32

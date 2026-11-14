@@ -5,9 +5,12 @@ using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generator.Operations;
 using Genbox.FastData.Generator.Preparation;
 using Genbox.FastData.Generator.Prepared;
+using Genbox.FastData.Generator.Validation;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Optimization;
 
 namespace Genbox.FastData.Generator;
 
@@ -58,7 +61,16 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 
     private PreparedLookup Prepare(LoweredLookup lowered, string structureName)
     {
-        (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) = FunctionPreparation.Run(lowered.Lookup.Program, "fdFunction", SupportedBuiltins);
+        IrProgram raw = lowered.Lookup.Program;
+        IrOptimizerOptions options = new IrOptimizerOptions
+        {
+            FunctionEffects = id => raw.ResolveCallable(id) is IrExternalFunction external && IrBuiltins.TryGetOperation(external.Symbol, out _)
+                ? IrFunctionEffects.Pure
+                : IrFunctionEffects.None
+        };
+        IrProgram optimized = IrOptimizer.Optimize(raw, options);
+        FastDataProgram emissionLookup = FastDataValidator.Validate(optimized, lowered.Lookup.Contract);
+        (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) = FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins);
         return new PreparedLookup(lowered.Lookup, functions, calls, required, structureName, Encoding, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull);
     }
 }

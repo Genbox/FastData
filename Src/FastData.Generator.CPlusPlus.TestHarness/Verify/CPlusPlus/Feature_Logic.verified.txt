@@ -20,7 +20,7 @@ class LookupTable
     {
         if ((fdVariable0 == static_cast<std::int32_t>(0)))
         {
-            if (((((fdFunction1(false, false) == false) && (fdFunction1(false, true) == false)) && (fdFunction1(true, false) == false)) && (fdFunction1(true, true) == true)))
+            if (((((fdFunction1(false, false) || fdFunction1(false, true)) || fdFunction1(true, false)) == false) && fdFunction1(true, true)))
             {
                 return static_cast<std::int32_t>(0);
             }
@@ -28,7 +28,7 @@ class LookupTable
         }
         if ((fdVariable0 == static_cast<std::int32_t>(1)))
         {
-            if (((((fdFunction2(false, false) == false) && (fdFunction2(false, true) == true)) && (fdFunction2(true, false) == true)) && (fdFunction2(true, true) == true)))
+            if ((((fdFunction2(false, false) == false) && fdFunction2(false, true)) && (fdFunction2(true, false) && fdFunction2(true, true))))
             {
                 return static_cast<std::int32_t>(1);
             }
@@ -36,7 +36,7 @@ class LookupTable
         }
         if ((fdVariable0 == static_cast<std::int32_t>(2)))
         {
-            if (((fdFunction3(false) == true) && (fdFunction3(true) == false)))
+            if ((fdFunction3(false) && (fdFunction3(true) == false)))
             {
                 return static_cast<std::int32_t>(2);
             }

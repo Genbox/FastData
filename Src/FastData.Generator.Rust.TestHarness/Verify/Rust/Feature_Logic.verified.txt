@@ -16,7 +16,7 @@ impl LookupTable
     {
         if ((fdVariable0 == 0i32))
         {
-            if (((((Self::fdFunction1(false, false) == false) && (Self::fdFunction1(false, true) == false)) && (Self::fdFunction1(true, false) == false)) && (Self::fdFunction1(true, true) == true)))
+            if (((((Self::fdFunction1(false, false) || Self::fdFunction1(false, true)) || Self::fdFunction1(true, false)) == false) && Self::fdFunction1(true, true)))
             {
                 return 0i32;
             }
@@ -24,7 +24,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 1i32))
         {
-            if (((((Self::fdFunction2(false, false) == false) && (Self::fdFunction2(false, true) == true)) && (Self::fdFunction2(true, false) == true)) && (Self::fdFunction2(true, true) == true)))
+            if ((((Self::fdFunction2(false, false) == false) && Self::fdFunction2(false, true)) && (Self::fdFunction2(true, false) && Self::fdFunction2(true, true))))
             {
                 return 1i32;
             }
@@ -32,7 +32,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 2i32))
         {
-            if (((Self::fdFunction3(false) == true) && (Self::fdFunction3(true) == false)))
+            if ((Self::fdFunction3(false) && (Self::fdFunction3(true) == false)))
             {
                 return 2i32;
             }

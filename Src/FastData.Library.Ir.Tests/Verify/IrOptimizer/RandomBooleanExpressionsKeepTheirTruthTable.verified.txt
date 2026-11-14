@@ -1,0 +1,68 @@
+﻿Seed: 42
+Expressions checked: 20000
+Truth-table rows per expression: 8
+Shown: first 8 expressions
+
+Sample 1
+
+Before:
+(v1:Bool && v1:Bool)
+
+After:
+v1:Bool
+
+Sample 2
+
+Before:
+(v2:Bool && false)
+
+After:
+false
+
+Sample 3
+
+Before:
+(v2:Bool && (v2:Bool || false))
+
+After:
+v2:Bool
+
+Sample 4
+
+Before:
+true
+
+After:
+true
+
+Sample 5
+
+Before:
+false
+
+After:
+false
+
+Sample 6
+
+Before:
+v0:Bool
+
+After:
+v0:Bool
+
+Sample 7
+
+Before:
+(((v1:Bool == false) && v1:Bool) || (((v0:Bool && v2:Bool) || v1:Bool) && ((v1:Bool && v0:Bool) || v0:Bool)))
+
+After:
+(v0:Bool && (v2:Bool || v1:Bool))
+
+Sample 8
+
+Before:
+false
+
+After:
+false

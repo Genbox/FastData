@@ -39,7 +39,7 @@ internal static class LookupTable
             }
             if ((fdVariable0 == 2))
             {
-                if (((fdFunction3("hello", 5) == true) && (fdFunction3("hi", 5) == false)))
+                if ((fdFunction3("hello", 5) && (fdFunction3("hi", 5) == false)))
                 {
                     return 2;
                 }

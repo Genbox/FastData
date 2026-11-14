@@ -1,0 +1,5 @@
+﻿Before:
+((v0:I32 > 3:I32) && (v0:I32 < 3:I32))
+
+After:
+false

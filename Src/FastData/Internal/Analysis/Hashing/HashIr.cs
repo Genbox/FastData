@@ -11,7 +11,7 @@ internal static class HashIr
 
     internal static IrU64Literal Constant(ulong value) => IrFactory.U64(value);
 
-    // Identity conversions still contribute to the established candidate fitness cost.
+    // Raw construction retains explicit conversions; optimization removes identities before scoring.
     internal static IrExpression Convert(IrExpression value, IrType type) => new IrConversionExpression(type, ConversionKind.Numeric, value);
     internal static IrAssignmentStatement Assign(IrVariableExpression target, IrExpression value) => IrFactory.Assign(target.VariableId, value);
 

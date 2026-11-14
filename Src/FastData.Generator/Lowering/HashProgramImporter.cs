@@ -59,6 +59,7 @@ internal sealed class HashProgramImporter(FastDataProgramBuilder builder)
         IrReturnStatement result => Return(Value(result.Value)),
         IrIfStatement branch => new IrIfStatement(Value(branch.Condition), Block(branch.IfTrue), branch.IfFalse == null ? null : Block(branch.IfFalse)),
         IrLoopStatement loop => new IrLoopStatement(Value(loop.Condition), Block(loop.Body)),
+        IrBreakStatement or IrContinueStatement => statement,
         _ => throw new NotSupportedException($"Unsupported hash statement {statement.GetType().Name}.")
     };
 
@@ -68,6 +69,7 @@ internal sealed class HashProgramImporter(FastDataProgramBuilder builder)
         IrVariableExpression variable => Read(_variables[variable.VariableId.Value]),
         IrDataExpression data => Read(_data[data.DataId.Value]),
         IrBinaryExpression binary => BinaryValue(binary),
+        IrLogicalExpression logical => new IrLogicalExpression(logical.Operation, Value(logical.Left), Value(logical.Right)),
         IrConversionExpression conversion => Convert(conversion.Type, Value(conversion.Operand)),
         IrIndexExpression index => IndexValue(index),
         IrFunctionCallExpression call => builder.Builtins.Call(HashRead.FromId(call.FunctionId).Function switch

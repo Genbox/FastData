@@ -20,7 +20,7 @@ class LookupTable
     {
         if ((fdVariable0 == static_cast<std::int32_t>(0)))
         {
-            if ((fdFunction1() == true))
+            if (fdFunction1())
             {
                 return static_cast<std::int32_t>(0);
             }

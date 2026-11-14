@@ -1,0 +1,13 @@
+﻿Before:
+fn Select(g#0: Bool) -> Bool {
+    if (g#0) {
+        return false;
+    } else {
+        return true;
+    }
+}
+
+After:
+fn Select(g#0: Bool) -> Bool {
+    return (g#0 == false);
+}

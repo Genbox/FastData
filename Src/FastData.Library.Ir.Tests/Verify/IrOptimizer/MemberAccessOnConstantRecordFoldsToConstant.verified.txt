@@ -1,0 +1,5 @@
+﻿Before:
+Record#0 { field0 = 13:I32 }.field0
+
+After:
+13:I32

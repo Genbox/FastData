@@ -1,0 +1,5 @@
+﻿Before:
+(v0:Bool && (v1:Bool && (v2:Bool && (v3:Bool && (v4:Bool && (v5:Bool && (v6:Bool && v7:Bool)))))))
+
+After:
+(((v0:Bool && v1:Bool) && (v2:Bool && v3:Bool)) && ((v4:Bool && v5:Bool) && (v6:Bool && v7:Bool)))

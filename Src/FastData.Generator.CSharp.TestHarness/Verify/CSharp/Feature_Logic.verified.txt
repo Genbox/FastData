@@ -23,7 +23,7 @@ internal static class LookupTable
         {
             if ((fdVariable0 == 0))
             {
-                if (((((fdFunction1(false, false) == false) && (fdFunction1(false, true) == false)) && (fdFunction1(true, false) == false)) && (fdFunction1(true, true) == true)))
+                if (((((fdFunction1(false, false) || fdFunction1(false, true)) || fdFunction1(true, false)) == false) && fdFunction1(true, true)))
                 {
                     return 0;
                 }
@@ -31,7 +31,7 @@ internal static class LookupTable
             }
             if ((fdVariable0 == 1))
             {
-                if (((((fdFunction2(false, false) == false) && (fdFunction2(false, true) == true)) && (fdFunction2(true, false) == true)) && (fdFunction2(true, true) == true)))
+                if ((((fdFunction2(false, false) == false) && fdFunction2(false, true)) && (fdFunction2(true, false) && fdFunction2(true, true))))
                 {
                     return 1;
                 }
@@ -39,7 +39,7 @@ internal static class LookupTable
             }
             if ((fdVariable0 == 2))
             {
-                if (((fdFunction3(false) == true) && (fdFunction3(true) == false)))
+                if ((fdFunction3(false) && (fdFunction3(true) == false)))
                 {
                     return 2;
                 }

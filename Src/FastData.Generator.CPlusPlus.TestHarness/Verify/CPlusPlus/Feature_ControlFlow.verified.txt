@@ -20,7 +20,7 @@ class LookupTable
     {
         if ((fdVariable0 == static_cast<std::int32_t>(0)))
         {
-            if ((((((fdFunction1(static_cast<std::int32_t>(-1)) == static_cast<std::int32_t>(0)) && (fdFunction1(static_cast<std::int32_t>(0)) == static_cast<std::int32_t>(0))) && (fdFunction1(static_cast<std::int32_t>(1)) == static_cast<std::int32_t>(1))) && (fdFunction1(static_cast<std::int32_t>(4)) == static_cast<std::int32_t>(4))) && (fdFunction1(static_cast<std::int32_t>(20)) == static_cast<std::int32_t>(16))))
+            if (((((fdFunction1(static_cast<std::int32_t>(-1)) == static_cast<std::int32_t>(0)) && (fdFunction1(static_cast<std::int32_t>(0)) == static_cast<std::int32_t>(0))) && ((fdFunction1(static_cast<std::int32_t>(1)) == static_cast<std::int32_t>(1)) && (fdFunction1(static_cast<std::int32_t>(4)) == static_cast<std::int32_t>(4)))) && (fdFunction1(static_cast<std::int32_t>(20)) == static_cast<std::int32_t>(16))))
             {
                 return static_cast<std::int32_t>(0);
             }
@@ -28,7 +28,7 @@ class LookupTable
         }
         if ((fdVariable0 == static_cast<std::int32_t>(1)))
         {
-            if (((((fdFunction2(static_cast<std::int32_t>(-5)) == static_cast<std::int32_t>(-1)) && (fdFunction2(static_cast<std::int32_t>(0)) == static_cast<std::int32_t>(0))) && (fdFunction2(static_cast<std::int32_t>(5)) == static_cast<std::int32_t>(1))) && (fdFunction2(static_cast<std::int32_t>(500)) == static_cast<std::int32_t>(2))))
+            if ((((fdFunction2(static_cast<std::int32_t>(-5)) == static_cast<std::int32_t>(-1)) && (fdFunction2(static_cast<std::int32_t>(0)) == static_cast<std::int32_t>(0))) && ((fdFunction2(static_cast<std::int32_t>(5)) == static_cast<std::int32_t>(1)) && (fdFunction2(static_cast<std::int32_t>(500)) == static_cast<std::int32_t>(2)))))
             {
                 return static_cast<std::int32_t>(1);
             }

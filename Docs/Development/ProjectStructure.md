@@ -14,7 +14,7 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Frontend`: Logic shared by the CLI, source generator, and PowerShell module: `AnalysisLevel` and its analysis presets, and `FrontendGenerator`, which generates from arrays whose element types are only known at runtime. It dispatches without reflection over a closed set: keys can be any integer type, `char`, `float`, `double`, or `string`; values can also be `bool`. Enums and other types are rejected.
 * `Src/FastData.Frontend.Tests`: Coverage for the frontend dispatch and analysis presets.
 * `Src/FastData.Library.Benchmarking`: In-process C# compilation and membership measurement, scheduled through a single-consumer queue.
-* `Src/FastData.Library.Ir`: Typed portable intermediate representation, validation, and interpreter.
+* `Src/FastData.Library.Ir`: Typed portable intermediate representation, validation, generic optimization, and interpreter.
 * `Src/FastData.Library.Testing`: Test vectors, test data, and Roslyn compilation helpers shared by the core, generator, and source generator tests and benchmarks.
 * `Src/FastData.Library.Encoding`: Independent integer codecs and ZigZag transforms. Encoding tests and benchmarks consume this library directly.
 * `Src/FastData.Library.Expressions`: Independent .NET expression optimization and operation counting.

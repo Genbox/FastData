@@ -1,0 +1,5 @@
+﻿Before:
+(3:I32 <= 2:I32)
+
+After:
+false

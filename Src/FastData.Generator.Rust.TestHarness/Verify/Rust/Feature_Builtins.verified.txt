@@ -32,7 +32,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 2i32))
         {
-            if (((((Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 0i32, Some("A")) == true) && (Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 1i32, Some("\u{e9}")) == true)) && (Self::fdFunction6(Some("prefix-suffix"), 7i32, Some("suffix")) == true)) && (Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 0i32, Some("B")) == false)))
+            if (((Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 0i32, Some("A")) && Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 1i32, Some("\u{e9}"))) && (Self::fdFunction6(Some("prefix-suffix"), 7i32, Some("suffix")) && (Self::fdFunction6(Some("A\u{e9}\u{1f600}z"), 0i32, Some("B")) == false))))
             {
                 return 2i32;
             }
@@ -40,7 +40,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 3i32))
         {
-            if (((Self::fdFunction8(Some("plain")) == true) && (Self::fdFunction8(Some("A\u{e9}\u{1f600}z")) == false)))
+            if ((Self::fdFunction8(Some("plain")) && (Self::fdFunction8(Some("A\u{e9}\u{1f600}z")) == false)))
             {
                 return 3i32;
             }
@@ -88,7 +88,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 9i32))
         {
-            if ((((((Self::fdFunction20(0u64) == 0i32) && (Self::fdFunction20(1u64) == 1i32)) && (Self::fdFunction20(240u64) == 4i32)) && (Self::fdFunction20(9223372036854775808u64) == 1i32)) && (Self::fdFunction20(18446744073709551615u64) == 64i32)))
+            if (((((Self::fdFunction20(0u64) == 0i32) && (Self::fdFunction20(1u64) == 1i32)) && ((Self::fdFunction20(240u64) == 4i32) && (Self::fdFunction20(9223372036854775808u64) == 1i32))) && (Self::fdFunction20(18446744073709551615u64) == 64i32)))
             {
                 return 9i32;
             }
@@ -96,7 +96,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 10i32))
         {
-            if ((((((Self::fdFunction22(0u64) == 64i32) && (Self::fdFunction22(1u64) == 0i32)) && (Self::fdFunction22(240u64) == 4i32)) && (Self::fdFunction22(9223372036854775808u64) == 63i32)) && (Self::fdFunction22(18446744073709551615u64) == 0i32)))
+            if (((((Self::fdFunction22(0u64) == 64i32) && (Self::fdFunction22(1u64) == 0i32)) && ((Self::fdFunction22(240u64) == 4i32) && (Self::fdFunction22(9223372036854775808u64) == 63i32))) && (Self::fdFunction22(18446744073709551615u64) == 0i32)))
             {
                 return 10i32;
             }

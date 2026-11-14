@@ -19,16 +19,25 @@ internal static class HashPrinter
         IrReturnStatement result => $"return {Value(result.Value, function)}",
         IrLoopStatement loop => $"while ({Value(loop.Condition, function)}) {{ {Block(loop.Body, function)} }}",
         IrIfStatement branch => $"if ({Value(branch.Condition, function)}) {{ {Block(branch.IfTrue, function)} }}" + (branch.IfFalse == null ? "" : $" else {{ {Block(branch.IfFalse, function)} }}"),
+        IrBreakStatement => "break",
+        IrContinueStatement => "continue",
         _ => throw new NotSupportedException(statement.GetType().Name)
     }));
 
     private static string Value(IrExpression expression, IrFunction? function) => expression switch
     {
         IrVariableExpression variable => function?.GetVariable(variable.VariableId).Name ?? (variable.VariableId.Value == 0 ? "hash" : "read"),
-        IrU64Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
-        IrI32Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
+        IrBoolLiteral literal => literal.Value ? "true" : "false",
+        IrU8Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
+        IrI8Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
+        IrU16Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
+        IrI16Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
         IrU32Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
+        IrI32Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
+        IrU64Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
+        IrI64Literal literal => literal.Value.ToString(CultureInfo.InvariantCulture),
         IrBinaryExpression binary => $"({Value(binary.Left, function)} {binary.Operation} {Value(binary.Right, function)})",
+        IrLogicalExpression logical => $"({Value(logical.Left, function)} {logical.Operation} {Value(logical.Right, function)})",
         IrConversionExpression conversion => $"({conversion.Type}){Value(conversion.Operand, function)}",
         IrFunctionCallExpression call => $"{HashRead.FromId(call.FunctionId).Name}({string.Join(", ", call.Arguments.Select(argument => Value(argument, function)))})",
         IrIndexExpression index => $"{Value(index.Collection, function)}[{Value(index.Index, function)}]",

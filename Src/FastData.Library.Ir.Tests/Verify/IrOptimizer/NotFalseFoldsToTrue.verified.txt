@@ -1,0 +1,5 @@
+﻿Before:
+(false == false)
+
+After:
+true

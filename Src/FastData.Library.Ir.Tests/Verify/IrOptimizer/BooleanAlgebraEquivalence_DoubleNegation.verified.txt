@@ -1,0 +1,5 @@
+﻿Before:
+((v0:Bool == false) == false)
+
+After:
+v0:Bool

@@ -1,0 +1,36 @@
+﻿Before:
+#0 fn Count(limit#0: U32) -> U32 {
+    var index#1: U32;
+    var count#2: U32;
+    index#1 = 0:U32;
+    count#2 = 0:U32;
+    while (((((index#1 + 1:U32) & 65535:U32) * ((index#1 + 1:U32) & 65535:U32)) <= limit#0)) {
+        index#1 = ((index#1 + 1:U32) & 65535:U32);
+        if ((index#1 == 2:U32)) {
+            continue;
+        }
+        count#2 = (count#2 + 1:U32);
+    }
+    return count#2;
+}
+
+After:
+#0 fn Count(limit#0: U32) -> U32 {
+    var index#1: U32;
+    var count#2: U32;
+    var temporary2#3: U32;
+    index#1 = 0:U32;
+    count#2 = 0:U32;
+    while (true) {
+        temporary2#3 = ((index#1 + 1:U32) & 65535:U32);
+        if (((temporary2#3 * temporary2#3) > limit#0)) {
+            break;
+        }
+        index#1 = ((index#1 + 1:U32) & 65535:U32);
+        if ((index#1 == 2:U32)) {
+            continue;
+        }
+        count#2 = (count#2 + 1:U32);
+    }
+    return count#2;
+}

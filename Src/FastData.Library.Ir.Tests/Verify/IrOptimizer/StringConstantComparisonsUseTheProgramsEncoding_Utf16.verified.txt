@@ -1,0 +1,5 @@
+﻿Before:
+("\uD83D\uDE00":String < "\uE000":String)
+
+After:
+true

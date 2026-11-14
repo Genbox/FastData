@@ -101,8 +101,8 @@ internal static class StaticData
             while ((fdVariable1 > 0))
             {
                 fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ ((ulong)ReadU16(fdVariable0, fdVariable2)));
-                fdVariable2 = ((int)(((uint)fdVariable2) + ((uint)2)));
-                fdVariable1 = ((int)(((uint)fdVariable1) - ((uint)2)));
+                fdVariable2 = ((int)(((uint)fdVariable2) + 2U));
+                fdVariable1 = ((int)(((uint)fdVariable1) - 2U));
             }
             fdVariable3 = (352654597UL + (fdVariable3 * 1566083941UL));
             return fdVariable3;

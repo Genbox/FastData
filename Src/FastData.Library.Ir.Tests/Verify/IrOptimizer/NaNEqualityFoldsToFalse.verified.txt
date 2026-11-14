@@ -1,0 +1,5 @@
+﻿Before:
+(NaN:F64 [0xFFF8000000000000] == NaN:F64 [0xFFF8000000000000])
+
+After:
+false

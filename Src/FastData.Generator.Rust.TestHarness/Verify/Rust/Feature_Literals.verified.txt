@@ -16,7 +16,7 @@ impl LookupTable
     {
         if ((fdVariable0 == 0i32))
         {
-            if ((Self::fdFunction1() == true))
+            if (Self::fdFunction1())
             {
                 return 0i32;
             }

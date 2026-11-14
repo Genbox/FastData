@@ -116,7 +116,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 8i32))
         {
-            if (((((((Self::fdFunction9(0i32)).to_bits() as u32) == 2147483648u32) && (((Self::fdFunction9(1i32)).to_bits() as u32) == 2143289410u32)) && (((Self::fdFunction9(2i32)).to_bits() as u32) == 4286578688u32)) && (((Self::fdFunction9(3i32)).to_bits() as u32) == 1u32)))
+            if ((((((Self::fdFunction9(0i32)).to_bits() as u32) == 2147483648u32) && (((Self::fdFunction9(1i32)).to_bits() as u32) == 2143289410u32)) && ((((Self::fdFunction9(2i32)).to_bits() as u32) == 4286578688u32) && (((Self::fdFunction9(3i32)).to_bits() as u32) == 1u32))))
             {
                 return 8i32;
             }
@@ -124,7 +124,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 9i32))
         {
-            if (((((((Self::fdFunction10(0i32)).to_bits() as u64) == 9223372036854775808u64) && (((Self::fdFunction10(1i32)).to_bits() as u64) == 9221120237041090626u64)) && (((Self::fdFunction10(2i32)).to_bits() as u64) == 18442240474082181120u64)) && (((Self::fdFunction10(3i32)).to_bits() as u64) == 1u64)))
+            if ((((((Self::fdFunction10(0i32)).to_bits() as u64) == 9223372036854775808u64) && (((Self::fdFunction10(1i32)).to_bits() as u64) == 9221120237041090626u64)) && ((((Self::fdFunction10(2i32)).to_bits() as u64) == 18442240474082181120u64) && (((Self::fdFunction10(3i32)).to_bits() as u64) == 1u64))))
             {
                 return 9i32;
             }
@@ -132,7 +132,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 10i32))
         {
-            if ((((Self::fdFunction11(0i32) == true) && (Self::fdFunction11(1i32) == false)) && (Self::fdFunction11(2i32) == true)))
+            if (((Self::fdFunction11(0i32) && (Self::fdFunction11(1i32) == false)) && Self::fdFunction11(2i32)))
             {
                 return 10i32;
             }
@@ -148,7 +148,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 12i32))
         {
-            if (((((Self::fdFunction13(0i32) == false) && (Self::fdFunction13(1i32) == true)) && (Self::fdFunction13(2i32) == false)) && (Self::fdFunction13(3i32) == false)))
+            if ((((Self::fdFunction13(0i32) == false) && Self::fdFunction13(1i32)) && ((Self::fdFunction13(2i32) == false) && (Self::fdFunction13(3i32) == false))))
             {
                 return 12i32;
             }
@@ -156,7 +156,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 13i32))
         {
-            if (((((Self::fdFunction14(0i32) == false) && (Self::fdFunction14(1i32) == true)) && (Self::fdFunction14(2i32) == false)) && (Self::fdFunction14(3i32) == false)))
+            if ((((Self::fdFunction14(0i32) == false) && Self::fdFunction14(1i32)) && ((Self::fdFunction14(2i32) == false) && (Self::fdFunction14(3i32) == false))))
             {
                 return 13i32;
             }
@@ -172,7 +172,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 15i32))
         {
-            if ((((Self::fdFunction16(0i32) == false) && (Self::fdFunction16(2i32) == true)) && (Self::fdFunction16(3i32) == false)))
+            if ((((Self::fdFunction16(0i32) == false) && Self::fdFunction16(2i32)) && (Self::fdFunction16(3i32) == false)))
             {
                 return 15i32;
             }
@@ -188,7 +188,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 17i32))
         {
-            if (((Self::fdFunction18(0i32) == false) && (Self::fdFunction18(3i32) == true)))
+            if (((Self::fdFunction18(0i32) == false) && Self::fdFunction18(3i32)))
             {
                 return 17i32;
             }
@@ -204,7 +204,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 19i32))
         {
-            if (((Self::fdFunction20(0i32) == true) && (Self::fdFunction20(3i32) == false)))
+            if ((Self::fdFunction20(0i32) && (Self::fdFunction20(3i32) == false)))
             {
                 return 19i32;
             }

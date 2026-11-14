@@ -22,7 +22,7 @@ Shared lowering, lookup contracts, and backend preparation for IR-based FastData
 
 ## Prepare for a backend
 
-Preparation owns aggregate discovery, storage names, dependency order, and rendering metadata. `PreparedFunction.Function` retains the original core `IrFunction`; preparation adds only generated names and call bindings. Emitters pair the original parameter and local declarations with generated variable names, without allocating prepared declarations for each variable. Every core expression exposes its result `Type`; emitters read operand types directly, without a preparation resolver or type hints. One callable table supplies generated names and native builtin choices, including aliases to portable fallback functions. Function preparation resolves the entire call table, including fallback aliases, before creating prepared functions. Every `PreparedFunction` requires explicit call bindings; functions with no core calls pass an empty list. Fallback functions are appended after the original functions. Fallback builders are created on demand, and their call remapping is an ordered list. Emitters render the original nodes using that information; preparation never rewrites a body. Semantic transformations belong in core IR before preparation.
+`PreparedFunction.Function` holds optimized IR for emission. `PreparedLookup.Lookup` holds the validated original for reference execution. Preparation binds names, native builtins, and portable fallbacks.
 
 `PreparedRecord.Record` retains the original record declaration alongside generated field names; no per-field declaration wrappers are created. Backend function formatting receives only the generated name, return type, rendered parameters, and body.
 

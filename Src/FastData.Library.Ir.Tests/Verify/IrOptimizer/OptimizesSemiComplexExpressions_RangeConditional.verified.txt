@@ -1,0 +1,13 @@
+﻿Before:
+fn Select(x#0: U32, y#1: U32, b#2: Bool) -> Bool {
+    if (((x#0 > 3:U32) && (x#0 > 5:U32))) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+After:
+fn Select(x#0: U32, y#1: U32, b#2: Bool) -> Bool {
+    return (x#0 > 5:U32);
+}

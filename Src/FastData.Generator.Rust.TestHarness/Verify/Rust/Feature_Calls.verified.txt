@@ -32,7 +32,7 @@ impl LookupTable
         }
         if ((fdVariable0 == 2i32))
         {
-            if (((Self::fdFunction3(Some("hello"), 5i32) == true) && (Self::fdFunction3(Some("hi"), 5i32) == false)))
+            if ((Self::fdFunction3(Some("hello"), 5i32) && (Self::fdFunction3(Some("hi"), 5i32) == false)))
             {
                 return 2i32;
             }

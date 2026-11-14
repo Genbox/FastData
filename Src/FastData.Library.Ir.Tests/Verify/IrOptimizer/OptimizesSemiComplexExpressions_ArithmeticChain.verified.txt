@@ -1,0 +1,9 @@
+﻿Before:
+fn Evaluate(x#0: U32, y#1: U32, b#2: Bool) -> U32 {
+    return (((x#0 + 0:U32) * 1:U32) + (2:U32 + 3:U32));
+}
+
+After:
+fn Evaluate(x#0: U32, y#1: U32, b#2: Bool) -> U32 {
+    return (x#0 + 5:U32);
+}

@@ -23,7 +23,7 @@ internal static class LookupTable
         {
             if ((fdVariable0 == 0))
             {
-                if ((((((fdFunction1(-1) == 0) && (fdFunction1(0) == 0)) && (fdFunction1(1) == 1)) && (fdFunction1(4) == 4)) && (fdFunction1(20) == 16)))
+                if (((((fdFunction1(-1) == 0) && (fdFunction1(0) == 0)) && ((fdFunction1(1) == 1) && (fdFunction1(4) == 4))) && (fdFunction1(20) == 16)))
                 {
                     return 0;
                 }
@@ -31,7 +31,7 @@ internal static class LookupTable
             }
             if ((fdVariable0 == 1))
             {
-                if (((((fdFunction2(-5) == -1) && (fdFunction2(0) == 0)) && (fdFunction2(5) == 1)) && (fdFunction2(500) == 2)))
+                if ((((fdFunction2(-5) == -1) && (fdFunction2(0) == 0)) && ((fdFunction2(5) == 1) && (fdFunction2(500) == 2))))
                 {
                     return 1;
                 }

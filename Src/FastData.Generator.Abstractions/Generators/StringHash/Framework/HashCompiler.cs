@@ -11,6 +11,7 @@ internal sealed class HashCompiler
     private readonly IrFunction _function;
     private readonly ILGenerator _il;
     private readonly LocalBuilder[] _locals;
+    private readonly Stack<(Label Test, Label Done)> _loops = new Stack<(Label Test, Label Done)>();
 
     private HashCompiler(ILGenerator il, IrFunction function)
     {
@@ -79,12 +80,22 @@ internal sealed class HashCompiler
                 case IrLoopStatement loop:
                     Label test = _il.DefineLabel();
                     Label body = _il.DefineLabel();
+                    Label loopDone = _il.DefineLabel();
+                    _loops.Push((test, loopDone));
                     _il.Emit(OpCodes.Br, test);
                     _il.MarkLabel(body);
                     Block(loop.Body);
                     _il.MarkLabel(test);
                     Value(loop.Condition);
                     _il.Emit(OpCodes.Brtrue, body);
+                    _il.MarkLabel(loopDone);
+                    _loops.Pop();
+                    break;
+                case IrBreakStatement:
+                    _il.Emit(OpCodes.Br, _loops.Peek().Done);
+                    break;
+                case IrContinueStatement:
+                    _il.Emit(OpCodes.Br, _loops.Peek().Test);
                     break;
                 default: throw new NotSupportedException($"Unsupported hash statement: {statement.GetType().Name}.");
             }
@@ -137,6 +148,15 @@ internal sealed class HashCompiler
             case IrFunctionCallExpression call:
                 foreach (IrExpression argument in call.Arguments) Value(argument);
                 _il.Emit(OpCodes.Call, HashRead.FromId(call.FunctionId).Method);
+                break;
+            case IrLogicalExpression logical:
+                Label logicalDone = _il.DefineLabel();
+                Value(logical.Left);
+                _il.Emit(OpCodes.Dup);
+                _il.Emit(logical.Operation == LogicalOperation.AndAlso ? OpCodes.Brfalse : OpCodes.Brtrue, logicalDone);
+                _il.Emit(OpCodes.Pop);
+                Value(logical.Right);
+                _il.MarkLabel(logicalDone);
                 break;
             case IrBinaryExpression binary:
                 Value(binary.Left);

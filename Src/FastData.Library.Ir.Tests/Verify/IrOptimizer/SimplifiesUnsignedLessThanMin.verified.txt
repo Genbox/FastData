@@ -1,0 +1,5 @@
+﻿Before:
+(v0:U32 < 0:U32)
+
+After:
+false

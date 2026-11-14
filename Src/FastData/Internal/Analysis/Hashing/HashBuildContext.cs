@@ -1,6 +1,7 @@
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Optimization;
 
 namespace Genbox.FastData.Internal.Analysis.Hashing;
 
@@ -9,6 +10,10 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
 {
     // Declarations carry names and types, not runtime state. IDs remain local to each function.
     private static readonly IrVariable[] _stringParameters = [new IrVariable("data", IrType.ArrayOf(IrType.U8)), new IrVariable("length", IrType.I32)];
+    private static readonly IrOptimizerOptions _optimizerOptions = new IrOptimizerOptions
+    {
+        FunctionEffects = static id => id.Value >= 0 && id.Value < HashRead.Count ? IrFunctionEffects.Pure : IrFunctionEffects.None
+    };
     private readonly List<IrVariable> _locals = new List<IrVariable>();
     private readonly IrVariable[] _parameters = parameters;
     private List<IrData>? _data;
@@ -40,8 +45,9 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
         bodyStatements.Add(new IrReturnStatement(result));
         IrBlock body = new IrBlock(bodyStatements);
         IrFunction function = new IrFunction("Hash", IrType.U64, _parameters, _locals.ToArray(), body);
-        (int nodes, int operations) = Count(body);
-        nodes += 1 + _parameters.Length + _locals.Count;
+        function = IrOptimizer.Optimize(function, _optimizerOptions);
+        (int nodes, int operations) = Count(function.Body);
+        nodes += 1 + function.Parameters.Count + function.Locals.Count;
         return new HashProgram(function, _data?.ToArray() ?? [], nodes, operations);
     }
 
@@ -83,6 +89,11 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
                 (int ln, int lo) = Count(binary.Left);
                 (int rn2, int ro2) = Count(binary.Right);
                 return (1 + ln + rn2, 1 + lo + ro2);
+            case IrLogicalExpression logical:
+                (int ll, int lo2) = Count(logical.Left);
+                (int lr, int ro3) = Count(logical.Right);
+                return (1 + ll + lr, 1 + lo2 + ro3);
+            case IrBreakStatement or IrContinueStatement: return (1, 0);
             case IrConversionExpression conversion:
                 (int vn, int vo) = Count(conversion.Operand);
                 return (1 + vn, 1 + vo);

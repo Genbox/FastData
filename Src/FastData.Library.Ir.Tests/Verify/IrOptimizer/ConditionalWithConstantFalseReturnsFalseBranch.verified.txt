@@ -1,0 +1,13 @@
+﻿Before:
+fn Select(x#0: I32) -> I32 {
+    if (false) {
+        return 1:I32;
+    } else {
+        return x#0;
+    }
+}
+
+After:
+fn Select(x#0: I32) -> I32 {
+    return x#0;
+}

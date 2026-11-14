@@ -98,6 +98,7 @@ internal static class BruteForceHashEvaluator
             return hash => unchecked(hash * factor);
         if (expression is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } xor && xor.Left == hashExpr && TryShift(xor.Right, hashExpr, out int shift))
             return hash => hash ^ (hash >> shift);
+
         return context.Finish([], expression).CompileNumeric();
     }
 
