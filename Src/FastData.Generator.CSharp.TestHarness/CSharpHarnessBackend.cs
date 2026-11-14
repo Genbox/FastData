@@ -21,10 +21,10 @@ public sealed class CSharpHarnessBackend : HarnessBackend
     public override CodeGenerator Generator() => new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("LookupTable"));
 
     public override string BuildCommand(string id, bool benchmark) => $"""
-                                                                       find /usr/share/dotnet/packs/Microsoft.NETCore.App.Ref/{RuntimeVersion}/ref/net10.0 -name '*.dll' -printf '-r:%p\n' > refs.rsp
+                                                                       find /usr/share/dotnet/packs/Microsoft.NETCore.App.Ref/{RuntimeVersion}/ref/net10.0 -name '*.dll' -printf '-r:%p\n' > {id}.rsp
                                                                        dotnet /usr/share/dotnet/sdk/{SdkVersion}/Roslyn/bincore/csc.dll \
                                                                            -nologo -noconfig -nostdlib+ -nullable:enable -langversion:latest \
-                                                                           -optimize{(benchmark ? "+" : "-")} -target:exe -out:{id}.dll @refs.rsp {id}.cs
+                                                                           -optimize{(benchmark ? "+" : "-")} -target:exe -out:{id}.dll @{id}.rsp {id}.cs
                                                                        """;
 
     // The compiler's own runtime config is reused, so no per-case runtimeconfig.json is needed.

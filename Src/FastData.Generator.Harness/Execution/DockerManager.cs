@@ -14,6 +14,7 @@ internal sealed class DockerManager : IAsyncDisposable
     private readonly DockerClientConfiguration _configuration = new DockerClientConfiguration();
     private readonly string _containerPrefix;
     private readonly ConcurrentDictionary<string, string> _containers = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _containerGate = new SemaphoreSlim(1, 1);
     private readonly string? _cpuSet;
     private readonly string _runId = Guid.NewGuid().ToString("N");
 
@@ -31,6 +32,7 @@ internal sealed class DockerManager : IAsyncDisposable
     {
         await RemoveCreatedContainersAsync(CancellationToken.None);
         _containers.Clear();
+        _containerGate.Dispose();
         _client.Dispose();
         _configuration.Dispose();
     }
@@ -59,8 +61,6 @@ internal sealed class DockerManager : IAsyncDisposable
 
     public async Task<ProcessResult> RunInContainerAsync(string imageId, string workDir, string command, CancellationToken token = default)
     {
-        await EnsureImageAsync(imageId, token).ConfigureAwait(false);
-
         string containerId = await GetOrCreateContainerAsync(imageId, workDir, token).ConfigureAwait(false);
         (string standardOutput, string standardError, int exitCode) = await ExecInContainerAsync(containerId, command, token).ConfigureAwait(false);
 
@@ -95,9 +95,21 @@ internal sealed class DockerManager : IAsyncDisposable
         if (_containers.TryGetValue(sourceDirectoryKey, out string? containerId))
             return containerId;
 
-        string newContainerId = await CreatePersistentContainerAsync(imageId, workDir, token).ConfigureAwait(false);
-        _containers.TryAdd(sourceDirectoryKey, newContainerId);
-        return newContainerId;
+        await _containerGate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            if (_containers.TryGetValue(sourceDirectoryKey, out containerId))
+                return containerId;
+
+            await EnsureImageAsync(imageId, token).ConfigureAwait(false);
+            string newContainerId = await CreatePersistentContainerAsync(imageId, workDir, token).ConfigureAwait(false);
+            _containers[sourceDirectoryKey] = newContainerId;
+            return newContainerId;
+        }
+        finally
+        {
+            _containerGate.Release();
+        }
     }
 
     private async Task<string> CreatePersistentContainerAsync(string imageId, string workDir, CancellationToken token)
@@ -125,7 +137,15 @@ internal sealed class DockerManager : IAsyncDisposable
             }
         }, token).ConfigureAwait(false);
 
-        await _client.Containers.StartContainerAsync(created.ID, new ContainerStartParameters(), token).ConfigureAwait(false);
+        try
+        {
+            await _client.Containers.StartContainerAsync(created.ID, new ContainerStartParameters(), token).ConfigureAwait(false);
+        }
+        catch
+        {
+            await RemoveContainerAsync(created.ID, CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
 
         return created.ID;
     }
