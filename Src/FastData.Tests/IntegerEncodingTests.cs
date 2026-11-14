@@ -341,6 +341,31 @@ public class IntegerEncodingTests(ITestOutputHelper output)
         Assert.Equal(3, bytesRead);
     }
 
+    [Theory]
+    [InlineData("F005FFFFFFFFFFFFFF", 0x05UL, 2)]
+    [InlineData("F10102", 0x0201UL, 3)]
+    [InlineData("F2010203", 0x030201UL, 4)]
+    internal void Vu128UInt64DecodesShortBinaryPayloads(string hex, ulong expected, int expectedLength)
+    {
+        Assert.True(Vu128Encoding.Instance.TryDecode(FromHex(hex), out ulong decoded, out int bytesRead));
+        Assert.Equal(expected, decoded);
+        Assert.Equal(expectedLength, bytesRead);
+    }
+
+    [Fact]
+    internal void GitPackRejectsOffsetsThatOverflow()
+    {
+        //The 9-byte prefix decodes to 2^57-1; one more byte would need (2^57 << 7), which does not fit
+        byte[] buffer = new byte[GitPackEncoding.Instance.MaxEncodedLength];
+        int length = GitPackEncoding.Instance.Encode((1UL << 57) - 1, buffer);
+        Assert.Equal(9, length);
+        buffer[8] |= 0x80;
+
+        Assert.False(GitPackEncoding.Instance.TryDecode(buffer, out ulong value, out int bytesRead));
+        Assert.Equal(0UL, value);
+        Assert.Equal(0, bytesRead);
+    }
+
     [Fact]
     internal void Vu128EncodeDoesNotOverwriteAfterReturnedLength()
     {

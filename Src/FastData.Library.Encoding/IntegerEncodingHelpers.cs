@@ -130,6 +130,9 @@ internal static class IntegerEncodingHelpers
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ulong ReadUInt64LE(ReadOnlySpan<byte> source, int length) => length switch
     {
+        1 => source[0],
+        2 => ReadUInt16LittleEndian(source),
+        3 => ReadUInt16LittleEndian(source) | ((ulong)source[2] << 16),
         4 => ReadUInt32LittleEndian(source),
         5 => ReadUInt32LittleEndian(source) | ((ulong)source[4] << 32),
         6 => ReadUInt32LittleEndian(source) | ((ulong)source[4] << 32) | ((ulong)source[5] << 40),

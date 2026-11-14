@@ -64,7 +64,7 @@ public sealed class GitPackEncoding : IIntegerEncoding
 
         while ((c & 0x80) != 0)
         {
-            if (value > (ulong.MaxValue - 1) >> 7)
+            if (value >= ulong.MaxValue >> 7)
             {
                 value = 0;
                 bytesRead = 0;
