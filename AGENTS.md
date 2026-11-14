@@ -85,7 +85,7 @@
 - Preserve single-line blocks when already single-line (`csharp_preserve_single_line_blocks = true`).
 - No space after casts (`csharp_space_after_cast = false`).
 - Prefer explicit object creation types even when type is evident.
-- Braces are required for multiline control blocks; keep single-line statements compact when already single-line.
+- Braces are required for multiline control blocks; place single-statement control bodies on the next line.
 - Use expression-bodied members for simple, single-expression methods/properties.
 - Prefer guard clauses and early returns for input validation.
 - Use `InvalidOperationException` for invalid state, `ArgumentException`/`ArgumentOutOfRangeException` for bad inputs.
@@ -109,7 +109,8 @@
 - Avoid implicit object creation; be explicit with `new TypeName(...)`.
 - Keep attribute placement and formatting consistent with existing files.
 - Avoid excessive blank lines around fields and members.
-- Keep embedded statements on their own line unless already single-line.
+- Keep embedded statements on their own line, including single-statement `if` bodies.
+- Leave one blank line after a completed `if` statement before the next statement; keep `else` attached to its `if`.
 
 ## Naming Conventions
 - Types and public members: `PascalCase`.
