@@ -1,4 +1,5 @@
 using Genbox.FastData.Generators.EarlyExits;
+using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Interop;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -6,7 +7,7 @@ using Genbox.FastData.Library.Ir.Visiting;
 
 namespace Genbox.FastData.Internal;
 
-using static Genbox.FastData.Library.Ir.Building.IrFactory;
+using static IrFactory;
 
 /// <summary>Counts predicate operations; cached reads are locals and helper calls count once.</summary>
 internal sealed class EarlyExitOperationCounter : IrWalker

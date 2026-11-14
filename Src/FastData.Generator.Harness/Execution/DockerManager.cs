@@ -12,9 +12,9 @@ internal sealed class DockerManager : IAsyncDisposable
     private const string DefaultContainerPrefix = "fastdata";
     private readonly DockerClient _client;
     private readonly DockerClientConfiguration _configuration = new DockerClientConfiguration();
+    private readonly SemaphoreSlim _containerGate = new SemaphoreSlim(1, 1);
     private readonly string _containerPrefix;
     private readonly ConcurrentDictionary<string, string> _containers = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
-    private readonly SemaphoreSlim _containerGate = new SemaphoreSlim(1, 1);
     private readonly string? _cpuSet;
     private readonly string _runId = Guid.NewGuid().ToString("N");
 
@@ -96,6 +96,7 @@ internal sealed class DockerManager : IAsyncDisposable
             return containerId;
 
         await _containerGate.WaitAsync(token).ConfigureAwait(false);
+
         try
         {
             if (_containers.TryGetValue(sourceDirectoryKey, out containerId))

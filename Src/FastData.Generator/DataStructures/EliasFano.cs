@@ -60,6 +60,7 @@ internal static class EliasFano<TKey, TValue>
         IrVariableId word = lowering.Builder.FindLocal("word", IrType.I32);
         IrVariableId window = lowering.Builder.FindLocal("window", IrType.U64);
         IrVariableId currentHigh = lowering.Builder.FindLocal("currentHigh", IrType.I64);
+
         // The structure's mandatory exits have already rejected keys outside the stored range.
         List<IrStatement> body =
         [

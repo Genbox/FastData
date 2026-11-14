@@ -1,6 +1,6 @@
 using System.Globalization;
-using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generator.Building;
+using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits;
 using Genbox.FastData.Library.Ir.Interop;
 using Genbox.FastData.Library.Ir.Model;
@@ -13,25 +13,12 @@ internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExit
 {
     private readonly List<IrStatement> _statements = new List<IrStatement>();
     private readonly Dictionary<(int Offset, bool IgnoreCase), IrExpression> _units = new Dictionary<(int, bool), IrExpression>();
-    private IrExpression? _length;
     private IrFunctionId? _fold = builder.Keys.FoldFunctionId;
-
-    internal List<IrStatement> Build()
-    {
-        foreach (IEarlyExit exit in plan.Exits)
-        {
-            IrExpression condition = plan.GetCondition(exit, this);
-            _statements.Add(If(condition, Return(I32(-1))));
-        }
-        return _statements;
-    }
+    private IrExpression? _length;
 
     public IrExpression Key => Read(builder.KeyParameterId);
 
-    public IrExpression Length()
-    {
-        return _length ??= Cache("length", builder.Text.Length(Key));
-    }
+    public IrExpression Length() => _length ??= Cache("length", builder.Text.Length(Key));
 
     public IrExpression UnitAt(int offset, bool ignoreCase)
     {
@@ -54,6 +41,17 @@ internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExit
     }
 
     public IrExpression IsAscii() => builder.Text.IsAscii(Key);
+
+    internal List<IrStatement> Build()
+    {
+        foreach (IEarlyExit exit in plan.Exits)
+        {
+            IrExpression condition = plan.GetCondition(exit, this);
+            _statements.Add(If(condition, Return(I32(-1))));
+        }
+
+        return _statements;
+    }
 
     private IrExpression Cache(string name, IrExpression value)
     {

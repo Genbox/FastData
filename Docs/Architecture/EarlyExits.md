@@ -150,7 +150,6 @@ The flow is:
 10. When optimization is enabled, `EarlyExitOptimizer` simplifies the IR predicates.
 11. The language generator emits the checks into the shared lookup search function.
 
-
 String candidates come from `StringEarlyExits.ProduceCandidates()`.
 
 ### String Helper Contract
@@ -321,7 +320,6 @@ When two list entries are merged, the later index must be removed first. Removin
 
 `EarlyExitOptimizer` simplifies built-in IR predicates after construction. It reduces boolean constants, redundant conversions, integral arithmetic and bitwise identities, and comparisons with type bounds. Integral wrapping and floating-point NaN behavior are preserved.
 
-
 ## IR lowering
 
 `LookupFunctions.EarlyExits()` lowers the `EarlyExitPlan` directly through `EarlyExitLowerer` into the shared slot-search function: an early-exit condition returns the missing-slot marker `-1` before the structure search runs.
@@ -331,7 +329,6 @@ The public APIs consume that same search result. `Contains` returns whether the 
 ## Helper Function Emission
 
 String exits construct typed text operations through `IEarlyExitIrContext` without separate helper flags. Length and unit reads use the target encoding; suffix checks derive their position from the encoded fragment. Backend preparation resolves native implementations or shared IR fallbacks from the IR declarations, and emission includes the required helpers. Generator configurations no longer carry a duplicate helper-function mask.
-
 
 Ignore-case lookup helpers, such as case-insensitive compare and equality in C++ and Rust, are emitted when the string generator config has `IgnoreCase = true`.
 

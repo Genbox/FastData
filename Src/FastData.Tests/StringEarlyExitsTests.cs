@@ -94,7 +94,6 @@ public class StringEarlyExitsTests
 
         Assert.DoesNotContain(exits, static x => x is UnitAtLessThanEarlyExit or UnitAtGreaterThanEarlyExit);
 
-
         foreach (IEarlyExit exit in exits)
         {
             Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);

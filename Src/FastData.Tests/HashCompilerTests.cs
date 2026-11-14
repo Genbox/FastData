@@ -48,6 +48,7 @@ public sealed class HashCompilerTests
         IrVariable[] parameters = [new IrVariable("a", valueType), new IrVariable("b", operandType)];
         IrExpression left = IrFactory.Read(new IrVariableId(0, valueType));
         IrExpression right = IrFactory.Read(new IrVariableId(1, operandType));
+
         // Widen the result so truncation of the arithmetic itself is observable.
         IrExpression result = new IrConversionExpression(IrType.U32, ConversionKind.Numeric, IrFactory.Binary(operation, left, right));
         IrBlock body = IrFactory.Block(IrFactory.Return(result));

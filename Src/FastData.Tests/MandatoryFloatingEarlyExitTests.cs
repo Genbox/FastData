@@ -9,7 +9,7 @@ using Genbox.FastData.Library.Ir.Model;
 
 namespace Genbox.FastData.Tests;
 
-using static Genbox.FastData.Library.Ir.Building.IrFactory;
+using static IrFactory;
 
 public class MandatoryFloatingEarlyExitTests
 {

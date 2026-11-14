@@ -59,6 +59,7 @@ public static class ExprOptimizer
         while (true)
         {
             Expression optimized = current;
+
             foreach (Func<Expression, Expression>[] group in ReductionGroups)
             {
                 foreach (Func<Expression, Expression> method in group)

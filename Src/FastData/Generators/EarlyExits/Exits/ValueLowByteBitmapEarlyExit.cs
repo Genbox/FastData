@@ -1,7 +1,6 @@
 using System.Numerics;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
-using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
@@ -14,10 +13,10 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Word3">The bitmap of accepted low-byte values from 192 through 255.</param>
 public sealed record ValueLowByteBitmapEarlyExit(ulong Word0, ulong Word1, ulong Word2, ulong Word3) : IEarlyExit
 {
-    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.LowByteBitmap(context.Key, Word0, Word1, Word2, Word3);
-
     /// <summary>Gets the fraction of low-byte values represented by the bitmap.</summary>
     public float AcceptedDensity => (BitOperations.PopCount(Word0) + BitOperations.PopCount(Word1) + BitOperations.PopCount(Word2) + BitOperations.PopCount(Word3)) / 256f;
+
+    IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.LowByteBitmap(context.Key, Word0, Word1, Word2, Word3);
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other) => false;

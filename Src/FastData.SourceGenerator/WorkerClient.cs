@@ -66,6 +66,7 @@ internal static class WorkerClient
     private static string ExtractWorker()
     {
         byte[] zip;
+
         using (Stream resource = OpenResource())
         using (MemoryStream buffer = new MemoryStream())
         {
@@ -74,6 +75,7 @@ internal static class WorkerClient
         }
 
         StringBuilder name = new StringBuilder("FastData-");
+
         using (SHA256 hash = SHA256.Create())
         {
             byte[] digest = hash.ComputeHash(zip);
@@ -88,6 +90,7 @@ internal static class WorkerClient
 
         // Extract into a private sibling and publish it with an atomic move, so the final directory is never partial.
         string temp = Path.Combine(root, name + "-" + Guid.NewGuid().ToString("N") + ".tmp");
+
         try
         {
             Extract(zip, temp);

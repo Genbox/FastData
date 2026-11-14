@@ -4,6 +4,7 @@ using Genbox.FastData.Generator.Lowering;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits;
+using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Interop;
 using Genbox.FastData.Library.Ir.Model;
@@ -11,7 +12,7 @@ using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Tests;
 
-using static Genbox.FastData.Library.Ir.Building.IrFactory;
+using static IrFactory;
 
 internal static class EarlyExitTestEvaluator
 {

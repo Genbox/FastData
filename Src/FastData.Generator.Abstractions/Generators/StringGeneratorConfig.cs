@@ -1,7 +1,7 @@
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Generators.Enums;
 using Genbox.FastData.Generators.EarlyExits;
+using Genbox.FastData.Generators.Enums;
 using Genbox.FastData.Generators.StringHash.Framework;
 using JetBrains.Annotations;
 

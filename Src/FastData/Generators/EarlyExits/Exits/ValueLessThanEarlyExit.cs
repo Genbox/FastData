@@ -20,10 +20,10 @@ public sealed record ValueLessThanEarlyExit<T>(T Value) : INumericLowerBound, IE
         ? unchecked(ulong.CreateTruncating(Value) - ulong.CreateTruncating(T.MinValue))
         : ulong.CreateSaturating(double.CreateChecked(Value) - double.CreateChecked(T.MinValue));
 
+    /// <inheritdoc />
+    public bool IsWorseThan(IEarlyExit other) => (other is ValueOutOfRangeEarlyExit<T> range && Value <= range.Min) || (other is NaNOrOutOfRangeEarlyExit<T> guard && Value <= guard.Minimum) || (other is ValueLessThanEarlyExit<T> otherExit && Value < otherExit.Value);
+
     IEarlyExit? INumericLowerBound.Merge(IEarlyExit upper) => upper is ValueGreaterThanEarlyExit<T> bound
         ? new ValueOutOfRangeEarlyExit<T>(Value, bound.Value, KeyspaceSize, bound.KeyspaceSize)
         : null;
-
-    /// <inheritdoc />
-    public bool IsWorseThan(IEarlyExit other) => (other is ValueOutOfRangeEarlyExit<T> range && Value <= range.Min) || (other is NaNOrOutOfRangeEarlyExit<T> guard && Value <= guard.Minimum) || (other is ValueLessThanEarlyExit<T> otherExit && Value < otherExit.Value);
 }

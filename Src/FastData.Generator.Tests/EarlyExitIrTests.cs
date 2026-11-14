@@ -5,6 +5,7 @@ using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits;
 using Genbox.FastData.Generators.EarlyExits.Exits;
+using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Interop;
 using Genbox.FastData.Library.Ir.Model;
@@ -14,7 +15,7 @@ using Genbox.FastData.Library.Ir.Visiting;
 
 namespace Genbox.FastData.Generator.Tests;
 
-using static Genbox.FastData.Library.Ir.Building.IrFactory;
+using static IrFactory;
 
 public class EarlyExitIrTests
 {
@@ -43,6 +44,7 @@ public class EarlyExitIrTests
             Check(new EqualsAtEarlyExit("ab", -1, true), "xxac", "xxAB", optimize, encoding);
             Check(new IsAsciiOnlyEarlyExit(), "Æ", "a", optimize, encoding);
         }
+
         Check(new ValueLessThanEarlyExit<int>(0), -1, 0, optimize);
         Check(new ValueGreaterThanEarlyExit<int>(0), 1, 0, optimize);
         Check(new ValueNotEqualEarlyExit<int>(0), 1, 0, optimize);

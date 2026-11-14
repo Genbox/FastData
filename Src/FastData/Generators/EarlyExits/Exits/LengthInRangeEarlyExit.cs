@@ -1,6 +1,6 @@
 using Genbox.FastData.Generators.Abstracts;
-using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Ir = Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generators.EarlyExits.Exits;

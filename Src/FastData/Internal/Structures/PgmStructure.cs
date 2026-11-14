@@ -51,20 +51,6 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
         return info;
     }
 
-    // Segment prediction is only defined for keys inside the stored range.
-    private static IEarlyExit[] GetMandatoryExits(TKey min, TKey max)
-    {
-        if (!NumericType<TKey>.IsInteger)
-            return [new NaNOrOutOfRangeEarlyExit<TKey>(min, max)];
-
-        List<IEarlyExit> exits = new List<IEarlyExit>(2);
-        if (min > TKey.MinValue)
-            exits.Add(new ValueLessThanEarlyExit<TKey>(min));
-        if (max < TKey.MaxValue)
-            exits.Add(new ValueGreaterThanEarlyExit<TKey>(max));
-        return exits.ToArray();
-    }
-
     public PgmContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
         Debug.Assert(!keys.IsEmpty, "PgmStructure requires at least one key.");
@@ -95,6 +81,20 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
         Debug.Assert(levelsOffsets.Count >= 2, "PgmStructure result creation requires at least one completed index level.");
         Debug.Assert(segments.Count >= levelsOffsets[1], "PgmStructure result creation requires level offsets to fit in the segment list.");
         return new PgmContext<TKey, TValue>(keys, values, segments.ToArray(), levelsOffsets.ToArray(), _epsilon, _epsilonRecursive, levelsOffsets[1] - 1);
+    }
+
+    // Segment prediction is only defined for keys inside the stored range.
+    private static IEarlyExit[] GetMandatoryExits(TKey min, TKey max)
+    {
+        if (!NumericType<TKey>.IsInteger)
+            return [new NaNOrOutOfRangeEarlyExit<TKey>(min, max)];
+
+        List<IEarlyExit> exits = new List<IEarlyExit>(2);
+        if (min > TKey.MinValue)
+            exits.Add(new ValueLessThanEarlyExit<TKey>(min));
+        if (max < TKey.MaxValue)
+            exits.Add(new ValueGreaterThanEarlyExit<TKey>(max));
+        return exits.ToArray();
     }
 
     private static void BuildSegments(ReadOnlyMemory<TKey> data, int epsilon, int epsilonRecursive, List<PgmSegment<TKey>> segments, List<int> levelsOffsets)

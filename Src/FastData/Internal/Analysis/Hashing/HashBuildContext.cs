@@ -1,13 +1,8 @@
 using Genbox.FastData.Generators.StringHash.Framework;
-using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
-using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Internal.Analysis.Hashing;
-
-using static HashIr;
-using static IrFactory;
 
 /// <summary>Builds a hash over an immutable parameter signature; locals and data remain owned by this context.</summary>
 internal sealed class HashBuildContext(params IrVariable[] parameters)

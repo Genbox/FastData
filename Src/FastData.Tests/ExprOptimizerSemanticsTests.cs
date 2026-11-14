@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using static System.Linq.Expressions.Expression;
 using static Genbox.FastData.Library.Expressions.Optimizer.ExprOptimizer;
@@ -72,7 +73,7 @@ public sealed class ExprOptimizerSemanticsTests
             Func<int?, bool> actual = Lambda<Func<int?, bool>>(Visit(expression), x).Compile();
 
             foreach (int? input in new int?[] { null, 4, 5, 6 })
-                Assert.True(original(input) == actual(input), expression + " differs for " + (input?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "null"));
+                Assert.True(original(input) == actual(input), expression + " differs for " + (input?.ToString(CultureInfo.InvariantCulture) ?? "null"));
         }
     }
 

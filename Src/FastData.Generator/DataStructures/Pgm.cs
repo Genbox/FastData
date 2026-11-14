@@ -47,6 +47,7 @@ internal static class Pgm<TKey, TValue>
         IrVariableId high = lowering.Builder.FindLocal("high", IrType.I32);
         IrVariableId middle = lowering.Builder.FindLocal("middle", IrType.I32);
         IrExpression nextIntercept = Intercept(Add(Read(segmentIndex), I32(1)));
+
         // The structure's mandatory exits have already rejected NaN and keys outside the stored range.
         List<IrStatement> body = [];
 

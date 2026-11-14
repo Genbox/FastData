@@ -1,11 +1,12 @@
 using System.Numerics;
+using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Interop;
-using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Generators.EarlyExits;
 
-using static Genbox.FastData.Library.Ir.Building.IrFactory;
+using static IrFactory;
 
 /// <summary>Integral early-exit formulas, preserving CLR wrapping arithmetic and shift counts.</summary>
 internal static class EarlyExitIr
@@ -72,6 +73,7 @@ internal static class EarlyExitIr
         IrExpression bit = Bit(bucket);
         IrExpression? result = null;
         ReadOnlySpan<ulong> words = stackalloc ulong[] { word0, word1, word2, word3 };
+
         for (int i = 0; i < words.Length; i++)
         {
             if (words[i] == ulong.MaxValue)
@@ -79,6 +81,7 @@ internal static class EarlyExitIr
             IrExpression branch = AndAlso(Equal(wordIndex, I32(i)), Equal(And(U64(words[i]), bit), U64(0)));
             result = result == null ? branch : OrElse(result, branch);
         }
+
         return result ?? Bool(false);
     }
 }

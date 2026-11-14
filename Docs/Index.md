@@ -91,6 +91,7 @@ See [Hashing.md](Architecture/Hashing.md) for details.
 Hash functions and early exits are constructed directly in typed portable IR and rendered by the C#, C++20, or Rust backend. See [expression compilation](Architecture/ExpressionCompilation.md) and the [IR migration guide](Development/IrMigration.md).
 
 See [ExpressionCompilation.md](Architecture/ExpressionCompilation.md) for the lowering boundary and extension rules.
+
 # Misc
 
 ## Performance optimizations

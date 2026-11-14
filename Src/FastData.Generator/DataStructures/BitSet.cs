@@ -31,6 +31,7 @@ internal static class BitSet<TKey, TValue>
             lowering.Builder.Values == null ? null : p => lowering.ValueAt(Convert(IrType.I32, p)));
 
         IrVariableId offset = lowering.Builder.FindLocal("offset", IrType.U64);
+
         // The structure's mandatory exits have already rejected keys outside the stored range.
         List<IrStatement> statements = [Assign(offset, Subtract(Convert(IrType.U64, lowering.Key), Convert(IrType.U64, minimum)))];
         if (bits != null)

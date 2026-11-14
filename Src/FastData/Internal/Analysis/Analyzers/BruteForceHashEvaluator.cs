@@ -23,16 +23,16 @@ internal static class BruteForceHashEvaluator
     private static Func<ulong, ulong, ulong> CreateMixer(Mixer mixer)
     {
         HashBuildContext context = new HashBuildContext(new IrVariable("hash", IrType.U64), new IrVariable("read", IrType.U64));
-        IrVariableExpression hash = context.Parameter(0);
-        IrVariableExpression read = context.Parameter(1);
-        IrExpression expression = mixer(hash, read);
+        IrVariableExpression hashExpr = context.Parameter(0);
+        IrVariableExpression readExpr = context.Parameter(1);
+        IrExpression expression = mixer(hashExpr, readExpr);
 
-        if (expression == read)
+        if (expression == readExpr)
             return static (_, read) => read;
 
-        if (expression is IrBinaryExpression binary && binary.Right == read)
+        if (expression is IrBinaryExpression binary && binary.Right == readExpr)
         {
-            if (binary.Left == hash)
+            if (binary.Left == hashExpr)
             {
                 switch (binary.Operation)
                 {
@@ -46,7 +46,7 @@ internal static class BruteForceHashEvaluator
             if (binary.Operation == BinaryOperation.ExclusiveOr)
             {
                 if (binary.Left is IrBinaryExpression { Operation: BinaryOperation.Or, Left: IrBinaryExpression left, Right: IrBinaryExpression right }
-                    && left.Left == hash && right.Left == hash
+                    && left.Left == hashExpr && right.Left == hashExpr
                     && left.Right is IrI32Literal { Value: int shift } && right.Right is IrI32Literal { Value: int complement }
                     && shift is > 0 and < 64 && complement == 64 - shift)
                 {
@@ -58,7 +58,7 @@ internal static class BruteForceHashEvaluator
                 }
 
                 if (binary.Left is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } xor
-                    && xor.Left == hash && TryShift(xor.Right, hash, out int xorShift))
+                    && xor.Left == hashExpr && TryShift(xor.Right, hashExpr, out int xorShift))
                     return (hash, read) => hash ^ (hash >> xorShift) ^ read;
 
                 if (binary.Left is IrBinaryExpression
@@ -67,7 +67,7 @@ internal static class BruteForceHashEvaluator
                         Left: IrBinaryExpression { Operation: BinaryOperation.Or, Left: IrU64Literal { Value: 1UL } } or,
                         Right: IrBinaryExpression { Operation: BinaryOperation.Multiply } square
                     }
-                    && or.Right == hash && square.Left == hash && square.Right == hash)
+                    && or.Right == hashExpr && square.Left == hashExpr && square.Right == hashExpr)
                     return static (hash, read) => unchecked((1UL | hash) + (hash * hash)) ^ read;
             }
         }
@@ -90,13 +90,13 @@ internal static class BruteForceHashEvaluator
     private static Func<ulong, ulong> CreateAvalanche(Avalanche avalanche)
     {
         HashBuildContext context = new HashBuildContext(new IrVariable("hash", IrType.U64));
-        IrVariableExpression hash = context.Parameter(0);
-        IrExpression expression = avalanche(hash);
-        if (expression == hash)
+        IrVariableExpression hashExpr = context.Parameter(0);
+        IrExpression expression = avalanche(hashExpr);
+        if (expression == hashExpr)
             return static hash => hash;
-        if (expression is IrBinaryExpression { Operation: BinaryOperation.Multiply, Right: IrU64Literal { Value: ulong factor } } multiply && multiply.Left == hash)
+        if (expression is IrBinaryExpression { Operation: BinaryOperation.Multiply, Right: IrU64Literal { Value: ulong factor } } multiply && multiply.Left == hashExpr)
             return hash => unchecked(hash * factor);
-        if (expression is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } xor && xor.Left == hash && TryShift(xor.Right, hash, out int shift))
+        if (expression is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } xor && xor.Left == hashExpr && TryShift(xor.Right, hashExpr, out int shift))
             return hash => hash ^ (hash >> shift);
         return context.Finish([], expression).CompileNumeric();
     }

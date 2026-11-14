@@ -17,6 +17,7 @@ public sealed class EarlyExitPlan
 
     /// <summary>Gets predicates in execution order.</summary>
     public IReadOnlyList<IEarlyExit> Exits { get; }
+
     /// <summary>Gets whether predicate simplification is enabled.</summary>
     public bool Optimize { get; }
 

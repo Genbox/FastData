@@ -26,6 +26,7 @@ internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys
         int exitIndex = 0;
 
         EarlyExitOperationCounter.Context countContext = new EarlyExitOperationCounter.Context(typeof(TKey));
+
         foreach (IEarlyExit exit in configuration.EarlyExits.Exits)
         {
             exits[exitIndex] = new EarlyExitInfo(earlyExitNames[exitIndex], EarlyExitOperationCounter.Count(configuration.EarlyExits.GetCondition(exit, countContext)));

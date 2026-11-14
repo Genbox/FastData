@@ -16,6 +16,6 @@ public sealed record LengthGreaterThanEarlyExit(int Value) : IEarlyExit
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other) => (other is LengthOutOfRangeEarlyExit range && Value >= range.Max)
-                                                          || (other is LengthGreaterThanEarlyExit otherExit && Value > otherExit.Value)
-                                                          || (other is LengthNotEqualEarlyExit exact && Value == exact.Value);
+                                                 || (other is LengthGreaterThanEarlyExit otherExit && Value > otherExit.Value)
+                                                 || (other is LengthNotEqualEarlyExit exact && Value == exact.Value);
 }

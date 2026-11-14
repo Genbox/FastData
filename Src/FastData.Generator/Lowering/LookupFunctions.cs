@@ -33,5 +33,4 @@ internal sealed class LookupFunctions(GeneratorConfigBase config, FastDataProgra
             byteLength = Multiply(byteLength, I32(2));
         return Call(function, Read(builder.KeyParameterId), byteLength);
     }
-
 }
