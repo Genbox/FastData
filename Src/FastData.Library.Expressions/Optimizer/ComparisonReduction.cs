@@ -104,7 +104,7 @@ internal static class ComparisonReduction
             && TryGetComparisonExpression(right, out ExpressionType rightOp, out Expression? rightVar, out Expression? rightVal)
             && ExprHelpers.PropertyMatch(leftVar, rightVar))
         {
-            if (IsFloatingPointType(leftVar.Type) || IsFloatingPointType(rightVar.Type))
+            if (HasUnorderedValues(leftVar.Type) || HasUnorderedValues(rightVar.Type))
                 return expression;
 
             switch (leftOp, rightOp)
@@ -181,7 +181,7 @@ internal static class ComparisonReduction
             && TryGetComparisonExpression(rightOr, out ExpressionType rightOpOr, out Expression? rightVarOr, out Expression? rightValOr)
             && ExprHelpers.PropertyMatch(leftVarOr, rightVarOr))
         {
-            if (IsFloatingPointType(leftVarOr.Type) || IsFloatingPointType(rightVarOr.Type))
+            if (HasUnorderedValues(leftVarOr.Type) || HasUnorderedValues(rightVarOr.Type))
                 return expression;
 
             switch (leftOpOr, rightOpOr)
@@ -448,7 +448,8 @@ internal static class ComparisonReduction
             || (leftOp == ExpressionType.GreaterThanOrEqual && rightOp == ExpressionType.LessThan)
             || (leftOp == ExpressionType.LessThanOrEqual && rightOp == ExpressionType.GreaterThan);
 
-        if (oppositeRange && ExprHelpers.PropertyMatch(leftA, rightA) && ExprHelpers.PropertyMatch(leftB, rightB))
+        // With NaN or a lifted null on either side, neither a < b nor a >= b holds
+        if (oppositeRange && !HasUnorderedValues(leftA.Type) && !HasUnorderedValues(leftB.Type) && ExprHelpers.PropertyMatch(leftA, rightA) && ExprHelpers.PropertyMatch(leftB, rightB))
             return true;
 
         return false;

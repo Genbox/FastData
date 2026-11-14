@@ -425,8 +425,6 @@ internal static class ConstantReduction
             return (lConst.Value, rConst.Value) switch
             {
                 // (x + 1) + 2 -> x + 3
-                (float l, float r) => Add(expr, Constant(l + r, lConst.Type)),
-                (double l, double r) => Add(expr, Constant(l + r, lConst.Type)),
                 (decimal l, decimal r) => Add(expr, Constant(l + r, lConst.Type)),
                 (int l, int r) => Add(expr, Constant(unchecked(l + r), lConst.Type)),
                 (long l, long r) => Add(expr, Constant(unchecked(l + r), lConst.Type)),
@@ -452,8 +450,6 @@ internal static class ConstantReduction
             // (x - 1) - 2 -> x - (1 + 2) -> x - 3
             return (lConst.Value, rConst.Value) switch
             {
-                (float l, float r) => Subtract(expr, Constant(l + r, lConst.Type)),
-                (double l, double r) => Subtract(expr, Constant(l + r, lConst.Type)),
                 (decimal l, decimal r) => Subtract(expr, Constant(l + r, lConst.Type)),
                 (int l, int r) => Subtract(expr, Constant(unchecked(l + r), lConst.Type)),
                 (long l, long r) => Subtract(expr, Constant(unchecked(l + r), lConst.Type)),
@@ -479,8 +475,6 @@ internal static class ConstantReduction
             return (lConst.Value, rConst.Value) switch
             {
                 // (x * 2) * 3 -> x * 6
-                (float l, float r) => Multiply(expr, Constant(l * r, lConst.Type)),
-                (double l, double r) => Multiply(expr, Constant(l * r, lConst.Type)),
                 (decimal l, decimal r) => Multiply(expr, Constant(l * r, lConst.Type)),
                 (int l, int r) => Multiply(expr, Constant(unchecked(l * r), lConst.Type)),
                 (long l, long r) => Multiply(expr, Constant(unchecked(l * r), lConst.Type)),

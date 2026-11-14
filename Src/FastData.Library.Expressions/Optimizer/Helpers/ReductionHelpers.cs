@@ -64,6 +64,9 @@ internal static class ReductionHelpers
         return realType == typeof(float) || realType == typeof(double);
     }
 
+    /// <summary>True for types with values that compare false both ways: NaN and lifted null.</summary>
+    internal static bool HasUnorderedValues(Type type) => Nullable.GetUnderlyingType(type) != null || type == typeof(float) || type == typeof(double);
+
     internal static bool IsZero(ConstantExpression constant)
     {
         object? value = constant.Value;

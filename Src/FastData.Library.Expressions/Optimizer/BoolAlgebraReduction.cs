@@ -639,24 +639,6 @@ internal static class BoolAlgebraReduction
             }
 
             {
-                if (TryGetNot(leftOr, out Expression? leftOrNot)
-                    && TryGetOr(leftOrNot, out Expression? leftOrLeft, out Expression? leftOrRight)
-                    && TryGetAnd(rightOr, out Expression? rightValue, out Expression? rightNot)
-                    && TryGetNot(rightNot, out Expression? _)
-                    && PropertyMatch(leftOrLeft, rightValue))
-                    return AndAlso(Not(leftOrLeft), OrElse(Not(leftOrRight), rightValue));
-            }
-
-            {
-                if (TryGetNot(leftOr, out Expression? leftOrNot)
-                    && TryGetOr(leftOrNot, out Expression? leftOrLeft, out Expression? leftOrRight)
-                    && TryGetAnd(rightOr, out Expression? rightNot, out Expression? rightValue)
-                    && TryGetNot(rightNot, out Expression? _)
-                    && PropertyMatch(leftOrLeft, rightValue))
-                    return AndAlso(Not(leftOrLeft), OrElse(rightValue, Not(leftOrRight)));
-            }
-
-            {
                 // (P && !R) || !(P || T), with R == T -> !R
                 if (TryGetAnd(leftOr, out Expression? leftValue, out Expression? leftNot)
                     && TryGetNot(leftNot, out Expression? leftNotValue)
@@ -673,14 +655,6 @@ internal static class BoolAlgebraReduction
                     && TryGetOr(rightOrNot, out Expression? rightOrLeft, out Expression? rightOrRight)
                     && PropertyMatch(leftOrLeft, rightOrLeft))
                     return OrElse(leftOrLeft, OrElse(leftOrRight, Not(rightOrRight)));
-            }
-
-            {
-                if (TryGetOr(leftOr, out Expression? leftOrLeft, out Expression? leftOrRight)
-                    && TryGetNot(rightOr, out Expression? rightOrNot)
-                    && TryGetOr(rightOrNot, out Expression? rightOrLeft, out Expression? rightOrRight)
-                    && PropertyMatch(leftOrLeft, rightOrLeft))
-                    return OrElse(leftOrRight, OrElse(leftOrLeft, Not(rightOrRight)));
             }
 
             {
@@ -788,8 +762,8 @@ internal static class BoolAlgebraReduction
             {
                 if (TryGetNot(rightOr, out Expression? rightNot)
                     && TryGetOr(rightNot, out Expression? leftValue, out Expression? rightValue)
-                    && PropertyMatch(leftValue, leftOr))
-                    return OrElse(leftOr, Not(rightValue));
+                    && PropertyMatch(rightValue, leftOr))
+                    return OrElse(leftOr, Not(leftValue));
             }
 
             {
