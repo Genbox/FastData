@@ -1,0 +1,33 @@
+﻿Before:
+extern #0 Total(U32) -> U32;
+
+extern #1 Next(U32) -> U32;
+
+#2 fn Effects(a#0: U32, n#1: U32) -> U32 {
+    var i#2: U32;
+    var acc#3: U32;
+    i#2 = 0:U32;
+    acc#3 = 0:U32;
+    while ((i#2 < n#1)) {
+        acc#3 = (acc#3 + (Total#0(a#0):U32 ^ Next#1(i#2):U32));
+        i#2 = (i#2 + 1:U32);
+    }
+    return acc#3;
+}
+
+After:
+extern #0 Total(U32) -> U32;
+
+extern #1 Next(U32) -> U32;
+
+#2 fn Effects(a#0: U32, n#1: U32) -> U32 {
+    var i#2: U32;
+    var acc#3: U32;
+    i#2 = 0:U32;
+    acc#3 = 0:U32;
+    while ((i#2 < n#1)) {
+        acc#3 = (acc#3 + (Total#0(a#0):U32 ^ Next#1(i#2):U32));
+        i#2 = (i#2 + 1:U32);
+    }
+    return acc#3;
+}

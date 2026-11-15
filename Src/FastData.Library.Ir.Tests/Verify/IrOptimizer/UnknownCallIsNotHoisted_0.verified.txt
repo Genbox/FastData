@@ -1,0 +1,29 @@
+﻿Before:
+extern #0 Next(U32) -> U32;
+
+#1 fn Unknown(a#0: U32, b#1: U32, n#2: U32) -> U32 {
+    var i#3: U32;
+    var acc#4: U32;
+    i#3 = 0:U32;
+    acc#4 = 0:U32;
+    while ((i#3 < n#2)) {
+        acc#4 = (acc#4 + (Next#0(a#0):U32 ^ b#1));
+        i#3 = (i#3 + 1:U32);
+    }
+    return acc#4;
+}
+
+After:
+extern #0 Next(U32) -> U32;
+
+#1 fn Unknown(a#0: U32, b#1: U32, n#2: U32) -> U32 {
+    var i#3: U32;
+    var acc#4: U32;
+    i#3 = 0:U32;
+    acc#4 = 0:U32;
+    while ((i#3 < n#2)) {
+        acc#4 = (acc#4 + (Next#0(a#0):U32 ^ b#1));
+        i#3 = (i#3 + 1:U32);
+    }
+    return acc#4;
+}
