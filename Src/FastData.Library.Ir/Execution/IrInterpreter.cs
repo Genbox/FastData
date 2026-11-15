@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -114,6 +115,8 @@ public sealed class IrInterpreter
 
     private IrLiteral Evaluate(IrExpression expression, Frame frame)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         switch (expression)
         {
             case IrLiteral literal:

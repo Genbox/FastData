@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -146,6 +147,8 @@ internal sealed class IrFunctionOptimizer
 
     private IrExpression Prepare(IrExpression root, List<IrStatement> statements)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (root is IrLogicalExpression logical) return Logical(logical, statements);
 
         // No sharing or hoisting around unknown effects, including mutations of memory read by a sibling.
@@ -154,6 +157,8 @@ internal sealed class IrFunctionOptimizer
 
         void Count(IrExpression expression)
         {
+            RuntimeHelpers.EnsureSufficientExecutionStack();
+
             if (uses.TryGetValue(expression, out int count))
             {
                 uses[expression] = count + 1;
@@ -172,6 +177,8 @@ internal sealed class IrFunctionOptimizer
 
         IrExpression Rewrite(IrExpression expression)
         {
+            RuntimeHelpers.EnsureSufficientExecutionStack();
+
             if (values.TryGetValue(expression, out IrExpression? cached)) return cached;
             IrExpression value = expression switch
             {

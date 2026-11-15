@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Emit;
 namespace Genbox.FastData.Library.Testing.Helpers;
 
 [SuppressMessage("Usage", "MA0040:Forward the CancellationToken parameter to methods that take one")]
-internal static class CompilationHelper
+public static class CompilationHelper
 {
     public static T GetDelegate<T>(string source, bool release) where T : Delegate => GetDelegate<T>(source, static types => types[0], infos => infos[0], release);
 

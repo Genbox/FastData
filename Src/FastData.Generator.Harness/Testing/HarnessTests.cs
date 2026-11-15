@@ -20,6 +20,10 @@ public abstract class HarnessTests<TBackend>(NativeHarnessFixture fixture, [Call
     /// <summary>Gets the backend under test.</summary>
     protected static TBackend Backend { get; } = new TBackend();
 
+    /// <summary>Checks that deep expressions render or fail with a catchable stack guard.</summary>
+    [Fact]
+    public void EmitterOfDeepExpressionCompletesOrThrowsCatchably() => EmitterDepthGuard.AssertCompletesOrGuards(Backend.Generator());
+
     /// <summary>Snapshots the backend's source for a hand-written IR feature program.</summary>
     [Theory, MemberData(nameof(HarnessTestData.FeaturePrograms), MemberType = typeof(HarnessTestData))]
     public Task FeatureProgramSnapshotAsync(string name)

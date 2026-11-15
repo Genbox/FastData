@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -25,6 +26,8 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
 
     private IrFunctionEffects Effects(IrExpression expression)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (_effects.TryGetValue(expression, out IrFunctionEffects existing)) return existing;
         IrFunctionEffects result = expression switch
         {

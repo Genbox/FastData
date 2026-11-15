@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -11,6 +12,8 @@ internal static class EarlyExitOptimizer
 {
     internal static IrExpression Visit(IrExpression value)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (value is IrLogicalExpression logical)
         {
             IrExpression left = Visit(logical.Left);

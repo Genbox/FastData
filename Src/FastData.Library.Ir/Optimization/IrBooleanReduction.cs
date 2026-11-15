@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
@@ -61,6 +62,8 @@ internal static class IrBooleanReduction
 
     private static void Flatten(IrExpression expression, LogicalOperation operation, List<IrExpression> terms)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (expression is IrLogicalExpression logical && logical.Operation == operation)
         {
             Flatten(logical.Left, operation, terms);
@@ -173,6 +176,8 @@ internal static class IrBooleanReduction
 
             IrExpression Render(int id)
             {
+                RuntimeHelpers.EnsureSufficientExecutionStack();
+
                 if (id < 2) return Bool(id == 1);
                 if (rendered.TryGetValue(id, out IrExpression? existing)) return existing;
                 Node node = _nodes[id];
@@ -209,6 +214,8 @@ internal static class IrBooleanReduction
 
         private int Build(IrExpression expression)
         {
+            RuntimeHelpers.EnsureSufficientExecutionStack();
+
             if (_limited) return 0;
             if (_built.TryGetValue(expression, out int existing)) return existing;
             int result;

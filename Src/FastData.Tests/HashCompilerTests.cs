@@ -43,6 +43,37 @@ public sealed class HashCompilerTests
         Assert.Equal(1u, func(uint.MaxValue, 2));
     }
 
+    [Fact]
+    public void DeepExpressionCompletesOrThrowsCatchably()
+    {
+        // Built iteratively: a + a + a + ... (left-deep). Compiling recurses, so the guard must fail it before the stack overflows.
+        IrExpression a = IrFactory.Read(new IrVariableId(0, IrType.U32));
+        IrExpression sum = a;
+
+        for (int i = 1; i < 200_000; i++)
+            sum = IrFactory.Add(sum, a);
+
+        HashProgram program = new HashProgram(new IrFunction("Test", IrType.U32, [new IrVariable("a", IrType.U32), new IrVariable("b", IrType.U32)], [], IrFactory.Block(IrFactory.Return(sum))), [], 0, 0);
+        Exception? error = null;
+        Thread thread = new Thread(() =>
+        {
+            try
+            {
+                HashCompiler.Compile<Func<uint, uint, uint>>(program);
+            }
+            catch (Exception exception)
+            {
+                error = exception;
+            }
+        }, 1024 * 1024);
+
+        thread.Start();
+        thread.Join();
+
+        if (error != null)
+            Assert.IsType<InsufficientExecutionStackException>(error);
+    }
+
     private static HashProgram Program(IrType valueType, IrType operandType, BinaryOperation operation)
     {
         IrVariable[] parameters = [new IrVariable("a", valueType), new IrVariable("b", operandType)];

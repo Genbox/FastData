@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generator.Operations;
 using Genbox.FastData.Generator.Prepared;
@@ -163,20 +164,25 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     {
         return Render;
 
-        string Render(IrExpression expression) => expression switch
+        string Render(IrExpression expression)
         {
-            IrLiteral literal => Literal(literal),
-            IrVariableExpression variable => (variables ?? function.VariableNames)[variable.VariableId.Value],
-            IrDataExpression data => DataReference(data.DataId),
-            IrFieldExpression field => RenderField(field, Render),
-            IrIndexExpression index => RenderIndex(index, Render),
-            IrLogicalExpression logical => Logical(logical.Operation, Render(logical.Left), Render(logical.Right)),
-            IrBinaryExpression { Operation: BinaryOperation.Equal or BinaryOperation.NotEqual } binary when binary.Left is IrNullLiteral || binary.Right is IrNullLiteral => NullCheck(Render(binary.Left is IrNullLiteral ? binary.Right : binary.Left), binary.Operation == BinaryOperation.Equal),
-            IrBinaryExpression binary when binary.Operation.IsComparison() && binary.Left.Type != IrType.String => RenderComparison(binary, Render),
-            IrFunctionCallExpression call => FunctionCall(function, call, Render),
-            IrExtensionExpression extension => context.CustomExpression?.Invoke(expression, Arguments(extension.Children, Render)) ?? throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'."),
-            _ => FormatExpression(expression, Render)
-        };
+            RuntimeHelpers.EnsureSufficientExecutionStack();
+
+            return expression switch
+            {
+                IrLiteral literal => Literal(literal),
+                IrVariableExpression variable => (variables ?? function.VariableNames)[variable.VariableId.Value],
+                IrDataExpression data => DataReference(data.DataId),
+                IrFieldExpression field => RenderField(field, Render),
+                IrIndexExpression index => RenderIndex(index, Render),
+                IrLogicalExpression logical => Logical(logical.Operation, Render(logical.Left), Render(logical.Right)),
+                IrBinaryExpression { Operation: BinaryOperation.Equal or BinaryOperation.NotEqual } binary when binary.Left is IrNullLiteral || binary.Right is IrNullLiteral => NullCheck(Render(binary.Left is IrNullLiteral ? binary.Right : binary.Left), binary.Operation == BinaryOperation.Equal),
+                IrBinaryExpression binary when binary.Operation.IsComparison() && binary.Left.Type != IrType.String => RenderComparison(binary, Render),
+                IrFunctionCallExpression call => FunctionCall(function, call, Render),
+                IrExtensionExpression extension => context.CustomExpression?.Invoke(expression, Arguments(extension.Children, Render)) ?? throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'."),
+                _ => FormatExpression(expression, Render)
+            };
+        }
     }
 
     /// <summary>Renders a call, allowing backends to inline small functions with scope-aware parameter substitution.</summary>

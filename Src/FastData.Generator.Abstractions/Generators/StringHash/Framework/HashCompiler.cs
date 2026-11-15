@@ -1,4 +1,5 @@
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -116,6 +117,8 @@ internal sealed class HashCompiler
 
     private void Value(IrExpression expression)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         switch (expression)
         {
             case IrVariableExpression variable: Load(variable.VariableId); break;

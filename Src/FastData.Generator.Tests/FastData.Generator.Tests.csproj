@@ -5,7 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../FastData.Generator.CSharp/FastData.Generator.CSharp.csproj" />
     <ProjectReference Include="../FastData.Library.Testing/FastData.Library.Testing.csproj" />
     <Compile Include="..\..\Misc\TestSupport\IrTestPrograms.cs" Link="Fixtures\IrTestPrograms.cs" />
   </ItemGroup>

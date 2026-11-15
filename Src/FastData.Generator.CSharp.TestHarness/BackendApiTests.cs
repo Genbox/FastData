@@ -4,7 +4,7 @@ using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.CSharp;
 using Genbox.FastData.Library.Testing.Helpers;
 
-namespace Genbox.FastData.Generator.Tests;
+namespace Genbox.FastData.Generator.CSharp.TestHarness;
 
 public class BackendApiTests
 {

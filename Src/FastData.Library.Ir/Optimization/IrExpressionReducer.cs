@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Extensions;
@@ -16,6 +17,8 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
 
     internal IrExpression Visit(IrExpression expression)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (_visited.TryGetValue(expression, out IrExpression? existing)) return existing;
         IrExpression current = context.Intern(expression is IrLogicalExpression logical && Unbalanced(logical) ? Chain(logical) : Children(expression));
 
