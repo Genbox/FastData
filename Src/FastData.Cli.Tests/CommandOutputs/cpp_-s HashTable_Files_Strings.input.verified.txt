@@ -104,7 +104,7 @@ class FastData
             fdVariable2 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable2) + 1U));
             fdVariable1 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) - 1U));
         }
-        fdVariable3 = (352654597ULL + (fdVariable3 * 1566083941ULL));
+        fdVariable3 = ((fdVariable3 * 1566083941ULL) + 352654597ULL);
         return fdVariable3;
     }
     static std::uint32_t fdFunctionBuiltin0(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)

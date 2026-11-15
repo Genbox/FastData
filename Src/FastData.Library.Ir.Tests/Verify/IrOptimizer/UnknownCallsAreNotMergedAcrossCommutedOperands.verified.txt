@@ -1,0 +1,13 @@
+﻿Before:
+extern #0 Next() -> U64;
+
+#1 fn Product(y#0: U64) -> U64 {
+    return ((Next#0():U64 + y#0) * (y#0 + Next#0():U64));
+}
+
+After:
+extern #0 Next() -> U64;
+
+#1 fn Product(y#0: U64) -> U64 {
+    return ((Next#0():U64 + y#0) * (y#0 + Next#0():U64));
+}

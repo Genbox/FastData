@@ -36,7 +36,7 @@ class FastData
         {
             return static_cast<std::int32_t>(-1);
         }
-        if ((((static_cast<std::uint32_t>(fdVariable0) - 43U) <= 56U) && ((144115050636378111ULL & (1ULL << (static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable0) - 43U)) & static_cast<std::int32_t>(63)))) != 0ULL)))
+        if ((((static_cast<std::uint32_t>(fdVariable0) - 43U) <= 56U) && (((1ULL << (static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable0) - 43U)) & static_cast<std::int32_t>(63))) & 144115050636378111ULL) != 0ULL)))
         {
             return static_cast<std::int32_t>(-1);
         }

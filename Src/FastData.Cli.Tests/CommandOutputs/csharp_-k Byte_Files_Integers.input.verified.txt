@@ -41,7 +41,7 @@ internal static class FastData
             {
                 return -1;
             }
-            if ((((((uint)fdVariable0) - 43U) <= 56U) && ((144115050636378111UL & (1UL << (((int)(((uint)fdVariable0) - 43U)) & 63))) != 0UL)))
+            if ((((((uint)fdVariable0) - 43U) <= 56U) && (((1UL << (((int)(((uint)fdVariable0) - 43U)) & 63)) & 144115050636378111UL) != 0UL)))
             {
                 return -1;
             }

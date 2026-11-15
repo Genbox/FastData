@@ -150,7 +150,7 @@ internal static class IrBooleanReduction
         _ => 0
     };
 
-    private static BinaryOperation Reverse(BinaryOperation operation) => operation switch
+    internal static BinaryOperation Reverse(BinaryOperation operation) => operation switch
     {
         BinaryOperation.LessThan => BinaryOperation.GreaterThan, BinaryOperation.LessThanOrEqual => BinaryOperation.GreaterThanOrEqual,
         BinaryOperation.GreaterThan => BinaryOperation.LessThan, BinaryOperation.GreaterThanOrEqual => BinaryOperation.LessThanOrEqual,

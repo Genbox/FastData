@@ -17,9 +17,26 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
     internal IrExpression Intern(IrExpression expression)
     {
         if (_interned.TryGetValue(expression, out IrExpression? existing)) return existing;
+        // Operands without effects can be evaluated in either order, so a commutative operation shares the node of its swapped form.
+        // The swapped form is only a lookup key and is never stored. Operands that may trap or have effects keep their order.
+        // Literals are excluded, since the reducer puts them on the right and must not be undone by a match.
+        if (expression is IrBinaryExpression binary && IsCommutative(binary) && !ReferenceEquals(binary.Left, binary.Right)
+            && binary.Left is not IrLiteral && binary.Right is not IrLiteral
+            && Discardable(binary.Left) && Discardable(binary.Right)
+            && _interned.TryGetValue(new IrBinaryExpression(binary.Operation, binary.Right, binary.Left), out existing))
+            return existing;
+
         _interned.Add(expression, expression);
         return expression;
     }
+
+    // Floating-point arithmetic is excluded, but floating-point equality is symmetric.
+    private static bool IsCommutative(IrBinaryExpression binary) => binary.Operation switch
+    {
+        BinaryOperation.Equal or BinaryOperation.NotEqual => true,
+        BinaryOperation.Add or BinaryOperation.Multiply or BinaryOperation.And or BinaryOperation.Or or BinaryOperation.ExclusiveOr => binary.Left.Type.IsIntegral,
+        _ => false
+    };
 
     internal bool Reusable(IrExpression expression) => (Effects(expression) & IrFunctionEffects.Pure) != IrFunctionEffects.None;
     internal bool Discardable(IrExpression expression) => Effects(expression) == (IrFunctionEffects.Pure | IrFunctionEffects.Total);

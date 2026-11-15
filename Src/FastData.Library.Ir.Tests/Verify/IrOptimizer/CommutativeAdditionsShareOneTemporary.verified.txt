@@ -1,0 +1,11 @@
+﻿Before:
+fn Square(x#0: U32, y#1: U32) -> U32 {
+    return (((x#0 * 3:U32) + y#1) * (y#1 + (x#0 * 3:U32)));
+}
+
+After:
+fn Square(x#0: U32, y#1: U32) -> U32 {
+    var temporary0#2: U32;
+    temporary0#2 = ((x#0 * 3:U32) + y#1);
+    return (temporary0#2 * temporary0#2);
+}

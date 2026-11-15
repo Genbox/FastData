@@ -85,7 +85,7 @@ impl FastData
             fdVariable2 = (((fdVariable2 as u32)).wrapping_add(1u32) as i32);
             fdVariable1 = (((fdVariable1 as u32)).wrapping_sub(1u32) as i32);
         }
-        fdVariable3 = (352654597u64).wrapping_add((fdVariable3).wrapping_mul(1566083941u64));
+        fdVariable3 = ((fdVariable3).wrapping_mul(1566083941u64)).wrapping_add(352654597u64);
         return fdVariable3;
     }
 }

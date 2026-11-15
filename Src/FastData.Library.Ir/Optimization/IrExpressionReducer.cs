@@ -194,9 +194,14 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
             catch (DivideByZeroException) { return expression; }
         }
 
+        // Constants go on the right. Evaluating a literal has no effect, so the order of operands is free to change. The
+        // swap is exact for floating-point equality, but not for ordered floating-point comparisons.
+        if (a is IrLiteral && b is not IrLiteral && TryCanonicalOperation(op, a.Type, out BinaryOperation canonical))
+            return Binary(canonical, b, a);
+
+        // A literal operand is on the right from here on, so only the right-hand forms of the rules below can apply.
         if (a.Type == IrType.Bool && op is BinaryOperation.Equal or BinaryOperation.NotEqual)
         {
-            if (a is IrBoolLiteral ab) return op == BinaryOperation.Equal == ab.Value ? b : Negate(b);
             if (b is IrBoolLiteral bb) return op == BinaryOperation.Equal == bb.Value ? a : Negate(a);
         }
 
@@ -210,7 +215,6 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         switch (op)
         {
             case BinaryOperation.Add:
-                if (av == 0) return b;
                 if (bv == 0) return a;
                 break;
             case BinaryOperation.Subtract:
@@ -219,15 +223,10 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
                 if (av == mask) return Xor(b, IntegerBits(a.Type, mask));
                 break;
             case BinaryOperation.Multiply:
-                if (av == 1) return b;
                 if (bv == 1) return a;
-                if ((av == 0 && context.Discardable(b)) || (bv == 0 && context.Discardable(a))) return Default(a.Type);
+                if (bv == 0 && context.Discardable(a)) return Default(a.Type);
 
-                if (a.Type.IsSignedIntegral)
-                {
-                    if (av == mask) return Subtract(Default(a.Type), b);
-                    if (bv == mask) return Subtract(Default(a.Type), a);
-                }
+                if (a.Type.IsSignedIntegral && bv == mask) return Subtract(Default(a.Type), a);
 
                 break;
             case BinaryOperation.Divide:
@@ -237,20 +236,16 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
                 if (bv == 1 && context.Discardable(a)) return Default(a.Type);
                 break;
             case BinaryOperation.And:
-                if (av == mask) return b;
                 if (bv == mask) return a;
                 if (same && context.Reusable(a)) return a;
-                if ((av == 0 && context.Discardable(b)) || (bv == 0 && context.Discardable(a))) return Default(a.Type);
+                if (bv == 0 && context.Discardable(a)) return Default(a.Type);
                 break;
             case BinaryOperation.Or:
-                if (av == 0) return b;
                 if (bv == 0) return a;
                 if (same && context.Reusable(a)) return a;
-                if ((av == mask && context.Discardable(b)) || (bv == mask && context.Discardable(a))) return IntegerBits(a.Type, mask);
+                if (bv == mask && context.Discardable(a)) return IntegerBits(a.Type, mask);
                 break;
             case BinaryOperation.ExclusiveOr:
-                if (av == mask) return Xor(b, IntegerBits(a.Type, mask));
-                if (av == 0) return b;
                 if (bv == 0) return a;
                 if (same && context.Discardable(a)) return Default(a.Type);
 
@@ -280,11 +275,28 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         {
             if (innerBinary.Right is IrLiteral innerConstant)
                 return Binary(op, innerBinary.Left, IrOperations.Binary(op == BinaryOperation.Subtract ? BinaryOperation.Add : op, innerConstant, constant, context.Encoding));
-            if (op != BinaryOperation.Subtract && innerBinary.Left is IrLiteral firstConstant)
-                return Binary(op, innerBinary.Right, IrOperations.Binary(op, firstConstant, constant, context.Encoding));
         }
 
         return expression;
+    }
+
+    // The operation that results from swapping the operands, or false when the swap is not exact.
+    private static bool TryCanonicalOperation(BinaryOperation op, IrType type, out BinaryOperation canonical)
+    {
+        canonical = op;
+
+        switch (op)
+        {
+            case BinaryOperation.Equal or BinaryOperation.NotEqual:
+                return true;
+            case BinaryOperation.Add or BinaryOperation.Multiply or BinaryOperation.And or BinaryOperation.Or or BinaryOperation.ExclusiveOr:
+                return type.IsIntegral;
+            case BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual:
+                canonical = IrBooleanReduction.Reverse(op);
+                return !type.IsFloatingPoint;
+            default:
+                return false;
+        }
     }
 
     private IrExpression Comparison(IrBinaryExpression binary)
@@ -303,12 +315,6 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         {
             if (Bits(b) == min && op is BinaryOperation.GreaterThanOrEqual or BinaryOperation.LessThan) return Bool(op == BinaryOperation.GreaterThanOrEqual);
             if (Bits(b) == max && op is BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan) return Bool(op == BinaryOperation.LessThanOrEqual);
-        }
-
-        if (context.Discardable(b))
-        {
-            if (Bits(a) == min && op is BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan) return Bool(op == BinaryOperation.LessThanOrEqual);
-            if (Bits(a) == max && op is BinaryOperation.GreaterThanOrEqual or BinaryOperation.LessThan) return Bool(op == BinaryOperation.GreaterThanOrEqual);
         }
 
         return binary;
