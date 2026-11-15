@@ -66,9 +66,8 @@ public abstract class HarnessTests<TBackend>(NativeHarnessFixture fixture, [Call
     /// <param name="generator">The configured generator.</param>
     protected Task VerifyLookupAsync(string snapshot, string lookup, CodeGenerator generator) => VerifySourceAsync(snapshot, LookupPrograms.Generate(lookup, generator));
 
-    private Task VerifySourceAsync(string snapshot, string source) =>
-        Verify(source, sourceFile: sourceFile)
-            .UseDirectory(Path.Combine("Verify", Backend.Name))
-            .UseFileName(snapshot)
-            .DisableDiff();
+    private Task VerifySourceAsync(string snapshot, string source) => Verify(source, sourceFile: sourceFile)
+                                                                      .UseDirectory(Path.Combine("Verify", Backend.Name))
+                                                                      .UseFileName(snapshot)
+                                                                      .DisableDiff();
 }

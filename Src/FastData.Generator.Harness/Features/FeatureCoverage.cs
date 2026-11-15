@@ -40,8 +40,7 @@ internal static class FeatureCoverage
         return missing.ToArray();
     }
 
-    private static IEnumerable<string> Missing<T>(HashSet<T> seen, T unknown) where T : struct, Enum =>
-        Enum.GetValues<T>().Where(value => !EqualityComparer<T>.Default.Equals(value, unknown) && !seen.Contains(value)).Select(value => typeof(T).Name + "." + value);
+    private static IEnumerable<string> Missing<T>(HashSet<T> seen, T unknown) where T : struct, Enum => Enum.GetValues<T>().Where(value => !EqualityComparer<T>.Default.Equals(value, unknown) && !seen.Contains(value)).Select(value => typeof(T).Name + "." + value);
 
     // Generic nodes are identified by their definition, so IrPackedArrayLiteral<T> counts once for any element type.
     private static IEnumerable<Type> RequiredNodes() => typeof(IrExpression).Assembly.GetTypes()

@@ -49,6 +49,7 @@ internal abstract class HarnessCase<TKey, TValue>(string name, StructureType str
         IrArrayLiteralBase? alternate = ignoreCase ? Pack(((string[])(object)keys).Select(key => key.ToLowerInvariant()).ToArray()) : null;
         if (alternateKeys != null)
             alternate = Pack(alternateKeys);
+
         return backend.RenderTests(emitter, Pack(keys), packedValues, Pack(missing), alternate);
 
         IrArrayLiteralBase Pack(Array array) => (IrArrayLiteralBase)new IrObjectConverter(null, emitter.Lookup.ClrRecords).Capture(array, array.GetType(), emitter.Lookup.Lookup.Program.TextEncoding);

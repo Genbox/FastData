@@ -24,8 +24,10 @@ internal static class FeatureCases
             yield return Prediction(structure, Enumerable.Range(0, 256).Select(i => (short)i).ToArray(), new short[] { -1, 256 });
             yield return Prediction(structure, new[] { double.MinValue, -double.Epsilon, 0, double.Epsilon, double.MaxValue }, [-1d, 1d], true);
             yield return Prediction(structure, new[] { float.MinValue, -100, -float.Epsilon, 0, float.Epsilon, 100, float.MaxValue }, [-0.5f, 1f], true);
+
             long[] wide = Enumerable.Range(0, 512).Select(i => long.MinValue + ((i / 16) * (long.MaxValue / 32)) + ((i % 16) * 2)).ToArray();
             yield return Prediction(structure, wide, [wide[100] + 1, wide[400] + 1, long.MaxValue]);
+
             double[] floating = Enumerable.Range(-256, 513).Select(i => i == 0 ? 0 : Math.CopySign(Math.Pow(1.1, Math.Abs(i)), i)).ToArray();
             yield return Prediction(structure, floating, [-0.5, 0.5, 1.05], true);
         }
@@ -34,11 +36,13 @@ internal static class FeatureCases
 
         int next = -500000;
         int[] irregular = Enumerable.Range(0, 1024).Select(i => next += 2 + ((i * 397) % 298)).ToArray();
+
         foreach (int recursive in RecursiveErrors)
             yield return new NumericHarnessCase<int, int>("PgmRecursive_" + recursive, StructureType.Pgm, irregular, irregular.Take(20).Select(k => k + 1).ToArray(), Enumerable.Range(0, irregular.Length).ToArray(), configuration: Numeric(StructureType.Pgm) with { StructureSettings = StructureSettings.Default with { PgmEpsilon = 1, PgmEpsilonRecursive = recursive } });
 
         foreach (bool reduction in new[] { false, true })
             yield return new NumericHarnessCase<byte, byte>("TypeReduction_" + reduction, StructureType.HashTable, [0, 1, byte.MaxValue], [2, 4], configuration: Numeric(StructureType.HashTable) with { TypeReductionEnabled = reduction });
+
         yield return new NumericHarnessCase<int, byte>("RoundedModulo", StructureType.HashTable, [0, 1, 2, 3, 4, 5, 6], [7, 8]);
         yield return new NumericHarnessCase<float, byte>("PositiveFloatHash", StructureType.HashTable, [1, 2, 3, 4, 5], [6]);
         yield return new NumericHarnessCase<double, byte>("PositiveDoubleHash", StructureType.HashTable, [1, 2, 3, 4, 5], [6]);
@@ -51,11 +55,34 @@ internal static class FeatureCases
         yield return new StringHarnessCase<byte>("HybleHashFilter", StructureType.Hyble, ["alpha-0001", "bravo-0002", "charlie-003", "delta-0004", "echo-00005", "foxtrot-006"], ["alpha-0002", "bravo-0003", "charlie-004"], configuration: Text(StructureType.Hyble));
 
         yield return Hash("Default", null);
-        yield return Hash("PositionLength", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = new PositionLengthAnalyzerConfig(), BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = null, GPerfAnalyzerConfig = null, BenchmarkIterations = 0 });
-        yield return Hash("BruteForce", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig(), GeneticAnalyzerConfig = null, GPerfAnalyzerConfig = null, BenchmarkIterations = 0 });
-        yield return Hash("Genetic", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = new GeneticAnalyzerConfig { RandomSeed = 42 }, GPerfAnalyzerConfig = null, BenchmarkIterations = 0 });
-        yield return Hash("GPerf", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = null, GPerfAnalyzerConfig = new GPerfAnalyzerConfig() });
+        yield return Hash("PositionLength", new StringAnalyzerConfig
+        {
+            PositionLengthAnalyzerConfig = new PositionLengthAnalyzerConfig(),
+            BruteForceAnalyzerConfig = null,
+            GeneticAnalyzerConfig = null,
+            GPerfAnalyzerConfig = null,
+            BenchmarkIterations = 0
+        });
 
+        yield return Hash("BruteForce", new StringAnalyzerConfig
+        {
+            PositionLengthAnalyzerConfig = null,
+            BruteForceAnalyzerConfig = new BruteForceAnalyzerConfig(),
+            GeneticAnalyzerConfig = null,
+            GPerfAnalyzerConfig = null,
+            BenchmarkIterations = 0
+        });
+
+        yield return Hash("Genetic", new StringAnalyzerConfig
+        {
+            PositionLengthAnalyzerConfig = null,
+            BruteForceAnalyzerConfig = null,
+            GeneticAnalyzerConfig = new GeneticAnalyzerConfig { RandomSeed = 42 },
+            GPerfAnalyzerConfig = null,
+            BenchmarkIterations = 0
+        });
+
+        yield return Hash("GPerf", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = null, GPerfAnalyzerConfig = new GPerfAnalyzerConfig() });
         yield return Hash("Projection", Projection(new ProjectionAnalyzerConfig()));
 
         // Neither read separates the keys alone, so the hash combines two reads and needs a finalizer. The short miss must be rejected before the reads.
@@ -122,11 +149,9 @@ internal static class FeatureCases
         }
     }
 
-    private static EarlyExitCase<string> Exit(IEarlyExit exit, string accepted, string rejected, string name) =>
-        new EarlyExitCase<string>(new EarlyExitTestData<string>([exit], [accepted], [rejected], "Variant_" + name, BenchmarkWorkload.Mixed));
+    private static EarlyExitCase<string> Exit(IEarlyExit exit, string accepted, string rejected, string name) => new EarlyExitCase<string>(new EarlyExitTestData<string>([exit], [accepted], [rejected], "Variant_" + name, BenchmarkWorkload.Mixed));
 
-    private static HarnessCase<string, int> Hash(string name, StringAnalyzerConfig? analyzer) =>
-        new StringHarnessCase<int>("StringHash_" + name, StructureType.HashTable, ["test1", "test2"], ["test3", "absent"], [11, 22], configuration: Text(StructureType.HashTable) with { StringAnalyzerConfig = analyzer == null ? null : analyzer with { IncludeDefaultHash = false } }, expectedHash: name switch { "Default" => "Default DJB2", "PositionLength" => "Position/length", "BruteForce" => "Brute force", "GPerf" => "Gperf", _ => name });
+    private static HarnessCase<string, int> Hash(string name, StringAnalyzerConfig? analyzer) => new StringHarnessCase<int>("StringHash_" + name, StructureType.HashTable, ["test1", "test2"], ["test3", "absent"], [11, 22], configuration: Text(StructureType.HashTable) with { StringAnalyzerConfig = analyzer == null ? null : analyzer with { IncludeDefaultHash = false } }, expectedHash: name switch { "Default" => "Default DJB2", "PositionLength" => "Position/length", "BruteForce" => "Brute force", "GPerf" => "Gperf", _ => name });
 
     private static StringAnalyzerConfig Projection(ProjectionAnalyzerConfig config) => new StringAnalyzerConfig
     {
@@ -140,6 +165,7 @@ internal static class FeatureCases
     };
 
     private static NumericDataConfig Numeric(StructureType structure) => new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
+
     private static StringDataConfig Text(StructureType structure) => new StringDataConfig { StructureTypeOverride = structure, StringAnalyzerConfig = null, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
 
     private static HarnessCase<TKey, int> Prediction<TKey>(StructureType structure, TKey[] keys, TKey[] misses, bool negativeZero = false) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
@@ -152,8 +178,11 @@ internal static class FeatureCases
 
             for (int i = 0; i < aliases.Length; i++)
             {
-                if (aliases[i] is double number && number == 0) aliases[i] = (TKey)(object)-0d;
-                if (aliases[i] is float single && single == 0) aliases[i] = (TKey)(object)-0f;
+                if (aliases[i] is double number && number == 0)
+                    aliases[i] = (TKey)(object)-0d;
+
+                if (aliases[i] is float single && single == 0)
+                    aliases[i] = (TKey)(object)-0f;
             }
         }
 

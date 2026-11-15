@@ -122,16 +122,19 @@ internal static class FeaturePrograms
             (IrF32Literal.FromValue(1.5f), IrF32Literal.FromValue(1.5f)), (new IrF32Literal(0x7FC0_0000), new IrF32Literal(0x7FC0_0000)),
             (new IrF32Literal(0x8000_0000), new IrF32Literal(0))
         ]));
+
         cases.Add((IrType.F64, [
             (IrF64Literal.FromValue(1.5), IrF64Literal.FromValue(2.5)), (IrF64Literal.FromValue(2.5), IrF64Literal.FromValue(1.5)),
             (IrF64Literal.FromValue(1.5), IrF64Literal.FromValue(1.5)), (new IrF64Literal(0x7FF8_0000_0000_0000), new IrF64Literal(0x7FF8_0000_0000_0000)),
             (new IrF64Literal(0x8000_0000_0000_0000), new IrF64Literal(0))
         ]));
+
         cases.Add((Ascii, [
             (new IrCharLiteral(IrCharacterKind.Ascii, 'a'), new IrCharLiteral(IrCharacterKind.Ascii, 'b')),
             (new IrCharLiteral(IrCharacterKind.Ascii, 'b'), new IrCharLiteral(IrCharacterKind.Ascii, 'a')),
             (new IrCharLiteral(IrCharacterKind.Ascii, 'a'), new IrCharLiteral(IrCharacterKind.Ascii, 'a'))
         ]));
+
         cases.Add((Utf16, [
             (new IrCharLiteral(IrCharacterKind.Utf16CodeUnit, 'a'), new IrCharLiteral(IrCharacterKind.Utf16CodeUnit, 0xE000)),
             (new IrCharLiteral(IrCharacterKind.Utf16CodeUnit, 0xE000), new IrCharLiteral(IrCharacterKind.Utf16CodeUnit, 'a')),
@@ -144,6 +147,7 @@ internal static class FeaturePrograms
             (new IrStringLiteral("same"), new IrStringLiteral("same")), (new IrStringLiteral(""), new IrStringLiteral("\U0001F600")),
             (new IrStringLiteral(""), new IrStringLiteral("a"))
         ]));
+
         cases.Add((IrType.Bool, [(Bool(true), Bool(false)), (Bool(true), Bool(true))]));
 
         foreach ((IrType type, (IrLiteral Left, IrLiteral Right)[] pairs) in cases)
@@ -272,6 +276,7 @@ internal static class FeaturePrograms
                 If(Equal(Mod(Convert(IrType.U32, Read(candidate)), Read(divisor)), U32(0)), Return(Read(candidate))),
                 Increment(candidate)),
             Return(I32(-1))));
+
         calls.Add(search.Id, I32(10), U32(3));
         calls.Add(search.Id, I32(2), U32(5));
 
@@ -281,6 +286,7 @@ internal static class FeaturePrograms
         IrVariableId result = magnitude.Local("result", IrType.I32);
         magnitude.Define(Block(IfElse(Greater(Read(value2), I32(0)), Block(Assign(result, Read(value2))), Block(Assign(result, Subtract(I32(0), Read(value2))))),
             Return(Read(result))));
+
         calls.Add(magnitude.Id, I32(-3));
         calls.Add(magnitude.Id, I32(4));
     }
@@ -408,10 +414,12 @@ internal static class FeaturePrograms
                 case IrBuiltinOperation.TextUnitAt:
                     foreach (int offset in new[] { 0, 1, 3 })
                         calls.Add(function, new IrStringLiteral(MixedText), I32(offset));
+
                     break;
                 case IrBuiltinOperation.TextLength:
                     foreach (string value in new[] { "", "plain", MixedText })
                         calls.Add(function, new IrStringLiteral(value));
+
                     break;
                 case IrBuiltinOperation.TextEqualsAt:
                     calls.Add(function, new IrStringLiteral(MixedText), I32(0), new IrStringLiteral("A"));
@@ -439,6 +447,7 @@ internal static class FeaturePrograms
                 case IrBuiltinOperation.TrailingZeroCount:
                     foreach (ulong value in new[] { 0UL, 1UL, 0xF0UL, 1UL << 63, ulong.MaxValue })
                         calls.Add(function, U64(value));
+
                     break;
                 default:
                     throw new NotSupportedException($"Add calls for the {operation} builtin to the Builtins feature program.");
