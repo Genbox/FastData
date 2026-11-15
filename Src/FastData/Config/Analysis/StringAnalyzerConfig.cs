@@ -18,6 +18,9 @@ public sealed record StringAnalyzerConfig
     /// <summary>Gets or sets the number of iterations used to benchmark string-hash candidates within the configured collision tolerance. Set to <c>0</c> to select by fitness among candidates with the fewest collisions, without benchmarking.</summary>
     public int BenchmarkIterations { get; init; } = 1000;
 
+    /// <summary>Gets or sets how the best candidate is chosen. <see cref="StringHashSelection.CostModel" /> ignores <see cref="BenchmarkIterations" />.</summary>
+    public StringHashSelection Selection { get; init; } = StringHashSelection.Benchmark;
+
     /// <summary>Gets or sets position-and-length analyzer options, or <see langword="null" /> to disable that analyzer.</summary>
     public PositionLengthAnalyzerConfig? PositionLengthAnalyzerConfig { get; init; } = PositionLengthAnalyzerConfig.Default;
 

@@ -40,6 +40,18 @@ internal sealed class Simulator
         return Finish(stringHash, program, extraFitness, collisions, null);
     }
 
+    /// <summary>Computes the hash code of every key with the candidate's compiled program.</summary>
+    internal ulong[] GetHashCodes(Candidate candidate)
+    {
+        StringHashFunc function = candidate.GetHashFunc();
+        ulong[] hashCodes = new ulong[EncodedData.Length];
+
+        for (int i = 0; i < hashCodes.Length; i++)
+            hashCodes[i] = function(EncodedData[i], EncodedData[i].Length);
+
+        return hashCodes;
+    }
+
     private Candidate Finish(IStringHash stringHash, HashProgram program, Func<HashProgram, double>? extraFitness, int collisions, StringHashFunc? compiled)
     {
         double fitness = (_capacity - collisions) / (double)_capacity;

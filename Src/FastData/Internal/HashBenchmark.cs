@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Genbox.FastData.Config;
 using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Helpers;
@@ -6,6 +7,7 @@ using Genbox.FastData.Generators.StringHash;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Analysis;
 using Genbox.FastData.Internal.Analysis.Analyzers;
+using Genbox.FastData.Internal.Analysis.Hashing;
 using Genbox.FastData.Internal.Analysis.Properties;
 using Microsoft.Extensions.Logging;
 
@@ -13,7 +15,7 @@ namespace Genbox.FastData.Internal;
 
 internal static class HashBenchmark
 {
-    internal static Candidate GetBestHash(ReadOnlySpan<string> data, StringKeyProperties props, StringAnalyzerConfig cfg, ILoggerFactory factory, GeneratorEncoding encoding, bool includeDefault, bool ignoreCase = false)
+    internal static Candidate GetBestHash(ReadOnlySpan<string> data, StringKeyProperties props, StringAnalyzerConfig cfg, ILoggerFactory factory, GeneratorEncoding encoding, bool includeDefault, bool ignoreCase = false, StructureSettings? structureSettings = null)
     {
         Simulator sim = new Simulator(data, encoding);
 
@@ -52,6 +54,9 @@ internal static class HashBenchmark
                 candidates.AddRange(ha.GetCandidates(data));
         }
 
+        if (cfg.Selection == StringHashSelection.CostModel)
+            return GetBestCandidateByCost(candidates, sim, cfg.CollisionTolerancePercent, structureSettings);
+
         if (cfg.BenchmarkIterations == 0)
             return GetBestCandidate(candidates, Array.Empty<byte>(), 0, 0, cfg.CollisionTolerancePercent);
 
@@ -83,6 +88,53 @@ internal static class HashBenchmark
             Benchmark(data, length, iterations, candidate);
 
         return qualifying.OrderBy(static candidate => candidate.Time).ThenByDescending(static candidate => candidate.Fitness).First();
+    }
+
+    /// <summary>Selects the candidate with the lowest estimated cost among those within the collision tolerance. Nothing is timed, so the same candidates always give the same result.</summary>
+    /// <param name="candidates">The candidates, in the order ties are resolved.</param>
+    /// <param name="sim">The simulator that holds the encoded keys.</param>
+    /// <param name="collisionTolerancePercent">The maximum percentage increase over the fewest collisions a candidate may have.</param>
+    /// <param name="structureSettings">When given, collisions are counted against the table these settings produce instead of the simulated one. Bucket-size optimization is left out, so every candidate is measured at the same table size.</param>
+    internal static Candidate GetBestCandidateByCost(List<Candidate> candidates, Simulator sim, uint collisionTolerancePercent, StructureSettings? structureSettings)
+    {
+        if (candidates.Count == 0)
+            throw new InvalidOperationException("No string hash candidates were produced.");
+
+        long totalLength = 0;
+
+        foreach (byte[] key in sim.EncodedData)
+            totalLength += key.Length;
+
+        int averageLength = sim.EncodedData.Length == 0 ? 0 : (int)(totalLength / sim.EncodedData.Length);
+        int[] collisions = new int[candidates.Count];
+        int minCollisions = int.MaxValue;
+
+        for (int i = 0; i < collisions.Length; i++)
+        {
+            collisions[i] = structureSettings == null
+                ? candidates[i].Collisions
+                : HashData.FromHashCodes(sim.GetHashCodes(candidates[i]), structureSettings.HashTableCapacityFactor, false, structureSettings.RoundModuloToPowerOfTwo, structureSettings.RoundModuloToPowerOfTwoThreshold).CollisionCount;
+
+            minCollisions = Math.Min(minCollisions, collisions[i]);
+        }
+
+        long maxCollisions = minCollisions + ((minCollisions * collisionTolerancePercent) / 100);
+        int best = -1;
+
+        for (int i = 0; i < collisions.Length; i++)
+        {
+            if (collisions[i] > maxCollisions)
+                continue;
+
+            Candidate candidate = candidates[i];
+            candidate.Cost = HashCost.Estimate(candidate.Program, averageLength);
+
+            // Earlier candidates win ties, so the result does not depend on anything but the candidate order.
+            if (best == -1 || candidate.Cost < candidates[best].Cost || (candidate.Cost <= candidates[best].Cost && collisions[i] < collisions[best]))
+                best = i;
+        }
+
+        return candidates[best];
     }
 
     private static void Benchmark(byte[] data, int length, int iterations, Candidate candidate)

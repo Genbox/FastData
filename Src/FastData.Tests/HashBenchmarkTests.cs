@@ -1,7 +1,10 @@
+using Genbox.FastData.Config;
 using Genbox.FastData.Config.Analysis;
+using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.StringHash;
 using Genbox.FastData.Internal;
 using Genbox.FastData.Internal.Analysis;
+using Genbox.FastData.Internal.Analysis.Analyzers;
 
 namespace Genbox.FastData.Tests;
 
@@ -47,5 +50,49 @@ public sealed class HashBenchmarkTests
         Candidate selected = HashBenchmark.GetBestCandidate([complex, colliding, simpler], Array.Empty<byte>(), 0, 0, StringAnalyzerConfig.Default.CollisionTolerancePercent);
 
         Assert.Same(simpler, selected);
+    }
+
+    [Fact]
+    public void CostSelectionPrefersCheaperCandidateWithEqualCollisions()
+    {
+        Simulator sim = new Simulator(["ab", "bc"], GeneratorEncoding.AsciiBytes);
+        Candidate wholeInput = new Candidate(DefaultStringHash.ASCIIInstance, 1, 0);
+        Candidate firstUnit = new Candidate(new PositionLengthStringHash([0], false, 1, 1, false), 0.1, 0);
+
+        Candidate selected = HashBenchmark.GetBestCandidateByCost([wholeInput, firstUnit], sim, StringAnalyzerConfig.Default.CollisionTolerancePercent, null);
+
+        Assert.Same(firstUnit, selected);
+        Assert.True(firstUnit.Cost < wholeInput.Cost);
+    }
+
+    [Fact]
+    public void CostSelectionRejectsCheaperCandidateWithMoreCollisions()
+    {
+        Simulator sim = new Simulator(["ab", "bc"], GeneratorEncoding.AsciiBytes);
+        Candidate wholeInput = new Candidate(DefaultStringHash.ASCIIInstance, 0.1, 0);
+        Candidate firstUnit = new Candidate(new PositionLengthStringHash([0], false, 1, 1, false), 1, 1);
+
+        Candidate selected = HashBenchmark.GetBestCandidateByCost([firstUnit, wholeInput], sim, StringAnalyzerConfig.Default.CollisionTolerancePercent, null);
+
+        Assert.Same(wholeInput, selected);
+    }
+
+    [Fact]
+    public void CostSelectionCountsCollisionsAgainstTheFinalLayout()
+    {
+        // 'a' and 'c' share a bucket in a two-slot table, while 'a' and 'b' do not. The simulated counts claim the opposite.
+        Candidate wholeInput = new Candidate(DefaultStringHash.ASCIIInstance, 1, 0);
+        Candidate firstUnit = new Candidate(new PositionLengthStringHash([0], false, 1, 1, false), 0.1, 1);
+        StructureSettings layout = StructureSettings.Default with { OptimizeHashTableBucketSize = false };
+
+        Candidate separated = HashBenchmark.GetBestCandidateByCost([wholeInput, firstUnit], new Simulator(["ab", "bc"], GeneratorEncoding.AsciiBytes), 0, layout);
+        Assert.Same(firstUnit, separated);
+
+        Candidate claimedPerfect = new Candidate(new PositionLengthStringHash([0], false, 1, 1, false), 1, 0);
+        Simulator colliding = new Simulator(["ab", "cd"], GeneratorEncoding.AsciiBytes);
+        int wholeInputCollisions = colliding.Run(DefaultStringHash.ASCIIInstance).Collisions;
+        Candidate selected = HashBenchmark.GetBestCandidateByCost([claimedPerfect, new Candidate(DefaultStringHash.ASCIIInstance, 0.1, 1)], colliding, 0, layout);
+
+        Assert.Equal(wholeInputCollisions == 0, !ReferenceEquals(selected, claimedPerfect));
     }
 }

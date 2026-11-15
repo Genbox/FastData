@@ -55,6 +55,18 @@ Selection uses collision quality to reject poor candidates before comparing hash
 
 If the minimum is zero, only collision-free candidates qualify. Otherwise, the tolerance permits small quality differences in exchange for speed while excluding substantially worse distributions. Rejected candidates are not compiled for timing. Each candidate retains its expression and lazily cached compiled delegate for reuse across simulation, timing and final hash-code generation. Genetic simulation caching keeps only fitness and collision counts for each evaluated genotype. Finalists build and cache their expression and compiled delegate lazily when needed. The mutable shared brute-force scoring evaluator is never cached as a candidate delegate. Compilation caches live with the analysis/search results, rather than in a global cache. Candidate timing measures one hash function on one representative input; it is not the Analyzer's generated lookup benchmark. The analyzer search budgets and stopping conditions are unchanged.
 
+### Cost-model selection
+
+Setting `StringAnalyzerConfig.Selection` to `StringHashSelection.CostModel` replaces the timing step with a static estimate. Selection is deterministic for the same candidates in the same order. For repeatable generation, also fix `GeneticAnalyzerConfig.RandomSeed` to a nonzero value or disable the genetic analyzer; its default seed produces a new search on each run. `BenchmarkIterations` is ignored in this mode. The default, `StringHashSelection.Benchmark`, is the selection described above.
+
+`HashBenchmark.GetBestCandidateByCost()` works in three steps:
+
+1. count each candidate's collisions. When the caller supplies `StructureSettings` (as `FastDataGenerator` does), the candidate's real hash codes are placed in a table built from `HashTableCapacityFactor` and the power-of-two rounding settings. Bucket-size optimization is left out so every candidate is measured at the same table size. Without settings, the simulated collision count is used.
+2. keep the candidates within `CollisionTolerancePercent` of the fewest collisions, exactly as the benchmark selection does.
+3. pick the lowest `HashCost.Estimate()` among them. Ties go to fewer collisions and then to the earlier candidate.
+
+`HashCost` walks the hash IR and sums operation weights: 1 for a read or a simple binary operation, 1 for a branch, 2 for a table lookup, 3 for a multiply and 20 for a divide or modulo. Conversions, literals and variable accesses are free. A loop is charged its body once per iteration, where the iteration count is the average encoded key length divided by the largest constant step in the body. Of the two sides of a conditional, the more expensive one is counted. The weights are target independent and have not been calibrated against measurements.
+
 After selection, `HashData.Create()` computes final hash codes and the final table size using `HashTableCapacityFactor`, optional bucket-size optimization, and optional power-of-two modulo rounding. `HashData.HashCodesPerfect` means there are no collisions after applying the final table modulo, which allows `StringStructures` to choose `HashTablePerfect`.
 
 ## Default Hash
@@ -168,10 +180,11 @@ Hash structures call this generated `Hash()` method and then apply the structure
 
 ## Configuration
 
-`StringAnalyzerConfig` enables all four analyzers by default and controls final benchmarking:
+`StringAnalyzerConfig` enables the position/length, brute-force, genetic and gperf analyzers by default and controls final selection:
 
 * `CollisionTolerancePercent`: maximum percentage increase over the minimum collision count allowed during speed selection. Defaults to `5`; set it to `0` for strict collision priority, or e.g. `10` to allow up to 10% more collisions. Collision-free candidates remain protected for any tolerance.
 * `BenchmarkIterations`: number of repeated hash calls used for timing candidates within the configured collision tolerance. Setting it to zero disables timing and selects the highest-fitness candidate among those with the fewest collisions.
+* `Selection`: `Benchmark` (default) or `CostModel`. See [Cost-model selection](#cost-model-selection).
 * analyzer-specific config objects can be set to `null` to disable individual analyzers.
 
 The CLI maps analysis levels to this config:

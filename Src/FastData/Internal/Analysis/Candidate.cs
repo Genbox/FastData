@@ -9,6 +9,7 @@ internal sealed class Candidate(IStringHash stringHash, double fitness, int coll
     internal int Collisions { get; } = collisions;
     internal IStringHash StringHash { get; } = stringHash;
     internal double Time { get; set; }
+    internal double Cost { get; set; }
     internal HashProgram Program => program ??= StringHash.GetProgram();
     internal StringHashFunc GetHashFunc() => function ??= Program.Compile();
 }
