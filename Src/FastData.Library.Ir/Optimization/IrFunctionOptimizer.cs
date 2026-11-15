@@ -185,7 +185,7 @@ internal sealed class IrFunctionOptimizer
             };
             value = _context.Intern(value);
 
-            if (uses[expression] > 1 && Weight(expression, SharingWeight) >= SharingWeight)
+            if (uses[expression] > 1 && _context.Cost.Work(expression) >= SharingWeight)
             {
                 IrVariableExpression temporary = Temporary(expression.Type);
                 statements.Add(Assign(temporary.VariableId, value));
@@ -203,24 +203,6 @@ internal sealed class IrFunctionOptimizer
     // Conversions are free and calls always qualify. A parent never weighs less than its children, so skipping
     // a cheap parent cannot hide a child that should have been shared.
     private const int SharingWeight = 2;
-
-    private static int Weight(IrExpression expression, int limit)
-    {
-        int own = expression switch
-        {
-            IrLiteral or IrVariableExpression or IrDataExpression or IrConversionExpression => 0,
-            IrFunctionCallExpression => limit,
-            _ => 1
-        };
-
-        foreach (IrExpression child in IrOptimizationContext.Children(expression))
-        {
-            if (own >= limit) break;
-            own += Weight(child, limit - own);
-        }
-
-        return own;
-    }
 
     private IrExpression Logical(IrLogicalExpression logical, List<IrStatement> statements)
     {

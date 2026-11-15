@@ -9,6 +9,7 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
     private readonly Dictionary<IrExpression, IrFunctionEffects> _effects = new Dictionary<IrExpression, IrFunctionEffects>(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<IrFunctionId, IrFunctionEffects> _functions = new Dictionary<IrFunctionId, IrFunctionEffects>();
     private readonly Dictionary<IrExpression, IrExpression> _interned = new Dictionary<IrExpression, IrExpression>(IrExpressionComparer.Instance);
+    internal IrCost Cost { get; } = new IrCost();
     internal IrOptimizerOptions Options => options;
     internal IrTextEncoding Encoding => encoding;
 

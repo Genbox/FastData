@@ -29,7 +29,7 @@ internal static class IrBooleanReduction
         if (!context.Discardable(expression))
         {
             IrExpression ordered = Balance(terms, expression.Operation, 0, terms.Count);
-            return Depth(ordered) < Depth(expression) ? ordered : expression;
+            return context.Cost.LogicalDepth(ordered) < context.Cost.LogicalDepth(expression) ? ordered : expression;
         }
 
         // Factoring is independent of the decision diagram's variable order.
@@ -38,10 +38,10 @@ internal static class IrBooleanReduction
         int originalCount = terms.Count;
         ReduceRanges(terms, and, context);
         IrExpression balanced = Balance(terms, expression.Operation, 0, terms.Count);
-        if (terms.Count == originalCount && Depth(expression) <= Depth(balanced)) balanced = expression;
+        if (terms.Count == originalCount && context.Cost.LogicalDepth(expression) <= context.Cost.LogicalDepth(balanced)) balanced = expression;
         DecisionDiagram diagram = new DecisionDiagram(context);
         IrExpression minimized = diagram.Minimize(balanced);
-        return Cost(minimized) < Cost(balanced) ? minimized : balanced;
+        return context.Cost.Size(minimized) < context.Cost.Size(balanced) ? minimized : balanced;
     }
 
     private static IrLogicalExpression Gather(IrLogicalExpression expression)
@@ -75,8 +75,6 @@ internal static class IrBooleanReduction
         int half = count / 2;
         return new IrLogicalExpression(operation, Balance(terms, operation, start, half), Balance(terms, operation, start + half, count - half));
     }
-
-    private static int Depth(IrExpression expression) => expression is IrLogicalExpression logical ? 1 + Math.Max(Depth(logical.Left), Depth(logical.Right)) : 0;
 
     [SuppressMessage("Usage", "SS057:Collection manipulated during traversal", Justification = "The indexed loop adjusts its position after removing a merged term.")]
     private static void ReduceRanges(List<IrExpression> terms, bool and, IrOptimizationContext context)
@@ -156,13 +154,6 @@ internal static class IrBooleanReduction
         _ => operation
     };
 
-    private static int Cost(IrExpression expression)
-    {
-        int result = 1;
-        foreach (IrExpression child in IrOptimizationContext.Children(expression)) result += Cost(child);
-        return result;
-    }
-
     private sealed class DecisionDiagram(IrOptimizationContext context)
     {
         private readonly Dictionary<(bool And, int Left, int Right), int> _applied = new Dictionary<(bool, int, int), int>();
@@ -191,7 +182,7 @@ internal static class IrBooleanReduction
                 IrExpression negative = IrExpressionReducer.Negate(atom);
                 IrExpression disjunction = Join(false, Join(true, atom, high), Join(true, negative, low));
                 IrExpression conjunction = Join(true, Join(false, atom, low), Join(false, negative, high));
-                IrExpression result = Cost(conjunction) < Cost(disjunction) ? conjunction : disjunction;
+                IrExpression result = context.Cost.Size(conjunction) < context.Cost.Size(disjunction) ? conjunction : disjunction;
                 rendered.Add(id, result);
                 return result;
             }
@@ -202,7 +193,7 @@ internal static class IrBooleanReduction
             if (expression is IrLogicalExpression logical && IrExpressionReducer.TryNot(logical.Left, out IrExpression? a) && IrExpressionReducer.TryNot(logical.Right, out IrExpression? b))
             {
                 IrExpression deMorgan = IrExpressionReducer.Negate(new IrLogicalExpression(logical.Operation == LogicalOperation.AndAlso ? LogicalOperation.OrElse : LogicalOperation.AndAlso, a, b));
-                if (Cost(deMorgan) < Cost(candidate)) candidate = deMorgan;
+                if (context.Cost.Size(deMorgan) < context.Cost.Size(candidate)) candidate = deMorgan;
             }
 
             return candidate;
