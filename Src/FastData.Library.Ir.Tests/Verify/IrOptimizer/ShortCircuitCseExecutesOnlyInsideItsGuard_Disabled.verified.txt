@@ -12,7 +12,7 @@ extern #0 Read() -> U64;
     var temporary0#1: U64;
     var temporary1#2: Bool;
     temporary1#2 = enabled#0;
-    if (temporary1#2) {
+    if (enabled#0) {
         temporary0#1 = Read#0():U64;
         temporary1#2 = ((temporary0#1 + temporary0#1) > 0:U64);
     }

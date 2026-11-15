@@ -1,0 +1,14 @@
+﻿Before:
+#0 fn Renumber(p#0: U32, q#1: U32, r#2: U32) -> U32 {
+    var x#3: U32;
+    x#3 = (((p#0 * q#1) + r#2) * ((p#0 * q#1) + r#2));
+    return ((((p#0 ^ q#1) * r#2) + q#1) * (((p#0 ^ q#1) * r#2) + q#1));
+}
+
+After:
+#0 fn Renumber(p#0: U32, q#1: U32, r#2: U32) -> U32 {
+    var x#3: U32;
+    var temporary1#4: U32;
+    temporary1#4 = (((p#0 ^ q#1) * r#2) + q#1);
+    return (temporary1#4 * temporary1#4);
+}

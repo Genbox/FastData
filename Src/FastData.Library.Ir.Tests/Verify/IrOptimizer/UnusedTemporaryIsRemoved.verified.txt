@@ -1,0 +1,12 @@
+﻿Before:
+#0 fn Unused(p#0: U32, q#1: U32, r#2: U32) -> U32 {
+    var x#3: U32;
+    x#3 = (((p#0 * q#1) + r#2) * ((p#0 * q#1) + r#2));
+    return p#0;
+}
+
+After:
+#0 fn Unused(p#0: U32, q#1: U32, r#2: U32) -> U32 {
+    var x#3: U32;
+    return p#0;
+}

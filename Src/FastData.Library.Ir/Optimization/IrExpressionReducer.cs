@@ -107,54 +107,7 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         return terms.Count == 0 ? Bool(and) : IrBooleanReduction.Balance(terms, operation, 0, terms.Count);
     }
 
-    private IrExpression Children(IrExpression expression)
-    {
-        switch (expression)
-        {
-            case IrBinaryExpression b:
-            {
-                IrExpression left = Visit(b.Left);
-                IrExpression right = Visit(b.Right);
-                return ReferenceEquals(left, b.Left) && ReferenceEquals(right, b.Right) ? b : Binary(b.Operation, left, right);
-            }
-            case IrLogicalExpression l:
-            {
-                IrExpression left = Visit(l.Left);
-                IrExpression right = Visit(l.Right);
-                return ReferenceEquals(left, l.Left) && ReferenceEquals(right, l.Right) ? l : new IrLogicalExpression(l.Operation, left, right);
-            }
-            case IrConversionExpression c:
-            {
-                IrExpression operand = Visit(c.Operand);
-                return ReferenceEquals(operand, c.Operand) ? c : new IrConversionExpression(c.Type, c.Conversion, operand);
-            }
-            case IrFunctionCallExpression c:
-            {
-                IrExpression[] arguments = new IrExpression[c.Arguments.Count];
-                bool changed = false;
-
-                for (int i = 0; i < arguments.Length; i++)
-                {
-                    arguments[i] = Visit(c.Arguments[i]);
-                    changed |= !ReferenceEquals(arguments[i], c.Arguments[i]);
-                }
-
-                return changed ? Call(c.FunctionId, arguments) : c;
-            }
-            case IrIndexExpression i:
-            {
-                IrExpression collection = Visit(i.Collection);
-                IrExpression index = Visit(i.Index);
-                return ReferenceEquals(collection, i.Collection) && ReferenceEquals(index, i.Index) ? i : Index(collection, index);
-            }
-            case IrFieldExpression f:
-            {
-                IrExpression receiver = Visit(f.Receiver);
-                return ReferenceEquals(receiver, f.Receiver) ? f : Field(receiver, f.FieldId);
-            }
-            default: return expression;
-        }
-    }
+    private IrExpression Children(IrExpression expression) => IrVariableUsage.RewriteChildren(expression, this, static (reducer, child) => reducer.Visit(child));
 
     private IrExpression Reduce(IrExpression expression)
     {

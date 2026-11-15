@@ -1,0 +1,19 @@
+﻿Before:
+#0 fn Branch(c#0: Bool) -> U32 {
+    var x#1: U32;
+    x#1 = 1:U32;
+    if (c#0) {
+        x#1 = 2:U32;
+    }
+    return (x#1 + 7:U32);
+}
+
+After:
+#0 fn Branch(c#0: Bool) -> U32 {
+    var x#1: U32;
+    x#1 = 1:U32;
+    if (c#0) {
+        x#1 = 2:U32;
+    }
+    return (x#1 + 7:U32);
+}

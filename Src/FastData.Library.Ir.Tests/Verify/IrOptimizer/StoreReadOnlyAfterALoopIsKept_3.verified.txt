@@ -1,0 +1,25 @@
+﻿Before:
+#0 fn AfterLoop(n#0: U32) -> U32 {
+    var x#1: U32;
+    var i#2: U32;
+    x#1 = 0:U32;
+    i#2 = 0:U32;
+    while ((i#2 < n#0)) {
+        i#2 = (i#2 + 1:U32);
+        x#1 = (i#2 + 5:U32);
+    }
+    return x#1;
+}
+
+After:
+#0 fn AfterLoop(n#0: U32) -> U32 {
+    var x#1: U32;
+    var i#2: U32;
+    x#1 = 0:U32;
+    i#2 = 0:U32;
+    while ((i#2 < n#0)) {
+        i#2 = (i#2 + 1:U32);
+        x#1 = (i#2 + 5:U32);
+    }
+    return x#1;
+}

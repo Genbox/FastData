@@ -1,0 +1,19 @@
+﻿Before:
+#0 fn Operand(p#0: U32, q#1: U32, r#2: U32) -> U32 {
+    var a#3: U32;
+    var b#4: U32;
+    a#3 = ((p#0 * q#1) + r#2);
+    q#1 = 1:U32;
+    b#4 = ((p#0 * q#1) + r#2);
+    return (a#3 + b#4);
+}
+
+After:
+#0 fn Operand(p#0: U32, q#1: U32, r#2: U32) -> U32 {
+    var a#3: U32;
+    var b#4: U32;
+    a#3 = ((p#0 * q#1) + r#2);
+    q#1 = 1:U32;
+    b#4 = (p#0 + r#2);
+    return (a#3 + b#4);
+}

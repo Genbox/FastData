@@ -1,0 +1,18 @@
+﻿Before:
+extern #0 Next() -> U32;
+
+#1 fn Unknown() -> U32 {
+    var x#0: U32;
+    x#0 = Next#0():U32;
+    x#0 = 0:U32;
+    return x#0;
+}
+
+After:
+extern #0 Next() -> U32;
+
+#1 fn Unknown() -> U32 {
+    var x#0: U32;
+    x#0 = Next#0():U32;
+    return 0:U32;
+}

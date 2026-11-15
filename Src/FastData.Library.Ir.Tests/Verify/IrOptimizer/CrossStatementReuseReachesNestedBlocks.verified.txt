@@ -1,0 +1,19 @@
+﻿Before:
+#0 fn Nested(p#0: U32, q#1: U32, r#2: U32, c#3: Bool) -> U32 {
+    var a#4: U32;
+    a#4 = ((p#0 * q#1) + r#2);
+    if (c#3) {
+        return (((p#0 * q#1) + r#2) + 1:U32);
+    }
+    return a#4;
+}
+
+After:
+#0 fn Nested(p#0: U32, q#1: U32, r#2: U32, c#3: Bool) -> U32 {
+    var a#4: U32;
+    a#4 = ((p#0 * q#1) + r#2);
+    if (c#3) {
+        return (a#4 + 1:U32);
+    }
+    return a#4;
+}

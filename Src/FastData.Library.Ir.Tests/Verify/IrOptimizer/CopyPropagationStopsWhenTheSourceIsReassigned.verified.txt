@@ -1,0 +1,15 @@
+﻿Before:
+#0 fn Source(p#0: U32) -> U32 {
+    var a#1: U32;
+    a#1 = p#0;
+    p#0 = 9:U32;
+    return (a#1 + p#0);
+}
+
+After:
+#0 fn Source(p#0: U32) -> U32 {
+    var a#1: U32;
+    a#1 = p#0;
+    p#0 = 9:U32;
+    return (a#1 + 9:U32);
+}

@@ -1,0 +1,31 @@
+﻿Before:
+#0 fn Loop(n#0: U32) -> U32 {
+    var k#1: U32;
+    var sum#2: U32;
+    var i#3: U32;
+    k#1 = 1:U32;
+    sum#2 = 0:U32;
+    i#3 = 0:U32;
+    while ((i#3 < n#0)) {
+        sum#2 = (sum#2 + k#1);
+        k#1 = 2:U32;
+        i#3 = (i#3 + 1:U32);
+    }
+    return (sum#2 + k#1);
+}
+
+After:
+#0 fn Loop(n#0: U32) -> U32 {
+    var k#1: U32;
+    var sum#2: U32;
+    var i#3: U32;
+    k#1 = 1:U32;
+    sum#2 = 0:U32;
+    i#3 = 0:U32;
+    while ((i#3 < n#0)) {
+        sum#2 = (sum#2 + k#1);
+        k#1 = 2:U32;
+        i#3 = (i#3 + 1:U32);
+    }
+    return (sum#2 + k#1);
+}

@@ -1,0 +1,16 @@
+﻿Before:
+#0 fn Fold(p#0: U32) -> U32 {
+    var x#1: U32;
+    x#1 = 5:U32;
+    if ((x#1 == 5:U32)) {
+        return (p#0 + 1:U32);
+    } else {
+        return (p#0 + 2:U32);
+    }
+}
+
+After:
+#0 fn Fold(p#0: U32) -> U32 {
+    var x#1: U32;
+    return (p#0 + 1:U32);
+}

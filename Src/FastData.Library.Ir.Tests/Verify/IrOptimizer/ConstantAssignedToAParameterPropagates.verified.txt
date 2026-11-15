@@ -1,0 +1,11 @@
+﻿Before:
+#0 fn Constant(p#0: U32) -> U32 {
+    p#0 = 7:U32;
+    return (p#0 + 1:U32);
+}
+
+After:
+#0 fn Constant(p#0: U32) -> U32 {
+    p#0 = 7:U32;
+    return 8:U32;
+}

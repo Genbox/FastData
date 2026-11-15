@@ -1,0 +1,14 @@
+﻿Before:
+#0 fn Dead(p#0: U32) -> U32 {
+    var x#1: U32;
+    x#1 = (p#0 + 1:U32);
+    x#1 = (p#0 + 2:U32);
+    return x#1;
+}
+
+After:
+#0 fn Dead(p#0: U32) -> U32 {
+    var x#1: U32;
+    x#1 = (p#0 + 2:U32);
+    return x#1;
+}

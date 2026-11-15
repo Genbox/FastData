@@ -11,6 +11,13 @@ using static IrFactory;
 
 internal sealed class IrFunctionOptimizer
 {
+    // A temporary costs a local and an assignment, so only expressions with at least two operations are shared.
+    // Conversions are free and calls always qualify. A parent never weighs less than its children, so skipping
+    // a cheap parent cannot hide a child that should have been shared.
+    private const int SharingWeight = 2;
+
+    // Propagation, reuse, hoisting and dead stores feed each other, so they repeat a few times or until nothing changes.
+    private const int MaxPasses = 4;
     private readonly IrOptimizationContext _context;
     private readonly List<IrVariable> _locals;
     private readonly IrExpressionReducer _reducer;
@@ -26,9 +33,62 @@ internal sealed class IrFunctionOptimizer
 
     internal IrFunction Optimize()
     {
-        IrBlock body = Block(_source.Body);
-        if (ReferenceEquals(body, _source.Body) && _locals.Count == _source.Locals.Count) return _source;
+        IrBlockSummaries blocks = new IrBlockSummaries(_context);
+        IrForwardValues forward = new IrForwardValues(_context, _reducer, blocks, SharingWeight);
+        IrDeadStores dead = new IrDeadStores(_context, _source.Parameters.Count);
+        IrBlock body = _source.Body;
+
+        // Each pass can expose work for the others, e.g. a propagated constant folds a branch and a reused value becomes a copy.
+        for (int pass = 0; pass < MaxPasses; pass++)
+        {
+            IrBlock next = dead.Run(forward.Run(Block(body)));
+            if (ReferenceEquals(next, body))
+                break;
+
+            body = next;
+        }
+
+        body = CompactTemporaries(body);
+        if (ReferenceEquals(body, _source.Body) && _locals.Count == _source.Locals.Count)
+            return _source;
+
         return new IrFunction(_source.Name, _source.ReturnType, _source.Parameters, _locals.ToArray(), body);
+    }
+
+    // Drops temporaries that nothing reads or assigns any more and renumbers the rest. The source's variables keep their IDs.
+    private IrBlock CompactTemporaries(IrBlock body)
+    {
+        int first = _source.Parameters.Count + _source.Locals.Count;
+        int temporaries = _locals.Count - _source.Locals.Count;
+        if (temporaries == 0)
+            return body;
+
+        HashSet<int> used = new HashSet<int>();
+        IrVariableUsage.Mentioned(body, used);
+        int[] map = new int[temporaries];
+        List<IrVariable> locals = new List<IrVariable>(_source.Locals);
+        bool renumbered = false;
+
+        for (int i = 0; i < temporaries; i++)
+        {
+            if (!used.Contains(first + i))
+            {
+                map[i] = -1;
+                renumbered = true;
+                continue;
+            }
+
+            map[i] = _source.Parameters.Count + locals.Count;
+            renumbered |= map[i] != first + i;
+            locals.Add(new IrVariable("temporary" + locals.Count.ToString(CultureInfo.InvariantCulture), _locals[_source.Locals.Count + i].Type));
+        }
+
+        if (!renumbered)
+            return body;
+
+        _locals.Clear();
+        _locals.AddRange(locals);
+        return IrVariableUsage.Remap(body, first, map, new Dictionary<IrExpression, IrExpression>(ReferenceEqualityComparer.Instance));
     }
 
     private IrVariableExpression Temporary(IrType type)
@@ -62,7 +122,9 @@ internal sealed class IrFunctionOptimizer
                     if (condition is IrBoolLiteral constant)
                     {
                         IrBlock? selected = constant.Value ? branch.IfTrue : branch.IfFalse;
-                        if (selected != null) result.AddRange(Block(selected).Statements);
+                        if (selected != null)
+                            result.AddRange(Block(selected).Statements);
+
                         break;
                     }
 
@@ -89,12 +151,15 @@ internal sealed class IrFunctionOptimizer
                 case IrLoopStatement loop:
                 {
                     IrExpression condition = _reducer.Visit(loop.Condition);
-                    if (condition is IrBoolLiteral { Value: false }) break;
+                    if (condition is IrBoolLiteral { Value: false })
+                        break;
+
                     List<IrStatement> test = new List<IrStatement>();
                     IrExpression prepared = Prepare(condition, test);
                     IrBlock body = Block(loop.Body);
 
-                    if (test.Count == 0) result.Add(new IrLoopStatement(prepared, body));
+                    if (test.Count == 0)
+                        result.Add(new IrLoopStatement(prepared, body));
                     else
                     {
                         // Recompute condition temporaries on every test, including after continue.
@@ -105,7 +170,9 @@ internal sealed class IrFunctionOptimizer
 
                     break;
                 }
-                default: result.Add(statement); break;
+                default:
+                    result.Add(statement);
+                    break;
             }
 
             if (result.Count > 0 && result[^1] is IrReturnStatement or IrBreakStatement or IrContinueStatement)
@@ -130,8 +197,11 @@ internal sealed class IrFunctionOptimizer
                 (IrLoopStatement a, IrLoopStatement b) => ReferenceEquals(a.Condition, b.Condition) && ReferenceEquals(a.Body, b.Body),
                 _ => ReferenceEquals(original, statements[i])
             };
-            if (unchanged) statements[i] = original;
-            else same = false;
+
+            if (unchanged)
+                statements[i] = original;
+            else
+                same = false;
         }
 
         return same ? source : new IrBlock(statements.ToArray());
@@ -139,9 +209,15 @@ internal sealed class IrFunctionOptimizer
 
     private IrExpression? Conditional(IrExpression condition, IrExpression yes, IrExpression no)
     {
-        if (ReferenceEquals(yes, no) && _context.Discardable(condition)) return yes;
-        if (yes is IrBoolLiteral y) return y.Value ? OrElse(condition, no) : AndAlso(IrExpressionReducer.Negate(condition), no);
-        if (no is IrBoolLiteral n) return n.Value ? OrElse(IrExpressionReducer.Negate(condition), yes) : AndAlso(condition, yes);
+        if (ReferenceEquals(yes, no) && _context.Discardable(condition))
+            return yes;
+
+        if (yes is IrBoolLiteral y)
+            return y.Value ? OrElse(condition, no) : AndAlso(IrExpressionReducer.Negate(condition), no);
+
+        if (no is IrBoolLiteral n)
+            return n.Value ? OrElse(IrExpressionReducer.Negate(condition), yes) : AndAlso(condition, yes);
+
         return null;
     }
 
@@ -149,10 +225,13 @@ internal sealed class IrFunctionOptimizer
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
 
-        if (root is IrLogicalExpression logical) return Logical(logical, statements);
+        if (root is IrLogicalExpression log)
+            return Logical(log, statements);
 
         // No sharing or hoisting around unknown effects, including mutations of memory read by a sibling.
-        if (!_context.Reusable(root)) return root;
+        if (!_context.Reusable(root))
+            return root;
+
         Dictionary<IrExpression, int> uses = new Dictionary<IrExpression, int>(ReferenceEqualityComparer.Instance);
 
         void Count(IrExpression expression)
@@ -168,18 +247,27 @@ internal sealed class IrFunctionOptimizer
             uses.Add(expression, 1);
 
             // Each short-circuit operand is a separate evaluation region.
-            if (expression is IrLogicalExpression) return;
-            foreach (IrExpression child in IrOptimizationContext.Children(expression)) Count(child);
+            if (expression is IrLogicalExpression)
+                return;
+
+            foreach (IrExpression child in IrOptimizationContext.Children(expression))
+                Count(child);
         }
 
         Count(root);
         Dictionary<IrExpression, IrExpression> values = new Dictionary<IrExpression, IrExpression>(ReferenceEqualityComparer.Instance);
 
+        // Temporaries run before everything left inline, so a partial (possibly trapping) computation may only be
+        // materialized when no partial computation remains inline ahead of it; otherwise the first trap would change.
+        bool partialInline = false;
+
         IrExpression Rewrite(IrExpression expression)
         {
             RuntimeHelpers.EnsureSufficientExecutionStack();
+            if (values.TryGetValue(expression, out IrExpression? cached))
+                return cached;
 
-            if (values.TryGetValue(expression, out IrExpression? cached)) return cached;
+            bool partialBefore = partialInline;
             IrExpression value = expression switch
             {
                 IrBinaryExpression b => Binary(b.Operation, Rewrite(b.Left), Rewrite(b.Right)),
@@ -187,29 +275,48 @@ internal sealed class IrFunctionOptimizer
                 IrIndexExpression i => Index(Rewrite(i.Collection), Rewrite(i.Index)),
                 IrFieldExpression f => Field(Rewrite(f.Receiver), f.FieldId),
                 IrFunctionCallExpression c => Call(c.FunctionId, c.Arguments.Select(Rewrite).ToArray()),
-                IrLogicalExpression l => Logical(l, statements),
+                IrLogicalExpression l => LogicalOperand(l, partialBefore),
                 _ => expression
             };
-            value = _context.Intern(value);
 
-            if (uses[expression] > 1 && _context.Cost.Work(expression) >= SharingWeight)
+            value = _context.Intern(value);
+            bool total = _context.Discardable(expression);
+
+            if (uses[expression] > 1 && _context.Cost.Work(expression) >= SharingWeight && (total || !partialBefore))
             {
                 IrVariableExpression temporary = Temporary(expression.Type);
                 statements.Add(Assign(temporary.VariableId, value));
                 value = temporary;
+
+                // Partial work inside the temporary now runs in its own statement, in order.
+                partialInline = partialBefore;
             }
+            else if (!total)
+                partialInline = true;
 
             values.Add(expression, value);
             return value;
         }
 
+        // A short-circuit operand that needs statements would hoist them ahead of earlier partial inline work.
+        IrExpression LogicalOperand(IrLogicalExpression logical, bool partialBefore)
+        {
+            List<IrStatement> lowered = new List<IrStatement>();
+            int locals = _locals.Count;
+            IrExpression result = Logical(logical, lowered);
+
+            if (partialBefore && lowered.Count > 0)
+            {
+                _locals.RemoveRange(locals, _locals.Count - locals);
+                return logical;
+            }
+
+            statements.AddRange(lowered);
+            return result;
+        }
+
         return Rewrite(root);
     }
-
-    // A temporary costs a local and an assignment, so only expressions with at least two operations are shared.
-    // Conversions are free and calls always qualify. A parent never weighs less than its children, so skipping
-    // a cheap parent cannot hide a child that should have been shared.
-    private const int SharingWeight = 2;
 
     private IrExpression Logical(IrLogicalExpression logical, List<IrStatement> statements)
     {
@@ -218,6 +325,7 @@ internal sealed class IrFunctionOptimizer
         IrExpression right = Prepare(logical.Right, rightStatements);
         if (rightStatements.Count == 0)
             return ReferenceEquals(left, logical.Left) && ReferenceEquals(right, logical.Right) ? logical : new IrLogicalExpression(logical.Operation, left, right);
+
         IrVariableExpression temporary = Temporary(IrType.Bool);
         statements.Add(Assign(temporary.VariableId, left));
         rightStatements.Add(Assign(temporary.VariableId, right));

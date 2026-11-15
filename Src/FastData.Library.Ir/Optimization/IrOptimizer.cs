@@ -4,8 +4,11 @@ using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Library.Ir.Optimization;
 
-/// <summary>Reduces generic IR and materializes statement-local common subexpressions.</summary>
-/// <remarks>Functions retain their signatures and variable IDs; temporary locals are appended. Calls are shared only when proven pure. The input and its retained collections are never modified.</remarks>
+/// <summary>Reduces generic IR, materializes statement-local common subexpressions, and applies copy/constant propagation, cross-statement value reuse and dead store elimination.</summary>
+/// <remarks>
+/// Functions retain their signatures and the IDs of their parameters and locals; optimizer-created temporary locals are appended and the surviving ones are renumbered densely, while unused ones are removed. Calls are shared only when proven pure. The input and its retained collections are
+/// never modified.
+/// </remarks>
 public static class IrOptimizer
 {
     /// <summary>Optimizes all defined functions while retaining callable, data, record, and contract identities.</summary>

@@ -1,0 +1,16 @@
+﻿Before:
+#0 fn Copy(p#0: U32, q#1: U32) -> U32 {
+    var a#2: U32;
+    var b#3: U32;
+    a#2 = p#0;
+    b#3 = (a#2 + q#1);
+    return b#3;
+}
+
+After:
+#0 fn Copy(p#0: U32, q#1: U32) -> U32 {
+    var a#2: U32;
+    var b#3: U32;
+    b#3 = (p#0 + q#1);
+    return b#3;
+}

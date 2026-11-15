@@ -26,8 +26,8 @@ After:
         if (((temporary2#3 * temporary2#3) > limit#0)) {
             break;
         }
-        index#1 = ((index#1 + 1:U32) & 65535:U32);
-        if ((index#1 == 2:U32)) {
+        index#1 = temporary2#3;
+        if ((temporary2#3 == 2:U32)) {
             continue;
         }
         count#2 = (count#2 + 1:U32);

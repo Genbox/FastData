@@ -45,9 +45,9 @@ public class HashMetadataTests
     }
 
     [Theory]
-    [InlineData(1, 12)]
-    [InlineData(1f, 16)]
-    [InlineData(1d, 15)]
+    [InlineData(1, 11)]
+    [InlineData(1f, 15)]
+    [InlineData(1d, 14)]
     public void NumericHashExpression_CountsOperationsAndKeyNormalization(object key, int expected)
     {
         NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.BloomFilter, 1, key, key, new EarlyExitPlan([]), false, false, StructureCapability.Membership);
