@@ -41,6 +41,7 @@ This matching is important: the core pipeline hashes the input keys at generatio
 * `BruteForceAnalyzer`
 * `GeneticAnalyzer`
 * `GPerfAnalyzer`
+* `ProjectionAnalyzer` (disabled by default; enabled by setting `StringAnalyzerConfig.ProjectionAnalyzerConfig`)
 
 Each analyzer returns one or more `Candidate` objects. A candidate contains the `IStringHash`, a fitness score, a collision count, and optionally a benchmark time.
 
@@ -157,6 +158,38 @@ FastData validates these options more strictly than the gperf CLI. Invalid negat
 
 `GPerfStringHash` can add mandatory early exits. It adds a minimum-length early exit when the generated hash assumes at least one byte, and it adds an ASCII-only early exit for ASCII-byte or seven-bit hashes. Its association table is declared directly as immutable IR data and emitted alongside the hash function.
 
+## Projection Analyzer
+
+`ProjectionAnalyzer` splits the search into two independent problems, so it never enumerates the product of read positions and mixers. It is disabled by default and runs beside the other analyzers when `StringAnalyzerConfig.ProjectionAnalyzerConfig` is set.
+
+**Which bytes to read.** Every candidate read is extracted once into a column holding one value per key. The candidates are the widest read (8, 4, 2 or 1 bytes, never narrower than the encoding unit) that fits inside the shortest key, at offsets from the start of the key and, when key lengths vary, from its end. The key length is a column of its own. The analyzer then repeatedly adds the column that splits the still-ambiguous keys the most, until every key is distinct, no column helps, or `MaxReads` is reached. Columns that later picks made redundant are dropped. No hash is evaluated in this step.
+
+**How to mix them.** The selected values are folded into one 64-bit value with the first combine that keeps distinct tuples distinct: `rotl(hash, r) ^ value` for a fixed list of rotations (`r = 0` is a plain xor), then `(hash * K) ^ value`. The result goes through a ladder of finalizers, cheapest first:
+
+* none.
+* `hash ^ (hash >> s)`.
+* `hash *= K; hash ^= hash >> 32`.
+* `hash ^= hash >> 32; hash *= K; hash ^= hash >> 32`.
+* the 64-bit Murmur3 finalizer.
+
+Each rung with a constant tries its values in a fixed order (up to `MaxMultipliers` multipliers from a SplitMix64 sequence), and a rung becomes a candidate only when it has fewer simulated collisions than every cheaper rung. The ladder stops at zero collisions. All of this runs over the columns as plain array loops; nothing is compiled during the search.
+
+A table that cannot be perfect is often served just as well by fewer reads, so each shorter prefix of the pick order is mixed and returned as well. The selector decides between them.
+
+The generated hash is `ProjectionStringHash`. Its reads are unconditional, so it adds a minimum-length mandatory early exit that covers the furthest byte it reads. The static `ReadValue`, `Combine` and `Finish` functions on that class define the semantics the search uses, and `GetProgram()` emits the same operations as IR. For every returned candidate the analyzer compiles the IR, hashes all keys and throws if any hash code differs from what the search computed.
+
+**Whole-input fallback.** When the selected reads leave some keys looking identical and `IncludeWholeInput` is set (the default), the analyzer adds a hash in which every byte takes part. It has two forms:
+
+* covering reads. Blocks of the widest read size are placed from the start of the key up to the shortest length, and from the end to cover what longer keys add. The length is included whenever it varies, regardless of `IncludeLength`, because overlapping blocks alone cannot tell `aaaa` from `aaaaa`. The reads and the length together determine the key, so this is a `ProjectionStringHash` with no loop and no branch, mixed through the same combine and finalizer search. It is used when the longest key is at most twice the block-aligned length of the shortest and no more than 8 reads are needed.
+* `WholeInputStringHash`, used otherwise. It runs the full-tail loop of `IrHashBuilder.Build()` with `hash = (rotl(hash, 29) ^ word) * K` per 8-byte word and `hash ^= hash >> 32; hash *= K; hash ^= hash >> 32` as the finalizer. It accepts inputs of any length, has no mandatory early exits and is reported as `Whole input`.
+
+The fallback candidates are returned next to the best-effort ones, and the selector chooses between them.
+
+Limits:
+
+* fixed reads are confined to the shortest key, so a dataset with one very short key leaves little to read and goes straight to the looped fallback. There are no guarded reads beyond the minimum length.
+* simulated collisions use the same bucket count as the other analyzers, not the final table size.
+
 ## IR Hash Builder
 
 `IrHashBuilder` constructs typed FastData IR from hash specifications. There are two paths:
@@ -185,6 +218,7 @@ Hash structures call this generated `Hash()` method and then apply the structure
 * `CollisionTolerancePercent`: maximum percentage increase over the minimum collision count allowed during speed selection. Defaults to `5`; set it to `0` for strict collision priority, or e.g. `10` to allow up to 10% more collisions. Collision-free candidates remain protected for any tolerance.
 * `BenchmarkIterations`: number of repeated hash calls used for timing candidates within the configured collision tolerance. Setting it to zero disables timing and selects the highest-fitness candidate among those with the fewest collisions.
 * `Selection`: `Benchmark` (default) or `CostModel`. See [Cost-model selection](#cost-model-selection).
+* `ProjectionAnalyzerConfig`: `null` by default. Its options are `MaxReads` (default 3, the length does not count), `MaxPositions` (default 32 read positions per end), `IncludeLength` (default true), `IncludeWholeInput` (default true) and `MaxMultipliers` (default 256).
 * analyzer-specific config objects can be set to `null` to disable individual analyzers.
 
 The CLI maps analysis levels to this config:

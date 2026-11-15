@@ -34,6 +34,13 @@ internal static class HashBenchmark
                 candidates.AddRange(pla.GetCandidates(data));
         }
 
+        if (cfg.ProjectionAnalyzerConfig != null)
+        {
+            ProjectionAnalyzer pa = new ProjectionAnalyzer(props, cfg.ProjectionAnalyzerConfig, sim, ignoreCase);
+            if (pa.IsAppropriate())
+                candidates.AddRange(pa.GetCandidates(data));
+        }
+
         if (cfg.BruteForceAnalyzerConfig != null)
         {
             BruteForceAnalyzer bf = new BruteForceAnalyzer(props, cfg.BruteForceAnalyzerConfig, cfg.SegmentGeneratorConfig, sim, factory.CreateLogger<BruteForceAnalyzer>(), ignoreCase);

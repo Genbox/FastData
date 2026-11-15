@@ -2,6 +2,7 @@ using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Abstracts;
+using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Internal.Analysis.Analyzers;
 
@@ -38,6 +39,23 @@ internal sealed class Simulator
         HashProgram program = stringHash.GetProgram();
         int collisions = evaluator.CountCollisions(EncodedData, _buckets);
         return Finish(stringHash, program, extraFitness, collisions, null);
+    }
+
+    /// <summary>Counts bucket collisions for hash codes that were computed outside the simulator, in key order.</summary>
+    internal int CountCollisions(ReadOnlySpan<ulong> hashCodes)
+    {
+        BucketIndex bucketIndex = new BucketIndex(_buckets.Length);
+        int collisions = 0;
+
+        foreach (ulong hashCode in hashCodes)
+        {
+            ref int bucket = ref _buckets[bucketIndex.Get(hashCode)];
+            collisions += bucket;
+            bucket = 1;
+        }
+
+        Array.Clear(_buckets);
+        return collisions;
     }
 
     /// <summary>Computes the hash code of every key with the candidate's compiled program.</summary>

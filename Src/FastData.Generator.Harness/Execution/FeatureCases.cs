@@ -56,6 +56,32 @@ internal static class FeatureCases
         yield return Hash("Genetic", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = new GeneticAnalyzerConfig { RandomSeed = 42 }, GPerfAnalyzerConfig = null, BenchmarkIterations = 0 });
         yield return Hash("GPerf", new StringAnalyzerConfig { PositionLengthAnalyzerConfig = null, BruteForceAnalyzerConfig = null, GeneticAnalyzerConfig = null, GPerfAnalyzerConfig = new GPerfAnalyzerConfig() });
 
+        yield return Hash("Projection", Projection(new ProjectionAnalyzerConfig()));
+
+        // Neither read separates the keys alone, so the hash combines two reads and needs a finalizer. The short miss must be rejected before the reads.
+        string[] twoReads = ["XaaaaaaabbbbbbbM", "XaaaaaaabbbbbbbN", "YaaaaaaabbbbbbbM", "YaaaaaaabbbbbbbN"];
+        yield return new StringHarnessCase<int>("StringHash_Projection_TwoReads", StructureType.HashTable, twoReads, ["ZaaaaaaabbbbbbbM", "XaaaaaaabbbbbbbO", "Xaaaaaaabbbbbbb", "short"], [11, 22, 33, 44], configuration: Text(StructureType.HashTable) with { StringAnalyzerConfig = Projection(new ProjectionAnalyzerConfig()) }, expectedHash: "Projection");
+
+        // One read cannot separate the keys, so the analyzer falls back to reads that cover every byte.
+        yield return new StringHarnessCase<int>("StringHash_Projection_Cover", StructureType.HashTable, twoReads, ["ZaaaaaaabbbbbbbM", "XaaaaaaabbbbbbbO", "Xaaaaaaabbbbbbb", "short"], [11, 22, 33, 44], configuration: Text(StructureType.HashTable) with { StringAnalyzerConfig = Projection(new ProjectionAnalyzerConfig { MaxReads = 1 }) }, expectedHash: "Projection");
+
+        foreach (bool folded in new[] { false, true })
+        {
+            // One short key limits the fixed reads to a single byte at either end and the long keys differ only in the middle, so the whole input is hashed.
+            string[] wide = Enumerable.Range(0, 9).Select(i => i == 0 ? "k" : "k" + new string('a', 40) + (char)('A' + i) + new string('a', 40)).ToArray();
+            string[] wideAbsent = ["j", "kk", "k" + new string('a', 40) + "Z" + new string('a', 40), "k" + new string('a', 81)];
+            yield return new StringHarnessCase<int>("StringHash_Projection_WholeInput_" + folded, StructureType.HashTable, wide, wideAbsent, Enumerable.Range(0, wide.Length).ToArray(), folded, Text(StructureType.HashTable) with { IgnoreCase = folded, StringAnalyzerConfig = Projection(new ProjectionAnalyzerConfig()) }, expectedHash: "Whole input");
+        }
+
+        foreach (bool folded in new[] { false, true })
+        {
+            // Only the end of the keys differs and the lengths vary, so the read is anchored to the end of the input.
+            string[] suffixed = [new string('a', 10) + "Xq", new string('a', 20) + "Yq", new string('a', 30) + "Zq"];
+            string[] absent = [new string('a', 10) + "Wq", new string('a', 21) + "Xr", "aXq", "a"];
+            yield return new StringHarnessCase<int>("StringHash_Projection_RightAligned_" + folded, StructureType.HashTable, suffixed, absent, [11, 22, 33], folded, Text(StructureType.HashTable) with { IgnoreCase = folded, StringAnalyzerConfig = Projection(new ProjectionAnalyzerConfig { IncludeLength = false }) }, expectedHash: "Projection");
+            yield return new StringHarnessCase<int>("StringHash_Projection_Length_" + folded, StructureType.HashTable, suffixed, absent, [11, 22, 33], folded, Text(StructureType.HashTable) with { IgnoreCase = folded, StringAnalyzerConfig = Projection(new ProjectionAnalyzerConfig { MaxReads = 0 }) }, expectedHash: "Projection");
+        }
+
         foreach (bool folded in new[] { false, true })
         {
             string[] keys = HashLengths.Select(length => new string('A', length)).ToArray();
@@ -101,6 +127,17 @@ internal static class FeatureCases
 
     private static HarnessCase<string, int> Hash(string name, StringAnalyzerConfig? analyzer) =>
         new StringHarnessCase<int>("StringHash_" + name, StructureType.HashTable, ["test1", "test2"], ["test3", "absent"], [11, 22], configuration: Text(StructureType.HashTable) with { StringAnalyzerConfig = analyzer == null ? null : analyzer with { IncludeDefaultHash = false } }, expectedHash: name switch { "Default" => "Default DJB2", "PositionLength" => "Position/length", "BruteForce" => "Brute force", "GPerf" => "Gperf", _ => name });
+
+    private static StringAnalyzerConfig Projection(ProjectionAnalyzerConfig config) => new StringAnalyzerConfig
+    {
+        IncludeDefaultHash = false,
+        Selection = StringHashSelection.CostModel,
+        ProjectionAnalyzerConfig = config,
+        PositionLengthAnalyzerConfig = null,
+        BruteForceAnalyzerConfig = null,
+        GeneticAnalyzerConfig = null,
+        GPerfAnalyzerConfig = null
+    };
 
     private static NumericDataConfig Numeric(StructureType structure) => new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
     private static StringDataConfig Text(StructureType structure) => new StringDataConfig { StructureTypeOverride = structure, StringAnalyzerConfig = null, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };

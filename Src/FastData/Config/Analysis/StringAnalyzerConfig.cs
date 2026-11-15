@@ -21,6 +21,9 @@ public sealed record StringAnalyzerConfig
     /// <summary>Gets or sets how the best candidate is chosen. <see cref="StringHashSelection.CostModel" /> ignores <see cref="BenchmarkIterations" />.</summary>
     public StringHashSelection Selection { get; init; } = StringHashSelection.Benchmark;
 
+    /// <summary>Gets or sets projection analyzer options, or <see langword="null" /> to disable that analyzer. Disabled by default.</summary>
+    public ProjectionAnalyzerConfig? ProjectionAnalyzerConfig { get; init; }
+
     /// <summary>Gets or sets position-and-length analyzer options, or <see langword="null" /> to disable that analyzer.</summary>
     public PositionLengthAnalyzerConfig? PositionLengthAnalyzerConfig { get; init; } = PositionLengthAnalyzerConfig.Default;
 
