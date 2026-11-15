@@ -1,0 +1,5 @@
+﻿Before:
+(0:U32 << Numeric<I32>((v0:U32 % 33:U32)))
+
+After:
+(0:U32 << Numeric<I32>((v0:U32 % 33:U32)))

@@ -1,0 +1,5 @@
+﻿Before:
+((v0:U32 & 7:U32) < 8:U32)
+
+After:
+true

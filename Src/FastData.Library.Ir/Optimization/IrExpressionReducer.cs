@@ -304,17 +304,79 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         IrExpression a = binary.Left;
         IrExpression b = binary.Right;
         BinaryOperation op = binary.Operation;
+
         // The comparison itself must be total: ordered string comparisons trap on null operands.
         if (ReferenceEquals(a, b) && !a.Type.IsFloatingPoint && context.Discardable(binary))
             return Bool(op is BinaryOperation.Equal or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThanOrEqual);
-        if (!a.Type.IsIntegral) return binary;
+
+        if (!a.Type.IsIntegral)
+            return binary;
+
         ulong min = a.Type.IsSignedIntegral ? 1UL << (a.Type.BitWidth - 1) : 0;
         ulong max = a.Type.IsSignedIntegral ? min - 1 : Mask(a.Type);
 
         if (context.Discardable(a))
         {
-            if (Bits(b) == min && op is BinaryOperation.GreaterThanOrEqual or BinaryOperation.LessThan) return Bool(op == BinaryOperation.GreaterThanOrEqual);
-            if (Bits(b) == max && op is BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan) return Bool(op == BinaryOperation.LessThanOrEqual);
+            if (Bits(b) == min && op is BinaryOperation.GreaterThanOrEqual or BinaryOperation.LessThan)
+                return Bool(op == BinaryOperation.GreaterThanOrEqual);
+
+            if (Bits(b) == max && op is BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan)
+                return Bool(op == BinaryOperation.LessThanOrEqual);
+        }
+
+        // A comparison decided by the operand ranges is a constant, provided dropping the operands cannot hide a trap.
+        if (context.Discardable(a) && context.Discardable(b))
+        {
+            IrValueRange ra = context.Range(a);
+            IrValueRange rb = context.Range(b);
+            bool less = ra.Max < rb.Min;
+            bool lessOrEqual = ra.Max <= rb.Min;
+            bool greater = ra.Min > rb.Max;
+            bool greaterOrEqual = ra.Min >= rb.Max;
+
+            switch (op)
+            {
+                case BinaryOperation.Equal or BinaryOperation.NotEqual:
+                    if (less || greater)
+                        return Bool(op == BinaryOperation.NotEqual);
+
+                    if (ra.IsConstant && ra == rb)
+                        return Bool(op == BinaryOperation.Equal);
+
+                    break;
+                case BinaryOperation.LessThan:
+                    if (less)
+                        return Bool(true);
+
+                    if (greaterOrEqual)
+                        return Bool(false);
+
+                    break;
+                case BinaryOperation.LessThanOrEqual:
+                    if (lessOrEqual)
+                        return Bool(true);
+
+                    if (greater)
+                        return Bool(false);
+
+                    break;
+                case BinaryOperation.GreaterThan:
+                    if (greater)
+                        return Bool(true);
+
+                    if (lessOrEqual)
+                        return Bool(false);
+
+                    break;
+                case BinaryOperation.GreaterThanOrEqual:
+                    if (greaterOrEqual)
+                        return Bool(true);
+
+                    if (less)
+                        return Bool(false);
+
+                    break;
+            }
         }
 
         return binary;

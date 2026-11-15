@@ -10,6 +10,7 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
     private readonly Dictionary<IrExpression, IrFunctionEffects> _effects = new Dictionary<IrExpression, IrFunctionEffects>(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<IrFunctionId, IrFunctionEffects> _functions = new Dictionary<IrFunctionId, IrFunctionEffects>();
     private readonly Dictionary<IrExpression, IrExpression> _interned = new Dictionary<IrExpression, IrExpression>(IrExpressionComparer.Instance);
+    private readonly Dictionary<IrExpression, IrValueRange> _ranges = new Dictionary<IrExpression, IrValueRange>(ReferenceEqualityComparer.Instance);
     internal IrCost Cost { get; } = new IrCost();
     internal IrOptimizerOptions Options => options;
     internal IrTextEncoding Encoding => encoding;
@@ -61,38 +62,44 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
         return result;
     }
 
-    private static IrFunctionEffects BinaryEffects(IrBinaryExpression binary)
+    private IrFunctionEffects BinaryEffects(IrBinaryExpression binary)
     {
-        if (binary.Operation is BinaryOperation.Divide or BinaryOperation.Modulo)
+        IrType type = binary.Left.Type;
+
+        switch (binary.Operation)
+        {
+            case BinaryOperation.Divide or BinaryOperation.Modulo:
+                // A divisor that provably excludes zero never traps. A positive range also rules out the signed MinValue / -1 overflow.
+                return type.IsIntegral && binary.Right.Type.IsIntegral && Range(binary.Right).Min > 0 ? IrFunctionEffects.Pure | IrFunctionEffects.Total : IrFunctionEffects.Pure;
+            case BinaryOperation.ShiftLeft or BinaryOperation.ShiftRight:
+            {
+                // Counts outside [0, width) trap, even when the shifted value is zero.
+                if (!binary.Right.Type.IsIntegral)
+                    return IrFunctionEffects.Pure;
+
+                IrValueRange count = Range(binary.Right);
+                return count.Min >= 0 && count.Max < type.BitWidth ? IrFunctionEffects.Pure | IrFunctionEffects.Total : IrFunctionEffects.Pure;
+            }
+            case BinaryOperation.Add or BinaryOperation.Subtract or BinaryOperation.Multiply when type.IsSignedIntegral:
+                // Signed overflow traps, so the exact result interval must fit the type.
+                return IrValueRange.Arithmetic(binary.Operation, Range(binary.Left), Range(binary.Right)).Fits(type) ? IrFunctionEffects.Pure | IrFunctionEffects.Total : IrFunctionEffects.Pure;
+        }
+
+        if (type == IrType.String && binary.Operation is not (BinaryOperation.Equal or BinaryOperation.NotEqual))
             return IrFunctionEffects.Pure;
-        if (binary.Operation is BinaryOperation.ShiftLeft or BinaryOperation.ShiftRight && !ShiftCountInRange(binary.Right, binary.Left.Type.BitWidth))
-            return IrFunctionEffects.Pure;
-        if (binary.Operation is BinaryOperation.Add or BinaryOperation.Subtract or BinaryOperation.Multiply && binary.Left.Type.IsSignedIntegral)
-            return IrFunctionEffects.Pure;
-        if (binary.Left.Type == IrType.String && binary.Operation is not (BinaryOperation.Equal or BinaryOperation.NotEqual))
-            return IrFunctionEffects.Pure;
+
         return IrFunctionEffects.Pure | IrFunctionEffects.Total;
     }
 
-    // A count is in range when it is a literal below the width, or masked by a non-negative literal below the width.
-    private static bool ShiftCountInRange(IrExpression count, int width)
+    /// <summary>The sound value range of an integral expression, cached per node.</summary>
+    internal IrValueRange Range(IrExpression expression)
     {
-        if (count is IrConversionExpression { Conversion: ConversionKind.Numeric } conversion && conversion.Operand.Type.IsIntegral)
-            count = conversion.Operand;
-        if (count is IrBinaryExpression { Operation: BinaryOperation.And } masked)
-            return InRange(masked.Right, width) || InRange(masked.Left, width);
-        return InRange(count, width);
+        if (_ranges.TryGetValue(expression, out IrValueRange existing))
+            return existing;
 
-        static bool InRange(IrExpression value, int width) => value switch
-        {
-            IrI32Literal x => x.Value >= 0 && x.Value < width,
-            IrU32Literal x => x.Value < (uint)width,
-            IrI64Literal x => x.Value >= 0 && x.Value < width,
-            IrU64Literal x => x.Value < (ulong)width,
-            IrU8Literal x => x.Value < width,
-            IrU16Literal x => x.Value < width,
-            _ => false
-        };
+        IrValueRange result = IrValueRange.Compute(expression, this);
+        _ranges.Add(expression, result);
+        return result;
     }
 
     private IrFunctionEffects CallEffects(IrFunctionCallExpression call)
