@@ -16,7 +16,11 @@ public sealed class IrOptimizerRangeTests
     private static readonly IrVariableExpression _u32Other = Read(new IrVariableId(1, IrType.U32));
     private static readonly IrVariableExpression _i32 = Read(new IrVariableId(2, IrType.I32));
 
-    private static IrValueRange RangeOf(IrExpression expression) => new IrOptimizationContext(new IrOptimizerOptions(), IrTextEncoding.Utf16).Range(expression);
+    private static IrValueRange RangeOf(IrExpression expression)
+    {
+        IrSmtVerifier.AssertRangeSound(expression);
+        return new IrOptimizationContext(new IrOptimizerOptions(), IrTextEncoding.Utf16).Range(expression);
+    }
 
     [Fact]
     public async Task ZeroShiftedByModuloCountFolds()

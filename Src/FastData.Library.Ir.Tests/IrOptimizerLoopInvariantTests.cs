@@ -268,7 +268,7 @@ public sealed class IrOptimizerLoopInvariantTests
         Assert.Equal((int)n, expectedCalls.Count);
         Assert.Single(actualCalls);
         Assert.Equal(original.Resolve(function.Id).Locals.Count + 1, optimized.Resolve(function.Id).Locals.Count);
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture), options: options);
     }
 
     [Fact]
@@ -299,7 +299,7 @@ public sealed class IrOptimizerLoopInvariantTests
         Assert.Equal(expected, actual);
         Assert.Equal(expectedCalls, actualCalls);
         Assert.Equal(original.Resolve(function.Id).Locals.Count, optimized.Resolve(function.Id).Locals.Count);
-        await VerifyProgramAsync(original, optimized);
+        await VerifyProgramAsync(original, optimized, options: options);
     }
 
     [Theory]

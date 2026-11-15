@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Model;
@@ -22,17 +21,20 @@ public sealed class IrOptimizerCseTests
         IrFunctionBuilder function = builder.Function("Square", IrType.U64);
         function.Define(Block(Return(Multiply(Add(Call(read), U64(2)), Add(Call(read), U64(2))))));
         IrProgram original = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(original, new IrOptimizerOptions { FunctionEffects = _ => IrFunctionEffects.Pure });
+        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => IrFunctionEffects.Pure };
+
+        IrProgram optimized = IrOptimizer.Optimize(original, options);
         int calls = 0;
         IrInterpreter interpreter = new IrInterpreter(optimized, (_, _) =>
         {
             calls++;
             return U64(5);
         });
+
         Assert.Equal(U64(49), interpreter.Invoke(function.Id));
         Assert.Equal(1, calls);
         Assert.Single(optimized.Resolve(function.Id).Locals);
-        await VerifyProgramAsync(original, optimized);
+        await VerifyProgramAsync(original, optimized, options: options);
     }
 
     [Fact]
@@ -68,6 +70,7 @@ public sealed class IrOptimizerCseTests
             While(LessOrEqual(Multiply(next, next), Read(limit)),
                 Assign(index, next), If(Equal(Read(index), U32(2)), new IrContinueStatement()),
                 Assign(count, Add(Read(count), U32(1)))), Return(Read(count))));
+
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
         Assert.Equal(U32(3), new IrInterpreter(optimized).Invoke(function.Id, U32(16)));
@@ -88,16 +91,19 @@ public sealed class IrOptimizerCseTests
         IrVariableId guard = function.Parameter("enabled", IrType.Bool);
         function.Define(Block(Return(AndAlso(Read(guard), Greater(Add(Call(read), Call(read)), U64(0))))));
         IrProgram original = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(original, new IrOptimizerOptions { FunctionEffects = _ => IrFunctionEffects.Pure });
+        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => IrFunctionEffects.Pure };
+
+        IrProgram optimized = IrOptimizer.Optimize(original, options);
         int calls = 0;
         IrInterpreter interpreter = new IrInterpreter(optimized, (_, _) =>
         {
             calls++;
             return U64(5);
         });
+
         Assert.Equal(Bool(expected), interpreter.Invoke(function.Id, Bool(enabled)));
         Assert.Equal(expectedCalls, calls);
-        await VerifyProgramAsync(original, optimized, name: enabled ? "Enabled" : "Disabled");
+        await VerifyProgramAsync(original, optimized, enabled ? "Enabled" : "Disabled", options: options);
     }
 
     [Theory]
@@ -112,7 +118,10 @@ public sealed class IrOptimizerCseTests
         IrFunctionBuilder function = builder.Function("All", IrType.Bool);
         IrVariableId guard = function.Parameter("enabled", IrType.Bool);
         IrExpression expression = Read(guard);
-        for (int i = 0; i < 7; i++) expression = AndAlso(expression, Call(read, I32(i)));
+
+        for (int i = 0; i < 7; i++)
+            expression = AndAlso(expression, Call(read, I32(i)));
+
         function.Define(Block(Return(expression)));
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
@@ -126,6 +135,6 @@ public sealed class IrOptimizerCseTests
 
         Assert.Equal(Bool(false), interpreter.Invoke(function.Id, Bool(enabled)));
         Assert.Equal(Enumerable.Range(0, expectedCalls), calls);
-        await VerifyProgramAsync(original, optimized, name: enabled ? "Enabled" : "Disabled");
+        await VerifyProgramAsync(original, optimized, enabled ? "Enabled" : "Disabled");
     }
 }

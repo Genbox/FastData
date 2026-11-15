@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Z3" PrivateAssets="all" />
     <Compile Include="..\..\Misc\TestSupport\IrTestPrograms.cs" Link="Fixtures\IrTestPrograms.cs" />
   </ItemGroup>
 

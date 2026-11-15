@@ -36,6 +36,12 @@
         "resolved": "18.12.1",
         "contentHash": "sQt7NpnselT1gP1a7bTfhmfHYV0jbavst/8mOoWTMSjXhXzWPssqgBoIwrxNsgJUa7XQzD2raSRMAFfmlepxNw=="
       },
+      "Microsoft.Z3": {
+        "type": "Direct",
+        "requested": "[4.11.2, )",
+        "resolved": "4.11.2",
+        "contentHash": "+XelmQRaubIX2+7KypGEuCl2j2PrOA7uUGD0wNitiaLpz8sRQUv98J9GPfkmb4lQX0LC71/PuWSr7wc4q8wG0w=="
+      },
       "ReflectionAnalyzers": {
         "type": "Direct",
         "requested": "[0.3.1, )",

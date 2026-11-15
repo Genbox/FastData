@@ -58,7 +58,8 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
             IrFunctionCallExpression call => CallEffects(call),
             _ => IrFunctionEffects.None
         };
-        _effects.Add(expression, result);
+        // Following recursive bodies may already have cached this call node.
+        _effects[expression] = result;
         return result;
     }
 
