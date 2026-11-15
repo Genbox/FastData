@@ -34,6 +34,7 @@ internal static class PerfectHashHelper
             }
 
             return seed;
+
             TryAgain: ;
         }
 

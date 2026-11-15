@@ -54,6 +54,7 @@ internal static class IrHashBuilder
             Block(Assign(hash, mixer(hash, GetReadFunc(input, offset, size, ignoreCase))),
                 AddAssign(offset, Constant(size)),
                 SubtractAssign(length, Constant(size))));
+
         statements.Add(loop);
 
         return (context, statements, hash);
@@ -61,8 +62,8 @@ internal static class IrHashBuilder
 
     /// <summary>Produces a hash IR for a string byte segment.</summary>
     /// <remarks>
-    /// A fixed-size segment is emitted as straight-line chunked reads. A full-tail segment, represented by <see cref="ArraySegment.Length" /> equal to -1,
-    /// emits a throughput-oriented loop: four independent 8-byte mixer lanes for 32-byte blocks, then 8/4/2/1-byte tail handling, followed by the avalanche.
+    /// A fixed-size segment is emitted as straight-line chunked reads. A full-tail segment, represented by <see cref="ArraySegment.Length" /> equal to -1, emits a throughput-oriented loop: four independent 8-byte mixer lanes for 32-byte blocks, then 8/4/2/1-byte tail handling, followed by the
+    /// avalanche.
     /// </remarks>
     internal static HashProgram Build(ArraySegment segment, Mixer mixer, Avalanche avalanche, bool ignoreCase = false, ulong initialSeed = 0UL)
     {
@@ -95,6 +96,7 @@ internal static class IrHashBuilder
                     >= 2 => 2,
                     _ => 1
                 };
+
                 IrExpression readOffset = consumed == 0 ? offsetExpr : Add(offsetExpr, Constant(consumed));
 
                 // Mixer(hash, Read(data, offset))

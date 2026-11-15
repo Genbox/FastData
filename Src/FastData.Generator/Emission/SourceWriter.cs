@@ -14,6 +14,7 @@ public sealed class SourceWriter(int indentSize = 4, int initialIndent = 0)
         SourceWriter writer = new SourceWriter(initialIndent: indent);
         foreach (string fragment in fragments)
             writer.Line(fragment);
+
         return writer.ToString();
     }
 
@@ -83,6 +84,7 @@ public sealed class SourceWriter(int indentSize = 4, int initialIndent = 0)
         int length = _output.Length;
         while (length > 0 && _output[length - 1] == '\n')
             length--;
+
         return _output.ToString(0, length);
     }
 }

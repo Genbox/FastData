@@ -269,9 +269,15 @@ public class CaseInsensitiveComparerBenchmarks
 
             while (count >= 12)
             {
-                if (*(long*)a != *(long*)b) goto DiffOffset0;
-                if (*(long*)(a + 4) != *(long*)(b + 4)) goto DiffOffset4;
-                if (*(long*)(a + 8) != *(long*)(b + 8)) goto DiffOffset8;
+                if (*(long*)a != *(long*)b)
+                    goto DiffOffset0;
+
+                if (*(long*)(a + 4) != *(long*)(b + 4))
+                    goto DiffOffset4;
+
+                if (*(long*)(a + 8) != *(long*)(b + 8))
+                    goto DiffOffset8;
+
                 count -= 12;
                 a += 12;
                 b += 12;

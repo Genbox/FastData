@@ -33,6 +33,7 @@ public abstract class LiteralFormatter(Func<IrLiteral, string?>? reference = nul
             GeneratorEncoding.Utf8Bytes => _utf8,
             _ => throw new NotSupportedException($"Encoding '{encoding}' does not use ASCII or UTF-8 bytes.")
         };
+
         return encoder.GetBytes(value.ToString());
     }
 
@@ -61,6 +62,7 @@ public abstract class LiteralFormatter(Func<IrLiteral, string?>? reference = nul
                 {
                     if (!char.IsHighSurrogate(c) || i + 1 >= value.Length || !char.IsLowSurrogate(value[i + 1]))
                         throw new EncoderFallbackException("Text contains an unpaired UTF-16 surrogate.");
+
                     scalar = char.ConvertToUtf32(c, value[++i]);
                 }
 
@@ -130,6 +132,7 @@ public abstract class LiteralFormatter(Func<IrLiteral, string?>? reference = nul
                 if (array.IsNull(i))
                 {
                     yield return FormatNull(IrType.String);
+
                     continue;
                 }
 

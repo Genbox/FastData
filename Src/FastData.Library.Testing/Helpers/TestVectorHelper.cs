@@ -308,8 +308,7 @@ internal static class TestVectorHelper
             Enumerable.Range(0, stringSize).Select(x => x % 2 == 0 ? new string('g', 1) : (char)('g' + (x % 20)) + "test").ToArray(),
             "LengthLessThan_UnitAtBitmap");
 
-        ITestData CreateEarlyExitData<TKey>(IEarlyExit[] exits, TKey[] hitKeys, TKey[] missKeys, string name) =>
-            new EarlyExitTestData<TKey>(exits, hitKeys, missKeys, name, workload, warmupSampleCount, minSampleCount, maxSampleCount, targetIterationTimeMs, maxErrorPercent);
+        ITestData CreateEarlyExitData<TKey>(IEarlyExit[] exits, TKey[] hitKeys, TKey[] missKeys, string name) => new EarlyExitTestData<TKey>(exits, hitKeys, missKeys, name, workload, warmupSampleCount, minSampleCount, maxSampleCount, targetIterationTimeMs, maxErrorPercent);
     }
 
     private static float[] CreatePerfectFloatHashKeys(int size)

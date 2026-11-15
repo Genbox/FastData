@@ -59,6 +59,7 @@ internal sealed partial class GeneticEngine(GeneticEngineConfig config, IGene[] 
                 {
                     if (logger.IsEnabled(LogLevel.Debug))
                         LogBetterCandidate(logger, entity.Fitness, entity.Tag, string.Join(", ", entity.Genes.AsEnumerable()));
+
                     bestFitness = entity.Fitness;
                 }
             }

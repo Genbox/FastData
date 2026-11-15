@@ -36,10 +36,14 @@ internal static class BruteForceHashEvaluator
             {
                 switch (binary.Operation)
                 {
-                    case BinaryOperation.Add: return static (hash, read) => unchecked(hash + read);
-                    case BinaryOperation.Subtract: return static (hash, read) => unchecked(hash - read);
-                    case BinaryOperation.Multiply: return static (hash, read) => unchecked(hash * read);
-                    case BinaryOperation.ExclusiveOr: return static (hash, read) => hash ^ read;
+                    case BinaryOperation.Add:
+                        return static (hash, read) => unchecked(hash + read);
+                    case BinaryOperation.Subtract:
+                        return static (hash, read) => unchecked(hash - read);
+                    case BinaryOperation.Multiply:
+                        return static (hash, read) => unchecked(hash * read);
+                    case BinaryOperation.ExclusiveOr:
+                        return static (hash, read) => hash ^ read;
                 }
             }
 
@@ -52,8 +56,10 @@ internal static class BruteForceHashEvaluator
                 {
                     switch (left.Operation, right.Operation)
                     {
-                        case (BinaryOperation.ShiftLeft, BinaryOperation.ShiftRight): return (hash, read) => BitOperations.RotateLeft(hash, shift) ^ read;
-                        case (BinaryOperation.ShiftRight, BinaryOperation.ShiftLeft): return (hash, read) => BitOperations.RotateRight(hash, shift) ^ read;
+                        case (BinaryOperation.ShiftLeft, BinaryOperation.ShiftRight):
+                            return (hash, read) => BitOperations.RotateLeft(hash, shift) ^ read;
+                        case (BinaryOperation.ShiftRight, BinaryOperation.ShiftLeft):
+                            return (hash, read) => BitOperations.RotateRight(hash, shift) ^ read;
                     }
                 }
 
@@ -94,8 +100,10 @@ internal static class BruteForceHashEvaluator
         IrExpression expression = avalanche(hashExpr);
         if (expression == hashExpr)
             return static hash => hash;
+
         if (expression is IrBinaryExpression { Operation: BinaryOperation.Multiply, Right: IrU64Literal { Value: ulong factor } } multiply && multiply.Left == hashExpr)
             return hash => unchecked(hash * factor);
+
         if (expression is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } xor && xor.Left == hashExpr && TryShift(xor.Right, hashExpr, out int shift))
             return hash => hash ^ (hash >> shift);
 
@@ -158,6 +166,7 @@ internal static class BruteForceHashEvaluator
 
             if ((remaining & 1) != 0)
                 hash = mix(hash, GeneratorFunctions.ReadU8(data, offset) | (_caseMask & 0x20UL));
+
             return avalanche(hash);
         }
 

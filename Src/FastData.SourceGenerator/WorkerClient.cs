@@ -33,6 +33,7 @@ internal static class WorkerClient
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
+
         using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("Unable to start the FastData worker. Install the .NET 10 runtime.");
         using CancellationTokenRegistration registration = token.Register(() => Stop(process));
 
@@ -48,6 +49,7 @@ internal static class WorkerClient
             string diagnostics = error.GetAwaiter().GetResult();
             if (process.ExitCode != 0)
                 throw new InvalidOperationException("FastData worker failed. The .NET 10 runtime is required. " + diagnostics);
+
             return source;
         }
         catch
@@ -127,6 +129,7 @@ internal static class WorkerClient
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             if (entry.Name.Length == 0)
                 continue;
+
             using Stream input = entry.Open();
             using FileStream output = File.Create(path);
             input.CopyTo(output);

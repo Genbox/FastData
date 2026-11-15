@@ -27,6 +27,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += SwitchSearch(Random.Shared.Next(1, _data.Length)) ? 1 : 0;
+
         return result;
     }
 
@@ -35,6 +36,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += _data.Contains(Random.Shared.Next(1, _data.Length)) ? 1 : 0;
+
         return result;
     }
 
@@ -43,6 +45,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += _data.BinarySearch(Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -51,6 +54,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += InterpolationSearch(_data, Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -59,6 +63,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += EytzingerSearch(_eytzinger, Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -67,6 +72,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += _hashSet.Contains(Random.Shared.Next(1, _data.Length)) ? 1 : 0;
+
         return result;
     }
 
@@ -75,6 +81,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += K16SearchLinearCount(_k16Keys, _k16Children, _k16KeyCounts, Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -83,6 +90,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += K16SearchBranchlessUnrolled(_k16Keys, _k16Children, Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -91,6 +99,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += K16SearchBranchLean(_k16Keys, _k16Children, Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -99,6 +108,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += K16SearchBinaryNode(_k16Keys, _k16Children, Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -107,6 +117,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += K16SearchSimd128(_k16Keys, _k16Children, Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -115,6 +126,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += K16SearchSimd256(_k16Keys, _k16Children, Random.Shared.Next(1, _data.Length));
+
         return result;
     }
 
@@ -123,6 +135,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += CompressedBloomFilterStructure_Int32_100.Contains(Random.Shared.Next(1, _data.Length)) ? 1 : 0;
+
         return result;
     }
 
@@ -131,6 +144,7 @@ public class TimeComplexityAvg
         int result = 0;
         for (int i = 0; i < 10000; i++)
             result += EliasFanoSetStructure_Int32_100.Contains(Random.Shared.Next(1, _data.Length)) ? 1 : 0;
+
         return result;
     }
 

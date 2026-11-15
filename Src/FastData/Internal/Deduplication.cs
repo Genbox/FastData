@@ -101,6 +101,7 @@ internal static partial class Deduplication
             Array.Sort(keys, values);
         else
             Array.Sort(keys);
+
         CompactSorted(keys, values, out uniqueCount);
     }
 }

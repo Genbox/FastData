@@ -24,6 +24,7 @@ internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExit
     {
         if (_units.TryGetValue((offset, ignoreCase), out IrExpression? cached))
             return cached;
+
         IrFunctionId? fold = ignoreCase ? _fold ??= LookupText.CreateAsciiFold(builder.Program) : null;
         IrExpression index = offset < 0 ? Add(Length(), I32(offset)) : I32(offset);
         IrExpression value = Convert(IrType.U32, builder.Text.UnitAt(Key, index, fold));

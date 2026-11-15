@@ -22,6 +22,7 @@ internal static class Pgm<TKey, TValue>
             segmentKeys = lowering.Builder.Program.AddData("segmentKeys", IrClrConverter.FromValue(context.Segments.Select(static s => s.Key).ToArray()));
             slopes = lowering.Builder.Program.AddData("segmentSlopes",
                 IrClrConverter.FromValue(context.Segments.Select(static s => NumericPrediction.Coefficient(s.Slope)).ToArray()));
+
             intercepts = lowering.Storage.Signed("segmentIntercepts", context.Segments, static s => s.Intercept);
         }
 
@@ -113,6 +114,7 @@ internal static class Pgm<TKey, TValue>
             IfElse(Less(Index(Read(keys), Read(middle)), lowering.Key),
                 Block(Assign(low, Add(Read(middle), I32(1)))),
                 Block(Assign(high, Read(middle))))));
+
         body.Add(Return(I32(-1)));
         return body;
     }

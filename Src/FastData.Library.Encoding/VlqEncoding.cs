@@ -147,46 +147,70 @@ public sealed class VlqEncoding : IIntegerEncoding
         }
 
         ulong result = b & 0x7fUL;
-        if (source.Length < 2) return false;
+        if (source.Length < 2)
+            return false;
 
         b = source[1];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 2, out value, out bytesRead);
-        if (source.Length < 3) return false;
+        if (b < 0x80)
+            return Success(result, 2, out value, out bytesRead);
+
+        if (source.Length < 3)
+            return false;
 
         b = source[2];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 3, out value, out bytesRead);
-        if (source.Length < 4) return false;
+        if (b < 0x80)
+            return Success(result, 3, out value, out bytesRead);
+
+        if (source.Length < 4)
+            return false;
 
         b = source[3];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 4, out value, out bytesRead);
-        if (source.Length < 5) return false;
+        if (b < 0x80)
+            return Success(result, 4, out value, out bytesRead);
+
+        if (source.Length < 5)
+            return false;
 
         b = source[4];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 5, out value, out bytesRead);
-        if (source.Length < 6) return false;
+        if (b < 0x80)
+            return Success(result, 5, out value, out bytesRead);
+
+        if (source.Length < 6)
+            return false;
 
         b = source[5];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 6, out value, out bytesRead);
-        if (source.Length < 7) return false;
+        if (b < 0x80)
+            return Success(result, 6, out value, out bytesRead);
+
+        if (source.Length < 7)
+            return false;
 
         b = source[6];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 7, out value, out bytesRead);
-        if (source.Length < 8) return false;
+        if (b < 0x80)
+            return Success(result, 7, out value, out bytesRead);
+
+        if (source.Length < 8)
+            return false;
 
         b = source[7];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 8, out value, out bytesRead);
-        if (source.Length < 9) return false;
+        if (b < 0x80)
+            return Success(result, 8, out value, out bytesRead);
+
+        if (source.Length < 9)
+            return false;
 
         b = source[8];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 9, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 9, out value, out bytesRead);
+
         if (source.Length < 10 || result > ulong.MaxValue >> 7)
             return false;
 
@@ -216,35 +240,43 @@ public sealed class VlqEncoding : IIntegerEncoding
 
         b = source[1];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 2, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 2, out value, out bytesRead);
 
         b = source[2];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 3, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 3, out value, out bytesRead);
 
         b = source[3];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 4, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 4, out value, out bytesRead);
 
         b = source[4];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 5, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 5, out value, out bytesRead);
 
         b = source[5];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 6, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 6, out value, out bytesRead);
 
         b = source[6];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 7, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 7, out value, out bytesRead);
 
         b = source[7];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 8, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 8, out value, out bytesRead);
 
         b = source[8];
         result = (result << 7) | (b & 0x7fUL);
-        if (b < 0x80) return Success(result, 9, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 9, out value, out bytesRead);
 
         if (result > ulong.MaxValue >> 7)
         {

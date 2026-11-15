@@ -31,10 +31,9 @@ internal sealed record BruteForceStringHash : IStringHash
 
     public HashProgram GetProgram() => IrHashBuilder.Build(Segment, Mixer, Avalanche, IgnoreCase);
 
-    public override string ToString() =>
-        $"""
-         {nameof(Segment)} = {Segment.ToString()}
-         {nameof(Mixer)} = {Print(Mixer)}
-         {nameof(Avalanche)} = {Print(Avalanche)}
-         """;
+    public override string ToString() => $"""
+                                          {nameof(Segment)} = {Segment.ToString()}
+                                          {nameof(Mixer)} = {Print(Mixer)}
+                                          {nameof(Avalanche)} = {Print(Avalanche)}
+                                          """;
 }

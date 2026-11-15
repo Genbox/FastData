@@ -10,6 +10,7 @@ internal static class PreparedNames
         string[] names = new string[count];
         for (int i = 0; i < count; i++)
             names[i] = Name(prefix, i);
+
         return names;
     }
 }

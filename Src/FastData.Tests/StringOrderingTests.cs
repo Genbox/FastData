@@ -21,6 +21,7 @@ public class StringOrderingTests
         string[] expectedKeys = encoding == GeneratorEncoding.Utf8Bytes
             ? ["a", "m", "prefix\uE000", "prefix\U0001F600", "z", "\uE000", "\U0001F600"]
             : ["a", "m", "prefix\U0001F600", "prefix\uE000", "z", "\U0001F600", "\uE000"];
+
         int[] expectedValues = encoding == GeneratorEncoding.Utf8Bytes ? [44, 77, 66, 55, 11, 33, 22] : [44, 77, 55, 66, 11, 22, 33];
         Assert.Equal(expectedKeys, generator.Context.Keys.ToArray());
         Assert.Equal(expectedValues, generator.Context.Values.ToArray());

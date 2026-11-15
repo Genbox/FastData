@@ -31,6 +31,7 @@ public class GenerationInfoTests
         long bytes = generator.Context!.GetOverheadBytes();
         if (generator.Context is ArrayContext<int, byte> or BinarySearchContext<int, byte>)
             bytes += keys.Length * sizeof(int);
+
         Assert.Equal(bytes, info.MemoryUsage.EstimatedDataBytes);
         Assert.Equal(bytes, info.MemoryUsage.Components.Sum(x => x.Bytes ?? 0));
     }
@@ -97,6 +98,7 @@ public class GenerationInfoTests
         NumericHashAnalysis hash = analysis.Hashes[StructureType.HashTable];
         foreach (StructureType structure in new[] { StructureType.HashTableCompact, StructureType.HashTablePerfect, StructureType.Hyble, StructureType.ConstMap })
             Assert.Same(hash, analysis.Hashes[structure]);
+
         NumericHashAnalysis bloomHash = analysis.Hashes[StructureType.BloomFilter];
         Assert.NotSame(hash, bloomHash);
         Assert.Equal("64-bit avalanche", bloomHash.Name);
@@ -114,6 +116,7 @@ public class GenerationInfoTests
         StringHashAnalysis hash = analysis.Hashes[StructureType.HashTable];
         foreach (StructureType structure in new[] { StructureType.HashTableCompact, StructureType.HashTablePerfect, StructureType.Hyble })
             Assert.Same(hash, analysis.Hashes[structure]);
+
         StringHashAnalysis bloomHash = analysis.Hashes[StructureType.BloomFilter];
         StringHashAnalysis constMapHash = analysis.Hashes[StructureType.ConstMap];
         Assert.NotSame(hash, bloomHash);

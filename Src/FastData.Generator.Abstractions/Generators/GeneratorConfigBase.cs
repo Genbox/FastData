@@ -17,6 +17,7 @@ public abstract class GeneratorConfigBase(StructureType structureType, EarlyExit
         {
             if (StructureType is not (StructureType.BloomFilter or StructureType.HashTable or StructureType.HashTableCompact or StructureType.HashTablePerfect or StructureType.Hyble or StructureType.ConstMap))
                 return null;
+
             return this switch
             {
                 StringGeneratorConfig { HashInfo: {} hash } strings => new HashFunctionMetadata(hash.Name, hash.HashInstructionCount, true, strings.Encoding == GeneratorEncoding.Utf16CodeUnits ? sizeof(char) : 1),

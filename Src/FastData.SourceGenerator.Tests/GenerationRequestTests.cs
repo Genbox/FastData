@@ -51,6 +51,7 @@ public class GenerationRequestTests
             ClassVisibility = 2,
             ClassType = 3
         };
+
         using MemoryStream stream = new MemoryStream();
         request.Write(stream);
         stream.Position = 0;

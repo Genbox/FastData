@@ -33,6 +33,7 @@ public class BruteForceHashEvaluatorTests
         byte[] data = new byte[inputLength + 11];
         for (int i = 0; i < data.Length; i++)
             data[i] = (byte)(((i * 73) + 19) & 255);
+
         ArraySegment segment = new ArraySegment((uint)offset, length, rightAligned ? Alignment.Right : Alignment.Left);
         Mixer[] mixers =
         [
@@ -47,6 +48,7 @@ public class BruteForceHashEvaluatorTests
             static (hash, read) => IrFactory.Xor(IrFactory.Add(IrFactory.Or(HashIr.Constant(1UL), hash), IrFactory.Multiply(hash, hash)), read),
             static (hash, read) => IrFactory.Add(IrFactory.Xor(hash, read), HashIr.Constant(7UL))
         ];
+
         Avalanche[] avalanches =
         [
             static hash => hash,

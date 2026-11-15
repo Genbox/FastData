@@ -62,6 +62,7 @@ public class LookupEnumerationTests
             reads++;
             return Constant((int)((IrI64Literal)arguments[0]).Value);
         });
+
         IEnumerable<IrLiteral> enumeration = program.Contract.Enumeration!.EnumerateKeys(interpreter);
         Assert.Equal(0, reads);
         Assert.Equal([Constant(0), Constant(1), Constant(2)], enumeration.Take(3));

@@ -99,6 +99,7 @@ public sealed record IrPackedStringArrayLiteral : IrArrayLiteralBase
         int characterCount = byteLength / 2;
         for (int i = 0; i < characterCount; i++)
             destination[i] = (char)(_data[start + (i * 2)] | (_data[start + (i * 2) + 1] << 8));
+
         return characterCount;
     }
 }

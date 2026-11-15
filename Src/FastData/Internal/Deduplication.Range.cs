@@ -111,6 +111,7 @@ internal static partial class Deduplication
             ref byte seenValue = ref Unsafe.Add(ref seenRef, index);
             if (seenValue != 0)
                 continue;
+
             seenValue = 1;
             Unsafe.Add(ref valueMapRef, index) = Unsafe.Add(ref valuesRef, i);
         }
@@ -121,6 +122,7 @@ internal static partial class Deduplication
         {
             if (Unsafe.Add(ref seenRef, i) == 0)
                 continue;
+
             Unsafe.Add(ref keysRef, writeIndex) = unchecked(min + TKey.CreateTruncating(i));
             Unsafe.Add(ref valuesRef, writeIndex) = Unsafe.Add(ref valueMapRef, i);
             writeIndex++;
@@ -147,6 +149,7 @@ internal static partial class Deduplication
             {
                 if (Unsafe.Add(ref seenRef, i) == 0)
                     continue;
+
                 Unsafe.Add(ref keysRef, writeIndex) = unchecked(min + TKey.CreateTruncating(i));
                 writeIndex++;
             }

@@ -26,6 +26,7 @@ public static class LookupEnumerationExtensions
         while (position != -1)
         {
             yield return interpreter.Invoke(elementFunctionId, new IrI64Literal(position));
+
             position = Next(enumeration, interpreter, position);
         }
     }

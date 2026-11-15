@@ -117,8 +117,7 @@ internal static class Utf8LineReader
             return handler(line, physicalLineCount);
         }
 
-        bool EndsWithCarriageReturn(ReadOnlyMemory<byte> fragment) =>
-            !fragment.IsEmpty ? fragment.Span[^1] == CarriageReturn : last != null && last.Memory.Span[^1] == CarriageReturn;
+        bool EndsWithCarriageReturn(ReadOnlyMemory<byte> fragment) => !fragment.IsEmpty ? fragment.Span[^1] == CarriageReturn : last != null && last.Memory.Span[^1] == CarriageReturn;
 
         void Append(ReadOnlyMemory<byte> memory)
         {

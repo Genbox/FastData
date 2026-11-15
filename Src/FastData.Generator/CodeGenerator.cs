@@ -68,6 +68,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
                 ? IrFunctionEffects.Pure
                 : IrFunctionEffects.None
         };
+
         IrProgram optimized = IrOptimizer.Optimize(raw, options);
         FastDataProgram emissionLookup = FastDataValidator.Validate(optimized, lowered.Lookup.Contract);
         (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) = FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins);

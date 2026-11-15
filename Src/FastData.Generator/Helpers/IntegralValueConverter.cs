@@ -30,20 +30,28 @@ public static class IntegralValueConverter
             {
                 if (targetType == typeof(char))
                     return (char)signedValue;
+
                 if (targetType == typeof(sbyte))
                     return (sbyte)signedValue;
+
                 if (targetType == typeof(byte))
                     return (byte)signedValue;
+
                 if (targetType == typeof(short))
                     return (short)signedValue;
+
                 if (targetType == typeof(ushort))
                     return (ushort)signedValue;
+
                 if (targetType == typeof(int))
                     return (int)signedValue;
+
                 if (targetType == typeof(uint))
                     return (uint)signedValue;
+
                 if (targetType == typeof(long))
                     return signedValue;
+
                 if (targetType == typeof(ulong))
                     return (ulong)signedValue;
             }
@@ -56,20 +64,28 @@ public static class IntegralValueConverter
             {
                 if (targetType == typeof(char))
                     return (char)unsignedValue;
+
                 if (targetType == typeof(sbyte))
                     return (sbyte)unsignedValue;
+
                 if (targetType == typeof(byte))
                     return (byte)unsignedValue;
+
                 if (targetType == typeof(short))
                     return (short)unsignedValue;
+
                 if (targetType == typeof(ushort))
                     return (ushort)unsignedValue;
+
                 if (targetType == typeof(int))
                     return (int)unsignedValue;
+
                 if (targetType == typeof(uint))
                     return (uint)unsignedValue;
+
                 if (targetType == typeof(long))
                     return (long)unsignedValue;
+
                 if (targetType == typeof(ulong))
                     return unsignedValue;
             }

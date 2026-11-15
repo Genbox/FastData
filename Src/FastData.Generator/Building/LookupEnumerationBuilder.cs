@@ -31,6 +31,7 @@ internal sealed class LookupEnumerationBuilder(FastDataProgramBuilder builder)
                 If(occupied(Read(position)), Return(Read(position))),
                 Assign(position, Add(Read(position), I64(1)))),
             Return(I64(-1))));
+
         return next.Id;
     }
 

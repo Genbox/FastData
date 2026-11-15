@@ -81,6 +81,7 @@ internal static class BenchmarkHarnessBuilder
         List<IrStatement> loop = [Assign(key, Call(HarnessOperation.Opaque, Index(new HarnessData(Queries, IrType.ArrayOf(keyType)), Read(index))))];
         if (lookup)
             loop.Add(If(Call(HarnessOperation.Contains, Read(key)), Assign(count, Add(Read(count), I64(1)))));
+
         loop.Add(Increment(index));
         loop.Add(If(Equal(Read(index), I32(queryCount)), Assign(index, I32(0))));
         loop.Add(Assign(i, Add(Read(i), I64(1))));

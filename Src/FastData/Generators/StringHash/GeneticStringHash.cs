@@ -69,36 +69,33 @@ internal sealed record GeneticStringHash : IStringHash
         return value;
     }
 
-    private static IrBinaryExpression GetMix(Random rng, IrExpression hash) =>
-        rng.Next(1, 7) switch
-        {
-            1 => Add(hash, Constant(Seeds[rng.Next(0, Seeds.Length)])),
-            2 => Multiply(hash, Constant(Seeds[rng.Next(0, Seeds.Length)])),
-            3 => RotateLeft(hash, rng.Next(1, 64)),
-            4 => RotateRight(hash, rng.Next(1, 64)),
-            5 => XorShift(hash, rng.Next(1, 64)),
-            6 => MixSquare(hash),
-            _ => throw new InvalidOperationException("Value out of range")
-        };
+    private static IrBinaryExpression GetMix(Random rng, IrExpression hash) => rng.Next(1, 7) switch
+    {
+        1 => Add(hash, Constant(Seeds[rng.Next(0, Seeds.Length)])),
+        2 => Multiply(hash, Constant(Seeds[rng.Next(0, Seeds.Length)])),
+        3 => RotateLeft(hash, rng.Next(1, 64)),
+        4 => RotateRight(hash, rng.Next(1, 64)),
+        5 => XorShift(hash, rng.Next(1, 64)),
+        6 => MixSquare(hash),
+        _ => throw new InvalidOperationException("Value out of range")
+    };
 
-    private static IrBinaryExpression GetOp(Random rng, IrExpression hash, IrExpression read) =>
-        rng.Next(1, 5) switch
-        {
-            1 => Add(hash, read),
-            2 => Subtract(hash, read),
-            3 => Multiply(hash, read),
-            4 => Xor(hash, read),
-            _ => throw new InvalidOperationException("Value out of range")
-        };
+    private static IrBinaryExpression GetOp(Random rng, IrExpression hash, IrExpression read) => rng.Next(1, 5) switch
+    {
+        1 => Add(hash, read),
+        2 => Subtract(hash, read),
+        3 => Multiply(hash, read),
+        4 => Xor(hash, read),
+        _ => throw new InvalidOperationException("Value out of range")
+    };
 
-    public override string ToString() =>
-        $"""
-         {nameof(Segment)} = {Segment.ToString()}
-         {nameof(MixerSeed)} = {MixerSeed}
-         {nameof(MixerIterations)} = {MixerIterations}
-         {nameof(AvalancheSeed)} = {AvalancheSeed}
-         {nameof(AvalancheIterations)} = {AvalancheIterations}
-         Mixer = {Print(GetMixer())}
-         Avalanche = {Print(GetAvalanche())}
-         """;
+    public override string ToString() => $"""
+                                          {nameof(Segment)} = {Segment.ToString()}
+                                          {nameof(MixerSeed)} = {MixerSeed}
+                                          {nameof(MixerIterations)} = {MixerIterations}
+                                          {nameof(AvalancheSeed)} = {AvalancheSeed}
+                                          {nameof(AvalancheIterations)} = {AvalancheIterations}
+                                          Mixer = {Print(GetMixer())}
+                                          Avalanche = {Print(GetAvalanche())}
+                                          """;
 }

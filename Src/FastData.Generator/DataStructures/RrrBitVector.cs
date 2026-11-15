@@ -31,6 +31,7 @@ internal static class RrrBitVector<TKey, TValue>
             statements.Add(Assign(blockId, Divide(Read(normalized), U64((ulong)context.BlockSize))));
             statements.AddRange(LowerBound(lowering.Builder.FindLocal, block, context.BlockIndices.Length,
                 index => Less(Unsigned(Index(Read(indices), index)), Read(blockId))));
+
             statements.Add(If(GreaterOrEqual(Read(block), I32(context.BlockIndices.Length)), Return(I32(-1))));
             statements.Add(If(NotEqual(Unsigned(Index(Read(indices), Read(block))), Read(blockId)), Return(I32(-1))));
         }
@@ -84,6 +85,7 @@ internal static class RrrBitVector<TKey, TValue>
                 Assign(bit, Subtract(Read(bit), I32(1)))),
             Return(I32(-1))
         ]);
+
         return statements;
     }
 }

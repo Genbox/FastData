@@ -74,8 +74,10 @@ internal sealed class MinHeap<T>(int capacity)
 
             if (left < _count && _items[left].Item1 < _items[smallest].Item1)
                 smallest = left;
+
             if (right < _count && _items[right].Item1 < _items[smallest].Item1)
                 smallest = right;
+
             if (smallest == i)
                 break;
 

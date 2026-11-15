@@ -17,7 +17,8 @@ internal sealed class DockerHarness(DockerManager? manager = null) : IAsyncDispo
         string command = backend.BuildCommand(id, benchmark).ReplaceLineEndings("\n");
         ProcessResult result = await _manager.RunInContainerAsync(backend.Image, directory, command, cancellationToken);
         await File.WriteAllTextAsync(Path.Combine(directory, id + ".build.log"), result.StandardOutput + result.StandardError, cancellationToken);
-        if (result.ExitCode != 0) throw new InvalidOperationException($"Compilation failed ({result.ExitCode}): {result.StandardOutput}{result.StandardError}");
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException($"Compilation failed ({result.ExitCode}): {result.StandardOutput}{result.StandardError}");
     }
 
     public async Task<ProcessResult> RunAsync(HarnessBackend backend, string directory, string id, string arguments, CancellationToken cancellationToken)

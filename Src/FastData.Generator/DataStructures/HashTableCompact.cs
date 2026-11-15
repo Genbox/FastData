@@ -12,6 +12,7 @@ internal static class HashTableCompact<TKey, TValue>
         Func<IrExpression, IrExpression, IrExpression> match = lowering.HashEntries(context.Entries.Select(static x => x.Key).ToArray(),
             context.StoreHashCode ? context.Entries.Select(static x => x.Hash).ToArray() : null,
             context.Values);
+
         IrDataId starts = lowering.Storage.Unsigned("bucketStarts", context.BucketStarts);
         IrVariableId hash = lowering.Builder.FindLocal("hash", IrType.U64);
         IrVariableId bucket = lowering.Builder.FindLocal("bucket", IrType.I32);

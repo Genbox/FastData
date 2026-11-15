@@ -36,19 +36,41 @@ public static class ValueParser
     private static T Parse<T>(ReadOnlySpan<byte> line, long lineNumber)
     {
         // The (T)(object) casts are removed by the JIT for value types, so no boxing occurs.
-        if (typeof(T) == typeof(sbyte)) return (T)(object)ParseSByte(line, lineNumber);
-        if (typeof(T) == typeof(byte)) return (T)(object)ParseByte(line, lineNumber);
-        if (typeof(T) == typeof(short)) return (T)(object)ParseInt16(line, lineNumber);
-        if (typeof(T) == typeof(ushort)) return (T)(object)ParseUInt16(line, lineNumber);
-        if (typeof(T) == typeof(int)) return (T)(object)ParseInt32(line, lineNumber);
-        if (typeof(T) == typeof(uint)) return (T)(object)ParseUInt32(line, lineNumber);
-        if (typeof(T) == typeof(long)) return (T)(object)ParseInt64(line, lineNumber);
-        if (typeof(T) == typeof(ulong)) return (T)(object)ParseUInt64(line, lineNumber);
-        if (typeof(T) == typeof(float)) return (T)(object)ParseSingle(line, lineNumber);
-        if (typeof(T) == typeof(double)) return (T)(object)ParseDouble(line, lineNumber);
+        if (typeof(T) == typeof(sbyte))
+            return (T)(object)ParseSByte(line, lineNumber);
 
-        if (typeof(T) == typeof(char)) return (T)(object)ParseChar(line, lineNumber);
-        if (typeof(T) == typeof(string)) return (T)(object)ParseString(line, lineNumber);
+        if (typeof(T) == typeof(byte))
+            return (T)(object)ParseByte(line, lineNumber);
+
+        if (typeof(T) == typeof(short))
+            return (T)(object)ParseInt16(line, lineNumber);
+
+        if (typeof(T) == typeof(ushort))
+            return (T)(object)ParseUInt16(line, lineNumber);
+
+        if (typeof(T) == typeof(int))
+            return (T)(object)ParseInt32(line, lineNumber);
+
+        if (typeof(T) == typeof(uint))
+            return (T)(object)ParseUInt32(line, lineNumber);
+
+        if (typeof(T) == typeof(long))
+            return (T)(object)ParseInt64(line, lineNumber);
+
+        if (typeof(T) == typeof(ulong))
+            return (T)(object)ParseUInt64(line, lineNumber);
+
+        if (typeof(T) == typeof(float))
+            return (T)(object)ParseSingle(line, lineNumber);
+
+        if (typeof(T) == typeof(double))
+            return (T)(object)ParseDouble(line, lineNumber);
+
+        if (typeof(T) == typeof(char))
+            return (T)(object)ParseChar(line, lineNumber);
+
+        if (typeof(T) == typeof(string))
+            return (T)(object)ParseString(line, lineNumber);
 
         throw new NotSupportedException($"{typeof(T).Name} is not a supported value type.");
     }

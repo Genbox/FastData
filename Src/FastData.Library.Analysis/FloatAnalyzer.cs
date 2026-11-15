@@ -107,6 +107,7 @@ public sealed class FloatAnalyzer<T> : IDataAnalyzer<T, FloatSegmentReport<T>> w
             fits.SelectedModel.Type == ModelType.PowerLaw &&
             TryRefinePowerLaw(span, in normalizer, ref curveEvidence, ref residuals, fits.PowerLaw.Score, token))
             fits = FloatModelScorer.Score(in curveEvidence, in residuals, in gaps, buckets);
+
         ModelFitSet models = fits.ToModelFitSet();
         int middle = count / 2;
         double median;
@@ -149,6 +150,7 @@ public sealed class FloatAnalyzer<T> : IDataAnalyzer<T, FloatSegmentReport<T>> w
 
             if (measureExponential)
                 exponentialResiduals.Update(coordinate, exponentialCurve.Predict(indexCoordinate));
+
             if (measurePowerLaw)
                 powerLawResiduals.Update(coordinate, powerCurve.Predict(i));
         }

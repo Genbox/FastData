@@ -46,6 +46,7 @@ public class BruteForceEnumerationBenchmarks
         int result = 0;
         foreach (Candidate candidate in analyzer.GetCandidates(_keys))
             result += candidate.Collisions;
+
         return result;
     }
 

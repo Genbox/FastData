@@ -1,13 +1,16 @@
-using System.ComponentModel;
 #if SourceGen
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Genbox.FastData.SourceGenerator.Attributes;
 #else
+using System.ComponentModel;
+
 namespace Genbox.FastData.Enums;
 #endif
 
 // This file is also compiled into FastData.SourceGenerator.Attributes, which defines SourceGen.
+// Keep imports in each branch so code cleanup preserves both compilation contexts.
 
 /// <summary>Specifies the data structure used for generated lookups.</summary>
 #if SourceGen

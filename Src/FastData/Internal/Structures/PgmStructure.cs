@@ -61,6 +61,7 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
             ulong[] coordinates = new ulong[keys.Length];
             for (int i = 0; i < coordinates.Length; i++)
                 coordinates[i] = NumericPrediction.Coordinate(keys.Span[i]);
+
             PgmContext<ulong, TValue> integer = new PgmStructure<ulong, TValue>(_epsilon, _epsilonRecursive).Create(coordinates, values);
             PgmSegment<TKey>[] mapped = new PgmSegment<TKey>[integer.Segments.Length];
 
@@ -92,8 +93,10 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
         List<IEarlyExit> exits = new List<IEarlyExit>(2);
         if (min > TKey.MinValue)
             exits.Add(new ValueLessThanEarlyExit<TKey>(min));
+
         if (max < TKey.MaxValue)
             exits.Add(new ValueGreaterThanEarlyExit<TKey>(max));
+
         return exits.ToArray();
     }
 
@@ -117,6 +120,7 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
                 TKey sentinelMinusOne = PgmTypeTraits<TKey>.PreviousValue(Sentinel);
                 if (segments[segments.Count - 1].Evaluate(sentinelMinusOne) < lastN)
                     segments.Add(new PgmSegment<TKey>(unchecked(lastKey + TKey.One), 0, lastN));
+
                 segments.Add(new PgmSegment<TKey>(Sentinel, 0, lastN));
             }
 
@@ -224,6 +228,7 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
             List<OptimalPiecewiseLinearModel<TKey>.CanonicalSegment>? local = results[i];
             if (local == null)
                 continue;
+
             foreach (OptimalPiecewiseLinearModel<TKey>.CanonicalSegment cs in local)
                 output(cs);
         }

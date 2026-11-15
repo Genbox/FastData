@@ -258,10 +258,8 @@ public static partial class FastDataGenerator
             EarlyExitPipeline.Optimize(earlyExits);
 
         EarlyExitPlan irExits = new EarlyExitPlan(earlyExits.ToArray(), cfg.EarlyExitConfig.Optimize);
-        StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, irExits, cfg.TypeReductionEnabled, cacheHashInfo, requiredCapabilities)
-        {
-            ValuesMayBeNull = ContainsNull(values.Span)
-        };
+        StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, irExits, cfg.TypeReductionEnabled, cacheHashInfo, requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
+
         string[] earlyExitNames = earlyExits.Select(x => x.GetType().Name).ToArray();
         return new PreparedGeneration<string, TValue>(keys, genCfg, structureInfo, res, earlyExitNames, stringHashName, () => structure.Create(keys, values), KeyStorageInfo.Strings(keys.Span));
 
@@ -457,6 +455,7 @@ public static partial class FastDataGenerator
             ValidateCapabilities(selType, info, requiredCapabilities);
             if (!info.IsSuccess)
                 throw new InvalidOperationException(string.Join(Environment.NewLine, info.Errors));
+
             IContext? selCtx = analysis == null ? selStruct.Create(keys, values) : null;
             if (analysis == null && selCtx == null)
                 throw new InvalidOperationException($"Could not construct the requested structure {selType}.");
@@ -472,6 +471,7 @@ public static partial class FastDataGenerator
             {
                 StructureType selType = NumericStructures<TKey>.GetBest(keys, hasValues, props.Density, cfg.AllowApproximation, props.DataRanges.Ranges.Count, props.Range,
                     cfg.StructureSettings.DenseIntegralValueMaxRangeFactor, structureConfig, x => EnsureNumericHash(x.Span));
+
                 IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, () => EnsureNumericHash(keys.Span, selType));
                 StructureInfo info = selStruct.GetInfo(keys);
 
@@ -494,6 +494,7 @@ public static partial class FastDataGenerator
                 ulong[] hashCodes = info == null
                     ? NumericHashing.Compute<TKey, DefaultNumericHash>(keySpan, props.HasZero)
                     : NumericHashing.Compute<TKey, AvalancheNumericHash>(keySpan, props.HasZero);
+
                 hash = new NumericHashAnalysis(info, info?.Name ?? DefaultNumericHash.GetName(typeof(TKey)), hashCodes);
                 state.AddHash(selectedType, hash);
             }

@@ -21,6 +21,7 @@ internal static class NumericGeneratorConfigFactory
                 TypeCode.Double => 4,
                 _ => 1
             };
+
         return new NumericGeneratorConfig(structureType, itemCount, minValue, maxValue, earlyExits, typeReductionEnabled, hasZero, requiredCapabilities, hashInfo, hashInfo?.Name ?? DefaultNumericHash.GetName(type), hashInstructionCount) { ValuesMayBeNull = valuesMayBeNull };
     }
 }

@@ -30,6 +30,7 @@ public sealed record StructureConfig
             new ValueDensityMinMaxLimit(0, 0.015625f), // 1 / 64
             new ValueMinMaxLimit<ulong>(0, (64UL * 1024UL * 1024UL) - 1UL)
         ];
+
         cfg.Limits[StructureType.EliasFano] = [new ItemCountMinMaxLimit(256, uint.MaxValue), new ValueDensityMinMaxLimit(0, 0.083333f)]; // 1 / 12
         cfg.Limits[StructureType.Range] = [new ItemCountMinMaxLimit(1, 100)];
 

@@ -30,19 +30,44 @@ internal sealed class HarnessOptions
 
             switch (args[i])
             {
-                case "--language": result.Languages = Value().Split(','); break;
-                case "--filter": result.Filter = Value(); break;
-                case "--output": result.Output = Path.GetFullPath(Value()); break;
-                case "--workload": result.Workload = Enum.Parse<BenchmarkWorkload>(Value(), true); break;
-                case "--warmups": result.Warmups = Positive(); break;
-                case "--samples": result.Samples = Positive(); break;
-                case "--size": result.Size = Positive(); break;
-                case "--key-length-size": result.KeyLengthSize = Positive(); break;
-                case "--target-ms": result.TargetMs = Positive(); break;
-                case "--invocations": result.Invocations = PositiveLong(); break;
-                case "--emit-only": result.EmitOnly = true; break;
-                case "--list": result.List = true; break;
-                default: throw new ArgumentException($"Unknown option '{args[i]}'.", nameof(args));
+                case "--language":
+                    result.Languages = Value().Split(',');
+                    break;
+                case "--filter":
+                    result.Filter = Value();
+                    break;
+                case "--output":
+                    result.Output = Path.GetFullPath(Value());
+                    break;
+                case "--workload":
+                    result.Workload = Enum.Parse<BenchmarkWorkload>(Value(), true);
+                    break;
+                case "--warmups":
+                    result.Warmups = Positive();
+                    break;
+                case "--samples":
+                    result.Samples = Positive();
+                    break;
+                case "--size":
+                    result.Size = Positive();
+                    break;
+                case "--key-length-size":
+                    result.KeyLengthSize = Positive();
+                    break;
+                case "--target-ms":
+                    result.TargetMs = Positive();
+                    break;
+                case "--invocations":
+                    result.Invocations = PositiveLong();
+                    break;
+                case "--emit-only":
+                    result.EmitOnly = true;
+                    break;
+                case "--list":
+                    result.List = true;
+                    break;
+                default:
+                    throw new ArgumentException($"Unknown option '{args[i]}'.", nameof(args));
             }
         }
 

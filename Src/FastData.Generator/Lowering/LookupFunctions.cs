@@ -18,6 +18,7 @@ internal sealed class LookupFunctions(GeneratorConfigBase config, FastDataProgra
             IrFunctionCallExpression bits = Call(builder.Keys.AddNumericHashHelper(), Read(builder.KeyParameterId));
             if (config is not NumericGeneratorConfig { HashInfo: {} numericHash })
                 return bits;
+
             IrFunctionId numericFunction = new HashProgramImporter(builder).Import(numericHash.Program, config.TypeReductionEnabled);
             return Call(numericFunction, bits);
         }
@@ -31,6 +32,7 @@ internal sealed class LookupFunctions(GeneratorConfigBase config, FastDataProgra
         IrExpression byteLength = builder.Text.Length(Read(builder.KeyParameterId));
         if (builder.Program.Text.Encoding == IrTextEncoding.Utf16)
             byteLength = Multiply(byteLength, I32(2));
+
         return Call(function, Read(builder.KeyParameterId), byteLength);
     }
 }

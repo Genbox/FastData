@@ -105,12 +105,11 @@ internal sealed record GPerfStringHash : IStringHash
         return Convert(Index(asso, Convert(idx, IrType.I32)), IrType.U64);
     }
 
-    public override string ToString() =>
-        $"""
-         Asso = {string.Join(", ", AssociationValues.Where(x => x != AssociationValues[0]))}
-         Alpha = {string.Join(", ", AlphaIncrements)}
-         {nameof(Positions)} = {string.Join(", ", Positions)}
-         {nameof(MinLen)} = {MinLen}
-         {nameof(HashIncludesLength)} = {HashIncludesLength}
-         """;
+    public override string ToString() => $"""
+                                          Asso = {string.Join(", ", AssociationValues.Where(x => x != AssociationValues[0]))}
+                                          Alpha = {string.Join(", ", AlphaIncrements)}
+                                          {nameof(Positions)} = {string.Join(", ", Positions)}
+                                          {nameof(MinLen)} = {MinLen}
+                                          {nameof(HashIncludesLength)} = {HashIncludesLength}
+                                          """;
 }

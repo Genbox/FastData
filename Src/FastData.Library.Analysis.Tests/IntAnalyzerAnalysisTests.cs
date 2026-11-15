@@ -31,6 +31,7 @@ public class IntAnalyzerAnalysisTests
 
         Assert.Equal([ModelType.Linear, ModelType.PiecewiseLinear, ModelType.Exponential, ModelType.PowerLaw, ModelType.UniformRandom, ModelType.BitPattern, ModelType.DenseRanges, ModelType.PeriodicGaps],
             report.Models.Candidates.ToArray().Select(static candidate => candidate.Type));
+
         Assert.Equal(expectedModelType, report.Models.SelectedModel.Type);
         Assert.True(report.Models.SelectedModel.RecognitionScore >= AnalysisAssertions.MinimumExpectedRecognitionScore);
 

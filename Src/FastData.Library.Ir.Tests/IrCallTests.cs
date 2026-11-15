@@ -21,6 +21,7 @@ public class IrCallTests
         caller.Define(Block(Assign(local, Constant(7)),
             Assign(result, Call(helper.Id, Read(local))),
             ReturnIf(Equal(Read(result), Constant(42)), Read(local), Constant(-1))));
+
         Assert.Equal(Constant(7), new IrInterpreter(builder.Build()).Invoke(caller.Id));
     }
 
@@ -45,6 +46,7 @@ public class IrCallTests
             int second = ((IrI32Literal)arguments[1]).Value;
             return Constant((first * 10) + second);
         });
+
         Assert.Equal(Constant(92), interpreter.Invoke(caller.Id));
     }
 }

@@ -97,6 +97,7 @@ public sealed class LookupText
                 If(NotEqual(left, right), Return(Bool(false))),
                 Increment(index)),
             Return(Bool(true))));
+
         return function.Id;
     }
 

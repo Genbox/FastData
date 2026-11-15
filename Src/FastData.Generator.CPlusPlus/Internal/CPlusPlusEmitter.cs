@@ -15,31 +15,30 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new CPlusPlusEmitter(config, context);
 
-    protected override string EmitSource() =>
-        $$"""
-          // Generated from the FastData portable IR.
-          // Structure: {{Lookup.StructureName}}
-          #include <algorithm>
-          #include <array>
-          #include <compare>
-          #include <bit>
-          #include <cstdint>
-          #include <optional>
-          #include <span>
-          #include <string_view>
+    protected override string EmitSource() => $$"""
+                                                // Generated from the FastData portable IR.
+                                                // Structure: {{Lookup.StructureName}}
+                                                #include <algorithm>
+                                                #include <array>
+                                                #include <compare>
+                                                #include <bit>
+                                                #include <cstdint>
+                                                #include <optional>
+                                                #include <span>
+                                                #include <string_view>
 
-          class {{config.ClassName}}
-          {
-              public:
-          {{JoinLines(Lookup.Records.Select(record => $"struct {record.Name};"), 1)}}
-          {{JoinLines(Lookup.Records.Select(Record), 1)}}
-              private:
-          {{DataDeclarations(1)}}
-          {{FunctionDeclarations(1)}}
-              public:
-          {{Indent(PublicApi())}}
-          };
-          """;
+                                                class {{config.ClassName}}
+                                                {
+                                                    public:
+                                                {{JoinLines(Lookup.Records.Select(record => $"struct {record.Name};"), 1)}}
+                                                {{JoinLines(Lookup.Records.Select(Record), 1)}}
+                                                    private:
+                                                {{DataDeclarations(1)}}
+                                                {{FunctionDeclarations(1)}}
+                                                    public:
+                                                {{Indent(PublicApi())}}
+                                                };
+                                                """;
 
     private string Record(PreparedRecord record)
     {
@@ -74,6 +73,7 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
             IrRecordLiteral record => ($"inline static const {_recordPrefix + Lookup.Records[record.RecordId.Value].Name} {data.Name}Storage = {Initializer(record)};", $"&{data.Name}Storage"),
             _ => ("", Initializer(data.Value))
         };
+
         string declaration = $"inline static {Type(data.Type)} const {data.Name} = {initializer};";
 
         // Backing storage stays private; only the named value can be exported.
@@ -96,52 +96,49 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
 
     protected override string Local(string name, IrType type) => $"{Type(type)} {name}{{}};";
 
-    protected override string Function(string name, IrType returnType, string parameters, string body) =>
-        $$"""
-          static {{Type(returnType)}} {{name}}({{parameters}})
-          {
-          {{Indent(body)}}
-          }
-          """;
+    protected override string Function(string name, IrType returnType, string parameters, string body) => $$"""
+                                                                                                            static {{Type(returnType)}} {{name}}({{parameters}})
+                                                                                                            {
+                                                                                                            {{Indent(body)}}
+                                                                                                            }
+                                                                                                            """;
 
     protected override string PublicKeyType(IrType type) => type == IrType.String ? _text.Type : Type(type);
 
     protected override string Contains(RenderedLookupApi api) => $"static bool Contains({api.KeyType} key) {{ return {api.Contains}; }}";
 
-    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) =>
-        $$"""
-          static bool TryLookup({{api.KeyType}} key, {{value.Type}}& value)
-          {
-              auto slot = {{api.Find}};
-              if ({{api.Found}})
-              {
-                  value = {{value.Expression}};
-                  return true;
-              }
-              value = {};
-              return false;
-          }
-          """;
+    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) => $$"""
+                                                                                               static bool TryLookup({{api.KeyType}} key, {{value.Type}}& value)
+                                                                                               {
+                                                                                                   auto slot = {{api.Find}};
+                                                                                                   if ({{api.Found}})
+                                                                                                   {
+                                                                                                       value = {{value.Expression}};
+                                                                                                       return true;
+                                                                                                   }
+                                                                                                   value = {};
+                                                                                                   return false;
+                                                                                               }
+                                                                                               """;
 
     protected override string Slice(bool keys, RenderedLookupValue slice) => $"static auto {(keys ? "KeySpan" : "ValueSpan")}() {{ return *({slice.Expression}); }}";
 
-    protected override string Enumeration(RenderedEnumeration enumeration) =>
-        $$"""
-          struct {{enumeration.Name + "Range"}}
-          {
-              struct Sentinel {};
-              struct Iterator
-              {
-                  std::int64_t position;
-                  auto operator*() const { return {{enumeration.Current}}; }
-                  Iterator& operator++() { position = {{enumeration.Advance}}; return *this; }
-                  bool operator!=(Sentinel) const { return {{enumeration.HasCurrent}}; }
-              };
-              Iterator begin() const { return { {{enumeration.Start}} }; }
-              Sentinel end() const { return {}; }
-          };
-          static {{enumeration.Name + "Range"}} {{enumeration.Name}}() { return {}; }
-          """;
+    protected override string Enumeration(RenderedEnumeration enumeration) => $$"""
+                                                                                struct {{enumeration.Name + "Range"}}
+                                                                                {
+                                                                                    struct Sentinel {};
+                                                                                    struct Iterator
+                                                                                    {
+                                                                                        std::int64_t position;
+                                                                                        auto operator*() const { return {{enumeration.Current}}; }
+                                                                                        Iterator& operator++() { position = {{enumeration.Advance}}; return *this; }
+                                                                                        bool operator!=(Sentinel) const { return {{enumeration.HasCurrent}}; }
+                                                                                    };
+                                                                                    Iterator begin() const { return { {{enumeration.Start}} }; }
+                                                                                    Sentinel end() const { return {}; }
+                                                                                };
+                                                                                static {{enumeration.Name + "Range"}} {{enumeration.Name}}() { return {}; }
+                                                                                """;
 
     protected override void WriteStatements(SourceWriter writer, IrBlock block, IReadOnlyList<string> variables, Func<IrExpression, string> expression)
     {
@@ -161,6 +158,7 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
             writer.Open();
             foreach ((IrLiteral label, IrExpression result) in dispatch.Cases)
                 writer.Line($"case {expression(label)}: return {expression(result)};");
+
             writer.Close();
             i += dispatch.Cases.Count - 1;
         }

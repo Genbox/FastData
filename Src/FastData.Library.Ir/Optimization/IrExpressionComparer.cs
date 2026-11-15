@@ -11,8 +11,12 @@ internal sealed class IrExpressionComparer : IEqualityComparer<IrExpression>
 
     public bool Equals(IrExpression? x, IrExpression? y)
     {
-        if (ReferenceEquals(x, y)) return true;
-        if (x == null || y == null || x.Type != y.Type) return false;
+        if (ReferenceEquals(x, y))
+            return true;
+
+        if (x == null || y == null || x.Type != y.Type)
+            return false;
+
         return (x, y) switch
         {
             (IrLiteral a, IrLiteral b) => a.Equals(b),
@@ -36,9 +40,15 @@ internal sealed class IrExpressionComparer : IEqualityComparer<IrExpression>
 
         switch (obj)
         {
-            case IrLiteral literal: hash.Add(literal); break;
-            case IrVariableExpression variable: hash.Add(variable.VariableId); break;
-            case IrDataExpression data: hash.Add(data.DataId); break;
+            case IrLiteral literal:
+                hash.Add(literal);
+                break;
+            case IrVariableExpression variable:
+                hash.Add(variable.VariableId);
+                break;
+            case IrDataExpression data:
+                hash.Add(data.DataId);
+                break;
             case IrBinaryExpression binary:
                 hash.Add(binary.Operation);
                 hash.Add(binary.Left);
@@ -63,9 +73,14 @@ internal sealed class IrExpressionComparer : IEqualityComparer<IrExpression>
                 break;
             case IrFunctionCallExpression call:
                 hash.Add(call.FunctionId);
-                foreach (IrExpression argument in call.Arguments) hash.Add(argument);
+
+                foreach (IrExpression argument in call.Arguments)
+                    hash.Add(argument);
+
                 break;
-            default: hash.Add(RuntimeHelpers.GetHashCode(obj)); break;
+            default:
+                hash.Add(RuntimeHelpers.GetHashCode(obj));
+                break;
         }
 
         return hash.ToHashCode();
@@ -73,10 +88,15 @@ internal sealed class IrExpressionComparer : IEqualityComparer<IrExpression>
 
     private static bool ArgumentsEqual(IReadOnlyList<IrExpression> a, IReadOnlyList<IrExpression> b)
     {
-        if (a.Count != b.Count) return false;
+        if (a.Count != b.Count)
+            return false;
+
         for (int i = 0; i < a.Count; i++)
+        {
             if (!ReferenceEquals(a[i], b[i]))
                 return false;
+        }
+
         return true;
     }
 }

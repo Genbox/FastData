@@ -65,6 +65,7 @@ internal sealed class LoweringContext<TKey, TValue>
         IrDataId id = Builder.Program.AddData("keys", IrClrConverter.FromValue(keys, encoding: Builder.Program.Text.Encoding));
         if (exposeStorage)
             KeyStorage = id;
+
         return id;
     }
 

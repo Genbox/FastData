@@ -14,6 +14,7 @@ internal static class NumericHashing
         ulong[] hashes = new ulong[keys.Length];
         for (int i = 0; i < keys.Length; i++)
             hashes[i] = THash.Hash(DefaultNumericHash.Normalize(keys[i], normalizeZero));
+
         return hashes;
     }
 }

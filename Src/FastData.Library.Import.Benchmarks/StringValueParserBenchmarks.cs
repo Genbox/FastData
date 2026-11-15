@@ -22,6 +22,7 @@ public class StringValueParserBenchmarks
         int length = 0;
         for (int i = 0; i < _text.Length; i++)
             length += ValueParser.Parse<string>(_text[i], i + 1).Length;
+
         return length;
     }
 }

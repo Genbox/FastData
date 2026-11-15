@@ -66,6 +66,7 @@ public class SegmentMergerTests
             CreateSegmentReport(0, meanGap: 10),
             CreateSegmentReport(1, meanGap: 1000, gapFromPreviousSegment: gapFromPreviousSegment)
         ];
+
         SegmentMergeConfig config = ZeroMergeWeights with { BoundarySimilarityWeight = 1.0d, MergeThreshold = threshold };
 
         IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken);
@@ -105,6 +106,7 @@ public class SegmentMergerTests
                 normalizedBucketEntropy: normalizedBucketEntropy,
                 normalizedDeltaBitEntropy: normalizedDeltaBitEntropy)
         ];
+
         SegmentMergeConfig config = ZeroMergeWeights with { EntropySimilarityWeight = 1.0d };
 
         Assert.Single(SegmentMerger.Merge(matching, config, TestContext.Current.CancellationToken));
@@ -120,6 +122,7 @@ public class SegmentMergerTests
             CreateSegmentReport(1, meanGap: 2),
             CreateSegmentReport(2, meanGap: 4)
         ];
+
         SegmentMergeConfig config = ZeroMergeWeights with { GapSimilarityWeight = 1.0d, MergeThreshold = 0.5d };
 
         IntMergedSegmentReport mergedSegment = Assert.Single(SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken));
@@ -179,6 +182,7 @@ public class SegmentMergerTests
             CreateSegmentReport(3, ModelType.UniformRandom),
             CreateSegmentReport(4)
         ];
+
         SegmentMergeConfig config = ZeroMergeWeights with { RecognitionScoreSimilarityWeight = 1.0d, MergeThreshold = 0.0d };
 
         IntMergedSegmentReport mergedSegment = Assert.Single(SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken));
@@ -226,6 +230,7 @@ public class SegmentMergerTests
             CreateSegmentReport(0, recognitionScore: 0.7d, valueCount: 2, startIndex: 0),
             CreateSegmentReport(1, recognitionScore: 0.9d, valueCount: 10, startIndex: 2)
         ];
+
         SegmentMergeConfig config = ZeroMergeWeights with { RecognitionScoreSimilarityWeight = 1.0d, MergeThreshold = 0.7d };
 
         IntMergedSegmentReport mergedSegment = Assert.Single(SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken));

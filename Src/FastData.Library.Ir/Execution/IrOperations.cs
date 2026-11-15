@@ -90,6 +90,7 @@ internal static class IrOperations
             uint unit = (uint)IntegerValue(source);
             if (!IrCharLiteral.IsValid(characterKind, unit))
                 throw new IrExecutionException($"Unit value {unit} is not a {characterKind} character.");
+
             return new IrCharLiteral(characterKind, unit);
         }
 

@@ -485,6 +485,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
         {
             if (!first)
                 sb.Append(", ");
+
             sb.Append('$');
         }
 
@@ -561,6 +562,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                         duplicatesCurrent = bestDuplicatesCount;
                         if (trace)
                             LogGPerfDebug(_logger, "new best: " + duplicatesCurrent);
+
                         break;
                     }
                 }
@@ -579,6 +581,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                     {
                         if (!first)
                             sb.Append(", ");
+
                         sb.AppendFormat(CultureInfo.InvariantCulture, "{0}:+{1}", indices[j] + 1, alphaInc[indices[j]]);
                         first = false;
                     }
@@ -923,6 +926,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
             {
                 if (maxSelCharsLength < keyword.SelCharsLength)
                     maxSelCharsLength = keyword.SelCharsLength;
+
                 if (hashIncludesLength && maxHashBase < keyword.Length)
                     maxHashBase = keyword.Length;
 
@@ -939,6 +943,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
             {
                 if (logger.IsEnabled(LogLevel.Trace))
                     LogGPerfDebug(logger, $"{totalDuplicates} input keys have identical hash values");
+
                 return false;
             }
 
@@ -1009,6 +1014,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                     int hashcode = ComputeHash(keyword, Values, hashIncludesLength);
                     if (maxHash < hashcode)
                         maxHash = hashcode;
+
                     if (CollisionDetector.SetBit(hashcode))
                         collisions++;
                 }
@@ -1213,6 +1219,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                           step.ExpectedLower,
                           step.ExpectedUpper)
                       .AppendLine();
+
                     sb.AppendLine("Keyword equivalence classes:");
 
                     for (EquivalenceClass? cls = step.Partition; cls != null; cls = cls.Next)
@@ -1379,6 +1386,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                             iter[ii] = bound;
                             Values[c] = unchecked(Values[c] + (bound * jump)) & (step.AssoValueMax - 1);
                         }
+
                         foundNext: ;
                     }
                     else
@@ -1757,6 +1765,7 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
 
                 if (hasA != hasB)
                     return false;
+
                 if (hasA && !CharsEqual(aChar, bChar, ignoreCase))
                     return false;
             }

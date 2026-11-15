@@ -63,6 +63,7 @@ internal static class RoslynBenchmarkCompiler
             string diagnostics = string.Join('\n', result.Diagnostics
                                                          .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error || diagnostic.IsWarningAsError)
                                                          .Select(static diagnostic => diagnostic.ToString()));
+
             throw new InvalidOperationException($"""
                                                  The generated benchmark source failed to compile:
                                                  {diagnostics}
@@ -155,21 +156,20 @@ internal static class RoslynBenchmarkCompiler
     private static BenchmarkLoop<T> CreateLoop<T>(Type runnerType, string methodName) => GetMethod(runnerType, methodName).CreateDelegate<BenchmarkLoop<T>>();
 
     // Returning the sum keeps the measured work observable, so the JIT cannot discard it.
-    private static string CreateLoop(string methodName, string typeName, string statement) =>
-        $$"""
-          [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-          public static long {{methodName}}({{typeName}}[] queries, int repetitions, CancellationToken token)
-          {
-              long sum = 0;
-              for (int repetition = 0; repetition < repetitions; repetition++)
-              {
-                  for (int i = 0; i < queries.Length; i++)
-                  {
-                      if ((i & 255) == 0) token.ThrowIfCancellationRequested();
-                      {{statement}}
-                  }
-              }
-              return sum;
-          }
-          """;
+    private static string CreateLoop(string methodName, string typeName, string statement) => $$"""
+                                                                                                [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+                                                                                                public static long {{methodName}}({{typeName}}[] queries, int repetitions, CancellationToken token)
+                                                                                                {
+                                                                                                    long sum = 0;
+                                                                                                    for (int repetition = 0; repetition < repetitions; repetition++)
+                                                                                                    {
+                                                                                                        for (int i = 0; i < queries.Length; i++)
+                                                                                                        {
+                                                                                                            if ((i & 255) == 0) token.ThrowIfCancellationRequested();
+                                                                                                            {{statement}}
+                                                                                                        }
+                                                                                                    }
+                                                                                                    return sum;
+                                                                                                }
+                                                                                                """;
 }

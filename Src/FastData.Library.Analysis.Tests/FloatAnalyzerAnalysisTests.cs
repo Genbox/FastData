@@ -86,6 +86,7 @@ public class FloatAnalyzerAnalysisTests
             Assert.True(double.IsFinite(fit.RecognitionScore));
             Assert.True(double.IsFinite(fit.Score));
         });
+
         Assert.True(double.IsFinite(report.Models.SelectedModel.RecognitionScore));
         Assert.True(double.IsFinite(report.Models.SelectedModel.Score));
     }

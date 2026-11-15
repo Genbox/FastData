@@ -38,6 +38,7 @@ public class HashScoringTests
             HashSet<ulong> occupied = new HashSet<ulong>();
             foreach (byte[] bytes in simulator.EncodedData)
                 occupied.Add(generated(bytes, bytes.Length) % (uint)count);
+
             int expected = count - occupied.Count;
 
             IHashEvaluator evaluator = BruteForceHashEvaluator.CreateFactory(mixer, avalanche, ignoreCase)(segment);

@@ -195,6 +195,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
         {
             if (ignoreCase)
                 return CreateConfigurationDiagnostic(location, "IgnoreCase is only supported for string keys.");
+
             if (levelArg != null)
                 return CreateConfigurationDiagnostic(location, "AnalysisLevel is only supported for string keys.");
         }
@@ -214,6 +215,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             ClassVisibility = visibilityArg == null ? (int)ClassVisibility.Internal : Convert.ToInt32(visibilityArg, CultureInfo.InvariantCulture),
             ClassType = classTypeArg == null ? (int)ClassType.Static : Convert.ToInt32(classTypeArg, CultureInfo.InvariantCulture)
         };
+
         return new CombinedConfig(request, GetIncrementalKey(ad));
     }
 
@@ -267,6 +269,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             builder.Append('[').Append(constant.Values.Length);
             foreach (TypedConstant item in constant.Values)
                 AppendTypedConstant(builder, item);
+
             builder.Append(']');
             return;
         }

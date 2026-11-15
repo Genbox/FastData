@@ -108,6 +108,7 @@ public class StructureLoweringTests
 
         foreach (int key in keys)
             Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0);
+
         foreach (int key in new[] { -8, -4, 0, 7, 10, 31 })
             Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key)));
     }
@@ -147,6 +148,7 @@ public class StructureLoweringTests
         IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
         foreach (ulong key in keys)
             Assert.Equal(new IrI32Literal(0), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
+
         foreach (ulong key in new ulong[] { 1, 13, 16, (1UL << 63) - 1, ulong.MaxValue - 1 })
             Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
     }
@@ -162,6 +164,7 @@ public class StructureLoweringTests
 
         foreach (int key in keys)
             Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0);
+
         int falsePositives = Enumerable.Range(-512, 1024).Count(key => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal((key * 1024) + 1))).Value >= 0);
         Assert.InRange(falsePositives, 0, keys.Length / 10);
     }

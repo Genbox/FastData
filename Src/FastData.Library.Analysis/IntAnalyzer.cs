@@ -169,8 +169,10 @@ public sealed class IntAnalyzer<T> : IDataAnalyzer<T, IntSegmentReport<T>> where
 
                 if (plan.MeasureOffsetExponential)
                     offsetExponentialResiduals.Update(coordinate, offsetExponentialCurve.Predict(indexCoordinate));
+
                 if (plan.MeasureRawExponential)
                     rawExponentialResiduals.Update(coordinate, rawExponentialCurve.Predict(indexCoordinate));
+
                 if (plan.MeasureNormalizedPowerLaw)
                     normalizedPowerLawResiduals.Update(coordinate, plan.IdentityPower ? indexCoordinate : Math.Pow(indexCoordinate, normalizedPowerExponent));
 
@@ -187,6 +189,7 @@ public sealed class IntAnalyzer<T> : IDataAnalyzer<T, IntSegmentReport<T>> where
         CurveResidualStats offsetExponentialStats = linearStats;
         if (!plan.ReuseLinearForOffsetExponential)
             offsetExponentialStats = offsetExponentialResiduals.Complete();
+
         CurveResidualStats offsetPowerLawStats = offsetPowerLawResiduals.Complete();
         CurveResidualStats rawExponentialStats = rawExponentialResiduals.Complete();
 

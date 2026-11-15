@@ -13,6 +13,7 @@ internal static class KeyLength<TKey, TValue>
         string?[] lengths = context.Lengths;
         IrDataId keys = lowering.Builder.Program.AddData("keys",
             IrClrConverter.FromValue(lengths, IrType.ArrayOf(IrType.String), lowering.Builder.Program.Text.Encoding));
+
         ReadOnlyMemory<TValue> values = context.Values;
         IrDataId? offsets = null;
 
@@ -24,6 +25,7 @@ internal static class KeyLength<TKey, TValue>
 
         IrFunctionId next = lowering.Enumeration.AddNext(lengths.Length - 1,
             p => NotEqual(Index(Read(keys), Convert(IrType.I32, p)), new IrNullLiteral(IrType.String)));
+
         lowering.Enumeration.AddEnumeration(next, p => Index(Read(keys), Convert(IrType.I32, p)),
             offsets == null ? null : p => lowering.ValueAt(Index(Read(offsets.Value), Convert(IrType.I32, p))));
 

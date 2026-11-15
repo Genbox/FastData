@@ -21,6 +21,7 @@ internal sealed class DataPreparation : IrWalker
         // The first name is the canonical reference; each explicitly named declaration is still emitted.
         if (data.Value is IrArrayLiteralBase or IrRecordLiteral)
             _names.TryAdd(data.Value, data.Name);
+
         _declarations.Add(data);
     }
 
@@ -29,8 +30,10 @@ internal sealed class DataPreparation : IrWalker
         DataPreparation preparation = new DataPreparation();
         foreach (PreparedData declaration in data)
             preparation.Add(declaration);
+
         foreach (PreparedFunction function in functions)
             preparation.Visit(function.Function);
+
         return new PreparedEmissionPlan(preparation._declarations, functions, preparation._names);
     }
 

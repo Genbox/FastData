@@ -76,6 +76,7 @@ internal static class EarlyExitPipeline
                 IEarlyExit? merged = lower.Merge(exits[j]);
                 if (merged == null)
                     continue;
+
                 int first = Math.Min(i, j);
                 int second = Math.Max(i, j);
                 exits.RemoveAt(second);

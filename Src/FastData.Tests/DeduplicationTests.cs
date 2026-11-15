@@ -44,6 +44,7 @@ public class DeduplicationTests
                                                  .Select(static group => group.First())
                                                  .OrderBy(static item => item.Key)
                                                  .ToArray();
+
         Deduplication.DeduplicateNumericKeysInternal(keys, values, out int uniqueCount);
 
         Assert.Equal(expected.Length, uniqueCount);

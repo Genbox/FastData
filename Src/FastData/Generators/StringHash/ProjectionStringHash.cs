@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Generators.StringHash.Framework;
@@ -14,44 +13,6 @@ namespace Genbox.FastData.Generators.StringHash;
 
 using static HashIr;
 using static IrFactory;
-
-/// <summary>How a new value is folded into the running hash.</summary>
-internal enum ProjectionCombine : byte
-{
-    /// <summary>rotl(hash, parameter) ^ value. A parameter of zero is a plain xor.</summary>
-    XorRotate,
-
-    /// <summary>(hash * parameter) ^ value.</summary>
-    MultiplyXor
-}
-
-/// <summary>How the combined value is spread before the table reduces it.</summary>
-internal enum ProjectionFinalizer : byte
-{
-    /// <summary>The combined value is the hash.</summary>
-    None,
-
-    /// <summary>hash ^ (hash >> parameter).</summary>
-    XorShift,
-
-    /// <summary>hash *= parameter; hash ^= hash >> 32. Bijective, so distinct inputs keep distinct 64-bit hashes. Differences in the upper bits of the input do not reach the low bits.</summary>
-    MultiplyFold,
-
-    /// <summary>hash ^= hash >> 32; hash *= parameter; hash ^= hash >> 32. Bijective, and every input bit can reach the low bits.</summary>
-    FoldMultiplyFold,
-
-    /// <summary>The 64-bit Murmur3 finalizer.</summary>
-    Avalanche
-}
-
-/// <summary>A fixed-size little-endian read. A right-aligned read ends <see cref="Offset" /> bytes before the end of the input.</summary>
-[StructLayout(LayoutKind.Auto)]
-internal readonly record struct ProjectionRead(Alignment Alignment, int Offset, int Size)
-{
-    internal int RequiredBytes => Offset + Size;
-
-    public override string ToString() => $"{(Alignment == Alignment.Left ? "L" : "R")}{Offset}:{Size}";
-}
 
 /// <summary>A hash over a few fixed reads (and optionally the length) that were chosen because together they tell the keys apart.</summary>
 /// <remarks>The static <see cref="ReadValue" />, <see cref="Combine" /> and <see cref="Finish" /> functions define the semantics the analyzer searches with. <see cref="GetProgram" /> must emit the same operations.</remarks>

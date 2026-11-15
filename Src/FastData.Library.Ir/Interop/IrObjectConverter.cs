@@ -25,12 +25,16 @@ public sealed class IrObjectConverter(IrProgramBuilder? program, IReadOnlyDictio
     {
         if (type.IsEnum)
             return IrClrConverter.FromClrType(Enum.GetUnderlyingType(type));
+
         if (type.IsArray)
             return IrType.ArrayOf(TypeOf(type.GetElementType()!));
+
         if (type.IsPrimitive || type == typeof(string))
             return IrClrConverter.FromClrType(type);
+
         if (_records.TryGetValue(type, out IrRecordId id))
             return IrType.Record(id);
+
         IrProgramBuilder owner = program ?? throw new InvalidOperationException("The CLR record was not declared in the lookup program.");
 
         // The CLR name becomes the generated record name, so it must be a plain identifier. Generic types such as Nullable<T> are not.
@@ -41,6 +45,7 @@ public sealed class IrObjectConverter(IrProgramBuilder? program, IReadOnlyDictio
         _records.Add(type, id);
         foreach (PropertyInfo property in Properties(type))
             owner.AddField(id, property.Name, TypeOf(property.PropertyType));
+
         return IrType.Record(id);
     }
 
@@ -56,6 +61,7 @@ public sealed class IrObjectConverter(IrProgramBuilder? program, IReadOnlyDictio
         IrType ir = TypeOf(type);
         if (value == null)
             return new IrNullLiteral(ir);
+
         if (type.IsEnum)
             return IrClrConverter.FromValue(Convert.ChangeType(value, Enum.GetUnderlyingType(type), CultureInfo.InvariantCulture), ir, encoding);
 
@@ -64,12 +70,14 @@ public sealed class IrObjectConverter(IrProgramBuilder? program, IReadOnlyDictio
             Array array = (Array)value;
             if (ir.ElementType!.Kind != IrTypeKind.Record && ir.ElementType.Kind != IrTypeKind.Array)
                 return IrClrConverter.FromValue(array, ir, encoding);
+
             Type elementType = type.GetElementType()!;
             return new IrArrayLiteral(ir.ElementType, array.Cast<object?>().Select(item => Capture(item, elementType, encoding, depth + 1)).ToArray());
         }
 
         if (ir.Kind != IrTypeKind.Record)
             return IrClrConverter.FromValue(value, ir, encoding);
+
         return new IrRecordLiteral(ir.RecordId!.Value, Properties(type).Select(property => Capture(property.GetValue(value), property.PropertyType, encoding, depth + 1)).ToArray());
     }
 

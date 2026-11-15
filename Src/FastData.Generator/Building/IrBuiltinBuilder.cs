@@ -83,6 +83,7 @@ public sealed class IrBuiltinBuilder
                 If(GreaterOrEqual(unit, limit), Return(Bool(false))),
                 Increment(index)),
             Return(Bool(true))));
+
         return function.Id;
     }
 
@@ -143,6 +144,7 @@ public sealed class IrBuiltinBuilder
             Assign(p11, Multiply(High(Read(a)), High(Read(b)))),
             Assign(carry, High(middleSum)),
             Return(highWord)));
+
         return function.Id;
     }
 
@@ -158,6 +160,7 @@ public sealed class IrBuiltinBuilder
                 Assign(value, And(Read(value), Subtract(Read(value), U64(1)))),
                 Increment(count)),
             Return(Read(count))));
+
         return function.Id;
     }
 
@@ -173,6 +176,7 @@ public sealed class IrBuiltinBuilder
                 Assign(value, ShiftRight(Read(value), I32(1))),
                 Increment(count)),
             Return(Read(count))));
+
         return function.Id;
     }
 }

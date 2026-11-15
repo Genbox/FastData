@@ -50,6 +50,7 @@ public sealed class LookupKeys
         compare.Define(Block(If(Less(Read(left), Read(right)), Return(I32(-1))),
             If(Greater(Read(left), Read(right)), Return(I32(1))),
             Return(I32(0))));
+
         return compare.Id;
     }
 
@@ -88,6 +89,7 @@ public sealed class LookupKeys
                 If(Greater(Read(a), Read(b)), Return(I32(1))),
                 Increment(index)),
             Return(Subtract(Read(leftLength), Read(rightLength)))));
+
         return function.Id;
     }
 
@@ -140,6 +142,7 @@ public sealed class LookupKeys
             Assign(bits, new IrConversionExpression(bitsType, ConversionKind.BitCast, Read(key))),
             If(NotEqual(And(Read(bits), Bits(sign)), Bits(0)), Return(Convert(IrType.U64, Complement(Read(bits))))),
             Return(Convert(IrType.U64, Xor(Read(bits), Bits(sign))))));
+
         return function.Id;
     }
 }

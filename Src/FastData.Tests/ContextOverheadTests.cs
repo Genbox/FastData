@@ -111,6 +111,7 @@ public class ContextOverheadTests
             new PgmSegment<int>(5, 0.5f, 4),
             new PgmSegment<int>(int.MaxValue, 0, 10)
         ];
+
         PgmContext<int, string> singleSegment = new PgmContext<int, string>(new int[2], new string[2], segments, [0, 2], 64, 4, 1);
         PgmContext<int, string> multipleSegments = new PgmContext<int, string>(new int[2], new string[2], segments, [0, 2], 64, 4, 2);
 

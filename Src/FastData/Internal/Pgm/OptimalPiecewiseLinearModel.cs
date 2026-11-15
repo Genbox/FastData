@@ -77,6 +77,7 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
                 Slope val = _lower[i] - p1;
                 if (val.CompareTo(min) > 0)
                     break;
+
                 min = val;
                 minIndex = i;
             }
@@ -88,8 +89,10 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
             int end = _upper.Count;
             while (end >= _upperStart + 2 && Cross(_upper[end - 2], _upper[end - 1], p1) <= 0)
                 end--;
+
             if (end < _upper.Count)
                 _upper.RemoveRange(end, _upper.Count - end);
+
             _upper.Add(p1);
         }
 
@@ -103,6 +106,7 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
                 Slope val = _upper[i] - p2;
                 if (val.CompareTo(max) < 0)
                     break;
+
                 max = val;
                 maxIndex = i;
             }
@@ -114,8 +118,10 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
             int end = _lower.Count;
             while (end >= _lowerStart + 2 && Cross(_lower[end - 2], _lower[end - 1], p2) >= 0)
                 end--;
+
             if (end < _lower.Count)
                 _lower.RemoveRange(end, _lower.Count - end);
+
             _lower.Add(p2);
         }
 
@@ -127,6 +133,7 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
     {
         if (_pointsInHull == 1)
             return new CanonicalSegment(_rectangle[0], _rectangle[1], _firstX);
+
         return new CanonicalSegment(_rectangle, _firstX);
     }
 
@@ -181,6 +188,7 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
         {
             if (OnePoint())
                 return (0, 1);
+
             double minSlope = (double)(_rectangle[2] - _rectangle[0]);
             double maxSlope = (double)(_rectangle[3] - _rectangle[1]);
             return (minSlope, maxSlope);
@@ -249,6 +257,7 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
         {
             if (s.Dx == 0)
                 return 0;
+
             return (double)s.Dy / (double)s.Dx;
         }
     }

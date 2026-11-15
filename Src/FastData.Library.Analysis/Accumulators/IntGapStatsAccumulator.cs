@@ -86,6 +86,7 @@ internal sealed class IntGapStatsAccumulator
             int direction = gapSize > _lastGap ? 1 : -1;
             if (_gapDirection != 0 && direction != _gapDirection)
                 _monotonicGaps = false;
+
             _gapDirection = direction;
         }
 
@@ -162,6 +163,7 @@ internal sealed class IntGapStatsAccumulator
             int matches = _cycleMatchCounts[period - 2];
             if (_monotonicGaps)
                 matches += Math.Max(0, _activeRunLength - period);
+
             double ratio = matches / (double)(_gapCount - period);
 
             if (ratio > bestRatio + AnalysisConstants.NumericalTolerance)

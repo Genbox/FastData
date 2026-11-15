@@ -34,10 +34,12 @@ internal static class EliasFano<TKey, TValue>
             Assign(wordIndex, Int(ShiftRight(Unsigned(samplePosition), I32(6)))),
             Assign(startBit, Int(And(Unsigned(samplePosition), U64(63))))
         ];
+
         List<IrStatement> scan = [Assign(zeros, Xor(Index(Read(upper), Read(wordIndex)), U64(ulong.MaxValue)))];
         int lastBits = context.UpperBitLength & 63;
         if (lastBits != 0)
             scan.Add(If(Equal(Read(wordIndex), I32(context.UpperBits.Length - 1)), Assign(zeros, And(Read(zeros), U64((1UL << lastBits) - 1)))));
+
         scan.Add(Assign(zeros, And(Read(zeros), ShiftLeft(U64(ulong.MaxValue), Read(startBit)))));
         scan.Add(Assign(startBit, I32(0)));
         scan.Add(Assign(count, PopCount(Read(zeros))));
@@ -47,6 +49,7 @@ internal static class EliasFano<TKey, TValue>
                 Assign(zeroRank, Add(Read(zeroRank), I64(1)))),
             Return(Add(Multiply(Convert(IrType.I64, Read(wordIndex)), I64(64)),
                 Convert(IrType.I64, TrailingZeros(Read(zeros)))))));
+
         scan.Add(Assign(zeroRank, Add(Read(zeroRank), Convert(IrType.I64, Read(count)))));
         scan.Add(Increment(wordIndex));
         selectBody.Add(While(Less(Read(wordIndex), I32(context.UpperBits.Length)), scan.ToArray()));
@@ -78,6 +81,7 @@ internal static class EliasFano<TKey, TValue>
             Assign(window,
                 And(Index(Read(upper), Read(word)), ShiftLeft(U64(ulong.MaxValue), Int(And(Unsigned(Read(position)), U64(63))))))
         ];
+
         List<IrStatement> loop =
         [
             While(Equal(Read(window), U64(0)),

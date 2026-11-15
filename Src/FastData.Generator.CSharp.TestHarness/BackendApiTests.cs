@@ -1,7 +1,6 @@
 using System.Reflection;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Generator.CSharp;
 using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.Generator.CSharp.TestHarness;
@@ -18,8 +17,10 @@ public class BackendApiTests
         {
             Namespace = "Generated", ClassType = shape, ClassVisibility = visibility, ConditionalBranchType = branch
         });
+
         string source = FastDataGenerator.GenerateKeyed(new[] { 2, 5, 9 }, new[] { 20, 50, 90 },
             new NumericDataConfig { StructureTypeOverride = StructureType.Conditional }, generator).Source;
+
         Type type = CompilationHelper.GetAssembly(source, true).GetType("Generated.Lookup")!;
         object? instance = shape == ClassType.Static ? null : Activator.CreateInstance(type);
         MethodInfo contains = type.GetMethod("Contains")!;
@@ -40,9 +41,11 @@ public class BackendApiTests
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
         string source = FastDataGenerator.GenerateKeyed(new[] { 2, 5, 9 }, new[] { 20, 50, 90 },
             new NumericDataConfig { StructureTypeOverride = StructureType.HashTable }, generator).Source;
+
         Type type = CompilationHelper.GetAssembly(source, true).GetType("Lookup")!;
         Array entries = Assert.Single(type.GetFields(BindingFlags.NonPublic | BindingFlags.Static)
                                           .Select(field => field.GetValue(null)).OfType<Array>(), array => array.GetType().GetElementType()!.IsNested);
+
         Assert.True(entries.GetType().GetElementType()!.IsValueType);
         Assert.Equal(3, entries.Length);
         object?[] arguments = [5, 0];

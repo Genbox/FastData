@@ -150,6 +150,7 @@ public static class IrFactory
         IrType unitTarget = target.CharacterKind is {} targetSet ? IrType.UnitOf(targetSet) : target;
         if (source != unitTarget)
             value = new IrConversionExpression(unitTarget, ConversionKind.Numeric, value);
+
         return target == unitTarget ? value : new IrConversionExpression(target, ConversionKind.Numeric, value);
     }
 

@@ -20,6 +20,7 @@ internal static class Conditional<TKey, TValue>
         List<IrStatement> statements = new List<IrStatement>(keys.Length + 1);
         for (int i = 0; i < literals.Length; i++)
             statements.Add(If(lowering.Builder.Keys.Equal(lowering.Key, literals[i]), Return(I32(i))));
+
         statements.Add(Return(I32(-1)));
         return statements;
     }
@@ -32,6 +33,7 @@ internal static class Conditional<TKey, TValue>
         List<IrStatement> statements = new List<IrStatement>(literals.Length);
         for (int i = 0; i < literals.Length - 1; i++)
             statements.Add(If(Equal(Read(index), I32(i)), Return(literals[i])));
+
         statements.Add(Return(literals[literals.Length - 1]));
         function.Define(new IrBlock(statements));
         return Call(function.Id, position);

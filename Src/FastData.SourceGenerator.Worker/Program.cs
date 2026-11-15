@@ -21,12 +21,14 @@ try
             StructureTypeOverride = (StructureType)request.StructureType,
             RequiredCapability = (StructureCapability)request.RequiredCapability
         };
+
     CSharpCodeGeneratorConfig generatorConfig = new CSharpCodeGeneratorConfig(request.ClassName)
     {
         Namespace = request.Namespace,
         ClassVisibility = (ClassVisibility)request.ClassVisibility,
         ClassType = (ClassType)request.ClassType
     };
+
     string source = FrontendGenerator.Generate(request.Keys, request.Values, config, new CSharpCodeGenerator(generatorConfig));
     Console.OutputEncoding = new UTF8Encoding(false);
     Console.Out.Write(source);

@@ -37,19 +37,36 @@ internal sealed class HashCompiler
             IrPackedArrayLiteral<int> values => (object)values.Values,
             _ => throw new NotSupportedException("Unsupported hash data.")
         }).ToArray();
+
         return (T)method.CreateDelegate(typeof(T), data);
     }
 
     private static Type ClrType(IrType type)
     {
-        if (type == IrType.ArrayOf(IrType.U8)) return typeof(byte[]);
-        if (type == IrType.ArrayOf(IrType.I32)) return typeof(int[]);
-        if (type == IrType.U64) return typeof(ulong);
-        if (type == IrType.U32) return typeof(uint);
-        if (type == IrType.U16) return typeof(ushort);
-        if (type == IrType.U8) return typeof(byte);
-        if (type == IrType.I32) return typeof(int);
-        if (type == IrType.Bool) return typeof(bool);
+        if (type == IrType.ArrayOf(IrType.U8))
+            return typeof(byte[]);
+
+        if (type == IrType.ArrayOf(IrType.I32))
+            return typeof(int[]);
+
+        if (type == IrType.U64)
+            return typeof(ulong);
+
+        if (type == IrType.U32)
+            return typeof(uint);
+
+        if (type == IrType.U16)
+            return typeof(ushort);
+
+        if (type == IrType.U8)
+            return typeof(byte);
+
+        if (type == IrType.I32)
+            return typeof(int);
+
+        if (type == IrType.Bool)
+            return typeof(bool);
+
         throw new NotSupportedException($"Unsupported hash type: {type}.");
     }
 
@@ -75,7 +92,9 @@ internal sealed class HashCompiler
                     Block(branch.IfTrue);
                     _il.Emit(OpCodes.Br, done);
                     _il.MarkLabel(otherwise);
-                    if (branch.IfFalse != null) Block(branch.IfFalse);
+                    if (branch.IfFalse != null)
+                        Block(branch.IfFalse);
+
                     _il.MarkLabel(done);
                     break;
                 case IrLoopStatement loop:
@@ -98,21 +117,26 @@ internal sealed class HashCompiler
                 case IrContinueStatement:
                     _il.Emit(OpCodes.Br, _loops.Peek().Test);
                     break;
-                default: throw new NotSupportedException($"Unsupported hash statement: {statement.GetType().Name}.");
+                default:
+                    throw new NotSupportedException($"Unsupported hash statement: {statement.GetType().Name}.");
             }
         }
     }
 
     private void Load(IrVariableId id)
     {
-        if (id.Value < _function.Parameters.Count) _il.Emit(OpCodes.Ldarg, (short)(id.Value + 1));
-        else _il.Emit(OpCodes.Ldloc, _locals[id.Value - _function.Parameters.Count]);
+        if (id.Value < _function.Parameters.Count)
+            _il.Emit(OpCodes.Ldarg, (short)(id.Value + 1));
+        else
+            _il.Emit(OpCodes.Ldloc, _locals[id.Value - _function.Parameters.Count]);
     }
 
     private void Store(IrVariableId id)
     {
-        if (id.Value < _function.Parameters.Count) _il.Emit(OpCodes.Starg, (short)(id.Value + 1));
-        else _il.Emit(OpCodes.Stloc, _locals[id.Value - _function.Parameters.Count]);
+        if (id.Value < _function.Parameters.Count)
+            _il.Emit(OpCodes.Starg, (short)(id.Value + 1));
+        else
+            _il.Emit(OpCodes.Stloc, _locals[id.Value - _function.Parameters.Count]);
     }
 
     private void Value(IrExpression expression)
@@ -121,11 +145,21 @@ internal sealed class HashCompiler
 
         switch (expression)
         {
-            case IrVariableExpression variable: Load(variable.VariableId); break;
-            case IrU64Literal literal: _il.Emit(OpCodes.Ldc_I8, unchecked((long)literal.Value)); break;
-            case IrI32Literal literal: _il.Emit(OpCodes.Ldc_I4, literal.Value); break;
-            case IrU32Literal literal: _il.Emit(OpCodes.Ldc_I4, unchecked((int)literal.Value)); break;
-            case IrBoolLiteral literal: _il.Emit(literal.Value ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0); break;
+            case IrVariableExpression variable:
+                Load(variable.VariableId);
+                break;
+            case IrU64Literal literal:
+                _il.Emit(OpCodes.Ldc_I8, unchecked((long)literal.Value));
+                break;
+            case IrI32Literal literal:
+                _il.Emit(OpCodes.Ldc_I4, literal.Value);
+                break;
+            case IrU32Literal literal:
+                _il.Emit(OpCodes.Ldc_I4, unchecked((int)literal.Value));
+                break;
+            case IrBoolLiteral literal:
+                _il.Emit(literal.Value ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+                break;
             case IrDataExpression data:
                 _il.Emit(OpCodes.Ldarg_0);
                 _il.Emit(OpCodes.Ldc_I4, data.DataId.Value);
@@ -139,17 +173,27 @@ internal sealed class HashCompiler
                 break;
             case IrConversionExpression conversion:
                 Value(conversion.Operand);
-                if (conversion.Type == conversion.Operand.Type) break;
+                if (conversion.Type == conversion.Operand.Type)
+                    break;
+
                 if (conversion.Type == IrType.U64)
                     _il.Emit(conversion.Operand.Type.IsUnsignedIntegral ? OpCodes.Conv_U8 : OpCodes.Conv_I8);
-                else if (conversion.Type == IrType.I32) _il.Emit(OpCodes.Conv_I4);
-                else if (conversion.Type == IrType.U32) _il.Emit(OpCodes.Conv_U4);
-                else if (conversion.Type == IrType.U16) _il.Emit(OpCodes.Conv_U2);
-                else if (conversion.Type == IrType.U8) _il.Emit(OpCodes.Conv_U1);
-                else throw new NotSupportedException("Unsupported hash conversion.");
+                else if (conversion.Type == IrType.I32)
+                    _il.Emit(OpCodes.Conv_I4);
+                else if (conversion.Type == IrType.U32)
+                    _il.Emit(OpCodes.Conv_U4);
+                else if (conversion.Type == IrType.U16)
+                    _il.Emit(OpCodes.Conv_U2);
+                else if (conversion.Type == IrType.U8)
+                    _il.Emit(OpCodes.Conv_U1);
+                else
+                    throw new NotSupportedException("Unsupported hash conversion.");
+
                 break;
             case IrFunctionCallExpression call:
-                foreach (IrExpression argument in call.Arguments) Value(argument);
+                foreach (IrExpression argument in call.Arguments)
+                    Value(argument);
+
                 _il.Emit(OpCodes.Call, HashRead.FromId(call.FunctionId).Method);
                 break;
             case IrLogicalExpression logical:
@@ -184,8 +228,10 @@ internal sealed class HashCompiler
                 // IL computes narrow integers as int32, so truncate to the IR result type.
                 if (binary.Operation is BinaryOperation.Add or BinaryOperation.Subtract or BinaryOperation.Multiply or BinaryOperation.ShiftLeft)
                 {
-                    if (binary.Type == IrType.U8) _il.Emit(OpCodes.Conv_U1);
-                    else if (binary.Type == IrType.U16) _il.Emit(OpCodes.Conv_U2);
+                    if (binary.Type == IrType.U8)
+                        _il.Emit(OpCodes.Conv_U1);
+                    else if (binary.Type == IrType.U16)
+                        _il.Emit(OpCodes.Conv_U2);
                 }
 
                 if (binary.Operation is BinaryOperation.NotEqual or BinaryOperation.GreaterThanOrEqual or BinaryOperation.LessThanOrEqual)
@@ -195,7 +241,8 @@ internal sealed class HashCompiler
                 }
 
                 break;
-            default: throw new NotSupportedException($"Unsupported hash value: {expression.GetType().Name}.");
+            default:
+                throw new NotSupportedException($"Unsupported hash value: {expression.GetType().Name}.");
         }
     }
 }

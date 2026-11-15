@@ -33,35 +33,33 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new RustEmitter(config, context);
 
-    protected override string EmitSource() =>
-        $$"""
-          // Generated from the FastData portable IR.
-          // Structure: {{Lookup.StructureName}}
+    protected override string EmitSource() => $$"""
+                                                // Generated from the FastData portable IR.
+                                                // Structure: {{Lookup.StructureName}}
 
-          {{JoinLines(Lookup.Records.Select(Record))}}
+                                                {{JoinLines(Lookup.Records.Select(Record))}}
 
-          pub struct {{config.ClassName}};
+                                                pub struct {{config.ClassName}};
 
-          #[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
-          impl {{config.ClassName}}
-          {
-          {{DataDeclarations(1)}}
-          {{Indent(PublicApi())}}
-          {{FunctionDeclarations(1)}}
-          }
-          """;
+                                                #[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
+                                                impl {{config.ClassName}}
+                                                {
+                                                {{DataDeclarations(1)}}
+                                                {{Indent(PublicApi())}}
+                                                {{FunctionDeclarations(1)}}
+                                                }
+                                                """;
 
-    private string Record(PreparedRecord record, int index) =>
-        $$"""
-          #[derive(Clone, Copy, PartialEq)]
-          #[allow(non_camel_case_types, non_snake_case, dead_code)]
-          pub struct {{_types.RecordName(index)}}<'a>
-          {
-          {{JoinLines(record.Record.Fields.Select((field, i) => $"pub {record.FieldNames[i]}: {_types.Type(field.Type, "'a")},"), 1)}}
-              #[doc(hidden)]
-              pub marker: core::marker::PhantomData<&'a ()>,
-          }
-          """;
+    private string Record(PreparedRecord record, int index) => $$"""
+                                                                 #[derive(Clone, Copy, PartialEq)]
+                                                                 #[allow(non_camel_case_types, non_snake_case, dead_code)]
+                                                                 pub struct {{_types.RecordName(index)}}<'a>
+                                                                 {
+                                                                 {{JoinLines(record.Record.Fields.Select((field, i) => $"pub {record.FieldNames[i]}: {_types.Type(field.Type, "'a")},"), 1)}}
+                                                                     #[doc(hidden)]
+                                                                     pub marker: core::marker::PhantomData<&'a ()>,
+                                                                 }
+                                                                 """;
 
     protected override string Data(PreparedData data)
     {
@@ -78,6 +76,7 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
 
         if (data.Exported && data.Name == "ItemCount")
             return $"pub const ITEM_COUNT: usize = ({Initializer(data.Value)}) as usize;";
+
         string visibility = data.Exported ? "pub " : "";
         string declaration = $"{visibility}const {ExportName(data.Name)}: {Type(data.Type)}";
 
@@ -97,14 +96,13 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
 
     protected override string Local(string name, IrType type) => $"let mut {name}: {_types.Type(type, "'a")} = Default::default();";
 
-    protected override string Function(string name, IrType returnType, string parameters, string body) =>
-        $$"""
-          #[inline(always)]
-          fn {{name}}<'a>({{parameters}}) -> {{_types.Type(returnType, "'a")}}
-          {
-          {{Indent(body)}}
-          }
-          """;
+    protected override string Function(string name, IrType returnType, string parameters, string body) => $$"""
+                                                                                                            #[inline(always)]
+                                                                                                            fn {{name}}<'a>({{parameters}}) -> {{_types.Type(returnType, "'a")}}
+                                                                                                            {
+                                                                                                            {{Indent(body)}}
+                                                                                                            }
+                                                                                                            """;
 
     protected override void WriteStatements(SourceWriter writer, IrBlock block, IReadOnlyList<string> variables, Func<IrExpression, string> expression)
     {
@@ -133,11 +131,10 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
 
     protected override string PublicKeyType(IrType type) => type == IrType.String ? "&" + _text.Type : Type(type);
 
-    protected override string Contains(RenderedLookupApi api) =>
-        $$"""
-          #[inline(always)]
-          pub fn contains(key: {{api.KeyType}}) -> bool { {{api.Contains}} }
-          """;
+    protected override string Contains(RenderedLookupApi api) => $$"""
+                                                                   #[inline(always)]
+                                                                   pub fn contains(key: {{api.KeyType}}) -> bool { {{api.Contains}} }
+                                                                   """;
 
     protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value)
     {

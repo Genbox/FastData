@@ -103,6 +103,7 @@ public sealed class AnalyzerAnalysisService
         int segmentCount = 0;
         if (uniqueValues.Length >= SegmentAnalysisConfig.MinimumSegmentSize)
             segmentCount = SegmentPlanner.GetSegmentCount(uniqueValues.Length, config.SegmentSize);
+
         progress.StartSegments(segmentCount);
 
         // A single segment covers the complete input, so its analysis is the overall analysis.

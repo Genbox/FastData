@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Model;
@@ -26,11 +25,13 @@ public sealed class IrOptimizerSemanticsTests
         {
             IrExpression expression = CreateExpression(random, 4);
             IrExpression optimized = IrOptimizer.Simplify(expression);
-            if (samples.Count < 8) samples.Add((expression, optimized));
+            if (samples.Count < 8)
+                samples.Add((expression, optimized));
 
             for (int mask = 0; mask < 8; mask++)
                 Assert.Equal(EvaluateBoolean(expression, mask), EvaluateBoolean(optimized, mask));
         }
+
         await VerifySamplesAsync(samples);
     }
 
@@ -73,7 +74,7 @@ public sealed class IrOptimizerSemanticsTests
         // After: the comparison in the program's encoded code-unit order.
         IrExpression expression = Less(new IrStringLiteral("😀"), new IrStringLiteral("\uE000"));
 
-        await AssertOptimizedAsync(expression, Bool(expected), name: encoding.ToString(), encoding: encoding);
+        await AssertOptimizedAsync(expression, Bool(expected), encoding.ToString(), encoding);
     }
 
     private static IrExpression CreateExpression(Random random, int depth)

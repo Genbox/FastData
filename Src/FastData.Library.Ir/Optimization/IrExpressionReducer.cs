@@ -13,22 +13,29 @@ using static IrFactory;
 
 internal sealed class IrExpressionReducer(IrOptimizationContext context)
 {
+    // Chains up to this depth keep the per-node reduction, which also finds local De Morgan groupings.
+    private const int ChainDepthLimit = 16;
     private readonly Dictionary<IrExpression, IrExpression> _visited = new Dictionary<IrExpression, IrExpression>(ReferenceEqualityComparer.Instance);
 
     internal IrExpression Visit(IrExpression expression)
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (_visited.TryGetValue(expression, out IrExpression? existing))
+            return existing;
 
-        if (_visited.TryGetValue(expression, out IrExpression? existing)) return existing;
         IrExpression current = context.Intern(expression is IrLogicalExpression logical && Unbalanced(logical) ? Chain(logical) : Children(expression));
 
         // Revisit children introduced by reductions. The cap also bounds interaction between future passes.
         for (int i = 0; i < 32; i++)
         {
             IrExpression next = context.Intern(Reduce(current));
-            if (ReferenceEquals(current, next)) break;
+            if (ReferenceEquals(current, next))
+                break;
+
             next = context.Intern(Children(next));
-            if (ReferenceEquals(current, next)) break;
+            if (ReferenceEquals(current, next))
+                break;
+
             current = next;
         }
 
@@ -36,19 +43,17 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         return current;
     }
 
-    // Chains up to this depth keep the per-node reduction, which also finds local De Morgan groupings.
-    private const int ChainDepthLimit = 16;
-
     // True when a uniform short-circuit chain exceeds the depth limit. Measured iteratively, since such chains can be arbitrarily deep.
     private static bool Unbalanced(IrLogicalExpression expression)
     {
-        Stack<(IrExpression Node, int Depth)> pending = new Stack<(IrExpression, int)>();
+        Stack<(IrExpression Node, int Depth)> pending = new Stack<(IrExpression Node, int Depth)>();
         pending.Push((expression, 0));
 
         while (pending.Count > 0)
         {
             (IrExpression node, int level) = pending.Pop();
-            if (level > ChainDepthLimit) return true;
+            if (level > ChainDepthLimit)
+                return true;
 
             if (node is IrLogicalExpression nested && nested.Operation == expression.Operation)
             {
@@ -94,11 +99,14 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
             if (term is IrBoolLiteral literal)
             {
                 // Identity terms vanish; operands after an annihilator are never evaluated.
-                if (literal.Value == and) continue;
+                if (literal.Value == and)
+                    continue;
+
                 annihilated = true;
 
                 // Operands without effects before an annihilator cannot change the result.
-                while (terms.Count > 0 && context.Discardable(terms[^1])) terms.RemoveAt(terms.Count - 1);
+                while (terms.Count > 0 && context.Discardable(terms[^1]))
+                    terms.RemoveAt(terms.Count - 1);
             }
 
             terms.Add(term);
@@ -113,12 +121,14 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
     {
         if (expression is IrFieldExpression { Receiver: IrRecordLiteral record } field && field.FieldId.Value < record.Fields.Count)
             return record.Fields[field.FieldId.Value];
+
         if (expression is IrIndexExpression { Collection: IrArrayLiteralBase array, Index: IrI32Literal index } && index.Value >= 0 && index.Value < array.Count)
             return array.ElementAt(index.Value);
 
         if (expression is IrConversionExpression conversion)
         {
-            if (conversion.Type == conversion.Operand.Type) return conversion.Operand;
+            if (conversion.Type == conversion.Operand.Type)
+                return conversion.Operand;
 
             if (conversion.Operand is IrLiteral literal)
             {
@@ -130,12 +140,16 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
                                                                    && ((conversion.Conversion == ConversionKind.BitCast && inner.Conversion == ConversionKind.BitCast)
                                                                        || (conversion.Conversion == ConversionKind.Numeric && inner.Conversion == ConversionKind.Numeric && inner.Type.BitWidth >= conversion.Type.BitWidth)))
                 return inner.Operand;
+
             return expression;
         }
 
         if (expression is IrLogicalExpression logical)
             return IrBooleanReduction.Reduce(logical, context);
-        if (expression is not IrBinaryExpression binary) return expression;
+
+        if (expression is not IrBinaryExpression binary)
+            return expression;
+
         IrExpression a = binary.Left;
         IrExpression b = binary.Right;
         BinaryOperation op = binary.Operation;
@@ -155,11 +169,16 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         // A literal operand is on the right from here on, so only the right-hand forms of the rules below can apply.
         if (a.Type == IrType.Bool && op is BinaryOperation.Equal or BinaryOperation.NotEqual)
         {
-            if (b is IrBoolLiteral bb) return op == BinaryOperation.Equal == bb.Value ? a : Negate(a);
+            if (b is IrBoolLiteral bb)
+                return op == BinaryOperation.Equal == bb.Value ? a : Negate(a);
         }
 
-        if (op.IsComparison()) return Comparison(binary);
-        if (!a.Type.IsIntegral) return expression;
+        if (op.IsComparison())
+            return Comparison(binary);
+
+        if (!a.Type.IsIntegral)
+            return expression;
+
         ulong mask = Mask(a.Type);
         ulong? av = Bits(a);
         ulong? bv = Bits(b);
@@ -168,57 +187,98 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         switch (op)
         {
             case BinaryOperation.Add:
-                if (bv == 0) return a;
+                if (bv == 0)
+                    return a;
+
                 break;
             case BinaryOperation.Subtract:
-                if (bv == 0) return a;
-                if (same && context.Discardable(a)) return Default(a.Type);
-                if (av == mask) return Xor(b, IntegerBits(a.Type, mask));
+                if (bv == 0)
+                    return a;
+
+                if (same && context.Discardable(a))
+                    return Default(a.Type);
+
+                if (av == mask)
+                    return Xor(b, IntegerBits(a.Type, mask));
+
                 break;
             case BinaryOperation.Multiply:
-                if (bv == 1) return a;
-                if (bv == 0 && context.Discardable(a)) return Default(a.Type);
+                if (bv == 1)
+                    return a;
 
-                if (a.Type.IsSignedIntegral && bv == mask) return Subtract(Default(a.Type), a);
+                if (bv == 0 && context.Discardable(a))
+                    return Default(a.Type);
+
+                if (a.Type.IsSignedIntegral && bv == mask)
+                    return Subtract(Default(a.Type), a);
 
                 break;
             case BinaryOperation.Divide:
-                if (bv == 1) return a;
+                if (bv == 1)
+                    return a;
+
                 break;
             case BinaryOperation.Modulo:
-                if (bv == 1 && context.Discardable(a)) return Default(a.Type);
+                if (bv == 1 && context.Discardable(a))
+                    return Default(a.Type);
+
                 break;
             case BinaryOperation.And:
-                if (bv == mask) return a;
-                if (same && context.Reusable(a)) return a;
-                if (bv == 0 && context.Discardable(a)) return Default(a.Type);
+                if (bv == mask)
+                    return a;
+
+                if (same && context.Reusable(a))
+                    return a;
+
+                if (bv == 0 && context.Discardable(a))
+                    return Default(a.Type);
+
                 break;
             case BinaryOperation.Or:
-                if (bv == 0) return a;
-                if (same && context.Reusable(a)) return a;
-                if (bv == mask && context.Discardable(a)) return IntegerBits(a.Type, mask);
+                if (bv == 0)
+                    return a;
+
+                if (same && context.Reusable(a))
+                    return a;
+
+                if (bv == mask && context.Discardable(a))
+                    return IntegerBits(a.Type, mask);
+
                 break;
             case BinaryOperation.ExclusiveOr:
-                if (bv == 0) return a;
-                if (same && context.Discardable(a)) return Default(a.Type);
+                if (bv == 0)
+                    return a;
+
+                if (same && context.Discardable(a))
+                    return Default(a.Type);
 
                 if (a is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } ax)
                 {
-                    if (ReferenceEquals(ax.Left, b) && context.Discardable(b)) return ax.Right;
-                    if (ReferenceEquals(ax.Right, b) && context.Discardable(b)) return ax.Left;
+                    if (ReferenceEquals(ax.Left, b) && context.Discardable(b))
+                        return ax.Right;
+
+                    if (ReferenceEquals(ax.Right, b) && context.Discardable(b))
+                        return ax.Left;
                 }
 
                 if (b is IrBinaryExpression { Operation: BinaryOperation.ExclusiveOr } bx)
                 {
-                    if (ReferenceEquals(bx.Left, a) && context.Discardable(a)) return bx.Right;
-                    if (ReferenceEquals(bx.Right, a) && context.Discardable(a)) return bx.Left;
+                    if (ReferenceEquals(bx.Left, a) && context.Discardable(a))
+                        return bx.Right;
+
+                    if (ReferenceEquals(bx.Right, a) && context.Discardable(a))
+                        return bx.Left;
                 }
 
                 break;
             case BinaryOperation.ShiftLeft or BinaryOperation.ShiftRight:
-                if (bv == 0) return a;
+                if (bv == 0)
+                    return a;
+
                 // The shift itself must be total: an out-of-range count traps even when the value is zero.
-                if (av == 0 && context.Discardable(binary)) return Default(a.Type);
+                if (av == 0 && context.Discardable(binary))
+                    return Default(a.Type);
+
                 break;
         }
 
@@ -337,8 +397,11 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
 
     internal static IrExpression Negate(IrExpression expression)
     {
-        if (expression is IrBoolLiteral literal) return Bool(!literal.Value);
-        if (TryNot(expression, out IrExpression? operand)) return operand;
+        if (expression is IrBoolLiteral literal)
+            return Bool(!literal.Value);
+
+        if (TryNot(expression, out IrExpression? operand))
+            return operand;
 
         if (expression is IrBinaryExpression comparison && comparison.Operation.IsComparison()
                                                         && (!comparison.Left.Type.IsFloatingPoint || comparison.Operation is BinaryOperation.Equal or BinaryOperation.NotEqual))
@@ -352,6 +415,7 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
                 BinaryOperation.GreaterThan => BinaryOperation.LessThanOrEqual,
                 _ => BinaryOperation.LessThan
             };
+
             return Binary(inverse, comparison.Left, comparison.Right);
         }
 

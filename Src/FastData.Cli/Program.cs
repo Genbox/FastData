@@ -78,6 +78,7 @@ internal static class Program
                 ClassVisibility = pr.GetValue(classVisibilityOpt),
                 ClassType = pr.GetValue(classTypeOpt)
             };
+
             await RunAsync(ReadCommon(pr), new CSharpCodeGenerator(genCfg), token);
         });
 
@@ -119,6 +120,7 @@ internal static class Program
             StructureTypeOverride = opts.StructureType,
             StringAnalyzerConfig = AnalysisPresets.Create(opts.AnalysisLevel)
         };
+
         NumericDataConfig numericConfig = new NumericDataConfig
         {
             AllowApproximation = opts.AllowApproximation,

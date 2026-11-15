@@ -34,14 +34,13 @@ public sealed class CSharpHarnessBackend : HarnessBackend
                                                                            {id}.dll {arguments}
                                                                        """;
 
-    protected override string Wrap(string members, bool benchmark) =>
-        $$"""
-          internal static class Harness
-          {
-          {{Indent(members)}}
-              public static int Main(string[] args) => {{(benchmark ? "Run(long.Parse(args[0]), long.Parse(args[1]), long.Parse(args[2]))" : "Run()")}};
-          }
-          """;
+    protected override string Wrap(string members, bool benchmark) => $$"""
+                                                                        internal static class Harness
+                                                                        {
+                                                                        {{Indent(members)}}
+                                                                            public static int Main(string[] args) => {{(benchmark ? "Run(long.Parse(args[0]), long.Parse(args[1]), long.Parse(args[2]))" : "Run()")}};
+                                                                        }
+                                                                        """;
 
     protected override string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments)
     {
@@ -74,6 +73,7 @@ public sealed class CSharpHarnessBackend : HarnessBackend
         ArgumentNullException.ThrowIfNull(type);
         if (type.IsFloatingPoint)
             return $"({FloatingBits(type, left)} == {FloatingBits(type, right)})";
+
         return type.Kind == IrTypeKind.Record ? $"object.Equals({left}, {right})" : base.ValueEquals(emitter, type, left, right);
     }
 
@@ -93,6 +93,7 @@ public sealed class CSharpHarnessBackend : HarnessBackend
             string equals = lookup.ValueType == IrType.String ? new CSharpText(emitter.Lookup.Encoding).Equal("value", "expected") : "value == expected";
             if (lookup.ValueType!.Kind == IrTypeKind.Record)
                 equals = "object.Equals(value, expected)";
+
             if (lookup.ValueType.IsFloatingPoint)
                 equals = ValueEquals(emitter, lookup.ValueType, "value", "expected");
 
@@ -100,6 +101,7 @@ public sealed class CSharpHarnessBackend : HarnessBackend
                          private static bool Matches({keyType} key, {valueType} expected) =>
                              LookupTable.TryLookup(key, out {valueType} value) && {equals};
                          """);
+
             if (lookup.ValueType.IsFloatingPoint)
                 writer.Line($"private static bool MatchesBits({keyType} key, {(lookup.ValueType == IrType.F32 ? "uint" : "ulong")} expected) => LookupTable.TryLookup(key, out {valueType} value) && {FloatingBits(lookup.ValueType, "value")} == expected;");
         }
@@ -116,22 +118,21 @@ public sealed class CSharpHarnessBackend : HarnessBackend
         return writer.ToString();
     }
 
-    protected override string Runtime() =>
-        """
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining | System.Runtime.CompilerServices.MethodImplOptions.NoOptimization)]
-        private static T Opaque<T>(T value) => value;
+    protected override string Runtime() => """
+                                           [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining | System.Runtime.CompilerServices.MethodImplOptions.NoOptimization)]
+                                           private static T Opaque<T>(T value) => value;
 
-        private static long Consume<T>(T value)
-        {
-            System.GC.KeepAlive(value);
-            return 0L;
-        }
+                                           private static long Consume<T>(T value)
+                                           {
+                                               System.GC.KeepAlive(value);
+                                               return 0L;
+                                           }
 
-        private static long Report(double overhead, double elapsed, long found)
-        {
-            System.Console.WriteLine("overhead " + overhead.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
-            System.Console.WriteLine("sample " + elapsed.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + " " + found.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            return 0L;
-        }
-        """;
+                                           private static long Report(double overhead, double elapsed, long found)
+                                           {
+                                               System.Console.WriteLine("overhead " + overhead.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                                               System.Console.WriteLine("sample " + elapsed.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + " " + found.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                                               return 0L;
+                                           }
+                                           """;
 }

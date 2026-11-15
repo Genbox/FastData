@@ -17,7 +17,9 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
 
     internal IrExpression Intern(IrExpression expression)
     {
-        if (_interned.TryGetValue(expression, out IrExpression? existing)) return existing;
+        if (_interned.TryGetValue(expression, out IrExpression? existing))
+            return existing;
+
         // Operands without effects can be evaluated in either order, so a commutative operation shares the node of its swapped form.
         // The swapped form is only a lookup key and is never stored. Operands that may trap or have effects keep their order.
         // Literals are excluded, since the reducer puts them on the right and must not be undone by a match.
@@ -45,8 +47,9 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
     private IrFunctionEffects Effects(IrExpression expression)
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (_effects.TryGetValue(expression, out IrFunctionEffects existing))
+            return existing;
 
-        if (_effects.TryGetValue(expression, out IrFunctionEffects existing)) return existing;
         IrFunctionEffects result = expression switch
         {
             IrLiteral or IrVariableExpression or IrDataExpression => IrFunctionEffects.Pure | IrFunctionEffects.Total,
@@ -58,6 +61,7 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
             IrFunctionCallExpression call => CallEffects(call),
             _ => IrFunctionEffects.None
         };
+
         // Following recursive bodies may already have cached this call node.
         _effects[expression] = result;
         return result;
@@ -112,11 +116,16 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
             effects = program?.ResolveCallable(call.FunctionId) is IrFunction function
                 ? BlockEffects(function.Body)
                 : options.FunctionEffects?.Invoke(call.FunctionId) ?? IrFunctionEffects.None;
-            if ((effects & IrFunctionEffects.Pure) == IrFunctionEffects.None) effects = IrFunctionEffects.None;
+
+            if ((effects & IrFunctionEffects.Pure) == IrFunctionEffects.None)
+                effects = IrFunctionEffects.None;
+
             _functions[call.FunctionId] = effects;
         }
 
-        foreach (IrExpression argument in call.Arguments) effects &= Effects(argument);
+        foreach (IrExpression argument in call.Arguments)
+            effects &= Effects(argument);
+
         return effects;
     }
 

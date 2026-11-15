@@ -51,6 +51,7 @@ public sealed class FileImportService : IFileImportService
                     // Include one byte per physical line so even empty lines consume the preview budget.
                     if (line.Length >= PreviewByteLimit - byteCount)
                         return false;
+
                     byteCount += (int)line.Length + 1;
                     lines.Add(FileHandler.StrictUtf8.GetString(line));
                     return lines.Count < maximumLineCount && byteCount < PreviewByteLimit;
@@ -149,8 +150,7 @@ public sealed class FileImportService : IFileImportService
         return await ReadValuesAsync(utf8Stream, handler, token).ConfigureAwait(false);
     }
 
-    private static ValueTask<DataLoaderResult> ReadValuesAsync<T>(Stream stream, Action<T, long> handler, CancellationToken token) =>
-        DataLoader.ReadLinesAsync(stream, (line, lineNumber) => handler(ValueParser.Parse<T>(line, lineNumber), lineNumber), LoaderConfig, token);
+    private static ValueTask<DataLoaderResult> ReadValuesAsync<T>(Stream stream, Action<T, long> handler, CancellationToken token) => DataLoader.ReadLinesAsync(stream, (line, lineNumber) => handler(ValueParser.Parse<T>(line, lineNumber), lineNumber), LoaderConfig, token);
 
     [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP001:Dispose created", Justification = "Ownership transfers to the returned stream; construction failures dispose the file.")]
     private static Stream OpenValueStream(string filePath, long? expectedLength = null)

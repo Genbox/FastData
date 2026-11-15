@@ -29,6 +29,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_i8.GetHashCode();
+
         return value;
     }
 
@@ -38,6 +39,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (ulong)_i8;
+
         return value;
     }
 
@@ -47,6 +49,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_u8.GetHashCode();
+
         return value;
     }
 
@@ -56,6 +59,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += _u8;
+
         return value;
     }
 
@@ -65,6 +69,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_i16.GetHashCode();
+
         return value;
     }
 
@@ -74,6 +79,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (ulong)_i16;
+
         return value;
     }
 
@@ -83,6 +89,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_u16.GetHashCode();
+
         return value;
     }
 
@@ -92,6 +99,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += _u16;
+
         return value;
     }
 
@@ -101,6 +109,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_i32.GetHashCode();
+
         return value;
     }
 
@@ -110,6 +119,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (ulong)_i32;
+
         return value;
     }
 
@@ -119,6 +129,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_u32.GetHashCode();
+
         return value;
     }
 
@@ -128,6 +139,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += _u32;
+
         return value;
     }
 
@@ -137,6 +149,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_i64.GetHashCode();
+
         return value;
     }
 
@@ -146,6 +159,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (ulong)_i64;
+
         return value;
     }
 
@@ -155,6 +169,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_u64.GetHashCode();
+
         return value;
     }
 
@@ -164,6 +179,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += _u64;
+
         return value;
     }
 
@@ -173,6 +189,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_f32.GetHashCode();
+
         return value;
     }
 
@@ -182,6 +199,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += HashF32(_f32);
+
         return value;
     }
 
@@ -191,6 +209,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += HashF32Alt(_f32);
+
         return value;
     }
 
@@ -200,6 +219,7 @@ public class GetHashCodeBenchmarks
         uint value = 0;
         for (int i = 0; i < _iterations; i++)
             value += (uint)_f64.GetHashCode();
+
         return value;
     }
 
@@ -209,6 +229,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += HashF64(_f64);
+
         return value;
     }
 
@@ -218,6 +239,7 @@ public class GetHashCodeBenchmarks
         ulong value = 0;
         for (int i = 0; i < _iterations; i++)
             value += HashF64Alt(_f64);
+
         return value;
     }
 

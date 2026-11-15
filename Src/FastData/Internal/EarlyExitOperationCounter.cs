@@ -25,6 +25,7 @@ internal sealed class EarlyExitOperationCounter : IrWalker
     {
         if (expression is not (IrLiteral or IrVariableExpression or IrDataExpression))
             _count++;
+
         base.Visit(expression);
     }
 

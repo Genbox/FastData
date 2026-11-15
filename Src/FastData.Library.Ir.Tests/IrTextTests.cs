@@ -22,6 +22,7 @@ public class IrTextTests
         IEnumerable<int> units = encoding == IrTextEncoding.Utf8
             ? Assert.IsType<IrPackedArrayLiteral<byte>>(encoded).Values.Select(static unit => (int)unit)
             : Assert.IsType<IrPackedArrayLiteral<ushort>>(encoded).Values.Select(static unit => (int)unit);
+
         Assert.Equal(expectedUnits, units);
     }
 }

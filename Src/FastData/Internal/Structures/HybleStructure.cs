@@ -390,8 +390,11 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
 
         for (int i = 0; i < count; i++)
         {
-            if (hashCodes[i] < min) min = hashCodes[i];
-            if (hashCodes[i] > max) max = hashCodes[i];
+            if (hashCodes[i] < min)
+                min = hashCodes[i];
+
+            if (hashCodes[i] > max)
+                max = hashCodes[i];
         }
 
         if (max != ulong.MaxValue)

@@ -75,6 +75,7 @@ internal sealed class CommandLine(string[] languageNames)
         ApplyCommandLine(parseResult, settings);
         if (parseResult.GetValue(_noPowerPlanOption))
             settings.Environment.ManagePowerPlan = false;
+
         settings.NormalizeAndValidate();
         ValidateLanguages(settings);
         return settings;

@@ -15,11 +15,13 @@ internal static class IrOptimizerSnapshotFormatter
     internal static string Format(IrProgram program)
     {
         List<string> declarations = new List<string>();
+
         for (int i = 0; i < program.Data.Count; i++)
         {
             IrData data = program.Data[i];
             declarations.Add($"data {data.Name}#{i}: {data.Type} = {new Writer(program).Value(data.Value)};");
         }
+
         for (int i = 0; i < program.Callables.Count; i++)
         {
             declarations.Add(program.Callables[i] switch
@@ -29,6 +31,7 @@ internal static class IrOptimizerSnapshotFormatter
                 _ => throw new InvalidOperationException("Unsupported callable.")
             });
         }
+
         return string.Join("\n\n", declarations);
     }
 
@@ -62,11 +65,13 @@ internal static class IrOptimizerSnapshotFormatter
             IrFunction source = function!;
             StringBuilder text = new StringBuilder();
             text.Append(CultureInfo.InvariantCulture, $"fn {source.Name}({string.Join(", ", source.Parameters.Select((parameter, i) => $"{parameter.Name}#{i}: {parameter.Type}"))}) -> {source.ReturnType} {{\n");
+
             for (int i = 0; i < source.Locals.Count; i++)
             {
                 IrVariable local = source.Locals[i];
                 Line(text, 1, $"var {local.Name}#{source.Parameters.Count + i}: {local.Type};");
             }
+
             Statements(text, source.Body, 1);
             text.Append('}');
             return text.ToString();
@@ -87,18 +92,28 @@ internal static class IrOptimizerSnapshotFormatter
             {
                 switch (statement)
                 {
-                    case IrAssignmentStatement assignment: Line(text, indent, $"{Variable(assignment.VariableId)} = {Value(assignment.Value)};"); break;
-                    case IrReturnStatement result: Line(text, indent, $"return {Value(result.Value)};"); break;
-                    case IrBreakStatement: Line(text, indent, "break;"); break;
-                    case IrContinueStatement: Line(text, indent, "continue;"); break;
+                    case IrAssignmentStatement assignment:
+                        Line(text, indent, $"{Variable(assignment.VariableId)} = {Value(assignment.Value)};");
+                        break;
+                    case IrReturnStatement result:
+                        Line(text, indent, $"return {Value(result.Value)};");
+                        break;
+                    case IrBreakStatement:
+                        Line(text, indent, "break;");
+                        break;
+                    case IrContinueStatement:
+                        Line(text, indent, "continue;");
+                        break;
                     case IrIfStatement branch:
                         Line(text, indent, $"if ({Value(branch.Condition)}) {{");
                         Statements(text, branch.IfTrue, indent + 1);
+
                         if (branch.IfFalse != null)
                         {
                             Line(text, indent, "} else {");
                             Statements(text, branch.IfFalse, indent + 1);
                         }
+
                         Line(text, indent, "}");
                         break;
                     case IrLoopStatement loop:
@@ -106,7 +121,8 @@ internal static class IrOptimizerSnapshotFormatter
                         Statements(text, loop.Body, indent + 1);
                         Line(text, indent, "}");
                         break;
-                    default: throw new InvalidOperationException("Unsupported statement: " + statement.GetType().Name);
+                    default:
+                        throw new InvalidOperationException("Unsupported statement: " + statement.GetType().Name);
                 }
             }
         }

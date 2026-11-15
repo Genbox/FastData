@@ -62,6 +62,7 @@ public static class DataGenerator
                 ulong offset = firstValue - block[0];
                 for (int valueIndex = 0; valueIndex < block.Length; valueIndex++)
                     values[startIndex + valueIndex] = block[valueIndex] + offset;
+
                 expectedSegmentTypes[segmentIndex] = modelType;
                 segmentIndex++;
             }

@@ -14,6 +14,7 @@ internal sealed class EarlyExitCase<TKey>(EarlyExitTestData<TKey> data) : Harnes
             IrArrayLiteralBase Pack(TKey[] keys) => (IrArrayLiteralBase)IrClrConverter.FromValue(keys, encoding: emitter.Lookup.Lookup.Program.TextEncoding);
             return backend.RenderTests(emitter, Pack(data.HitKeys), null, Pack(data.MissKeys));
         }));
+
         return new GeneratedHarness(source, data.HitKeys.Length + data.MissKeys.Length, data.HitKeys.Length, true);
     }
 }

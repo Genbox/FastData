@@ -25,17 +25,28 @@ internal static class RadixSorter
         if (values.Length < MinimumLength)
             return false;
 
-        if (typeof(T) == typeof(sbyte)) SortIfUnsorted((sbyte[])(object)values, SortIntegers, token);
-        else if (typeof(T) == typeof(byte)) SortIfUnsorted((byte[])(object)values, SortIntegers, token);
-        else if (typeof(T) == typeof(short)) SortIfUnsorted((short[])(object)values, SortIntegers, token);
-        else if (typeof(T) == typeof(ushort)) SortIfUnsorted((ushort[])(object)values, SortIntegers, token);
-        else if (typeof(T) == typeof(int)) SortIfUnsorted((int[])(object)values, SortIntegers, token);
-        else if (typeof(T) == typeof(uint)) SortIfUnsorted((uint[])(object)values, SortIntegers, token);
-        else if (typeof(T) == typeof(long)) SortIfUnsorted((long[])(object)values, SortIntegers, token);
-        else if (typeof(T) == typeof(ulong)) SortIfUnsorted((ulong[])(object)values, SortIntegers, token);
-        else if (typeof(T) == typeof(float)) SortIfUnsorted((float[])(object)values, static (v, t) => SortFloatingPoint(MemoryMarshal.Cast<float, uint>(v.AsSpan()), t), token);
-        else if (typeof(T) == typeof(double)) SortIfUnsorted((double[])(object)values, static (v, t) => SortFloatingPoint(MemoryMarshal.Cast<double, ulong>(v.AsSpan()), t), token);
-        else return false;
+        if (typeof(T) == typeof(sbyte))
+            SortIfUnsorted((sbyte[])(object)values, SortIntegers, token);
+        else if (typeof(T) == typeof(byte))
+            SortIfUnsorted((byte[])(object)values, SortIntegers, token);
+        else if (typeof(T) == typeof(short))
+            SortIfUnsorted((short[])(object)values, SortIntegers, token);
+        else if (typeof(T) == typeof(ushort))
+            SortIfUnsorted((ushort[])(object)values, SortIntegers, token);
+        else if (typeof(T) == typeof(int))
+            SortIfUnsorted((int[])(object)values, SortIntegers, token);
+        else if (typeof(T) == typeof(uint))
+            SortIfUnsorted((uint[])(object)values, SortIntegers, token);
+        else if (typeof(T) == typeof(long))
+            SortIfUnsorted((long[])(object)values, SortIntegers, token);
+        else if (typeof(T) == typeof(ulong))
+            SortIfUnsorted((ulong[])(object)values, SortIntegers, token);
+        else if (typeof(T) == typeof(float))
+            SortIfUnsorted((float[])(object)values, static (v, t) => SortFloatingPoint(MemoryMarshal.Cast<float, uint>(v.AsSpan()), t), token);
+        else if (typeof(T) == typeof(double))
+            SortIfUnsorted((double[])(object)values, static (v, t) => SortFloatingPoint(MemoryMarshal.Cast<double, ulong>(v.AsSpan()), t), token);
+        else
+            return false;
 
         return true;
     }

@@ -22,6 +22,7 @@ public class IrHashOptimizationTests
     {
         HashProgram program = IrHashBuilder.Build(new Segment(0, 8, Alignment.Left),
             static (hash, read) => Multiply(Add(hash, read), Add(hash, read)), static hash => hash);
+
         CallCounter counter = new CallCounter();
         counter.Visit(program.Function);
         Assert.Equal(1, counter.Count);
@@ -44,6 +45,7 @@ public class IrHashOptimizationTests
             While(LessOrEqual(Multiply(next, next), Read(limit)),
                 Assign(index, next), If(Equal(Read(index), U64(2)), new IrContinueStatement()),
                 If(AndAlso(Greater(Read(index), U64(0)), Less(Read(index), U64(10))), Assign(count, Add(Read(count), U64(1))))), Return(Read(count))));
+
         IrFunction optimized = IrOptimizer.Optimize(builder.Build()).Resolve(function.Id);
         HashProgram program = new HashProgram(optimized, [], 0, 0);
         Assert.Equal(3UL, program.CompileNumeric()(16));

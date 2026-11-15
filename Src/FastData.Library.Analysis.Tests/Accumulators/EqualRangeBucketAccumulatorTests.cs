@@ -52,6 +52,7 @@ public class EqualRangeBucketAccumulatorTests
 
         foreach (long value in values)
             streaming.UpdateSortedInteger(UInt128.CreateChecked(MathHelper.CalculateRange(values[0], value)));
+
         batch.AccumulateSortedIntegers(values, values[0], TestContext.Current.CancellationToken);
 
         Assert.Equal([1, 0, 4, 0, 1], batch.Counts);

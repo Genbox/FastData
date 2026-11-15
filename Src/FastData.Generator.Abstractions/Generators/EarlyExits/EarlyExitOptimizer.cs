@@ -21,15 +21,19 @@ internal static class EarlyExitOptimizer
             bool and = logical.Operation == LogicalOperation.AndAlso;
             if (left is IrBoolLiteral l)
                 return l.Value == and ? right : left;
+
             if (right is IrBoolLiteral r)
                 return r.Value == and ? left : right;
+
             return new IrLogicalExpression(logical.Operation, left, right);
         }
 
         if (value is IrConversionExpression conversion)
             return Convert(conversion.Type, Visit(conversion.Operand));
+
         if (value is not IrBinaryExpression binary)
             return value;
+
         IrExpression a = Visit(binary.Left);
         IrExpression b = Visit(binary.Right);
 
@@ -43,33 +47,45 @@ internal static class EarlyExitOptimizer
 
             if (binary.Operation == BinaryOperation.And)
             {
-                if (av == mask) return b;
-                if (bv == mask) return a;
+                if (av == mask)
+                    return b;
+
+                if (bv == mask)
+                    return a;
             }
 
             if (binary.Operation == BinaryOperation.Or)
             {
-                if (av == mask) return a;
-                if (bv == mask) return b;
+                if (av == mask)
+                    return a;
+
+                if (bv == mask)
+                    return b;
             }
 
             ulong min = a.Type.IsSignedIntegral ? 1UL << (a.Type.BitWidth - 1) : 0;
             ulong max = a.Type.IsSignedIntegral ? min - 1 : mask;
             if (bv == min && binary.Operation is BinaryOperation.GreaterThanOrEqual or BinaryOperation.LessThan)
                 return Bool(binary.Operation == BinaryOperation.GreaterThanOrEqual);
+
             if (bv == max && binary.Operation is BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan)
                 return Bool(binary.Operation == BinaryOperation.LessThanOrEqual);
+
             if (binary.Operation == BinaryOperation.And && (az || bz))
                 return Default(a.Type);
 
             if (binary.Operation is BinaryOperation.Add or BinaryOperation.Or or BinaryOperation.ExclusiveOr)
             {
-                if (az) return b;
-                if (bz) return a;
+                if (az)
+                    return b;
+
+                if (bz)
+                    return a;
             }
 
             if (binary.Operation is BinaryOperation.Subtract or BinaryOperation.ShiftLeft or BinaryOperation.ShiftRight && bz)
                 return a;
+
             if (az && bz && binary.Operation is BinaryOperation.Equal or BinaryOperation.NotEqual)
                 return Bool(binary.Operation == BinaryOperation.Equal);
         }

@@ -24,11 +24,14 @@ internal static class IntegerBenchmarkData
                 2 => BigInteger.Zero,
                 _ => minimum + (new BigInteger(bytes, true) % range)
             };
+
             if (i > 2 && i % 4 == 0)
                 value %= 10;
+
             string sign = i % 5 == 0 ? "+" : string.Empty;
             if (value.Sign < 0)
                 sign = "-";
+
             string zeroes = i % 8 == 3 ? new string('0', 1 + (i % 5)) : string.Empty;
             values[i] = sign + zeroes + BigInteger.Abs(value).ToString(CultureInfo.InvariantCulture);
         }

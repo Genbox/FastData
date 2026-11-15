@@ -67,6 +67,7 @@ public class RadixSorterTests
             1 => T.MaxValue,
             _ => T.Zero
         }).ToArray();
+
         T[] presorted = fullRange.Order().ToArray();
 
         foreach (T[] values in new[] { fullRange, narrowRange, constant, extremes, presorted })

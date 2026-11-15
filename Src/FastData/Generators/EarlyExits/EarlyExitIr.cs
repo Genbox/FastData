@@ -22,8 +22,10 @@ internal static class EarlyExitIr
         IrExpression bit = Bit(Convert(IrType.I32, unit));
         if (low == 0)
             return OrElse(Less(unit, U32(64)), Equal(And(U64(high), bit), U64(0)));
+
         if (high == 0)
             return OrElse(GreaterOrEqual(unit, U32(64)), Equal(And(U64(low), bit), U64(0)));
+
         IrExpression highMask = Subtract(U64(0), Convert(IrType.U64, ShiftRight(unit, I32(6))));
         return Equal(Or(And(And(U64(low), bit), Complement(highMask)), And(And(U64(high), bit), highMask)), U64(0));
     }
@@ -38,6 +40,7 @@ internal static class EarlyExitIr
     {
         if (key.Type.IsFloatingPoint)
             return OrElse(Less(key, Constant(min, key.Type)), Greater(key, Constant(max, key.Type)));
+
         (IrExpression difference, IrLiteral range) = Range(key, ulong.CreateTruncating(min), unchecked(ulong.CreateTruncating(max) - ulong.CreateTruncating(min)));
         return Greater(difference, range);
     }
@@ -46,9 +49,11 @@ internal static class EarlyExitIr
     {
         if (key.Type.IsFloatingPoint)
             return AndAlso(Greater(key, Constant(min, key.Type)), Less(key, Constant(max, key.Type)));
+
         ulong size = unchecked(ulong.CreateTruncating(max) - ulong.CreateTruncating(min) - 1);
         if (size == 0)
             return Bool(false);
+
         (IrExpression difference, IrLiteral range) = Range(key, unchecked(ulong.CreateTruncating(min) + 1), size - 1);
         return LessOrEqual(difference, range);
     }
@@ -78,6 +83,7 @@ internal static class EarlyExitIr
         {
             if (words[i] == ulong.MaxValue)
                 continue;
+
             IrExpression branch = AndAlso(Equal(wordIndex, I32(i)), Equal(And(U64(words[i]), bit), U64(0)));
             result = result == null ? branch : OrElse(result, branch);
         }

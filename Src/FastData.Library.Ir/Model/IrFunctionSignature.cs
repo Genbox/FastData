@@ -9,6 +9,7 @@ public sealed class IrFunctionSignature
         ReturnType = returnType ?? throw Fail("A type is required.");
         foreach (IrType parameter in parameters)
             Require(parameter != null, "A type is required.");
+
         Parameters = parameters;
     }
 

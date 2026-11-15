@@ -19,6 +19,7 @@ internal sealed class Simulator
 
         Func<string, byte[]> getBytes = StringHelper.GetBytesFunc(encoding);
         EncodedData = new byte[data.Length][];
+
         for (int i = 0; i < data.Length; i++)
             EncodedData[i] = getBytes(data[i]);
     }

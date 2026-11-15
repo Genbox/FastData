@@ -136,8 +136,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void Parse_ReportsFloatingPointOutOfRangeAfterEarlierOutOfRangeInteger() =>
-        AssertFailure(Parse("99999999999999999999999\n1e999\n"), ParserStatus.FloatingPointOutOfRange, 2, 2);
+    public void Parse_ReportsFloatingPointOutOfRangeAfterEarlierOutOfRangeInteger() => AssertFailure(Parse("99999999999999999999999\n1e999\n"), ParserStatus.FloatingPointOutOfRange, 2, 2);
 
     public static TheoryData<string, StorageType> FloatingPointBoundaryPairs() => new TheoryData<string, StorageType>
     {
@@ -154,8 +153,7 @@ public class ParserTests
     [Theory]
     [InlineData("", 0)]
     [InlineData("\n\r\n\r", 3)]
-    public void Parse_ReturnsEmptyInputForDocumentsWithoutValues(string contents, long expectedPhysicalLines) =>
-        AssertFailure(Parse(contents), ParserStatus.EmptyInput, expectedPhysicalLines, 0, 0);
+    public void Parse_ReturnsEmptyInputForDocumentsWithoutValues(string contents, long expectedPhysicalLines) => AssertFailure(Parse(contents), ParserStatus.EmptyInput, expectedPhysicalLines, 0, 0);
 
     [Theory]
     [InlineData("e1\n")]
@@ -297,11 +295,9 @@ public class ParserTests
         }
     }
 
-    private static ParserResult Parse(string contents, ParserConfig? config = null, int chunkSize = int.MaxValue) =>
-        Parse(Encoding.UTF8.GetBytes(contents), config, chunkSize);
+    private static ParserResult Parse(string contents, ParserConfig? config = null, int chunkSize = int.MaxValue) => Parse(Encoding.UTF8.GetBytes(contents), config, chunkSize);
 
-    private static ParserResult Parse(byte[] contents, ParserConfig? config = null, int chunkSize = int.MaxValue) =>
-        ParserTestHelper.Parse(contents, config, chunkSize);
+    private static ParserResult Parse(byte[] contents, ParserConfig? config = null, int chunkSize = int.MaxValue) => ParserTestHelper.Parse(contents, config, chunkSize);
 
     private static StorageType GetExpectedIntegerType(string[] values)
     {
@@ -312,6 +308,7 @@ public class ParserTests
             (StorageType.Int32, StorageType.UInt32),
             (StorageType.Int64, StorageType.UInt64)
         ];
+
         bool requiresSignedStorage = false;
 
         for (int i = 0; i < values.Length; i++)

@@ -32,6 +32,7 @@ public class FloatingPointValueParserBenchmarks
         T sum = T.Zero;
         for (int i = 0; i < lines.Length; i++)
             sum += ValueParser.Parse<T>(lines[i], i + 1);
+
         return sum;
     }
 }

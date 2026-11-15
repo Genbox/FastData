@@ -28,10 +28,8 @@ public static class IrOptimizer
     }
 
     /// <summary>Optimizes a standalone function. Supply execution facts for any callees.</summary>
-    public static IrFunction Optimize(IrFunction function, IrOptimizerOptions? options = null, IrTextEncoding encoding = IrTextEncoding.Utf16)
-        => new IrFunctionOptimizer(new IrOptimizationContext(options ?? new IrOptimizerOptions(), encoding), function).Optimize();
+    public static IrFunction Optimize(IrFunction function, IrOptimizerOptions? options = null, IrTextEncoding encoding = IrTextEncoding.Utf16) => new IrFunctionOptimizer(new IrOptimizationContext(options ?? new IrOptimizerOptions(), encoding), function).Optimize();
 
     /// <summary>Reduces an expression without introducing temporary locals. Use a function or program for CSE.</summary>
-    public static IrExpression Simplify(IrExpression expression, IrOptimizerOptions? options = null, IrTextEncoding encoding = IrTextEncoding.Utf16)
-        => new IrExpressionReducer(new IrOptimizationContext(options ?? new IrOptimizerOptions(), encoding)).Visit(expression);
+    public static IrExpression Simplify(IrExpression expression, IrOptimizerOptions? options = null, IrTextEncoding encoding = IrTextEncoding.Utf16) => new IrExpressionReducer(new IrOptimizationContext(options ?? new IrOptimizerOptions(), encoding)).Visit(expression);
 }

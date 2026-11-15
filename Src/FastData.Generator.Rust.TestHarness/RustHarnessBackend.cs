@@ -24,21 +24,20 @@ public sealed class RustHarnessBackend : HarnessBackend
     // Stored text is optional; public keys take the underlying encoded reference.
     private static string Key(IrType keyType, string expression) => keyType == IrType.String ? $"({expression}).unwrap()" : expression;
 
-    protected override string Wrap(string members, bool benchmark) =>
-        $$"""
-          struct Harness;
-          impl Harness
-          {
-          {{Indent(members)}}
-          }
-          fn main()
-          {
-              {{(benchmark ? """
-                             let args: Vec<String> = std::env::args().collect();
-                             std::process::exit(Harness::Run(args[1].parse().unwrap(), args[2].parse().unwrap(), args[3].parse().unwrap()));
-                             """ : "std::process::exit(Harness::Run());")}}
-          }
-          """;
+    protected override string Wrap(string members, bool benchmark) => $$"""
+                                                                        struct Harness;
+                                                                        impl Harness
+                                                                        {
+                                                                        {{Indent(members)}}
+                                                                        }
+                                                                        fn main()
+                                                                        {
+                                                                            {{(benchmark ? """
+                                                                                           let args: Vec<String> = std::env::args().collect();
+                                                                                           std::process::exit(Harness::Run(args[1].parse().unwrap(), args[2].parse().unwrap(), args[3].parse().unwrap()));
+                                                                                           """ : "std::process::exit(Harness::Run());")}}
+                                                                        }
+                                                                        """;
 
     /// <inheritdoc />
     public override string Compose(string lookup, string harness) => JoinLines(["mod generated {", Indent(lookup), "}", "use generated::*;", harness]);
@@ -98,27 +97,25 @@ public sealed class RustHarnessBackend : HarnessBackend
     private static bool FlatValues(SourceEmitter emitter) => emitter.Lookup.Lookup.ValueType is {} type && ReferenceValue(type) && !emitter.Lookup.ValuesMayBeNull;
 
     // Collects an enumeration once so the checks can index it.
-    private static string Snapshot(string name, string type, bool flat) =>
-        $$"""
-          fn actual_{{name}}() -> &'static Vec<{{type}}>
-          {
-              static DATA: std::sync::OnceLock<Vec<{{type}}>> = std::sync::OnceLock::new();
-              DATA.get_or_init(|| LookupTable::{{name}}(){{(flat ? ".map(Some)" : "")}}.collect())
-          }
-          """;
+    private static string Snapshot(string name, string type, bool flat) => $$"""
+                                                                             fn actual_{{name}}() -> &'static Vec<{{type}}>
+                                                                             {
+                                                                                 static DATA: std::sync::OnceLock<Vec<{{type}}>> = std::sync::OnceLock::new();
+                                                                                 DATA.get_or_init(|| LookupTable::{{name}}(){{(flat ? ".map(Some)" : "")}}.collect())
+                                                                             }
+                                                                             """;
 
-    protected override string Runtime() =>
-        """
-        fn clock() -> i64
-        {
-            static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-            START.get_or_init(std::time::Instant::now).elapsed().as_nanos() as i64
-        }
+    protected override string Runtime() => """
+                                           fn clock() -> i64
+                                           {
+                                               static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+                                               START.get_or_init(std::time::Instant::now).elapsed().as_nanos() as i64
+                                           }
 
-        fn report(overhead: f64, elapsed: f64, found: i64) -> i64
-        {
-            println!("overhead {}\nsample {} {}", overhead, elapsed, found);
-            0
-        }
-        """;
+                                           fn report(overhead: f64, elapsed: f64, found: i64) -> i64
+                                           {
+                                               println!("overhead {}\nsample {} {}", overhead, elapsed, found);
+                                               0
+                                           }
+                                           """;
 }

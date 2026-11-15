@@ -38,9 +38,11 @@ internal readonly struct IrDiagnosticPath
         Stack<string> parts = new Stack<string>();
         for (Segment? part = _path; part != null; part = part.Parent)
             parts.Push(part.Text);
+
         StringBuilder text = new StringBuilder();
         while (parts.Count > 0)
             text.Append(parts.Pop());
+
         return text.ToString();
     }
 

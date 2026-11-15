@@ -42,6 +42,7 @@ internal static class HarnessApplication
             e.Cancel = true;
             cancellation.Cancel();
         };
+
         Console.CancelKeyPress += cancel;
         int failed = 0;
         int completed = 0;

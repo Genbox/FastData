@@ -217,10 +217,18 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
 
             switch (bucket >> 6)
             {
-                case 0: word0 |= bit; break;
-                case 1: word1 |= bit; break;
-                case 2: word2 |= bit; break;
-                case 3: word3 |= bit; break;
+                case 0:
+                    word0 |= bit;
+                    break;
+                case 1:
+                    word1 |= bit;
+                    break;
+                case 2:
+                    word2 |= bit;
+                    break;
+                case 3:
+                    word3 |= bit;
+                    break;
             }
         }
 

@@ -21,6 +21,7 @@ public static class DataLoader
         {
             if (Utf8LineReader.IsValueLine(line))
                 handler(line, lineNumber);
+
             return true;
         }, config, token);
     }

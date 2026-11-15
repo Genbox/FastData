@@ -10,10 +10,7 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
 {
     // Declarations carry names and types, not runtime state. IDs remain local to each function.
     private static readonly IrVariable[] _stringParameters = [new IrVariable("data", IrType.ArrayOf(IrType.U8)), new IrVariable("length", IrType.I32)];
-    private static readonly IrOptimizerOptions _optimizerOptions = new IrOptimizerOptions
-    {
-        FunctionEffects = static id => id.Value >= 0 && id.Value < HashRead.Count ? IrFunctionEffects.Pure : IrFunctionEffects.None
-    };
+    private static readonly IrOptimizerOptions _optimizerOptions = new IrOptimizerOptions { FunctionEffects = static id => id.Value >= 0 && id.Value < HashRead.Count ? IrFunctionEffects.Pure : IrFunctionEffects.None };
     private readonly List<IrVariable> _locals = new List<IrVariable>();
     private readonly IrVariable[] _parameters = parameters;
     private List<IrData>? _data;
@@ -93,7 +90,8 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
                 (int ll, int lo2) = Count(logical.Left);
                 (int lr, int ro3) = Count(logical.Right);
                 return (1 + ll + lr, 1 + lo2 + ro3);
-            case IrBreakStatement or IrContinueStatement: return (1, 0);
+            case IrBreakStatement or IrContinueStatement:
+                return (1, 0);
             case IrConversionExpression conversion:
                 (int vn, int vo) = Count(conversion.Operand);
                 return (1 + vn, 1 + vo);
@@ -113,8 +111,10 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
                 (int en, int eo) = Count(index.Collection);
                 (int ixn, int ixo) = Count(index.Index);
                 return (1 + en + ixn, 1 + eo + ixo);
-            case IrLiteral or IrVariableExpression or IrDataExpression: return (1, 0);
-            default: throw new NotSupportedException(node.GetType().Name);
+            case IrLiteral or IrVariableExpression or IrDataExpression:
+                return (1, 0);
+            default:
+                throw new NotSupportedException(node.GetType().Name);
         }
     }
 }

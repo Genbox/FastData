@@ -27,6 +27,7 @@ internal static class CaseCatalog
 
         foreach (StructureType structure in new[] { StructureType.Array, StructureType.BinarySearch, StructureType.HashTable })
             yield return new StringHarnessCase<string>("Utf8Values_" + structure, structure, ["plain", "é", "😀", "a\0b"], ["x", "è"], ["empty", "accent", "emoji", "zero"]);
+
         foreach (StructureType structure in new[] { StructureType.BinarySearch, StructureType.HashTable })
             yield return new StringHarnessCase<int>("Folded_" + structure, structure, ["A", "Z", "[", "_", "aB"], ["!", "missing"], [1, 2, 3, 4, 5], true);
     }

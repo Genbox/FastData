@@ -68,6 +68,7 @@ internal static partial class Deduplication
 
             if (key == previous)
                 return TryCompactTail(keys, values, i, out uniqueCount);
+
             previous = key;
         }
 
@@ -97,6 +98,7 @@ internal static partial class Deduplication
                 Unsafe.Add(ref keysRef, uniqueCount) = key;
                 if (values.Length != 0)
                     Unsafe.Add(ref valuesRef, uniqueCount) = Unsafe.Add(ref valuesRef, i);
+
                 previous = key;
                 uniqueCount++;
             }

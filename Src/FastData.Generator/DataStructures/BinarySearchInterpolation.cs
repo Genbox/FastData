@@ -36,6 +36,7 @@ internal static class BinarySearchInterpolation<TKey, TValue>
             body.Add(Assign(offset,
                 lowering.MultiplyHigh(ShiftLeft(Subtract(lowering.Builder.Keys.Coordinate(lowering.Key), U64(context.MinimumCoordinate)), I32(32 - shift)),
                     U64(firstReciprocal))));
+
             body.Add(Assign(index, Read(high)));
             body.Add(If(LessOrEqual(Read(offset), Unsigned(Read(high))), Assign(index, Int(Read(offset)))));
             body.Add(If(Equal(At(index), lowering.Key), Return(Read(index))));
@@ -56,6 +57,7 @@ internal static class BinarySearchInterpolation<TKey, TValue>
                         Assign(index, Add(Read(low), Int(Read(offset))))))),
             If(Equal(At(index), lowering.Key), Return(Read(index))),
             Narrow()));
+
         body.Add(Return(I32(-1)));
         return body;
     }

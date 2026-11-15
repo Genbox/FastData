@@ -14,6 +14,7 @@ public static class PgmSegmentExtensions
         (double slope, double intercept) = segment.GetFloatingPointSegment(key);
         if (intercept < 0 || intercept > int.MaxValue)
             throw new OverflowException("PGM segment intercept must fit a nonnegative Int32.");
+
         return new PgmSegment<T>(key, (float)slope, (int)intercept);
     }
 

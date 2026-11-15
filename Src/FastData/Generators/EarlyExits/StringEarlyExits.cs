@@ -151,6 +151,7 @@ internal static class StringEarlyExits
             else if (start != -1)
             {
                 yield return (start, value - 1);
+
                 start = -1;
             }
         }

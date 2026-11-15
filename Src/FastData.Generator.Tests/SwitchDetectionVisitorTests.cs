@@ -15,6 +15,7 @@ public class SwitchDetectionVisitorTests
             If(Equal(key, I32(20)), Return(I32(1))),
             If(Equal(key, I32(30)), Return(I32(2))),
             Return(I32(-1)));
+
         SwitchDetectionVisitor dispatch = new SwitchDetectionVisitor(["key"]);
         dispatch.Visit(body);
 
@@ -36,6 +37,7 @@ public class SwitchDetectionVisitorTests
             If(Equal(second, I32(1)), Return(I32(40))),
             If(Equal(second, I32(2)), Return(I32(50))),
             If(Equal(second, I32(3)), Return(I32(60))));
+
         SwitchDetectionVisitor dispatch = new SwitchDetectionVisitor(["first", "second"]);
         dispatch.Visit(body);
         Assert.Equal("first", dispatch.VariableName);

@@ -8,11 +8,8 @@ namespace Genbox.FastData.Library.Ir.Execution;
 
 /// <summary>Executes a validated program directly, as the reference semantics that generated code must match.</summary>
 /// <remarks>
-/// Operators use the executable semantics in IrOperations. Required operands and arguments evaluate once.
-/// This interpreter chooses left-to-right evaluation; backends may choose another order.
-/// Null/bounds and integral zero-divisor failures provide diagnostics for producer precondition violations.
-/// Missing-handler failures are interpreter diagnostics.
-/// Immutable aggregate literals are reused; arrays and records support only null comparisons.
+/// Operators use the executable semantics in IrOperations. Required operands and arguments evaluate once. This interpreter chooses left-to-right evaluation; backends may choose another order. Null/bounds and integral zero-divisor failures provide diagnostics for producer precondition
+/// violations. Missing-handler failures are interpreter diagnostics. Immutable aggregate literals are reused; arrays and records support only null comparisons.
 /// </remarks>
 public sealed class IrInterpreter
 {
@@ -96,6 +93,7 @@ public sealed class IrInterpreter
                     Completion completion = Execute(loop.Body, frame);
                     if (completion == Completion.Break)
                         break;
+
                     if (completion == Completion.Return)
                         return completion;
                 }
@@ -156,6 +154,7 @@ public sealed class IrInterpreter
     private IrLiteral EvaluateCall(IrFunctionCallExpression call, Frame frame)
     {
         IrLiteral[] arguments = new IrLiteral[call.Arguments.Count];
+
         for (int i = 0; i < arguments.Length; i++)
             arguments[i] = Evaluate(call.Arguments[i], frame);
 

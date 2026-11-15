@@ -27,6 +27,5 @@ public sealed class IrFunctionVariables
 
     /// <summary>Copies the mutable parameter and local lists into a function with the supplied body.</summary>
     /// <remarks>Later variable declarations do not change previous results. The immutable body and its descendants are shared without copying.</remarks>
-    public IrFunction Build(string name, IrType returnType, IrBlock body) =>
-        new IrFunction(name, returnType, _parameters.ToArray(), _locals.ToArray(), body);
+    public IrFunction Build(string name, IrType returnType, IrBlock body) => new IrFunction(name, returnType, _parameters.ToArray(), _locals.ToArray(), body);
 }

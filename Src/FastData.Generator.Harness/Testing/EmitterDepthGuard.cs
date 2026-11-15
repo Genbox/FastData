@@ -5,7 +5,6 @@ using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
-using Xunit;
 using static Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generator.Harness.Testing;

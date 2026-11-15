@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Model;
@@ -74,6 +73,7 @@ public sealed class IrOptimizerScalingTests
         IrExpression expression = f;
         for (uint i = 0; i < 32; i++)
             expression = AndAlso(expression, NotEqual(x, U32(i)));
+
         expression = AndAlso(AndAlso(expression, Bool(false)), g);
 
         IrExpression optimized = IrOptimizer.Simplify(expression);
@@ -84,8 +84,7 @@ public sealed class IrOptimizerScalingTests
         Assert.Equal(Bool(false), logical.Right);
     }
 
-    private static IrFunction Optimize(IrExpression value, IrType parameter)
-        => IrOptimizer.Optimize(new IrFunction("Evaluate", value.Type, [new IrVariable("x", parameter)], [], Block(Return(value))));
+    private static IrFunction Optimize(IrExpression value, IrType parameter) => IrOptimizer.Optimize(new IrFunction("Evaluate", value.Type, [new IrVariable("x", parameter)], [], Block(Return(value))));
 
     private static IrExpression Value(IrFunction function) => Assert.IsType<IrReturnStatement>(Assert.Single(function.Body.Statements)).Value;
 

@@ -10,8 +10,10 @@ internal static class PgmTypeTraits<T> where T : INumber<T>, IMinMaxValue<T>
     {
         if (NumericType<T>.IsInteger)
             return unchecked(value + T.One);
+
         if (typeof(T) == typeof(float))
             return T.CreateChecked(float.BitIncrement(float.CreateChecked(value)));
+
         return T.CreateChecked(double.BitIncrement(double.CreateChecked(value)));
     }
 
@@ -19,8 +21,10 @@ internal static class PgmTypeTraits<T> where T : INumber<T>, IMinMaxValue<T>
     {
         if (NumericType<T>.IsInteger)
             return unchecked(value - T.One);
+
         if (typeof(T) == typeof(float))
             return T.CreateChecked(float.BitDecrement(float.CreateChecked(value)));
+
         return T.CreateChecked(double.BitDecrement(double.CreateChecked(value)));
     }
 }

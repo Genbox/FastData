@@ -14,8 +14,7 @@ public static class DataAnalyzer
     /// Segments run through <see cref="Parallel.For(int, int, ParallelOptions, Action{int})" /> when the configuration allows it, and sequentially otherwise. Each
     /// report is written to its own slot of a preallocated array, so the output order does not depend on scheduling.
     /// </remarks>
-    public static TSegmentReport[] Analyze<TValue, TSegmentReport>(ReadOnlyMemory<TValue> values, IDataAnalyzer<TValue, TSegmentReport> analyzer, SegmentAnalysisConfig? config = null, CancellationToken token = default) =>
-        Analyze(values, analyzer, config, null, token);
+    public static TSegmentReport[] Analyze<TValue, TSegmentReport>(ReadOnlyMemory<TValue> values, IDataAnalyzer<TValue, TSegmentReport> analyzer, SegmentAnalysisConfig? config = null, CancellationToken token = default) => Analyze(values, analyzer, config, null, token);
 
     /// <summary>Runs ordered fixed-size segment analysis and calls <paramref name="segmentCompleted" /> after each segment, possibly from several threads at once.</summary>
     public static TSegmentReport[] Analyze<TValue, TSegmentReport>(ReadOnlyMemory<TValue> values, IDataAnalyzer<TValue, TSegmentReport> analyzer, SegmentAnalysisConfig? config, Action? segmentCompleted, CancellationToken token = default)

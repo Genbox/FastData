@@ -24,10 +24,12 @@ internal sealed class GenerationRequest
         writer.Write(Values != null);
         if (Values != null)
             WriteArray(writer, Values);
+
         WriteString(writer, ClassName);
         writer.Write(Namespace != null);
         if (Namespace != null)
             WriteString(writer, Namespace);
+
         writer.Write(StructureType);
         writer.Write(RequiredCapability);
         writer.Write(IgnoreCase);
@@ -41,6 +43,7 @@ internal sealed class GenerationRequest
         using BinaryReader reader = new BinaryReader(stream, Encoding.UTF8, true);
         if (reader.ReadInt32() != 1)
             throw new InvalidOperationException("Unsupported FastData worker protocol.");
+
         return new GenerationRequest
         {
             Keys = ReadArray(reader),
@@ -69,6 +72,7 @@ internal sealed class GenerationRequest
         char[] characters = new char[reader.ReadInt32()];
         for (int i = 0; i < characters.Length; i++)
             characters[i] = (char)reader.ReadUInt16();
+
         return new string(characters);
     }
 
@@ -82,20 +86,47 @@ internal sealed class GenerationRequest
         {
             switch (code)
             {
-                case TypeCode.Boolean: writer.Write((bool)value); break;
-                case TypeCode.Char: writer.Write((ushort)(char)value); break;
-                case TypeCode.SByte: writer.Write((sbyte)value); break;
-                case TypeCode.Byte: writer.Write((byte)value); break;
-                case TypeCode.Int16: writer.Write((short)value); break;
-                case TypeCode.UInt16: writer.Write((ushort)value); break;
-                case TypeCode.Int32: writer.Write((int)value); break;
-                case TypeCode.UInt32: writer.Write((uint)value); break;
-                case TypeCode.Int64: writer.Write((long)value); break;
-                case TypeCode.UInt64: writer.Write((ulong)value); break;
-                case TypeCode.Single: writer.Write((float)value); break;
-                case TypeCode.Double: writer.Write((double)value); break;
-                case TypeCode.String: WriteString(writer, (string)value); break;
-                default: throw new InvalidOperationException("Unsupported worker array type: " + code);
+                case TypeCode.Boolean:
+                    writer.Write((bool)value);
+                    break;
+                case TypeCode.Char:
+                    writer.Write((ushort)(char)value);
+                    break;
+                case TypeCode.SByte:
+                    writer.Write((sbyte)value);
+                    break;
+                case TypeCode.Byte:
+                    writer.Write((byte)value);
+                    break;
+                case TypeCode.Int16:
+                    writer.Write((short)value);
+                    break;
+                case TypeCode.UInt16:
+                    writer.Write((ushort)value);
+                    break;
+                case TypeCode.Int32:
+                    writer.Write((int)value);
+                    break;
+                case TypeCode.UInt32:
+                    writer.Write((uint)value);
+                    break;
+                case TypeCode.Int64:
+                    writer.Write((long)value);
+                    break;
+                case TypeCode.UInt64:
+                    writer.Write((ulong)value);
+                    break;
+                case TypeCode.Single:
+                    writer.Write((float)value);
+                    break;
+                case TypeCode.Double:
+                    writer.Write((double)value);
+                    break;
+                case TypeCode.String:
+                    WriteString(writer, (string)value);
+                    break;
+                default:
+                    throw new InvalidOperationException("Unsupported worker array type: " + code);
             }
         }
     }
@@ -114,6 +145,7 @@ internal sealed class GenerationRequest
             TypeCode.String => typeof(string),
             _ => throw new InvalidOperationException("Unsupported worker array type: " + code)
         };
+
         Array values = Array.CreateInstance(type, reader.ReadInt32());
 
         for (int i = 0; i < values.Length; i++)
@@ -129,6 +161,7 @@ internal sealed class GenerationRequest
                 TypeCode.String => ReadString(reader),
                 _ => throw new InvalidOperationException("Unsupported worker array type: " + code)
             };
+
             values.SetValue(value, i);
         }
 

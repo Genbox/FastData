@@ -36,6 +36,7 @@ internal static class BitSet<TKey, TValue>
         List<IrStatement> statements = [Assign(offset, Subtract(Convert(IrType.U64, lowering.Key), Convert(IrType.U64, minimum)))];
         if (bits != null)
             statements.Add(If(Not(BitIsSet(Read(offset))), Return(I32(-1))));
+
         statements.Add(Return(Convert(IrType.I32, Read(offset))));
         return statements;
     }

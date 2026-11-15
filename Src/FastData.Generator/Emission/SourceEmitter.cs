@@ -112,8 +112,10 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
         writer.Line(Contains(api));
         if (contract.Values is {} value)
             writer.Line(TryLookup(api, RenderValue(value)));
+
         if (Lookup.KeyStorage is {} keys)
             writer.Line(Slice(true, RenderSlice(keys)));
+
         if (Lookup.ValueStorage is {} values)
             writer.Line(Slice(false, RenderSlice(values)));
 
@@ -196,8 +198,10 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     private static string[] Arguments(IReadOnlyList<IrExpression> arguments, Func<IrExpression, string> render)
     {
         string[] result = new string[arguments.Count];
+
         for (int i = 0; i < result.Length; i++)
             result[i] = render(arguments[i]);
+
         return result;
     }
 

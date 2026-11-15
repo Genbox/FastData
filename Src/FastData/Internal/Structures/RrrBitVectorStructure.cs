@@ -70,6 +70,7 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
                 keyIndex++;
                 if (keyIndex == span.Length)
                     break;
+
                 normalized = MapKeyToSortable(span[keyIndex]) - min;
             } while (normalized / BlockSize == block);
 

@@ -27,6 +27,7 @@ internal static class TestHarnessBuilder
             valueBits = values.ElementType == IrType.F32
                 ? (IrArrayLiteralBase)IrClrConverter.FromValue(Enumerable.Range(0, values.Count).Select(i => ((IrF32Literal)values.ElementAt(i)).Bits).ToArray())
                 : (IrArrayLiteralBase)IrClrConverter.FromValue(Enumerable.Range(0, values.Count).Select(i => ((IrF64Literal)values.ElementAt(i)).Bits).ToArray());
+
             program.Data.Add(new PreparedData("expectedValueBits", valueBits));
         }
 
@@ -56,6 +57,7 @@ internal static class TestHarnessBuilder
             List<IrStatement> present = [If(Not(Call(HarnessOperation.Contains, key)), Result(HarnessCheck.MissingKey))];
             if (values != null)
                 present.Add(If(Not(Call(lookupMatch, key, expectedValue!)), Result(HarnessCheck.LookupValueMismatch)));
+
             AddLoop(body, expectedIndex, keys.Count, present);
         }
 

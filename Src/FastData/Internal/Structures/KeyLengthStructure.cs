@@ -73,6 +73,7 @@ internal sealed class KeyLengthStructure<TValue> : IStructure<string, TValue, Ke
 
         if (_maxLength < int.MaxValue)
             exits.Add(new LengthGreaterThanEarlyExit(_maxLength));
+
         return exits.ToArray();
     }
 }

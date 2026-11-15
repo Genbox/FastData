@@ -31,6 +31,7 @@ public sealed class SwitchDetectionVisitor(IReadOnlyList<string> variables)
             int previous = _cases.Count;
             if (block.Statements[i] is IrIfStatement conditional)
                 Match(conditional);
+
             if (_cases.Count == previous)
                 break;
         }
@@ -46,6 +47,7 @@ public sealed class SwitchDetectionVisitor(IReadOnlyList<string> variables)
     {
         if (conditional.IfFalse != null || conditional.IfTrue.Statements.Count != 1 || conditional.IfTrue.Statements[0] is not IrReturnStatement result)
             return;
+
         if (conditional.Condition is not IrBinaryExpression
             {
                 Operation: BinaryOperation.Equal,
@@ -53,12 +55,16 @@ public sealed class SwitchDetectionVisitor(IReadOnlyList<string> variables)
                 Right: IrLiteral label
             } || label is IrNullLiteral)
             return;
+
         if (!label.Type.IsIntegral && label.Type.Kind is not (IrTypeKind.Char or IrTypeKind.String))
             return;
+
         if (_variable != null && _variable.VariableId != variable.VariableId)
             return;
+
         if (!_labels.Add(label))
             return;
+
         _variable ??= variable;
         _cases.Add((label, result.Value));
     }

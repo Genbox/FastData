@@ -20,9 +20,15 @@ internal static class IrBooleanReduction
         bool and = expression.Operation == LogicalOperation.AndAlso;
         IrExpression left = expression.Left;
         IrExpression right = expression.Right;
-        if (left is IrBoolLiteral l) return l.Value == and ? right : left;
-        if (right is IrBoolLiteral r && (r.Value == and || context.Discardable(left))) return r.Value == and ? left : right;
-        if (ReferenceEquals(left, right) && context.Reusable(left)) return left;
+        if (left is IrBoolLiteral l)
+            return l.Value == and ? right : left;
+
+        if (right is IrBoolLiteral r && (r.Value == and || context.Discardable(left)))
+            return r.Value == and ? left : right;
+
+        if (ReferenceEquals(left, right) && context.Reusable(left))
+            return left;
+
         List<IrExpression> terms = new List<IrExpression>();
         Flatten(expression, expression.Operation, terms);
 
@@ -35,11 +41,15 @@ internal static class IrBooleanReduction
 
         // Factoring is independent of the decision diagram's variable order.
         IrExpression gathered = Gather(expression);
-        if (!ReferenceEquals(gathered, expression)) return gathered;
+        if (!ReferenceEquals(gathered, expression))
+            return gathered;
+
         int originalCount = terms.Count;
         ReduceRanges(terms, and, context);
         IrExpression balanced = Balance(terms, expression.Operation, 0, terms.Count);
-        if (terms.Count == originalCount && context.Cost.LogicalDepth(expression) <= context.Cost.LogicalDepth(balanced)) balanced = expression;
+        if (terms.Count == originalCount && context.Cost.LogicalDepth(expression) <= context.Cost.LogicalDepth(balanced))
+            balanced = expression;
+
         DecisionDiagram diagram = new DecisionDiagram(context);
         IrExpression minimized = diagram.Minimize(balanced);
         return context.Cost.Size(minimized) < context.Cost.Size(balanced) ? minimized : balanced;
@@ -48,15 +58,21 @@ internal static class IrBooleanReduction
     private static IrLogicalExpression Gather(IrLogicalExpression expression)
     {
         if (expression.Left is not IrLogicalExpression left || expression.Right is not IrLogicalExpression right
-                                                            || left.Operation != right.Operation || left.Operation == expression.Operation) return expression;
+                                                            || left.Operation != right.Operation || left.Operation == expression.Operation)
+            return expression;
+
         if (ReferenceEquals(left.Left, right.Left))
             return new IrLogicalExpression(left.Operation, left.Left, new IrLogicalExpression(expression.Operation, left.Right, right.Right));
+
         if (ReferenceEquals(left.Left, right.Right))
             return new IrLogicalExpression(left.Operation, left.Left, new IrLogicalExpression(expression.Operation, left.Right, right.Left));
+
         if (ReferenceEquals(left.Right, right.Left))
             return new IrLogicalExpression(left.Operation, left.Right, new IrLogicalExpression(expression.Operation, left.Left, right.Right));
+
         if (ReferenceEquals(left.Right, right.Right))
             return new IrLogicalExpression(left.Operation, left.Right, new IrLogicalExpression(expression.Operation, left.Left, right.Left));
+
         return expression;
     }
 
@@ -69,12 +85,15 @@ internal static class IrBooleanReduction
             Flatten(logical.Left, operation, terms);
             Flatten(logical.Right, operation, terms);
         }
-        else terms.Add(expression);
+        else
+            terms.Add(expression);
     }
 
     internal static IrExpression Balance(List<IrExpression> terms, LogicalOperation operation, int start, int count)
     {
-        if (count == 1) return terms[start];
+        if (count == 1)
+            return terms[start];
+
         int half = count / 2;
         return new IrLogicalExpression(operation, Balance(terms, operation, start, half), Balance(terms, operation, start + half, count - half));
     }
@@ -87,7 +106,9 @@ internal static class IrBooleanReduction
             for (int j = i + 1; j < terms.Count; j++)
             {
                 IrExpression? merged = MergeComparison(terms[i], terms[j], and, context);
-                if (merged == null) continue;
+                if (merged == null)
+                    continue;
+
                 terms[i] = merged;
                 terms.RemoveAt(j--);
             }
@@ -98,7 +119,9 @@ internal static class IrBooleanReduction
     {
         if (left is not IrBinaryExpression a || right is not IrBinaryExpression b
                                              || a.Left.Type.IsFloatingPoint || a.Left.Type == IrType.String || a.Left.Type.AcceptsNull
-                                             || Mask(a.Operation) == 0 || Mask(b.Operation) == 0) return null;
+                                             || Mask(a.Operation) == 0 || Mask(b.Operation) == 0)
+            return null;
+
         IrExpression av = a.Left;
         IrExpression bv = b.Left;
         IrExpression ac = a.Right;
@@ -118,7 +141,8 @@ internal static class IrBooleanReduction
             bo = Reverse(bo);
         }
 
-        if (!ReferenceEquals(av, bv)) return null;
+        if (!ReferenceEquals(av, bv))
+            return null;
 
         if (ReferenceEquals(ac, bc))
         {
@@ -159,7 +183,7 @@ internal static class IrBooleanReduction
 
     private sealed class DecisionDiagram(IrOptimizationContext context)
     {
-        private readonly Dictionary<(bool And, int Left, int Right), int> _applied = new Dictionary<(bool, int, int), int>();
+        private readonly Dictionary<(bool And, int Left, int Right), int> _applied = new Dictionary<(bool And, int Left, int Right), int>();
         private readonly Dictionary<IrExpression, int> _atoms = new Dictionary<IrExpression, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<IrExpression, int> _built = new Dictionary<IrExpression, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<int, int> _negated = new Dictionary<int, int>();
@@ -171,15 +195,20 @@ internal static class IrBooleanReduction
         internal IrExpression Minimize(IrExpression expression)
         {
             int root = Build(expression);
-            if (_limited) return expression;
+            if (_limited)
+                return expression;
+
             Dictionary<int, IrExpression> rendered = new Dictionary<int, IrExpression>();
 
             IrExpression Render(int id)
             {
                 RuntimeHelpers.EnsureSufficientExecutionStack();
+                if (id < 2)
+                    return Bool(id == 1);
 
-                if (id < 2) return Bool(id == 1);
-                if (rendered.TryGetValue(id, out IrExpression? existing)) return existing;
+                if (rendered.TryGetValue(id, out IrExpression? existing))
+                    return existing;
+
                 Node node = _nodes[id];
                 IrExpression atom = _values[node.Variable];
                 IrExpression high = Render(node.High);
@@ -198,7 +227,8 @@ internal static class IrBooleanReduction
             if (expression is IrLogicalExpression logical && IrExpressionReducer.TryNot(logical.Left, out IrExpression? a) && IrExpressionReducer.TryNot(logical.Right, out IrExpression? b))
             {
                 IrExpression deMorgan = IrExpressionReducer.Negate(new IrLogicalExpression(logical.Operation == LogicalOperation.AndAlso ? LogicalOperation.OrElse : LogicalOperation.AndAlso, a, b));
-                if (context.Cost.Size(deMorgan) < context.Cost.Size(candidate)) candidate = deMorgan;
+                if (context.Cost.Size(deMorgan) < context.Cost.Size(candidate))
+                    candidate = deMorgan;
             }
 
             return candidate;
@@ -206,23 +236,35 @@ internal static class IrBooleanReduction
 
         private static IrExpression Join(bool and, IrExpression a, IrExpression b)
         {
-            if (a is IrBoolLiteral al) return al.Value == and ? b : a;
-            if (b is IrBoolLiteral bl) return bl.Value == and ? a : b;
-            if (ReferenceEquals(a, b)) return a;
+            if (a is IrBoolLiteral al)
+                return al.Value == and ? b : a;
+
+            if (b is IrBoolLiteral bl)
+                return bl.Value == and ? a : b;
+
+            if (ReferenceEquals(a, b))
+                return a;
+
             return new IrLogicalExpression(and ? LogicalOperation.AndAlso : LogicalOperation.OrElse, a, b);
         }
 
         private int Build(IrExpression expression)
         {
             RuntimeHelpers.EnsureSufficientExecutionStack();
+            if (_limited)
+                return 0;
 
-            if (_limited) return 0;
-            if (_built.TryGetValue(expression, out int existing)) return existing;
+            if (_built.TryGetValue(expression, out int existing))
+                return existing;
+
             int result;
 
-            if (expression is IrBoolLiteral literal) result = literal.Value ? 1 : 0;
-            else if (IrExpressionReducer.TryNot(expression, out IrExpression? operand)) result = Not(Build(operand));
-            else if (expression is IrLogicalExpression logical) result = Apply(logical.Operation == LogicalOperation.AndAlso, Build(logical.Left), Build(logical.Right));
+            if (expression is IrBoolLiteral literal)
+                result = literal.Value ? 1 : 0;
+            else if (IrExpressionReducer.TryNot(expression, out IrExpression? operand))
+                result = Not(Build(operand));
+            else if (expression is IrLogicalExpression logical)
+                result = Apply(logical.Operation == LogicalOperation.AndAlso, Build(logical.Left), Build(logical.Right));
             else if (expression is IrBinaryExpression comparison
                      && (comparison.Operation == BinaryOperation.NotEqual || (!comparison.Left.Type.IsFloatingPoint && comparison.Operation is BinaryOperation.GreaterThanOrEqual or BinaryOperation.LessThanOrEqual)))
             {
@@ -230,6 +272,7 @@ internal static class IrBooleanReduction
                 {
                     BinaryOperation.NotEqual => BinaryOperation.Equal, BinaryOperation.GreaterThanOrEqual => BinaryOperation.LessThan, _ => BinaryOperation.GreaterThan
                 };
+
                 result = Not(Build(context.Intern(Binary(inverse, comparison.Left, comparison.Right))));
             }
             else
@@ -256,9 +299,12 @@ internal static class IrBooleanReduction
 
         private int Make(int variable, int low, int high)
         {
-            if (low == high) return low;
+            if (low == high)
+                return low;
+
             Node node = new Node(variable, low, high);
-            if (_unique.TryGetValue(node, out int existing)) return existing;
+            if (_unique.TryGetValue(node, out int existing))
+                return existing;
 
             if (_nodes.Count >= context.Options.BooleanNodeLimit)
             {
@@ -274,8 +320,12 @@ internal static class IrBooleanReduction
 
         private int Not(int id)
         {
-            if (id < 2) return 1 - id;
-            if (_negated.TryGetValue(id, out int existing)) return existing;
+            if (id < 2)
+                return 1 - id;
+
+            if (_negated.TryGetValue(id, out int existing))
+                return existing;
+
             Node node = _nodes[id];
             int result = Make(node.Variable, Not(node.Low), Not(node.High));
             _negated.Add(id, result);
@@ -284,11 +334,21 @@ internal static class IrBooleanReduction
 
         private int Apply(bool and, int left, int right)
         {
-            if (left == right) return left;
-            if (left < 2) return left == 1 == and ? right : left;
-            if (right < 2) return right == 1 == and ? left : right;
-            if (left > right) (left, right) = (right, left);
-            if (_applied.TryGetValue((and, left, right), out int existing)) return existing;
+            if (left == right)
+                return left;
+
+            if (left < 2)
+                return left == 1 == and ? right : left;
+
+            if (right < 2)
+                return right == 1 == and ? left : right;
+
+            if (left > right)
+                (left, right) = (right, left);
+
+            if (_applied.TryGetValue((and, left, right), out int existing))
+                return existing;
+
             Node a = _nodes[left];
             Node b = _nodes[right];
             int variable = Math.Min(a.Variable, b.Variable);

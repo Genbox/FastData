@@ -25,8 +25,10 @@ internal sealed class AnalysisProgress(IProgress<double>? progress)
         {
             if (fraction < Completed && fraction - _reported < 0.01d)
                 return;
+
             if (fraction <= _reported)
                 return;
+
             _reported = fraction;
             progress.Report(fraction);
         }

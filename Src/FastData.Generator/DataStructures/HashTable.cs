@@ -40,6 +40,7 @@ internal static class HashTable<TKey, TValue>
             int fieldIndex = 2;
             if (hashField != null)
                 fields[fieldIndex++] = IrClrConverter.FromValue(IntegralValueConverter.ConvertChecked(entries[entryIndex].Hash, hashClr));
+
             if (valueType != null)
                 fields[fieldIndex] = lowering.CaptureValue(values[entryIndex]);
 
@@ -51,6 +52,7 @@ internal static class HashTable<TKey, TValue>
         IrDataId buckets = lowering.Storage.NonNegative("buckets", context.Buckets);
         if (valueField != null)
             lowering.Builder.Values = new LookupValues(table, valueField);
+
         lowering.Enumeration.AddCursor(entries.Length,
             position => Field(Index(Read(table), position), keyField),
             valueField == null ? null : position => Field(Index(Read(table), position), valueField.Value));

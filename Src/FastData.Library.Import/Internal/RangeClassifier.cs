@@ -33,18 +33,15 @@ internal static class RangeClassifier
     }
 
     // For nonnegative values, unsigned storage always needs the same or fewer bits than signed storage.
-    internal static StorageType SelectIntegerType(IntegerWidth signedWidth, IntegerWidth unsignedWidth, bool requiresSignedStorage) =>
-        requiresSignedStorage ? MapSigned(signedWidth) : MapUnsigned(unsignedWidth);
+    internal static StorageType SelectIntegerType(IntegerWidth signedWidth, IntegerWidth unsignedWidth, bool requiresSignedStorage) => requiresSignedStorage ? MapSigned(signedWidth) : MapUnsigned(unsignedWidth);
 
-    internal static bool HasCommonIntegerType(IntegerWidth signedWidth, IntegerWidth unsignedWidth, bool requiresSignedStorage) =>
-        requiresSignedStorage
-            ? signedWidth != IntegerWidth.OutOfRange
-            : signedWidth != IntegerWidth.OutOfRange || unsignedWidth != IntegerWidth.OutOfRange;
+    internal static bool HasCommonIntegerType(IntegerWidth signedWidth, IntegerWidth unsignedWidth, bool requiresSignedStorage) => requiresSignedStorage
+        ? signedWidth != IntegerWidth.OutOfRange
+        : signedWidth != IntegerWidth.OutOfRange || unsignedWidth != IntegerWidth.OutOfRange;
 
     // Move the decimal point conceptually instead of parsing the token. This yields the normalized
     // scientific exponent while MaximumLineLength and exponent saturation keep the arithmetic bounded.
-    internal static long GetScientificExponent(int significantDigitCount, int fractionDigitCount, bool exponentNegative, long exponentMagnitude) =>
-        (((exponentNegative ? -exponentMagnitude : exponentMagnitude) - fractionDigitCount) + significantDigitCount) - 1;
+    internal static long GetScientificExponent(int significantDigitCount, int fractionDigitCount, bool exponentNegative, long exponentMagnitude) => (((exponentNegative ? -exponentMagnitude : exponentMagnitude) - fractionDigitCount) + significantDigitCount) - 1;
 
     internal static bool FitsSingleRange(ReadOnlySpan<byte> prefix, int meaningfulDigitCount, long scientificExponent) => FitsFloatingPointRange(prefix, meaningfulDigitCount, scientificExponent, SingleMaximumDigits, SingleMaximumScientificExponent, SingleMinimumSubnormalDigits, SingleMinimumScientificExponent);
     internal static bool FitsDoubleRange(ReadOnlySpan<byte> prefix, int meaningfulDigitCount, long scientificExponent) => FitsFloatingPointRange(prefix, meaningfulDigitCount, scientificExponent, DoubleMaximumDigits, DoubleMaximumScientificExponent, DoubleMinimumSubnormalDigits, DoubleMinimumScientificExponent);

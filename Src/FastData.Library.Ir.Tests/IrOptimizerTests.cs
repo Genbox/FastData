@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -1218,11 +1217,12 @@ public sealed class IrOptimizerTests
         IrExpression expression = rightDeep ? variables[^1] : variables[0];
         for (int i = 1; i < variables.Length; i++)
             expression = rightDeep ? Join(variables[^(i + 1)], expression) : Join(expression, variables[i]);
+
         IrExpression optimized = IrOptimizer.Simplify(expression);
         int Depth(IrExpression value) => value is IrLogicalExpression logical ? 1 + Math.Max(Depth(logical.Left), Depth(logical.Right)) : 0;
 
         Assert.Equal(3, Depth(optimized));
-        await AssertBooleanOptimizedAsync(expression, optimized, name: (and ? "And" : "Or") + (rightDeep ? "_RightDeep" : "_LeftDeep"));
+        await AssertBooleanOptimizedAsync(expression, optimized, (and ? "And" : "Or") + (rightDeep ? "_RightDeep" : "_LeftDeep"));
     }
 
     [Theory]
@@ -1236,7 +1236,7 @@ public sealed class IrOptimizerTests
         // After: its literal result
         IrExpression expression = Binary(operation, U32(left), U32(right));
 
-        await AssertOptimizedAsync(expression, U32(expected), name: operation.ToString());
+        await AssertOptimizedAsync(expression, U32(expected), operation.ToString());
     }
 
     [Theory]
@@ -1252,7 +1252,7 @@ public sealed class IrOptimizerTests
         // After: the literal comparison result
         IrExpression expression = Binary(operation, I32(3), I32(2));
 
-        await AssertOptimizedAsync(expression, Bool(expected), name: operation.ToString());
+        await AssertOptimizedAsync(expression, Bool(expected), operation.ToString());
     }
 
     [Theory]
@@ -1265,7 +1265,7 @@ public sealed class IrOptimizerTests
         IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
         IrExpression expression = Binary(operation, parameter, parameter);
 
-        await AssertOptimizedAsync(expression, Bool(expected), name: operation.ToString());
+        await AssertOptimizedAsync(expression, Bool(expected), operation.ToString());
     }
 
     [Fact]

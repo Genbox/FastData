@@ -27,8 +27,10 @@ internal readonly struct DefaultNumericHash : INumericHash
     {
         if (typeof(T) == typeof(float))
             return HashF32(float.CreateChecked(value), hasZero);
+
         if (typeof(T) == typeof(double))
             return HashF64(double.CreateChecked(value), hasZero);
+
         return ulong.CreateTruncating(value);
     }
 

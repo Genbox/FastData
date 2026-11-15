@@ -31,6 +31,7 @@ internal sealed class HarnessBenchmark(HarnessBackend backend, DockerManager man
         ProcessResult result = await docker.RunAsync(backend, _directory, id, arguments, token).ConfigureAwait(false);
         if (result.ExitCode != 0)
             throw new InvalidOperationException($"Benchmark failed ({result.ExitCode}): {result.StandardError}");
+
         return result;
     }
 }

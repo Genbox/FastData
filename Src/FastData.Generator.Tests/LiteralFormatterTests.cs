@@ -13,8 +13,7 @@ public class LiteralFormatterTests
     [Theory]
     [InlineData(GeneratorEncoding.AsciiBytes, "A\0z", new byte[] { 65, 0, 122 })]
     [InlineData(GeneratorEncoding.Utf8Bytes, "é😀", new byte[] { 195, 169, 240, 159, 152, 128 })]
-    public void ByteEncodingPreservesEncodedUnits(GeneratorEncoding encoding, string value, byte[] expected) =>
-        Assert.Equal(expected, LiteralFormatter.EncodeBytes(value, encoding));
+    public void ByteEncodingPreservesEncodedUnits(GeneratorEncoding encoding, string value, byte[] expected) => Assert.Equal(expected, LiteralFormatter.EncodeBytes(value, encoding));
 
     [Theory]
     [InlineData(false, "\"\\\"\\\\<10><55357><56832>\"")]
@@ -61,6 +60,7 @@ public class LiteralFormatterTests
             (new IrPackedArrayLiteral<long>([long.MinValue]), "I64:-9223372036854775808:element"),
             (new IrPackedArrayLiteral<ulong>([ulong.MaxValue]), "U64:18446744073709551615:element")
         ];
+
         InspectingFormatter formatter = new InspectingFormatter();
         foreach ((IrArrayLiteralBase array, string expected) in cases)
             Assert.Equal(expected, Assert.Single(formatter.Elements(array)));

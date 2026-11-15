@@ -43,6 +43,7 @@ internal sealed class CSharpLiterals(IReadOnlyList<PreparedRecord> records, Gene
         {
             if (IsCanonicalNaN(value))
                 return "float.NaN";
+
             return $"BitConverter.Int32BitsToSingle({InvariantNumber(BitConverter.SingleToInt32Bits(value))})";
         }
 

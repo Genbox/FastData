@@ -55,6 +55,7 @@ public class LookupKeyTests
         IrExpression key = Read(builder.KeyParameterId);
         IrBlock body = Block(If(NotEqual(key, key), Return(Constant(-1))),
             ReturnIf(Equal(builder.Keys.Compare(key, Default(type)), Constant(0)), Constant(0), Constant(-1)));
+
         FastDataProgram lookup = builder.Build(body);
         IrInterpreter interpreter = new IrInterpreter(lookup.Program);
         IrLiteral negativeZero = kind == IrTypeKind.F32 ? new IrF32Literal(0x80000000) : new IrF64Literal(0x8000000000000000);

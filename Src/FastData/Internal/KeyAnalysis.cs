@@ -20,6 +20,7 @@ internal abstract class KeyAnalysis<TKey>
                 config.StructureSettings.OptimizeHashTableBucketSize,
                 config.StructureSettings.RoundModuloToPowerOfTwo,
                 config.StructureSettings.RoundModuloToPowerOfTwoThreshold);
+
             _layouts.Add(hash, data);
         }
 

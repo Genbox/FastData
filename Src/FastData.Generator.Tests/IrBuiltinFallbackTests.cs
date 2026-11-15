@@ -119,6 +119,7 @@ public class IrBuiltinFallbackTests
                 (IrBuiltinOperation.ReadU8, 1), (IrBuiltinOperation.ReadU16LittleEndian, 2),
                 (IrBuiltinOperation.ReadU32LittleEndian, 4), (IrBuiltinOperation.ReadU64LittleEndian, 8)
             ];
+
             TheoryData<IrTextEncoding, IrBuiltinOperation, string, int, IrLiteral> data = new TheoryData<IrTextEncoding, IrBuiltinOperation, string, int, IrLiteral>();
 
             foreach (IrTextEncoding encoding in _encodings)
@@ -137,6 +138,7 @@ public class IrBuiltinFallbackTests
                             ulong value = 0;
                             for (int k = size - 1; k >= 0; k--)
                                 value = (value << 8) | bytes[offset + k];
+
                             data.Add(encoding, operation, text, offset, size == 8 ? Constant(value) : Constant((uint)value));
                         }
                     }

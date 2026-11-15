@@ -27,26 +27,25 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
     // Stored text is optional; public keys take the underlying encoded view.
     private static string Key(IrType keyType, string expression) => keyType == IrType.String ? $"*({expression})" : expression;
 
-    protected override string Wrap(string members, bool benchmark) =>
-        $$"""
-          #include <vector>
-          #include <chrono>
-          #include <iostream>
-          #include <iomanip>
-          #include <limits>
-          #include <locale>
-          #include <string>
+    protected override string Wrap(string members, bool benchmark) => $$"""
+                                                                        #include <vector>
+                                                                        #include <chrono>
+                                                                        #include <iostream>
+                                                                        #include <iomanip>
+                                                                        #include <limits>
+                                                                        #include <locale>
+                                                                        #include <string>
 
-          {{members}}
+                                                                        {{members}}
 
-          int main(int argc, char** argv)
-          {
-              {{(benchmark ? """
-                             std::cout.imbue(std::locale::classic());
-                             return Run(std::stoll(argv[1]), std::stoll(argv[2]), std::stoll(argv[3]));
-                             """ : "return Run();")}}
-          }
-          """;
+                                                                        int main(int argc, char** argv)
+                                                                        {
+                                                                            {{(benchmark ? """
+                                                                                           std::cout.imbue(std::locale::classic());
+                                                                                           return Run(std::stoll(argv[1]), std::stoll(argv[2]), std::stoll(argv[3]));
+                                                                                           """ : "return Run();")}}
+                                                                        }
+                                                                        """;
 
     protected override string Operation(SourceEmitter emitter, HarnessOperation operation, ReadOnlySpan<string> arguments)
     {
@@ -79,6 +78,7 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
         ArgumentNullException.ThrowIfNull(type);
         if (type.IsFloatingPoint)
             return $"({FloatingBits(type, left)} == {FloatingBits(type, right)})";
+
         return type.Kind == IrTypeKind.Record ? $"((!({left}) || !({right})) ? ({left}) == ({right}) : *({left}) == *({right}))" : base.ValueEquals(emitter, type, left, right);
     }
 
@@ -111,6 +111,7 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
                               return !LookupTable::TryLookup({{Key(lookup.KeyType, "key")}}, value);
                           }
                           """);
+
             if (lookup.ValueType.IsFloatingPoint)
                 writer.Line($"static bool MatchesBits({keyType} key, std::uint{lookup.ValueType.BitWidth}_t expected) {{ {valueType} value{{}}; return LookupTable::TryLookup({Key(lookup.KeyType, "key")}, value) && {FloatingBits(lookup.ValueType, "value")} == expected; }}");
         }
@@ -127,47 +128,45 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
     }
 
     // Collects an enumeration once so the checks can index it.
-    private static string Snapshot(string name, string type) =>
-        $$"""
-          static const std::vector<{{type}}>& actual{{name}}()
-          {
-              static const auto data = []
-              {
-                  std::vector<{{type}}> items;
-                  for (auto value : LookupTable::{{name}}())
-                      items.push_back(value);
-                  return items;
-              }();
-              return data;
-          }
-          """;
+    private static string Snapshot(string name, string type) => $$"""
+                                                                  static const std::vector<{{type}}>& actual{{name}}()
+                                                                  {
+                                                                      static const auto data = []
+                                                                      {
+                                                                          std::vector<{{type}}> items;
+                                                                          for (auto value : LookupTable::{{name}}())
+                                                                              items.push_back(value);
+                                                                          return items;
+                                                                      }();
+                                                                      return data;
+                                                                  }
+                                                                  """;
 
     // The empty asm statements are optimizer barriers: Opaque hides a value's origin and Consume forces it to be materialized.
-    protected override string Runtime() =>
-        """
-        template<class T> static T Opaque(T value)
-        {
-            asm volatile("" : "+m"(value) : : "memory");
-            return value;
-        }
+    protected override string Runtime() => """
+                                           template<class T> static T Opaque(T value)
+                                           {
+                                               asm volatile("" : "+m"(value) : : "memory");
+                                               return value;
+                                           }
 
-        template<class T> static std::int64_t Consume(T value)
-        {
-            asm volatile("" : : "m"(value) : "memory");
-            return 0;
-        }
+                                           template<class T> static std::int64_t Consume(T value)
+                                           {
+                                               asm volatile("" : : "m"(value) : "memory");
+                                               return 0;
+                                           }
 
-        static std::int64_t Clock()
-        {
-            return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        }
+                                           static std::int64_t Clock()
+                                           {
+                                               return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                                           }
 
-        static std::int64_t Report(double overhead, double elapsed, std::int64_t found)
-        {
-            std::cout << std::setprecision(std::numeric_limits<double>::max_digits10)
-                      << "overhead " << overhead << '\n'
-                      << "sample " << elapsed << ' ' << found << '\n';
-            return 0;
-        }
-        """;
+                                           static std::int64_t Report(double overhead, double elapsed, std::int64_t found)
+                                           {
+                                               std::cout << std::setprecision(std::numeric_limits<double>::max_digits10)
+                                                         << "overhead " << overhead << '\n'
+                                                         << "sample " << elapsed << ' ' << found << '\n';
+                                               return 0;
+                                           }
+                                           """;
 }

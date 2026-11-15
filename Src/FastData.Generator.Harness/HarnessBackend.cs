@@ -34,12 +34,10 @@ public abstract class HarnessBackend
     public abstract CodeGenerator Generator();
 
     /// <summary>Renders a test harness for the supplied lookup and cases.</summary>
-    public string RenderTests(SourceEmitter emitter, IrArrayLiteralBase keys, IrArrayLiteralBase? values, IrArrayLiteralBase misses, IrArrayLiteralBase? alternateKeys = null) =>
-        Emit(emitter, TestHarnessBuilder.Build(emitter.Lookup, keys, values, misses, alternateKeys), false);
+    public string RenderTests(SourceEmitter emitter, IrArrayLiteralBase keys, IrArrayLiteralBase? values, IrArrayLiteralBase misses, IrArrayLiteralBase? alternateKeys = null) => Emit(emitter, TestHarnessBuilder.Build(emitter.Lookup, keys, values, misses, alternateKeys), false);
 
     /// <summary>Renders a benchmark harness for the supplied lookup and queries.</summary>
-    public string RenderBenchmark(SourceEmitter emitter, IrArrayLiteralBase queries) =>
-        Emit(emitter, BenchmarkHarnessBuilder.Build(queries), true);
+    public string RenderBenchmark(SourceEmitter emitter, IrArrayLiteralBase queries) => Emit(emitter, BenchmarkHarnessBuilder.Build(queries), true);
 
     /// <summary>Combines the generated library and its consumer harness.</summary>
     public virtual string Compose(string lookup, string harness) => SourceWriter.JoinLines([lookup, harness]);

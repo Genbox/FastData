@@ -9,16 +9,36 @@ public class IrWalker
     {
         switch (expression)
         {
-            case IrLiteral literal: VisitLiteral(literal); break;
-            case IrVariableExpression variable: VisitVariable(variable); break;
-            case IrDataExpression data: VisitData(data); break;
-            case IrIndexExpression index: VisitIndex(index); break;
-            case IrFieldExpression field: VisitField(field); break;
-            case IrBinaryExpression binary: VisitBinary(binary); break;
-            case IrLogicalExpression logical: VisitLogical(logical); break;
-            case IrConversionExpression conversion: VisitConversion(conversion); break;
-            case IrFunctionCallExpression call: VisitCall(call); break;
-            case IrExtensionExpression extension: VisitExtension(extension); break;
+            case IrLiteral literal:
+                VisitLiteral(literal);
+                break;
+            case IrVariableExpression variable:
+                VisitVariable(variable);
+                break;
+            case IrDataExpression data:
+                VisitData(data);
+                break;
+            case IrIndexExpression index:
+                VisitIndex(index);
+                break;
+            case IrFieldExpression field:
+                VisitField(field);
+                break;
+            case IrBinaryExpression binary:
+                VisitBinary(binary);
+                break;
+            case IrLogicalExpression logical:
+                VisitLogical(logical);
+                break;
+            case IrConversionExpression conversion:
+                VisitConversion(conversion);
+                break;
+            case IrFunctionCallExpression call:
+                VisitCall(call);
+                break;
+            case IrExtensionExpression extension:
+                VisitExtension(extension);
+                break;
         }
     }
 
@@ -26,12 +46,24 @@ public class IrWalker
     {
         switch (statement)
         {
-            case IrAssignmentStatement assignment: VisitAssignment(assignment); break;
-            case IrReturnStatement result: VisitReturn(result); break;
-            case IrIfStatement conditional: VisitIf(conditional); break;
-            case IrLoopStatement loop: VisitLoop(loop); break;
-            case IrBreakStatement stop: VisitBreak(stop); break;
-            case IrContinueStatement next: VisitContinue(next); break;
+            case IrAssignmentStatement assignment:
+                VisitAssignment(assignment);
+                break;
+            case IrReturnStatement result:
+                VisitReturn(result);
+                break;
+            case IrIfStatement conditional:
+                VisitIf(conditional);
+                break;
+            case IrLoopStatement loop:
+                VisitLoop(loop);
+                break;
+            case IrBreakStatement stop:
+                VisitBreak(stop);
+                break;
+            case IrContinueStatement next:
+                VisitContinue(next);
+                break;
         }
     }
 
@@ -50,10 +82,12 @@ public class IrWalker
             case IrArrayLiteral array:
                 foreach (IrLiteral element in array.Elements)
                     Visit(element);
+
                 break;
             case IrRecordLiteral record:
                 foreach (IrLiteral field in record.Fields)
                     Visit(field);
+
                 break;
         }
     }

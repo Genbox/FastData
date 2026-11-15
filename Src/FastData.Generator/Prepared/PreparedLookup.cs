@@ -24,6 +24,7 @@ public sealed class PreparedLookup
             bool model = ClrRecords.Values.Any(id => id.Value == i);
             return new PreparedRecord(model ? record.Name : PreparedNames.Name("fdRecord", i), record, inlineRecords?.Any(id => id.Value == i) == true, model);
         }).ToArray();
+
         Data = PrepareData(lookup);
         EmissionPlan = PreparedEmissionPlan.Create(Data, functions);
     }

@@ -63,6 +63,7 @@ public class IntegerValueParserBenchmarks
         T sum = T.Zero;
         for (int i = 0; i < lines.Length; i++)
             sum = unchecked(sum + ValueParser.Parse<T>(lines[i], i + 1));
+
         return sum;
     }
 

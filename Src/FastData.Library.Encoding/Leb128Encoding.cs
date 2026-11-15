@@ -152,43 +152,67 @@ public sealed class Leb128Encoding : IIntegerEncoding
 
         b = source[1];
         result |= (ulong)(b & 0x7f) << 7;
-        if (b < 0x80) return Success(result, 2, out value, out bytesRead);
-        if (source.Length < 3) return false;
+        if (b < 0x80)
+            return Success(result, 2, out value, out bytesRead);
+
+        if (source.Length < 3)
+            return false;
 
         b = source[2];
         result |= (ulong)(b & 0x7f) << 14;
-        if (b < 0x80) return Success(result, 3, out value, out bytesRead);
-        if (source.Length < 4) return false;
+        if (b < 0x80)
+            return Success(result, 3, out value, out bytesRead);
+
+        if (source.Length < 4)
+            return false;
 
         b = source[3];
         result |= (ulong)(b & 0x7f) << 21;
-        if (b < 0x80) return Success(result, 4, out value, out bytesRead);
-        if (source.Length < 5) return false;
+        if (b < 0x80)
+            return Success(result, 4, out value, out bytesRead);
+
+        if (source.Length < 5)
+            return false;
 
         b = source[4];
         result |= (ulong)(b & 0x7f) << 28;
-        if (b < 0x80) return Success(result, 5, out value, out bytesRead);
-        if (source.Length < 6) return false;
+        if (b < 0x80)
+            return Success(result, 5, out value, out bytesRead);
+
+        if (source.Length < 6)
+            return false;
 
         b = source[5];
         result |= (ulong)(b & 0x7f) << 35;
-        if (b < 0x80) return Success(result, 6, out value, out bytesRead);
-        if (source.Length < 7) return false;
+        if (b < 0x80)
+            return Success(result, 6, out value, out bytesRead);
+
+        if (source.Length < 7)
+            return false;
 
         b = source[6];
         result |= (ulong)(b & 0x7f) << 42;
-        if (b < 0x80) return Success(result, 7, out value, out bytesRead);
-        if (source.Length < 8) return false;
+        if (b < 0x80)
+            return Success(result, 7, out value, out bytesRead);
+
+        if (source.Length < 8)
+            return false;
 
         b = source[7];
         result |= (ulong)(b & 0x7f) << 49;
-        if (b < 0x80) return Success(result, 8, out value, out bytesRead);
-        if (source.Length < 9) return false;
+        if (b < 0x80)
+            return Success(result, 8, out value, out bytesRead);
+
+        if (source.Length < 9)
+            return false;
 
         b = source[8];
         result |= (ulong)(b & 0x7f) << 56;
-        if (b < 0x80) return Success(result, 9, out value, out bytesRead);
-        if (source.Length < 10) return false;
+        if (b < 0x80)
+            return Success(result, 9, out value, out bytesRead);
+
+        if (source.Length < 10)
+            return false;
 
         b = source[9];
         if ((b & 0xfe) != 0)
@@ -262,35 +286,43 @@ public sealed class Leb128Encoding : IIntegerEncoding
 
         b = source[1];
         result |= (ulong)(b & 0x7f) << 7;
-        if (b < 0x80) return Success(result, 2, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 2, out value, out bytesRead);
 
         b = source[2];
         result |= (ulong)(b & 0x7f) << 14;
-        if (b < 0x80) return Success(result, 3, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 3, out value, out bytesRead);
 
         b = source[3];
         result |= (ulong)(b & 0x7f) << 21;
-        if (b < 0x80) return Success(result, 4, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 4, out value, out bytesRead);
 
         b = source[4];
         result |= (ulong)(b & 0x7f) << 28;
-        if (b < 0x80) return Success(result, 5, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 5, out value, out bytesRead);
 
         b = source[5];
         result |= (ulong)(b & 0x7f) << 35;
-        if (b < 0x80) return Success(result, 6, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 6, out value, out bytesRead);
 
         b = source[6];
         result |= (ulong)(b & 0x7f) << 42;
-        if (b < 0x80) return Success(result, 7, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 7, out value, out bytesRead);
 
         b = source[7];
         result |= (ulong)(b & 0x7f) << 49;
-        if (b < 0x80) return Success(result, 8, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 8, out value, out bytesRead);
 
         b = source[8];
         result |= (ulong)(b & 0x7f) << 56;
-        if (b < 0x80) return Success(result, 9, out value, out bytesRead);
+        if (b < 0x80)
+            return Success(result, 9, out value, out bytesRead);
 
         b = source[9];
 

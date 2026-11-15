@@ -31,6 +31,7 @@ internal static class BenchmarkData
         string[] values = new string[count];
         for (int i = 0; i < count; i++)
             values[i] = "key-" + i.ToString(CultureInfo.InvariantCulture) + "-café-東京-😀";
+
         return values;
     }
 }

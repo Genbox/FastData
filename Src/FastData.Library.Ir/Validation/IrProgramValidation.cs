@@ -130,6 +130,7 @@ internal sealed class IrProgramValidation(IrProgram program)
             case IrArrayLiteral array:
                 for (int i = 0; i < array.Elements.Count; i++)
                     ValidateLiteral(array.Elements[i], path.Index("Elements", i));
+
                 break;
             case IrRecordLiteral record:
             {
@@ -243,6 +244,7 @@ internal sealed class IrProgramValidation(IrProgram program)
                         IrVariable declaration = ResolveVariable(variable.VariableId, currentPath + ".VariableId");
                         if (assigned?.Contains(variable.VariableId.Value) == false)
                             throw Fail($"Variable '{declaration.Name}' is read before it is definitely assigned.", currentPath + ".VariableId", IrDiagnosticCode.UnassignedVariable);
+
                         break;
                     }
                     case IrFieldExpression field:
@@ -291,6 +293,7 @@ internal sealed class IrProgramValidation(IrProgram program)
             {
                 if (child == null)
                     throw Fail("An expression is required.", childPath);
+
                 Require(child.Type != null, "An expression result type is required.", childPath, IrDiagnosticCode.TypeMismatch);
                 pending.Push((child, childPath));
             }

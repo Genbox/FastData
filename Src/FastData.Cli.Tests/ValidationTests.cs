@@ -83,6 +83,7 @@ public sealed class ValidationTests : IDisposable
                                                 one
                                                 two
                                                 """);
+
         string outputFile = GetTempFilePath(_tempFiles, ".cs");
 
         (int exitCode, string output, string error) = await RunWithExitCodeAsync("csharp", "--output-file", outputFile, inputFile);
@@ -118,6 +119,7 @@ public sealed class ValidationTests : IDisposable
                                                 one
                                                 two
                                                 """);
+
         string valuesFile = await WriteTempAsync("""
                                                  1
                                                  2
@@ -225,6 +227,7 @@ public sealed class ValidationTests : IDisposable
                                                 one
                                                 two
                                                 """);
+
         string valuesFile = await WriteTempAsync("""
                                                  1
                                                  2

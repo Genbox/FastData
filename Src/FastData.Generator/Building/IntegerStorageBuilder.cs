@@ -59,6 +59,7 @@ internal sealed class IntegerStorageBuilder(IrProgramBuilder program, bool reduc
             TypeCode.Int32 => IrClrConverter.FromValue(values.Select(x => checked((int)select(x))).ToArray()),
             _ => IrClrConverter.FromValue(values.Select(select).ToArray())
         };
+
         return program.AddData(name, literal);
     }
 
@@ -73,6 +74,7 @@ internal sealed class IntegerStorageBuilder(IrProgramBuilder program, bool reduc
             TypeCode.Int16 => IrClrConverter.FromValue(values.Select(x => checked((short)select(x))).ToArray()),
             _ => IrClrConverter.FromValue(values.Select(select).ToArray())
         };
+
         return program.AddData(name, literal);
     }
 }

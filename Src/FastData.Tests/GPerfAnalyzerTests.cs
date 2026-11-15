@@ -197,6 +197,7 @@ public class GPerfAnalyzerTests
             Jump = 2,
             SizeMultiple = 0.5
         };
+
         Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
         StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 

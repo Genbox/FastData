@@ -31,6 +31,7 @@ internal sealed class HashProgramImporter(FastDataProgramBuilder builder)
 
         for (int i = 0; i < source.Locals.Count; i++)
             _variables[source.Parameters.Count + i] = function.Local(source.Locals[i].Name, source.Locals[i].Type);
+
         _data = new IrDataId[program.Data.Count];
 
         for (int i = 0; i < _data.Length; i++)
