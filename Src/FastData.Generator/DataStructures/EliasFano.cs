@@ -10,7 +10,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class EliasFano<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, EliasFanoContext context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, EliasFanoContext context)
     {
         IrFunctionCallExpression PopCount(IrExpression value) => lowering.Builder.Builtins.Call(IrBuiltinOperation.PopCount, value);
         IrFunctionCallExpression TrailingZeros(IrExpression value) => lowering.Builder.Builtins.Call(IrBuiltinOperation.TrailingZeroCount, value);
@@ -65,8 +65,7 @@ internal static class EliasFano<TKey, TValue>
         IrVariableId currentHigh = lowering.Builder.FindLocal("currentHigh", IrType.I64);
 
         // The structure's mandatory exits have already rejected keys outside the stored range.
-        List<IrStatement> body =
-        [
+        lowering.Body.AddRange([
             Assign(value, Subtract(Unsigned(lowering.Key), U64(unchecked((ulong)context.MinValue)))),
             Assign(high, Convert(IrType.I64, ShiftRight(Read(value), I32(context.LowerBitCount)))),
             Assign(position, I64(0)),
@@ -80,7 +79,7 @@ internal static class EliasFano<TKey, TValue>
             If(GreaterOrEqual(Read(word), I32(context.UpperBits.Length)), Return(I32(-1))),
             Assign(window,
                 And(Index(Read(upper), Read(word)), ShiftLeft(U64(ulong.MaxValue), Int(And(Unsigned(Read(position)), U64(63))))))
-        ];
+        ]);
 
         List<IrStatement> loop =
         [
@@ -119,8 +118,7 @@ internal static class EliasFano<TKey, TValue>
         loop.Add(Assign(window, And(Read(window), Subtract(Read(window), U64(1)))));
         loop.Add(Assign(rank, Add(Read(rank), I64(1))));
         loop.Add(If(GreaterOrEqual(Unsigned(Read(rank)), U64(lowering.Config.ItemCount)), Return(I32(-1))));
-        body.Add(While(new IrBoolLiteral(true), loop.ToArray()));
-        body.Add(Return(I32(-1)));
-        return body;
+        lowering.Body.Add(While(new IrBoolLiteral(true), loop.ToArray()));
+        lowering.Body.Add(Return(I32(-1)));
     }
 }

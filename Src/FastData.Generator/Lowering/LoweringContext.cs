@@ -25,6 +25,7 @@ internal sealed class LoweringContext<TKey, TValue>
     }
 
     public FastDataProgramBuilder Builder { get; }
+    public List<IrStatement> Body { get; } = [];
     public LookupFunctions Functions { get; }
     public LookupEnumerationBuilder Enumeration { get; }
     public IntegerStorageBuilder Storage { get; }

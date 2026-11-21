@@ -19,7 +19,8 @@ internal static class EarlyExitTestEvaluator
     internal static Func<T, bool> Create<T>(IEarlyExit exit)
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrClrConverter.FromClrType(typeof(T)));
-        List<IrStatement> body = new EarlyExitLowerer(builder, new EarlyExitPlan([exit])).Build();
+        List<IrStatement> body = new List<IrStatement>();
+        new EarlyExitLowerer(builder, new EarlyExitPlan([exit]), body).Lower();
         body.Add(Return(I32(0)));
         FastDataProgram lookup = builder.Build(new IrBlock(body));
         IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));

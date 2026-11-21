@@ -8,7 +8,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class KeyLength<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, KeyLengthContext<TValue> context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, KeyLengthContext<TValue> context)
     {
         string?[] lengths = context.Lengths;
         IrDataId keys = lowering.Builder.Program.AddData("keys",
@@ -33,12 +33,11 @@ internal static class KeyLength<TKey, TValue>
         IrExpression stored = Index(Read(keys), Read(index));
 
         // The structure's mandatory exits have already rejected lengths outside the stored range.
-        return
-        [
+        lowering.Body.AddRange([
             Assign(index, Subtract(lowering.Builder.Text.Length(lowering.Key), I32(context.MinLength))),
             If(Equal(stored, new IrNullLiteral(IrType.String)), Return(I32(-1))),
             If(lowering.Builder.Keys.Equal(stored, lowering.Key), Return(offsets == null ? Read(index) : Index(Read(offsets.Value), Read(index)))),
             Return(I32(-1))
-        ];
+        ]);
     }
 }

@@ -8,7 +8,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class Conditional<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, ReadOnlyMemory<TKey> keyMemory, ReadOnlyMemory<TValue> values)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, ReadOnlyMemory<TKey> keyMemory, ReadOnlyMemory<TValue> values)
     {
         TKey[] keys = GetArray(keyMemory);
         IrLiteral[] literals = keys.Select(static key => IrClrConverter.FromValue(key)).ToArray();
@@ -17,12 +17,11 @@ internal static class Conditional<TKey, TValue>
             position => KeyAtPosition(lowering, literals, position),
             lowering.Builder.Values == null ? null : lowering.ValueAt);
 
-        List<IrStatement> statements = new List<IrStatement>(keys.Length + 1);
+        lowering.Body.EnsureCapacity(lowering.Body.Count + literals.Length + 1);
         for (int i = 0; i < literals.Length; i++)
-            statements.Add(If(lowering.Builder.Keys.Equal(lowering.Key, literals[i]), Return(I32(i))));
+            lowering.Body.Add(If(lowering.Builder.Keys.Equal(lowering.Key, literals[i]), Return(I32(i))));
 
-        statements.Add(Return(I32(-1)));
-        return statements;
+        lowering.Body.Add(Return(I32(-1)));
     }
 
     // Conditional structures store no key array, so enumeration selects the literal by position.

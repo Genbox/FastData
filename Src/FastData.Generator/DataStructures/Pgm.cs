@@ -10,7 +10,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class Pgm<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, PgmContext<TKey, TValue> context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, PgmContext<TKey, TValue> context)
     {
         IrDataId keys = lowering.ArrayLookup(GetArray(context.Keys), context.Values);
         IrDataId? segmentKeys = null;
@@ -50,26 +50,25 @@ internal static class Pgm<TKey, TValue>
         IrExpression nextIntercept = Intercept(Add(Read(segmentIndex), I32(1)));
 
         // The structure's mandatory exits have already rejected NaN and keys outside the stored range.
-        List<IrStatement> body = [];
 
         void Predict()
         {
-            body.Add(Assign(position, Call(evaluate.Id, Read(segmentIndex), lowering.Key)));
+            lowering.Body.Add(Assign(position, Call(evaluate.Id, Read(segmentIndex), lowering.Key)));
             if (context.SegmentCount > 1)
-                body.Add(If(Greater(Read(position), nextIntercept), Assign(position, nextIntercept)));
+                lowering.Body.Add(If(Greater(Read(position), nextIntercept), Assign(position, nextIntercept)));
         }
 
-        void SearchSegments() => body.Add(While(Less(Read(segmentIndex), Read(high)),
+        void SearchSegments() => lowering.Body.Add(While(Less(Read(segmentIndex), Read(high)),
             Assign(middle, Add(Read(segmentIndex), HalveNonNegative(Subtract(Read(high), Read(segmentIndex))))),
             IfElse(LessOrEqual(SegmentKey(Add(Read(middle), I32(1))), lowering.Key),
                 Block(Assign(segmentIndex, Add(Read(middle), I32(1)))),
                 Block(Assign(high, Read(middle))))));
 
         if (context.SegmentCount == 1)
-            body.Add(Assign(segmentIndex, I32(0)));
+            lowering.Body.Add(Assign(segmentIndex, I32(0)));
         else if (context.EpsilonRecursive > 0 && context.LevelsOffsets.Length > 2)
         {
-            body.Add(Assign(segmentIndex, I32(context.LevelsOffsets[context.LevelsOffsets.Length - 2])));
+            lowering.Body.Add(Assign(segmentIndex, I32(context.LevelsOffsets[context.LevelsOffsets.Length - 2])));
 
             for (int level = context.LevelsOffsets.Length - 3; level >= 0; level--)
             {
@@ -77,20 +76,20 @@ internal static class Pgm<TKey, TValue>
                 int size = context.LevelsOffsets[level + 1] - begin - 1;
                 int epsilon = context.EpsilonRecursive + 1;
                 Predict();
-                body.Add(Assign(low, Subtract(Read(position), I32(epsilon + 1))));
-                body.Add(If(Less(Read(low), I32(0)), Assign(low, I32(0))));
-                body.Add(Assign(segmentIndex, Add(I32(begin), Read(low))));
+                lowering.Body.Add(Assign(low, Subtract(Read(position), I32(epsilon + 1))));
+                lowering.Body.Add(If(Less(Read(low), I32(0)), Assign(low, I32(0))));
+                lowering.Body.Add(Assign(segmentIndex, Add(I32(begin), Read(low))));
 
                 if (epsilon > 64)
                 {
-                    body.Add(Assign(high, Add(Read(position), I32(epsilon + 2))));
-                    body.Add(If(Greater(Read(high), I32(size)), Assign(high, I32(size))));
-                    body.Add(Assign(high, Add(I32(begin), Read(high))));
+                    lowering.Body.Add(Assign(high, Add(Read(position), I32(epsilon + 2))));
+                    lowering.Body.Add(If(Greater(Read(high), I32(size)), Assign(high, I32(size))));
+                    lowering.Body.Add(Assign(high, Add(I32(begin), Read(high))));
                     SearchSegments();
                 }
                 else
                 {
-                    body.Add(While(AndAlso(Less(Add(Read(segmentIndex), I32(1)), I32(begin + size)),
+                    lowering.Body.Add(While(AndAlso(Less(Add(Read(segmentIndex), I32(1)), I32(begin + size)),
                             LessOrEqual(SegmentKey(Add(Read(segmentIndex), I32(1))), lowering.Key)),
                         Increment(segmentIndex)));
                 }
@@ -98,24 +97,23 @@ internal static class Pgm<TKey, TValue>
         }
         else
         {
-            body.Add(Assign(segmentIndex, I32(0)));
-            body.Add(Assign(high, I32(context.SegmentCount - 1)));
+            lowering.Body.Add(Assign(segmentIndex, I32(0)));
+            lowering.Body.Add(Assign(high, I32(context.SegmentCount - 1)));
             SearchSegments();
         }
 
         Predict();
-        body.Add(Assign(low, Subtract(Read(position), I32(context.Epsilon + 1))));
-        body.Add(If(Less(Read(low), I32(0)), Assign(low, I32(0))));
-        body.Add(Assign(high, Add(Read(position), I32(context.Epsilon + 3))));
-        body.Add(If(Greater(Read(high), I32(context.Keys.Length)), Assign(high, I32(context.Keys.Length))));
-        body.Add(While(Less(Read(low), Read(high)),
+        lowering.Body.Add(Assign(low, Subtract(Read(position), I32(context.Epsilon + 1))));
+        lowering.Body.Add(If(Less(Read(low), I32(0)), Assign(low, I32(0))));
+        lowering.Body.Add(Assign(high, Add(Read(position), I32(context.Epsilon + 3))));
+        lowering.Body.Add(If(Greater(Read(high), I32(context.Keys.Length)), Assign(high, I32(context.Keys.Length))));
+        lowering.Body.Add(While(Less(Read(low), Read(high)),
             Assign(middle, Add(Read(low), HalveNonNegative(Subtract(Read(high), Read(low))))),
             If(Equal(Index(Read(keys), Read(middle)), lowering.Key), Return(Read(middle))),
             IfElse(Less(Index(Read(keys), Read(middle)), lowering.Key),
                 Block(Assign(low, Add(Read(middle), I32(1)))),
                 Block(Assign(high, Read(middle))))));
 
-        body.Add(Return(I32(-1)));
-        return body;
+        lowering.Body.Add(Return(I32(-1)));
     }
 }

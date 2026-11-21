@@ -10,7 +10,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class BitSet<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, BitSetContext<TValue> context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, BitSetContext<TValue> context)
     {
         NumericGeneratorConfig numeric = (NumericGeneratorConfig)lowering.Config;
         TKey min = (TKey)numeric.Constants.MinValue;
@@ -33,11 +33,10 @@ internal static class BitSet<TKey, TValue>
         IrVariableId offset = lowering.Builder.FindLocal("offset", IrType.U64);
 
         // The structure's mandatory exits have already rejected keys outside the stored range.
-        List<IrStatement> statements = [Assign(offset, Subtract(Convert(IrType.U64, lowering.Key), Convert(IrType.U64, minimum)))];
+        lowering.Body.Add(Assign(offset, Subtract(Convert(IrType.U64, lowering.Key), Convert(IrType.U64, minimum))));
         if (bits != null)
-            statements.Add(If(Not(BitIsSet(Read(offset))), Return(I32(-1))));
+            lowering.Body.Add(If(Not(BitIsSet(Read(offset))), Return(I32(-1))));
 
-        statements.Add(Return(Convert(IrType.I32, Read(offset))));
-        return statements;
+        lowering.Body.Add(Return(Convert(IrType.I32, Read(offset))));
     }
 }

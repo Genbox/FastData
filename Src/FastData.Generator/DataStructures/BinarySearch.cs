@@ -8,7 +8,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class BinarySearch<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, ReadOnlyMemory<TKey> keyMemory, ReadOnlyMemory<TValue> valueMemory)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, ReadOnlyMemory<TKey> keyMemory, ReadOnlyMemory<TValue> valueMemory)
     {
         TKey[] keys = GetArray(keyMemory);
 
@@ -39,10 +39,9 @@ internal static class BinarySearch<TKey, TValue>
             : Less(KeyAt(index), lowering.Key);
 
         IrVariableId low = lowering.Builder.FindLocal("low", IrType.I32);
-        List<IrStatement> statements = LowerBound(lowering.Builder.FindLocal, low, keys.Length, Before);
-        statements.Add(If(AndAlso(Less(Read(low), I32(keys.Length)), lowering.Builder.Keys.Equal(KeyAt(Read(low)), lowering.Key)), Return(Read(low))));
-        statements.Add(Return(I32(-1)));
-        return statements;
+        LowerBound(lowering.Builder.FindLocal, low, keys.Length, Before, lowering.Body);
+        lowering.Body.Add(If(AndAlso(Less(Read(low), I32(keys.Length)), lowering.Builder.Keys.Equal(KeyAt(Read(low)), lowering.Key)), Return(Read(low))));
+        lowering.Body.Add(Return(I32(-1)));
     }
 
     private static string FoldAscii(string value)

@@ -14,31 +14,69 @@ internal static class ContextLowerer
     public static LoweredLookup Lower<TKey, TValue>(GeneratorConfigBase config, IContext context, IrTextEncoding textEncoding)
     {
         LoweringContext<TKey, TValue> lowering = new LoweringContext<TKey, TValue>(config, textEncoding);
-        List<IrStatement> body = lowering.Functions.EarlyExits();
-        body.AddRange(context switch
+        new EarlyExitLowerer(lowering.Builder, config.EarlyExits, lowering.Body).Lower();
+
+        switch (context)
         {
-            EarlyExitOnlyContext => [Return(I32(0))],
-            SingleValueContext<TKey, TValue> single => SingleValue<TKey, TValue>.Lower(lowering, single),
-            ArrayContext<TKey, TValue> array => Array<TKey, TValue>.Lower(lowering, array.Keys, array.Values),
-            BinarySearchContext<TKey, TValue> search => BinarySearch<TKey, TValue>.Lower(lowering, search.Keys, search.Values),
-            ConditionalContext<TKey, TValue> conditional => Conditional<TKey, TValue>.Lower(lowering, conditional.Keys, conditional.Values),
-            HashTableContext<TKey, TValue> table => HashTable<TKey, TValue>.Lower(lowering, table),
-            HashTableCompactContext<TKey, TValue> compact => HashTableCompact<TKey, TValue>.Lower(lowering, compact),
-            HashTablePerfectContext<TKey, TValue> perfect => HashTablePerfect<TKey, TValue>.Lower(lowering, perfect),
-            BinarySearchInterpolationContext<TKey, TValue> interpolation => BinarySearchInterpolation<TKey, TValue>.Lower(lowering, interpolation),
-            BloomFilterContext bloom => BloomFilter<TKey, TValue>.Lower(lowering, bloom),
-            HybleContext<TKey, TValue> hyble => Hyble<TKey, TValue>.Lower(lowering, hyble),
-            ConstMapContext<TKey, TValue> map => ConstMap<TKey, TValue>.Lower(lowering, map),
-            EliasFanoContext elias => EliasFano<TKey, TValue>.Lower(lowering, elias),
-            RrrBitVectorContext rrr => RrrBitVector<TKey, TValue>.Lower(lowering, rrr),
-            PgmContext<TKey, TValue> pgm => Pgm<TKey, TValue>.Lower(lowering, pgm),
-            RangeContext<TKey> range => Range<TKey, TValue>.Lower(lowering, GetArray(range.Ranges)),
-            BitSetContext<TValue> bitSet => BitSet<TKey, TValue>.Lower(lowering, bitSet),
-            KeyLengthContext<TValue> keyLength => KeyLength<TKey, TValue>.Lower(lowering, keyLength),
-            _ => throw new NotSupportedException($"IR frontend lowering does not support the {config.StructureType} structure yet.")
-        });
+            case EarlyExitOnlyContext:
+                lowering.Body.Add(Return(I32(0)));
+                break;
+            case SingleValueContext<TKey, TValue> single:
+                SingleValue<TKey, TValue>.Lower(lowering, single);
+                break;
+            case ArrayContext<TKey, TValue> array:
+                Array<TKey, TValue>.Lower(lowering, array.Keys, array.Values);
+                break;
+            case BinarySearchContext<TKey, TValue> search:
+                BinarySearch<TKey, TValue>.Lower(lowering, search.Keys, search.Values);
+                break;
+            case ConditionalContext<TKey, TValue> conditional:
+                Conditional<TKey, TValue>.Lower(lowering, conditional.Keys, conditional.Values);
+                break;
+            case HashTableContext<TKey, TValue> table:
+                HashTable<TKey, TValue>.Lower(lowering, table);
+                break;
+            case HashTableCompactContext<TKey, TValue> compact:
+                HashTableCompact<TKey, TValue>.Lower(lowering, compact);
+                break;
+            case HashTablePerfectContext<TKey, TValue> perfect:
+                HashTablePerfect<TKey, TValue>.Lower(lowering, perfect);
+                break;
+            case BinarySearchInterpolationContext<TKey, TValue> interpolation:
+                BinarySearchInterpolation<TKey, TValue>.Lower(lowering, interpolation);
+                break;
+            case BloomFilterContext bloom:
+                BloomFilter<TKey, TValue>.Lower(lowering, bloom);
+                break;
+            case HybleContext<TKey, TValue> hyble:
+                Hyble<TKey, TValue>.Lower(lowering, hyble);
+                break;
+            case ConstMapContext<TKey, TValue> map:
+                ConstMap<TKey, TValue>.Lower(lowering, map);
+                break;
+            case EliasFanoContext elias:
+                EliasFano<TKey, TValue>.Lower(lowering, elias);
+                break;
+            case RrrBitVectorContext rrr:
+                RrrBitVector<TKey, TValue>.Lower(lowering, rrr);
+                break;
+            case PgmContext<TKey, TValue> pgm:
+                Pgm<TKey, TValue>.Lower(lowering, pgm);
+                break;
+            case RangeContext<TKey> range:
+                Range<TKey, TValue>.Lower(lowering, GetArray(range.Ranges));
+                break;
+            case BitSetContext<TValue> bitSet:
+                BitSet<TKey, TValue>.Lower(lowering, bitSet);
+                break;
+            case KeyLengthContext<TValue> keyLength:
+                KeyLength<TKey, TValue>.Lower(lowering, keyLength);
+                break;
+            default:
+                throw new NotSupportedException($"IR frontend lowering does not support the {config.StructureType} structure yet.");
+        }
 
         lowering.ExportConstants();
-        return new LoweredLookup(lowering.Builder.Build(new IrBlock(body)), lowering.KeyStorage, lowering.ValueStorage) { ValuesMayBeNull = lowering.ValuesMayBeNull, InlineRecords = lowering.InlineRecords, ClrRecords = lowering.Objects.Records };
+        return new LoweredLookup(lowering.Builder.Build(new IrBlock(lowering.Body)), lowering.KeyStorage, lowering.ValueStorage) { ValuesMayBeNull = lowering.ValuesMayBeNull, InlineRecords = lowering.InlineRecords, ClrRecords = lowering.Objects.Records };
     }
 }

@@ -7,7 +7,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class Hyble<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, HybleContext<TKey, TValue> context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, HybleContext<TKey, TValue> context)
     {
         Func<IrExpression, IrExpression, IrExpression> match = lowering.SparseHashEntries(context.Data, context.StoreHashCode, context.Values);
         IrDataId displacements = lowering.Storage.Unsigned("displacements", context.Displacements);
@@ -15,13 +15,12 @@ internal static class Hyble<TKey, TValue>
         IrVariableId index = lowering.Builder.FindLocal("index", IrType.I32);
         IrExpression bucket = Int(And(Read(hash), U64(context.BucketMask)));
 
-        return
-        [
+        lowering.Body.AddRange([
             Assign(hash, Multiply(lowering.Functions.Hash(), U64(context.Seed))),
             Assign(index,
                 Int(Add(lowering.MultiplyHigh(Read(hash), U64(context.ApproxRange)), Unsigned(Index(Read(displacements), bucket))))),
             If(match(Read(index), Read(hash)), Return(Read(index))),
             Return(I32(-1))
-        ];
+        ]);
     }
 }

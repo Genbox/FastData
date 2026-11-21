@@ -14,11 +14,11 @@ Shared lowering, lookup contracts, and backend preparation for IR-based FastData
 
 ## Lowering structure contexts
 
-`ContextLowerer` owns the sequence: lower early exits, dispatch the structure context, export constants, and build the lookup. Each structure has a static `Lower` function in `DataStructures/`, taking the shared `LoweringContext` explicitly and returning its statement list. Structure algorithms and their private helpers stay together in their own files.
+`ContextLowerer` lowers early exits, dispatches the structure, exports constants, and builds the lookup. Each `DataStructures/` lowerer appends to the shared `LoweringContext` body, which also holds early exits and the cached hash assignment.
 
 `LoweringContext` holds per-lookup builders and storage identities. `IntegerStorageBuilder` returns typed data IDs; the stored element type is available from `id.Type.ElementType`. Its unsigned overloads infer the full storage width from the input array, with nonnegative `int[]` values using `U32`. It shares array storage, optional stored-hash comparisons, and sparse hash-entry setup. The nongeneric `LookupEnumerationBuilder` derives key and value types from the builder bindings. `LookupEnumerationBuilder.AddCursor` handles cursor-to-slot conversion for both dense and sparse arrays; sparse structures supply an occupancy expression. Pure integral conversions live in `LoweringHelpers`.
 
-`LookupFunctions` lowers early-exit IR and imports hash programs. Operator and shift lowering use the translated operands' IR types directly. Lowering receives only the text encoding and emits builtin declarations independently of backend capabilities. `LoweredLookup` carries the completed core program and directly exposable storage into preparation.
+`EarlyExitLowerer` lowers rejection checks. `LookupFunctions` imports hash programs and caches the hash. Operator and shift lowering use the translated operands' IR types directly. Lowering receives only the text encoding and emits builtin declarations independently of backend capabilities. `LoweredLookup` carries the completed core program and directly exposable storage into preparation.
 
 ## Prepare for a backend
 

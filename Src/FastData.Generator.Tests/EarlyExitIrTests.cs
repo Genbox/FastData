@@ -82,7 +82,8 @@ public class EarlyExitIrTests
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
         EarlyExitPlan plan = new EarlyExitPlan([new LengthLessThanEarlyExit(1), new UnitAtNotEqualEarlyExit('a', false, -1)], false);
-        List<IrStatement> body = new EarlyExitLowerer(builder, plan).Build();
+        List<IrStatement> body = new List<IrStatement>();
+        new EarlyExitLowerer(builder, plan, body).Lower();
         AssertSingleLengthCallFirst(builder, body);
     }
 
@@ -91,7 +92,8 @@ public class EarlyExitIrTests
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
         EarlyExitPlan plan = new EarlyExitPlan([new UnitAtNotEqualEarlyExit('a', false, -1)], false);
-        List<IrStatement> body = new EarlyExitLowerer(builder, plan).Build();
+        List<IrStatement> body = new List<IrStatement>();
+        new EarlyExitLowerer(builder, plan, body).Lower();
         AssertSingleLengthCallFirst(builder, body);
         Assert.IsType<IrAssignmentStatement>(body[1]);
     }
@@ -118,7 +120,8 @@ public class EarlyExitIrTests
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(type, encoding);
         EarlyExitPlan plan = new EarlyExitPlan(exits, optimize);
-        List<IrStatement> body = new EarlyExitLowerer(builder, plan).Build();
+        List<IrStatement> body = new List<IrStatement>();
+        new EarlyExitLowerer(builder, plan, body).Lower();
         body.Add(Return(I32(0)));
         return builder.Build(new IrBlock(body.ToArray()));
     }

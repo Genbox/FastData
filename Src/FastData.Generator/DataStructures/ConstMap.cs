@@ -7,7 +7,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class ConstMap<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, ConstMapContext<TKey, TValue> context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, ConstMapContext<TKey, TValue> context)
     {
         IrDataId keys = lowering.ArrayLookup(GetArray(context.Keys), context.Values);
         IrDataId data = lowering.Storage.Unsigned("cells", context.Data);
@@ -18,8 +18,7 @@ internal static class ConstMap<TKey, TValue>
         IrExpression h2 = Xor(Add(Read(h0), U64(2UL * context.SegmentLength)), And(Read(hash), U64(context.SegmentLength - 1)));
         IrExpression Cell(IrExpression index) => Unsigned(Index(Read(data), Int(index)));
 
-        return
-        [
+        lowering.Body.AddRange([
             Assign(hash, Add(lowering.Functions.Hash(), U64(context.Seed))),
             Assign(hash, Multiply(Xor(Read(hash), ShiftRight(Read(hash), I32(33))), U64(0xff51afd7ed558ccd))),
             Assign(hash, Multiply(Xor(Read(hash), ShiftRight(Read(hash), I32(33))), U64(0xc4ceb9fe1a85ec53))),
@@ -29,6 +28,6 @@ internal static class ConstMap<TKey, TValue>
             If(GreaterOrEqual(Read(candidate), U64((ulong)context.Keys.Length)), Return(I32(-1))),
             If(lowering.Builder.Keys.Equal(Index(Read(keys), Int(Read(candidate))), lowering.Key), Return(Int(Read(candidate)))),
             Return(I32(-1))
-        ];
+        ]);
     }
 }

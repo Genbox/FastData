@@ -12,19 +12,18 @@ internal static class LoweringHelpers
 
     /// <summary>Sets <paramref name="low" /> to the first index in [0, count) for which <paramref name="before" /> is false, or to count.</summary>
     /// <remarks><paramref name="before" /> must be true for a prefix of the indices and false for the rest.</remarks>
-    public static List<IrStatement> LowerBound(Func<string, IrType, IrVariableId> local, IrVariableId low, int count, Func<IrExpression, IrExpression> before)
+    public static void LowerBound(Func<string, IrType, IrVariableId> local, IrVariableId low, int count, Func<IrExpression, IrExpression> before, List<IrStatement> body)
     {
         IrVariableId high = local("high", IrType.I32);
         IrVariableId middle = local("middle", IrType.I32);
 
-        return
-        [
+        body.AddRange([
             Assign(low, I32(0)),
             Assign(high, I32(count)),
             While(Less(Read(low), Read(high)),
                 Assign(middle, Add(Read(low), HalveNonNegative(Subtract(Read(high), Read(low))))),
                 IfElse(before(Read(middle)), Block(Assign(low, Add(Read(middle), I32(1)))), Block(Assign(high, Read(middle)))))
-        ];
+        ]);
     }
 
     public static ulong ToUnsigned<TKey>(TKey value) => value switch

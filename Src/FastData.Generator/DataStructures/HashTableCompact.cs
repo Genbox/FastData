@@ -7,7 +7,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class HashTableCompact<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, HashTableCompactContext<TKey, TValue> context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, HashTableCompactContext<TKey, TValue> context)
     {
         Func<IrExpression, IrExpression, IrExpression> match = lowering.HashEntries(context.Entries.Select(static x => x.Key).ToArray(),
             context.StoreHashCode ? context.Entries.Select(static x => x.Hash).ToArray() : null,
@@ -19,8 +19,7 @@ internal static class HashTableCompact<TKey, TValue>
         IrVariableId index = lowering.Builder.FindLocal("index", IrType.I32);
         IrVariableId end = lowering.Builder.FindLocal("end", IrType.I32);
 
-        return
-        [
+        lowering.Body.AddRange([
             Assign(hash, lowering.Functions.Hash()),
             Assign(bucket, Int(Mod(Read(hash), U64((ulong)context.BucketStarts.Length - 1)))),
             Assign(index, Int(Index(Read(starts), Read(bucket)))),
@@ -29,6 +28,6 @@ internal static class HashTableCompact<TKey, TValue>
                 If(match(Read(index), Read(hash)), Return(Read(index))),
                 Increment(index)),
             Return(I32(-1))
-        ];
+        ]);
     }
 }

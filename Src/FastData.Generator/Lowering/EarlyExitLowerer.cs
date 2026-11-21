@@ -9,9 +9,8 @@ using Genbox.FastData.Library.Ir.Model.Abstracts;
 namespace Genbox.FastData.Generator.Lowering;
 
 /// <summary>Lowers built-in rejection predicates directly into the lookup, caching reads at their first use.</summary>
-internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExitPlan plan) : IEarlyExitIrContext
+internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExitPlan plan, List<IrStatement> body) : IEarlyExitIrContext
 {
-    private readonly List<IrStatement> _statements = new List<IrStatement>();
     private readonly Dictionary<(int Offset, bool IgnoreCase), IrExpression> _units = new Dictionary<(int, bool), IrExpression>();
     private IrFunctionId? _fold = builder.Keys.FoldFunctionId;
     private IrExpression? _length;
@@ -43,21 +42,19 @@ internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExit
 
     public IrExpression IsAscii() => builder.Text.IsAscii(Key);
 
-    internal List<IrStatement> Build()
+    internal void Lower()
     {
         foreach (IEarlyExit exit in plan.Exits)
         {
             IrExpression condition = plan.GetCondition(exit, this);
-            _statements.Add(If(condition, Return(I32(-1))));
+            body.Add(If(condition, Return(I32(-1))));
         }
-
-        return _statements;
     }
 
     private IrExpression Cache(string name, IrExpression value)
     {
         IrVariableId variable = builder.FindLocal(name, value.Type);
-        _statements.Add(Assign(variable, value));
+        body.Add(Assign(variable, value));
         return Read(variable);
     }
 }

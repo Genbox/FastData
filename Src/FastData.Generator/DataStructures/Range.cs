@@ -9,7 +9,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class Range<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, (TKey Start, TKey End)[] ranges)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, (TKey Start, TKey End)[] ranges)
     {
         IrDataId starts = lowering.Builder.Program.AddData("rangeStarts", IrClrConverter.FromValue(ranges.Select(static x => x.Start).ToArray()));
         IrDataId ends = lowering.Builder.Program.AddData("rangeEnds", IrClrConverter.FromValue(ranges.Select(static x => x.End).ToArray()));
@@ -31,29 +31,32 @@ internal static class Range<TKey, TValue>
         IrExpression EndAt(IrExpression index) => Index(Read(ends), index);
 
         if (ranges.Length == 1)
-            return [If(AndAlso(GreaterOrEqual(lowering.Key, StartAt(I32(0))), LessOrEqual(lowering.Key, EndAt(I32(0)))), Return(I32(0))), Return(I32(-1))];
+        {
+            lowering.Body.Add(If(AndAlso(GreaterOrEqual(lowering.Key, StartAt(I32(0))), LessOrEqual(lowering.Key, EndAt(I32(0)))), Return(I32(0))));
+            lowering.Body.Add(Return(I32(-1)));
+            return;
+        }
 
         IrVariableId low = lowering.Builder.FindLocal("low", IrType.I32);
 
         if (ranges.Length < 8)
         {
-            return
-            [
+            lowering.Body.AddRange([
                 Assign(low, I32(0)),
                 While(Less(Read(low), I32(ranges.Length)),
                     If(Less(lowering.Key, StartAt(Read(low))), Return(I32(-1))),
                     If(LessOrEqual(lowering.Key, EndAt(Read(low))), Return(I32(0))),
                     Increment(low)),
                 Return(I32(-1))
-            ];
+            ]);
+            return;
         }
 
         // The candidate is the last range that starts at or before the key.
-        List<IrStatement> statements = LowerBound(lowering.Builder.FindLocal, low, ranges.Length, index => LessOrEqual(StartAt(index), lowering.Key));
-        statements.Add(Assign(low, Subtract(Read(low), I32(1))));
-        statements.Add(If(AndAlso(GreaterOrEqual(Read(low), I32(0)), LessOrEqual(lowering.Key, EndAt(Read(low)))), Return(I32(0))));
-        statements.Add(Return(I32(-1)));
-        return statements;
+        LowerBound(lowering.Builder.FindLocal, low, ranges.Length, index => LessOrEqual(StartAt(index), lowering.Key), lowering.Body);
+        lowering.Body.Add(Assign(low, Subtract(Read(low), I32(1))));
+        lowering.Body.Add(If(AndAlso(GreaterOrEqual(Read(low), I32(0)), LessOrEqual(lowering.Key, EndAt(Read(low)))), Return(I32(0))));
+        lowering.Body.Add(Return(I32(-1)));
     }
 
     private static void AddRangeCursor(LoweringContext<TKey, TValue> lowering, long total, IrDataId starts, IrDataId firsts, int rangeCount)
@@ -66,7 +69,8 @@ internal static class Range<TKey, TValue>
         IrExpression start = Convert(IrType.U64, Index(Read(starts), Read(range)));
 
         // The containing range is the last one whose first position is at or before the requested position.
-        List<IrStatement> statements = LowerBound(keyAt.Local, range, rangeCount, index => LessOrEqual(Index(Read(firsts), index), Read(position)));
+        List<IrStatement> statements = new List<IrStatement>();
+        LowerBound(keyAt.Local, range, rangeCount, index => LessOrEqual(Index(Read(firsts), index), Read(position)), statements);
         statements.Add(Assign(range, Subtract(Read(range), I32(1))));
         statements.Add(Return(Convert(lowering.KeyType, Add(start, offset))));
         keyAt.Define(new IrBlock(statements));

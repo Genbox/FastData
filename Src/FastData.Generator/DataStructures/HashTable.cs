@@ -12,7 +12,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class HashTable<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, HashTableContext<TKey, TValue> context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, HashTableContext<TKey, TValue> context)
     {
         HashTableEntry<TKey>[] entries = context.Entries;
         ReadOnlySpan<TValue> values = context.Values.Span;
@@ -64,14 +64,13 @@ internal static class HashTable<TKey, TValue>
         if (hashField != null)
             match = AndAlso(Equal(Convert(IrType.U64, Field(Index(Read(table), Read(index)), hashField.Value)), Read(hash)), match);
 
-        return
-        [
+        lowering.Body.AddRange([
             Assign(hash, lowering.Functions.Hash()),
             Assign(index, Subtract(Convert(IrType.I32, Index(Read(buckets), bucket)), I32(1))),
             While(GreaterOrEqual(Read(index), I32(0)),
                 If(match, Return(Read(index))),
                 Assign(index, Convert(IrType.I32, Field(Index(Read(table), Read(index)), nextField)))),
             Return(I32(-1))
-        ];
+        ]);
     }
 }

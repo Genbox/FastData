@@ -8,8 +8,6 @@ namespace Genbox.FastData.Generator.Lowering;
 
 internal sealed class LookupFunctions(GeneratorConfigBase config, FastDataProgramBuilder builder)
 {
-    public List<IrStatement> EarlyExits() => new EarlyExitLowerer(builder, config.EarlyExits).Build();
-
     // The hash must equal the frontend's: numeric keys use the shared numeric hash, strings the selected hash program.
     public IrFunctionCallExpression Hash()
     {

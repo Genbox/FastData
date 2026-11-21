@@ -9,7 +9,7 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class RrrBitVector<TKey, TValue>
 {
-    public static IReadOnlyList<IrStatement> Lower(LoweringContext<TKey, TValue> lowering, RrrBitVectorContext context)
+    public static void Lower(LoweringContext<TKey, TValue> lowering, RrrBitVectorContext context)
     {
         IrVariableId normalized = lowering.Builder.FindLocal("normalized", IrType.U64);
         IrVariableId block = lowering.Builder.FindLocal("block", IrType.I32);
@@ -22,30 +22,30 @@ internal static class RrrBitVector<TKey, TValue>
         }
 
         // The structure's mandatory exits have already rejected keys outside the stored range.
-        List<IrStatement> statements = [Assign(normalized, Subtract(mapped, U64(context.MinValue)))];
+        lowering.Body.Add(Assign(normalized, Subtract(mapped, U64(context.MinValue))));
 
         if (context.IsSparse)
         {
             IrDataId indices = lowering.Storage.Unsigned("blockIndices", context.BlockIndices);
             IrVariableId blockId = lowering.Builder.FindLocal("blockId", IrType.U64);
-            statements.Add(Assign(blockId, Divide(Read(normalized), U64((ulong)context.BlockSize))));
-            statements.AddRange(LowerBound(lowering.Builder.FindLocal, block, context.BlockIndices.Length,
-                index => Less(Unsigned(Index(Read(indices), index)), Read(blockId))));
+            lowering.Body.Add(Assign(blockId, Divide(Read(normalized), U64((ulong)context.BlockSize))));
+            LowerBound(lowering.Builder.FindLocal, block, context.BlockIndices.Length,
+                index => Less(Unsigned(Index(Read(indices), index)), Read(blockId)), lowering.Body);
 
-            statements.Add(If(GreaterOrEqual(Read(block), I32(context.BlockIndices.Length)), Return(I32(-1))));
-            statements.Add(If(NotEqual(Unsigned(Index(Read(indices), Read(block))), Read(blockId)), Return(I32(-1))));
+            lowering.Body.Add(If(GreaterOrEqual(Read(block), I32(context.BlockIndices.Length)), Return(I32(-1))));
+            lowering.Body.Add(If(NotEqual(Unsigned(Index(Read(indices), Read(block))), Read(blockId)), Return(I32(-1))));
         }
         else
-            statements.Add(Assign(block, Int(Divide(Read(normalized), U64((ulong)context.BlockSize)))));
+            lowering.Body.Add(Assign(block, Int(Divide(Read(normalized), U64((ulong)context.BlockSize)))));
 
         if (context.UsesRawMasks)
         {
             IrDataId masks = lowering.Builder.Program.AddData("masks", IrClrConverter.FromValue(context.Masks));
             IrExpression targetBit = Int(Mod(Read(normalized), U64((ulong)context.BlockSize)));
             IrExpression bitMask = Binary(BinaryOperation.ShiftLeft, U64(1), targetBit);
-            statements.Add(If(NotEqual(And(Unsigned(Index(Read(masks), Read(block))), bitMask), U64(0)), Return(I32(0))));
-            statements.Add(Return(I32(-1)));
-            return statements;
+            lowering.Body.Add(If(NotEqual(And(Unsigned(Index(Read(masks), Read(block))), bitMask), U64(0)), Return(I32(0))));
+            lowering.Body.Add(Return(I32(-1)));
+            return;
         }
 
         IrDataId classes = lowering.Builder.Program.AddData("classes", IrClrConverter.FromValue(context.Classes));
@@ -69,7 +69,7 @@ internal static class RrrBitVector<TKey, TValue>
         IrVariableId rank = lowering.Builder.FindLocal("rank", IrType.U32);
         IrVariableId bit = lowering.Builder.FindLocal("bit", IrType.I32);
         IrVariableId combination = lowering.Builder.FindLocal("combination", IrType.U32);
-        statements.AddRange([
+        lowering.Body.AddRange([
             Assign(target, Int(Mod(Read(normalized), U64((ulong)context.BlockSize)))),
             Assign(remaining, Int(Index(Read(classes), Read(block)))),
             Assign(rank, Convert(IrType.U32, Index(Read(offsets), Read(block)))),
@@ -85,7 +85,5 @@ internal static class RrrBitVector<TKey, TValue>
                 Assign(bit, Subtract(Read(bit), I32(1)))),
             Return(I32(-1))
         ]);
-
-        return statements;
     }
 }
