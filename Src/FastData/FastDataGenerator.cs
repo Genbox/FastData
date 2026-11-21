@@ -263,6 +263,10 @@ public static partial class FastDataGenerator
         {
             IStructure<string, TValue, IContext> selectedStructure = StringStructureFactory<TValue>(selectedType, props, () => EnsureHashData(keys.Span, selectedType), encoding);
             StructureInfo info = selectedStructure.GetInfo(keys);
+
+            if (selectedType == StructureType.KeyLength && !props.LengthData.UniqueLengths)
+                info.Errors.Add("KeyLength requires each key to have a unique length in the target encoding.");
+
             ValidateCapabilities(selectedType, info, requiredCapabilities);
 
             if (!info.IsSuccess)
