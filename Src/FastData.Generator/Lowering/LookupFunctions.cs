@@ -6,10 +6,23 @@ using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Generator.Lowering;
 
-internal sealed class LookupFunctions(GeneratorConfigBase config, FastDataProgramBuilder builder)
+internal sealed class LookupFunctions(GeneratorConfigBase config, FastDataProgramBuilder builder, List<IrStatement> body)
 {
+    private IrVariableId? _hashVariable;
+
+    public IrVariableId GetOrComputeHash()
+    {
+        if (_hashVariable is {} hash)
+            return hash;
+
+        hash = builder.FindLocal("hash", IrType.U64);
+        body.Add(Assign(hash, CreateHashCall()));
+        _hashVariable = hash;
+        return hash;
+    }
+
     // The hash must equal the frontend's: numeric keys use the shared numeric hash, strings the selected hash program.
-    public IrFunctionCallExpression Hash()
+    private IrFunctionCallExpression CreateHashCall()
     {
         if (builder.KeyParameterId.Type != IrType.String)
         {

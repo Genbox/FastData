@@ -18,7 +18,7 @@ internal sealed class LoweringContext<TKey, TValue>
         IrType keyType = IrClrConverter.FromClrType(typeof(TKey));
         bool ignoreCase = config is StringGeneratorConfig { IgnoreCase: true };
         Builder = new FastDataProgramBuilder(keyType, textEncoding, ignoreCase ? LookupText.CreateAsciiFold : null);
-        Functions = new LookupFunctions(config, Builder);
+        Functions = new LookupFunctions(config, Builder, Body);
         Enumeration = new LookupEnumerationBuilder(Builder);
         Objects = new IrObjectConverter(Builder.Program);
         Storage = new IntegerStorageBuilder(Builder.Program, config.TypeReductionEnabled);

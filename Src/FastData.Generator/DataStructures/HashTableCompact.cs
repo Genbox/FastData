@@ -14,13 +14,12 @@ internal static class HashTableCompact<TKey, TValue>
             context.Values);
 
         IrDataId starts = lowering.Storage.Unsigned("bucketStarts", context.BucketStarts);
-        IrVariableId hash = lowering.Builder.FindLocal("hash", IrType.U64);
+        IrVariableId hash = lowering.Functions.GetOrComputeHash();
         IrVariableId bucket = lowering.Builder.FindLocal("bucket", IrType.I32);
         IrVariableId index = lowering.Builder.FindLocal("index", IrType.I32);
         IrVariableId end = lowering.Builder.FindLocal("end", IrType.I32);
 
         lowering.Body.AddRange([
-            Assign(hash, lowering.Functions.Hash()),
             Assign(bucket, Int(Mod(Read(hash), U64((ulong)context.BucketStarts.Length - 1)))),
             Assign(index, Int(Index(Read(starts), Read(bucket)))),
             Assign(end, Int(Index(Read(starts), Add(Read(bucket), I32(1))))),

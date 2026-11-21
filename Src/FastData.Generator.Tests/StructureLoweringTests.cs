@@ -4,6 +4,7 @@ using Genbox.FastData.Generator.Execution;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generator.Operations;
 using Genbox.FastData.Generator.Tests.Code;
+using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Interop;
 using Genbox.FastData.Library.Ir.Model;
@@ -167,6 +168,31 @@ public class StructureLoweringTests
 
         int falsePositives = Enumerable.Range(-512, 1024).Count(key => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal((key * 1024) + 1))).Value >= 0);
         Assert.InRange(falsePositives, 0, keys.Length / 10);
+    }
+
+    [Fact]
+    public void BloomFilterRejectsMatchingProbesOutsideTheComputedHashRange()
+    {
+        int[] keys = [1, 2];
+        EarlyExitConfig earlyExits = EarlyExitConfig.Default with { MinItemCount = 0 };
+        earlyExits = earlyExits.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>))
+                               .WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>))
+                               .WithoutEarlyExit(typeof(ValueBitMaskEarlyExit))
+                               .WithoutEarlyExit(typeof(ValueLowByteBitmapEarlyExit));
+        PreparingGenerator generator = new PreparingGenerator();
+        NumericGenerationResult generated = FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BloomFilter, AllowApproximation = true, EarlyExitConfig = earlyExits }, generator);
+        Assert.Equal(nameof(HashOutOfRangeEarlyExit), Assert.Single(generated.EarlyExits));
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        bool Find(int key) => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0;
+
+        Assert.All(keys, key => Assert.True(Find(key)));
+
+        // These three keys all pass the Bloom probes. Only 38 hashes inside the stored range.
+        Assert.True(Find(38));
+        Assert.False(Find(1155));
+        Assert.False(Find(2458));
     }
 
     [Theory]

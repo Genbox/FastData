@@ -245,22 +245,18 @@ public static partial class FastDataGenerator
         (StructureType structureType, IStructure<string, TValue, IContext> structure, StructureInfo structureInfo, IContext? res) = cfg.StructureTypeOverride != StructureType.Auto ? CreateSelectedStringStructure(cfg.StructureTypeOverride) : CreateBestStringStructure();
         LogStructureType(logger, structureType.ToString());
 
-        IEarlyExit[] analysisExits = StringEarlyExits.GetExits(structureType, props, cfg.EarlyExitConfig, cfg.IgnoreCase, (uint)keys.Length);
+        HashData? hashData = state.Hashes.TryGetValue(structureType, out StringHashAnalysis? selectedHash) ? state.GetHashData(selectedHash, cfg) : null;
+        IEarlyExit[] analysisExits = StringEarlyExits.GetExits(structureType, props, cfg.EarlyExitConfig, cfg.IgnoreCase, (uint)keys.Length, hashData);
         List<IEarlyExit> mandatoryExits = new List<IEarlyExit>();
 
         // Hash analysis populates mandatory exits during structure selection.
         mandatoryExits.AddRange(cacheHashExits); // From hash functions
         mandatoryExits.AddRange(structureInfo.MandatoryExits); // From the structure
 
-        List<IEarlyExit> earlyExits = EarlyExitPipeline.CombineAndDedup(mandatoryExits, analysisExits);
-
-        if (cfg.EarlyExitConfig.Optimize)
-            EarlyExitPipeline.Optimize(earlyExits);
-
-        EarlyExitPlan irExits = new EarlyExitPlan(earlyExits.ToArray(), cfg.EarlyExitConfig.Optimize);
+        EarlyExitPlan irExits = EarlyExitPipeline.CreatePlan(mandatoryExits, analysisExits, cfg.EarlyExitConfig.Optimize);
         StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, irExits, cfg.TypeReductionEnabled, cacheHashInfo, requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
 
-        string[] earlyExitNames = earlyExits.Select(x => x.GetType().Name).ToArray();
+        string[] earlyExitNames = irExits.Exits.Select(x => x.GetType().Name).ToArray();
         return new PreparedGeneration<string, TValue>(keys, genCfg, structureInfo, res, earlyExitNames, stringHashName, () => structure.Create(keys, values), KeyStorageInfo.Strings(keys.Span));
 
         (StructureType StructureType, IStructure<string, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedStringStructure(StructureType selectedType)
@@ -436,15 +432,11 @@ public static partial class FastDataGenerator
         (StructureType structureType, IStructure<TKey, TValue, IContext> structure, StructureInfo structureInfo, IContext? ctx) = cfg.StructureTypeOverride != StructureType.Auto ? CreateSelectedNumericStructure(cfg.StructureTypeOverride) : CreateBestNumericStructure();
         LogStructureType(logger, structureType.ToString());
 
-        // Early exits are generated from numeric properties and then merged with checks required by the structure itself.
-        IEarlyExit[] exitsAnalyzed = NumericEarlyExits<TKey>.GetExits(structureType, keys, props.DataRanges, props.Range, props.BitMask, (uint)keys.Length, cfg.EarlyExitConfig);
-        List<IEarlyExit> exits = EarlyExitPipeline.CombineAndDedup(structureInfo.MandatoryExits, exitsAnalyzed);
-
-        if (cfg.EarlyExitConfig.Optimize)
-            EarlyExitPipeline.Optimize(exits);
-
-        EarlyExitPlan irExits = new EarlyExitPlan(exits.ToArray(), cfg.EarlyExitConfig.Optimize);
-        string[] earlyExitNames = exits.Select(x => x.GetType().Name).ToArray();
+        // Early exits are generated from numeric properties and hashes, then merged with checks required by the structure itself.
+        HashData? hashData = state.Hashes.TryGetValue(structureType, out NumericHashAnalysis? selectedHash) && (selectedHash.Info != null || !DefaultNumericHash.PreservesKeyRange(props.DataRanges.Min, props.DataRanges.Max)) ? state.GetHashData(selectedHash, cfg) : null;
+        IEarlyExit[] exitsAnalyzed = NumericEarlyExits<TKey>.GetExits(structureType, keys, props.DataRanges, props.Range, props.BitMask, (uint)keys.Length, cfg.EarlyExitConfig, hashData);
+        EarlyExitPlan irExits = EarlyExitPipeline.CreatePlan(structureInfo.MandatoryExits, exitsAnalyzed, cfg.EarlyExitConfig.Optimize);
+        string[] earlyExitNames = irExits.Exits.Select(x => x.GetType().Name).ToArray();
         NumericGeneratorConfig genCfg = NumericGeneratorConfigFactory.Create(structureType, (uint)keys.Length, props.DataRanges.Min, props.DataRanges.Max, irExits, cfg.TypeReductionEnabled, props.HasZero, requiredCapabilities, ContainsNull(values.Span));
         return new PreparedGeneration<TKey, TValue>(keys, genCfg, structureInfo, ctx, earlyExitNames, null, () => structure.Create(keys, values), KeyStorageInfo.Numeric<TKey>());
 

@@ -10,7 +10,7 @@ namespace Genbox.FastData.Generators.EarlyExits;
 
 internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
 {
-    public static IEarlyExit[] GetExits(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig config)
+    public static IEarlyExit[] GetExits(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig config, HashData? hashData = null)
     {
         // There is no point to using early exists if there is only a few items
         // This catches SingleStructure, and indirectly the case where min == max as well, because that means there is only one item.
@@ -18,7 +18,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
             return [];
 
         // First we build a set of candidates.
-        IEarlyExit[] candidates = ProduceCandidates(structureType, keys, dataRanges, bitMask, config).ToArray();
+        IEarlyExit[] candidates = ProduceCandidates(structureType, keys, dataRanges, bitMask, config, hashData).ToArray();
 
         // If the user turned off early exits, or none was produced, we exit here.
         if (candidates.Length == 0)
@@ -35,7 +35,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
         return GetTopExits(candidates, range, config.MaxCandidates).ToArray();
     }
 
-    private static IEnumerable<IEarlyExit> ProduceCandidates(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong bitMask, EarlyExitConfig config)
+    private static IEnumerable<IEarlyExit> ProduceCandidates(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong bitMask, EarlyExitConfig config, HashData? hashData)
     {
         if (config.IsEarlyExitEnabled(typeof(ValueLowByteBitmapEarlyExit)) && NumericType<TKey>.IsInteger && structureType != StructureType.BitSet)
         {
@@ -85,6 +85,9 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
             foreach (IEarlyExit packed in PackGapsIntoBitmap(dataRanges))
                 yield return packed;
         }
+
+        if (HashOutOfRangeEarlyExit.CreateCandidate(hashData, config) is {} hashExit)
+            yield return hashExit;
     }
 
     private static IEnumerable<IEarlyExit> PackGapsIntoBitmap(DataRanges<TKey> dataRanges)
@@ -183,6 +186,9 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
 
     private static double GetRejectionRatio(IEarlyExit exit, double domainSize)
     {
+        if (exit is HashOutOfRangeEarlyExit hashRange)
+            return hashRange.RejectionRatio;
+
         double ratio;
         if (exit is ValueBitMaskEarlyExit bitMask)
             ratio = 1d - GetBitMaskAcceptedDensity(bitMask.Mask);
@@ -196,7 +202,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
 
     private static double GetEstimatedCost(IEarlyExit exit) => exit switch
     {
-        ValueInRangeEarlyExit<TKey> => 2d,
+        ValueInRangeEarlyExit<TKey> or HashOutOfRangeEarlyExit => 2d,
         ValueBitSetEarlyExit<TKey> => 3d,
         ValueLowByteBitmapEarlyExit => 4d,
         ValueBitMaskEarlyExit => 1.25d,

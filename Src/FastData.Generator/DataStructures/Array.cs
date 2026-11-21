@@ -1,6 +1,5 @@
 using Genbox.FastData.Generator.Lowering;
 using Genbox.FastData.Library.Ir.Model;
-using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Generator.DataStructures;
 

@@ -9,13 +9,15 @@ using Genbox.FastData.Library.Ir.Model.Abstracts;
 namespace Genbox.FastData.Generator.Lowering;
 
 /// <summary>Lowers built-in rejection predicates directly into the lookup, caching reads at their first use.</summary>
-internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExitPlan plan, List<IrStatement> body) : IEarlyExitIrContext
+internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExitPlan plan, List<IrStatement> body, LookupFunctions? functions = null) : IEarlyExitIrContext
 {
     private readonly Dictionary<(int Offset, bool IgnoreCase), IrExpression> _units = new Dictionary<(int, bool), IrExpression>();
     private IrFunctionId? _fold = builder.Keys.FoldFunctionId;
     private IrExpression? _length;
 
     public IrExpression Key => Read(builder.KeyParameterId);
+
+    public IrExpression Hash => Read(functions?.GetOrComputeHash() ?? throw new InvalidOperationException("This lookup does not provide a hash."));
 
     public IrExpression Length() => _length ??= Cache("length", builder.Text.Length(Key));
 

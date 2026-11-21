@@ -11,7 +11,7 @@ internal static class ConstMap<TKey, TValue>
     {
         IrDataId keys = lowering.ArrayLookup(GetArray(context.Keys), context.Values);
         IrDataId data = lowering.Storage.Unsigned("cells", context.Data);
-        IrVariableId hash = lowering.Builder.FindLocal("hash", IrType.U64);
+        IrVariableId hash = lowering.Functions.GetOrComputeHash();
         IrVariableId h0 = lowering.Builder.FindLocal("h0", IrType.U64);
         IrVariableId candidate = lowering.Builder.FindLocal("candidate", IrType.U64);
         IrExpression h1 = Xor(Add(Read(h0), U64(context.SegmentLength)), And(ShiftRight(Read(hash), I32(18)), U64(context.SegmentLength - 1)));
@@ -19,7 +19,7 @@ internal static class ConstMap<TKey, TValue>
         IrExpression Cell(IrExpression index) => Unsigned(Index(Read(data), Int(index)));
 
         lowering.Body.AddRange([
-            Assign(hash, Add(lowering.Functions.Hash(), U64(context.Seed))),
+            Assign(hash, Add(Read(hash), U64(context.Seed))),
             Assign(hash, Multiply(Xor(Read(hash), ShiftRight(Read(hash), I32(33))), U64(0xff51afd7ed558ccd))),
             Assign(hash, Multiply(Xor(Read(hash), ShiftRight(Read(hash), I32(33))), U64(0xc4ceb9fe1a85ec53))),
             Assign(hash, Xor(Read(hash), ShiftRight(Read(hash), I32(33)))),

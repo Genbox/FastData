@@ -26,7 +26,7 @@ public sealed record EarlyExitConfig
     /// <summary>Gets or sets a value indicating whether early-exit expressions are optimized.</summary>
     public bool Optimize { get; init; }
 
-    /// <summary>Gets or sets the minimum fraction of the observed keyspace an early exit must reject to be kept.</summary>
+    /// <summary>Gets or sets the minimum fraction of the measured key or hash space an early exit must reject to be kept.</summary>
     public float MinRejectionRatio { get; init; }
 
     private static EarlyExitConfig CreateDefault()

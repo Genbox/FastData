@@ -10,11 +10,10 @@ internal static class HashTablePerfect<TKey, TValue>
     public static void Lower(LoweringContext<TKey, TValue> lowering, HashTablePerfectContext<TKey, TValue> context)
     {
         Func<IrExpression, IrExpression, IrExpression> match = lowering.SparseHashEntries(context.Data, context.StoreHashCode, context.Values);
-        IrVariableId hash = lowering.Builder.FindLocal("hash", IrType.U64);
+        IrVariableId hash = lowering.Functions.GetOrComputeHash();
         IrVariableId index = lowering.Builder.FindLocal("index", IrType.I32);
 
         lowering.Body.AddRange([
-            Assign(hash, lowering.Functions.Hash()),
             Assign(index, Int(Mod(Read(hash), U64((ulong)context.Data.Length)))),
             If(match(Read(index), Read(hash)), Return(Read(index))),
             Return(I32(-1))

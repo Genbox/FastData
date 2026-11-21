@@ -57,7 +57,7 @@ internal static class HashTable<TKey, TValue>
             position => Field(Index(Read(table), position), keyField),
             valueField == null ? null : position => Field(Index(Read(table), position), valueField.Value));
 
-        IrVariableId hash = lowering.Builder.FindLocal("hash", IrType.U64);
+        IrVariableId hash = lowering.Functions.GetOrComputeHash();
         IrVariableId index = lowering.Builder.FindLocal("i", IrType.I32);
         IrExpression bucket = Convert(IrType.I32, Binary(BinaryOperation.Modulo, Read(hash), U64((ulong)context.Buckets.Length)));
         IrExpression match = lowering.Builder.Keys.Equal(Field(Index(Read(table), Read(index)), keyField), lowering.Key);
@@ -65,7 +65,6 @@ internal static class HashTable<TKey, TValue>
             match = AndAlso(Equal(Convert(IrType.U64, Field(Index(Read(table), Read(index)), hashField.Value)), Read(hash)), match);
 
         lowering.Body.AddRange([
-            Assign(hash, lowering.Functions.Hash()),
             Assign(index, Subtract(Convert(IrType.I32, Index(Read(buckets), bucket)), I32(1))),
             While(GreaterOrEqual(Read(index), I32(0)),
                 If(match, Return(Read(index))),

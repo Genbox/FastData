@@ -10,6 +10,9 @@ public interface IEarlyExit
     /// <remarks>Callers divide it by the observed span of the inspected property to estimate a rejection ratio. It is not an exact count of rejected keys.</remarks>
     ulong KeyspaceSize { get; }
 
+    /// <summary>Gets whether the condition reads <see cref="IEarlyExitIrContext.Hash" />.</summary>
+    bool RequiresHash => false;
+
     /// <summary>Constructs the IR condition that rejects a key.</summary>
     IrExpression GetCondition(IEarlyExitIrContext context);
 

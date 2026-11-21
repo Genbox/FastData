@@ -33,6 +33,7 @@ internal sealed class EarlyExitOperationCounter : IrWalker
     internal sealed class Context(Type keyType) : IEarlyExitIrContext
     {
         public IrExpression Key { get; } = Read(new IrVariableId(0, IrClrConverter.FromClrType(keyType)));
+        public IrExpression Hash => Read(new IrVariableId(3, IrType.U64));
         public IrExpression Length() => Read(new IrVariableId(1, IrType.I32));
         public IrExpression UnitAt(int offset, bool ignoreCase) => Read(new IrVariableId(2, IrType.U32));
         public IrExpression EqualsAt(string fragment, int offset, bool ignoreCase) => Call(new IrFunctionId(0, IrType.Bool));

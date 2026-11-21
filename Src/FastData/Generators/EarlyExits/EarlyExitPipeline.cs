@@ -7,15 +7,40 @@ namespace Genbox.FastData.Generators.EarlyExits;
 /// <summary>Provides the combination and reduction pipeline steps for early exit processing.</summary>
 internal static class EarlyExitPipeline
 {
-    /// <summary>Merges mandatory and analysis-generated early exits into a single deduplicated list.</summary>
-    internal static List<IEarlyExit> CombineAndDedup(IEnumerable<IEarlyExit> listA, IEnumerable<IEarlyExit> listB)
+    /// <summary>Builds an automatic plan with key-only exits first.</summary>
+    internal static EarlyExitPlan CreatePlan(IEnumerable<IEarlyExit> mandatory, ReadOnlySpan<IEarlyExit> analysis, bool optimize)
+    {
+        List<IEarlyExit> exits = CombineAndDedup(mandatory, analysis);
+        if (optimize)
+            Optimize(exits);
+
+        IEarlyExit[] ordered = new IEarlyExit[exits.Count];
+        int index = 0;
+
+        foreach (IEarlyExit exit in exits)
+        {
+            if (!exit.RequiresHash)
+                ordered[index++] = exit;
+        }
+
+        foreach (IEarlyExit exit in exits)
+        {
+            if (exit.RequiresHash)
+                ordered[index++] = exit;
+        }
+
+        return new EarlyExitPlan(ordered, optimize);
+    }
+
+    /// <summary>Merges mandatory and analysis exits in order, keeping the first of any duplicates.</summary>
+    internal static List<IEarlyExit> CombineAndDedup(IEnumerable<IEarlyExit> mandatory, ReadOnlySpan<IEarlyExit> analysis)
     {
         List<IEarlyExit> exits = new List<IEarlyExit>(8);
 
-        foreach (IEarlyExit exit in listA)
+        foreach (IEarlyExit exit in mandatory)
             AddExit(exits, exit);
 
-        foreach (IEarlyExit exit in listB)
+        foreach (IEarlyExit exit in analysis)
             AddExit(exits, exit);
 
         return exits;
@@ -54,11 +79,19 @@ internal static class EarlyExitPipeline
                     if (i == j)
                         continue;
 
-                    if (current.IsWorseThan(exits[j]))
+                    if (!current.IsWorseThan(exits[j]))
+                        continue;
+
+                    // A length prerequisite can guard a fixed-position read before the stronger check.
+                    if (current is LengthLessThanEarlyExit && j > i)
                     {
-                        exits.RemoveAt(i);
-                        break;
+                        exits[i] = exits[j];
+                        exits.RemoveAt(j);
                     }
+                    else
+                        exits.RemoveAt(i);
+
+                    break;
                 }
             }
         }

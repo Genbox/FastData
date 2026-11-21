@@ -12,6 +12,7 @@ An early exit is not the source of truth. It can only reject impossible keys. If
 public interface IEarlyExit
 {
     ulong KeyspaceSize { get; }
+    bool RequiresHash => false;
     IrExpression GetCondition(IEarlyExitIrContext context);
     bool IsWorseThan(IEarlyExit other);
 }
@@ -19,7 +20,7 @@ public interface IEarlyExit
 
 `KeyspaceSize` estimates how much of the measured keyspace the check rejects. `GetCondition()` constructs the IR predicate that means "reject this key". `IsWorseThan()` tells the optimizer when another early exit makes this one redundant.
 
-`EarlyExitPlan` carries ordered predicates and optimization settings. `IEarlyExitIrContext` supplies the lookup key and target-aware text operations. Built-in and custom exits use this same contract; there is no expression-tree fallback.
+Set `RequiresHash` when an exit reads `IEarlyExitIrContext.Hash`. Automatic plans run those exits after key-only checks. Explicit `EarlyExitPlan` instances follow the caller's order.
 
 `IEarlyExit.GetExpression`, `AnnotatedExpr`, and `IExprTransform` have been removed. `GeneratorConfigBase.EarlyExits` now exposes an `EarlyExitPlan`. Custom exits construct their predicates through `GetCondition`; helper declarations follow from the resulting IR. `EarlyExitInfo.OperationCount` replaces `ExpressionOperationCount` and counts IR predicate operations, excluding cached reads and helper bodies; these estimates can differ from the former expression-tree counts.
 
@@ -47,7 +48,9 @@ Analysis-generated early exit candidates are filtered by a rejection ratio thres
 
 Only the best candidates are kept. The default is `EarlyExitConfig.MaxCandidates = 4`, sorted by rejection ratio divided by estimated cost. Candidates can also be disabled globally, per structure, per early-exit type, or by type-specific density limits. Both numeric and string candidate analysis are skipped when the item count is less than or equal to `EarlyExitConfig.MinItemCount`.
 
-After mandatory and analysis-generated exits are combined, FastData removes duplicate exits and, when early-exit optimization is enabled, removes weaker overlapping bounds. For example, `Length(input) < 3` is removed if `Length(input) < 5` is also present.
+`HashOutOfRangeEarlyExit` rejects hashes outside the observed interval before table access and scores rejection over the unsigned 64-bit domain. For identity hashes that preserve the key interval, FastData considers key bounds directly. Key-only checks run first, and the lookup reuses the computed hash.
+
+FastData deduplicates exits and drops weaker bounds when optimization is enabled. A stronger minimum-length check replaces a weaker one in place to guard dependent reads.
 
 ## Numeric Flow
 
@@ -57,9 +60,9 @@ Numeric generation starts in `FastDataGenerator` after input validation, dedupli
 2. A numeric structure is selected or created from the user override.
 3. `NumericEarlyExits<TKey>.GetExits()` produces analysis-generated candidates.
 4. `StructureInfo.MandatoryExits` carries the structure-required checks. Floating-point guards are ordinary mandatory exits: the Bloom filter declares `NaNEarlyExit` because it has no key comparison that would reject NaN, and PGM declares `NaNOrOutOfRangeEarlyExit<TKey>` (or the value bounds for integral keys) because segment prediction is only defined inside the stored range. Other structures reject NaN through their own comparisons. Value bounds that a `NaNOrOutOfRangeEarlyExit` already covers are removed by optimization.
-5. `EarlyExitPipeline.CombineAndDedup()` merges mandatory exits and analysis exits while preserving first-seen order.
+5. `EarlyExitPipeline.CombineAndDedup()` merges exits and removes duplicates.
 6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize()` reduces and merges exits.
-7. `EarlyExitPlan` collects predicates and their optimization settings.
+7. The automatic plan places hash-dependent exits after key-only exits.
 8. `NumericGeneratorConfig` carries the plan to the language generator.
 9. `EarlyExitLowerer` constructs the predicates in IR, applying `EarlyExitOptimizer` when optimization is enabled.
 
@@ -142,9 +145,9 @@ The flow is:
 2. The string structure is selected or created from the user override.
 3. `StringEarlyExits.GetExits()` produces analysis-generated candidates.
 4. Hash implementations and structures can add mandatory exits.
-5. `EarlyExitPipeline.CombineAndDedup()` merges mandatory exits and analysis exits.
+5. `EarlyExitPipeline.CombineAndDedup()` merges exits and removes duplicates.
 6. If `EarlyExitConfig.Optimize` is true, `EarlyExitPipeline.Optimize()` reduces and merges exits.
-7. `EarlyExitPlan` collects predicates in execution order.
+7. The automatic plan places hash-dependent exits after key-only exits.
 8. The lowering context creates a shared length local only when a predicate requests length. Hash programs obtain their own length argument; no unused early-exit local is emitted for them.
 9. `EarlyExitLowerer` constructs target-aware IR and caches length and unit reads just before their first use, preserving safety-guard ordering. The test harness uses the same read caching as production.
 10. When optimization is enabled, `EarlyExitOptimizer` simplifies the IR predicates.
@@ -288,15 +291,11 @@ Fixed-position `UnitAt` and `EqualsAt` exits read string units. They are only sa
 
 `StringEarlyExits.EnsureUnitAtLengthGuard()` enforces this rule. If any selected exit needs a minimum input length, the function ensures a sufficient rejecting length guard is placed before the fixed-position exits. If it cannot add such a guard, it removes the unsafe exits.
 
-This ordering is important because later pipeline stages preserve the relative order of generated checks.
+Later stages preserve the order of key-only checks.
 
 ## Combining And Deduplication
 
-`EarlyExitPipeline.CombineAndDedup()` accepts two sequences. In normal generation, the first sequence is mandatory exits and the second sequence is analysis-generated exits.
-
-The function appends exits in order and skips duplicates using record value equality. This means a mandatory exit wins over an identical analysis exit because it appears first.
-
-Order matters because generated code runs early exits in the resulting order. Mandatory safety checks should therefore be produced before checks that depend on them.
+`EarlyExitPipeline.CombineAndDedup()` appends mandatory exits before analysis exits and keeps the first of any duplicates. The planner preserves relative order within each group so safety guards precede dependent reads.
 
 ## Pipeline Optimization
 
@@ -322,7 +321,7 @@ When two list entries are merged, the later index must be removed first. Removin
 
 ## IR lowering
 
-`LookupFunctions.EarlyExits()` lowers the `EarlyExitPlan` directly through `EarlyExitLowerer` into the shared slot-search function: an early-exit condition returns the missing-slot marker `-1` before the structure search runs.
+`EarlyExitLowerer` emits a `-1` return for a rejected key before the structure search. Hash checks and the search share one hash assignment.
 
 The public APIs consume that same search result. `Contains` returns whether the slot is nonnegative. `TryLookup` reads the value only for a found slot and otherwise reports a miss (resetting its output value in C#). The IR renderers do not build independent method headers or repeat early-exit decisions.
 

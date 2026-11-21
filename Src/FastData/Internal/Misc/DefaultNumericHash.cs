@@ -22,6 +22,9 @@ internal readonly struct DefaultNumericHash : INumericHash
 
     public static ulong Hash(ulong value) => value;
 
+    // Converting an integral key to ulong preserves intervals within each side of zero.
+    internal static bool PreservesKeyRange<T>(T min, T max) where T : INumber<T> => NumericType<T>.IsInteger && T.IsNegative(min) == T.IsNegative(max);
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ulong Normalize<T>(T value, bool hasZero) where T : INumber<T>
     {

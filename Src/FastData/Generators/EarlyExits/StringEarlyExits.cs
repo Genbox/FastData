@@ -3,6 +3,7 @@ using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
+using Genbox.FastData.Internal;
 using Genbox.FastData.Internal.Analysis.Data;
 using Genbox.FastData.Internal.Analysis.Properties;
 
@@ -10,12 +11,12 @@ namespace Genbox.FastData.Generators.EarlyExits;
 
 internal static class StringEarlyExits
 {
-    internal static IEarlyExit[] GetExits(StructureType structureType, StringKeyProperties props, EarlyExitConfig config, bool ignoreCase, uint itemCount)
+    internal static IEarlyExit[] GetExits(StructureType structureType, StringKeyProperties props, EarlyExitConfig config, bool ignoreCase, uint itemCount, HashData? hashData = null)
     {
         if (config.Disabled || !config.IsEnabledForStructure(structureType) || itemCount <= config.MinItemCount)
             return [];
 
-        IEarlyExit[] candidates = ProduceCandidates(props, config, ignoreCase).ToArray();
+        IEarlyExit[] candidates = ProduceCandidates(props, config, ignoreCase, hashData).ToArray();
 
         if (candidates.Length == 0)
             return [];
@@ -32,7 +33,7 @@ internal static class StringEarlyExits
         return EnsureUnitAtLengthGuard(exits, props, config);
     }
 
-    private static IEnumerable<IEarlyExit> ProduceCandidates(StringKeyProperties props, EarlyExitConfig config, bool ignoreCase)
+    private static IEnumerable<IEarlyExit> ProduceCandidates(StringKeyProperties props, EarlyExitConfig config, bool ignoreCase, HashData? hashData)
     {
         // Length early exits are great for languages that provide constant time access to the length of a string (C#, Java, Python, Go, Rust)
         // For languages that has to iterate the string (C, Swift, Haskell), it is slower than comparing the first char.
@@ -118,6 +119,9 @@ internal static class StringEarlyExits
                     yield return exit;
             }
         }
+
+        if (HashOutOfRangeEarlyExit.CreateCandidate(hashData, config) is {} hashExit)
+            yield return hashExit;
     }
 
     // Walks the observed-character bitmap and yields one UnitAtInRangeEarlyExit per gap between adjacent runs of observed characters.
@@ -245,6 +249,9 @@ internal static class StringEarlyExits
 
     private static double GetRejectionRatio(IEarlyExit exit, double lengthSpan, double firstSpan, double lastSpan)
     {
+        if (exit is HashOutOfRangeEarlyExit hashRange)
+            return hashRange.RejectionRatio;
+
         double span = GetObservedSpan(exit, lengthSpan, firstSpan, lastSpan);
         double ratio;
 
@@ -261,7 +268,7 @@ internal static class StringEarlyExits
     private static double GetEstimatedCost(IEarlyExit exit) => exit switch
     {
         LengthLessThanEarlyExit or LengthGreaterThanEarlyExit or LengthNotEqualEarlyExit => 1d,
-        LengthInRangeEarlyExit => 2d,
+        LengthInRangeEarlyExit or HashOutOfRangeEarlyExit => 2d,
         LengthBitmapEarlyExit => 2d,
         UnitAtLessThanEarlyExit or UnitAtGreaterThanEarlyExit or UnitAtNotEqualEarlyExit => 2d,
         UnitAtInRangeEarlyExit => 3d,

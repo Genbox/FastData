@@ -3,7 +3,6 @@ using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Library.Ir.Model;
-using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Generator.Lowering;
@@ -14,7 +13,7 @@ internal static class ContextLowerer
     public static LoweredLookup Lower<TKey, TValue>(GeneratorConfigBase config, IContext context, IrTextEncoding textEncoding)
     {
         LoweringContext<TKey, TValue> lowering = new LoweringContext<TKey, TValue>(config, textEncoding);
-        new EarlyExitLowerer(lowering.Builder, config.EarlyExits, lowering.Body).Lower();
+        new EarlyExitLowerer(lowering.Builder, config.EarlyExits, lowering.Body, lowering.Functions).Lower();
 
         switch (context)
         {
