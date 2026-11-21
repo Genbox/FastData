@@ -1,6 +1,7 @@
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generator.Operations;
+using Genbox.FastData.Generator.Preparation;
 using Genbox.FastData.Library.Ir.Model;
 
 namespace Genbox.FastData.Generator.Prepared;
@@ -8,7 +9,7 @@ namespace Genbox.FastData.Generator.Prepared;
 /// <summary>A validated lookup and its emission plan, shared by IR backends.</summary>
 public sealed class PreparedLookup
 {
-    internal PreparedLookup(FastDataProgram lookup, IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation requiredBuiltins, string structureName, GeneratorEncoding encoding, IrDataId? keyStorage = null, IrDataId? valueStorage = null, IReadOnlyList<IrRecordId>? inlineRecords = null, IReadOnlyDictionary<Type, IrRecordId>? clrRecords = null, bool valuesMayBeNull = true)
+    internal PreparedLookup(FastDataProgram lookup, IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation requiredBuiltins, string structureName, GeneratorEncoding encoding, Func<IrArrayLiteral, IReadOnlyList<PreparedRecord>, bool> inlineArrayElements, IrDataId? keyStorage = null, IrDataId? valueStorage = null, IReadOnlyList<IrRecordId>? inlineRecords = null, IReadOnlyDictionary<Type, IrRecordId>? clrRecords = null, bool valuesMayBeNull = true)
     {
         StructureName = structureName;
         Encoding = encoding;
@@ -26,7 +27,7 @@ public sealed class PreparedLookup
         }).ToArray();
 
         Data = PrepareData(lookup);
-        EmissionPlan = PreparedEmissionPlan.Create(Data, functions);
+        EmissionPlan = DataPreparation.Build(Data, functions, array => inlineArrayElements(array, Records));
     }
 
     /// <summary>The configured encoding that determines generated text APIs and storage.</summary>

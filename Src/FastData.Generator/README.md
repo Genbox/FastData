@@ -26,7 +26,7 @@ Shared lowering, lookup contracts, and backend preparation for IR-based FastData
 
 `PreparedRecord.Record` retains the original record declaration alongside generated field names; no per-field declaration wrappers are created. Backend function formatting receives only the generated name, return type, rendered parameters, and body.
 
-`DataPreparation` also uses the core `IrWalker`. It discovers aggregate literals in declarations, function bodies, and synthetic companion operands exposed through `IrExtensionExpression`. Packed storage is never expanded into individual expression nodes. Each emission plan owns its storage names and reference map while retaining original literal payloads. Function preparation transfers its completed function list without copying it. Data preparation uses a fresh, privately constructed walker per build and transfers its completed declaration list and reference map to the plan; the walker is not reused.
+`DataPreparation` names literals and preserves packed storage. C# emits large inline-record arrays with shared setters and gives separately referenced rows their own storage.
 
 Derive each backend from `CodeGenerator`. Set `Encoding` on the generator config and override `SupportedBuiltins` to declare the operations implemented by the emitter. Implement `CreateEmitter(PreparedLookup lookup)` to construct the language renderer.
 

@@ -10,4 +10,7 @@ public sealed class PreparedData(string name, IrLiteral value, bool exported = f
     public string Name { get; } = name;
     public IrLiteral Value { get; } = value;
     public IrType Type => Value.Type;
+
+    /// <summary>Whether the initializer inlines the array elements.</summary>
+    public bool InlineElements { get; internal init; }
 }

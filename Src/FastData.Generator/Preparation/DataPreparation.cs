@@ -6,17 +6,24 @@ using Genbox.FastData.Library.Ir.Visiting;
 namespace Genbox.FastData.Generator.Preparation;
 
 /// <summary>Names aggregate literals and orders their storage before the declarations that use them.</summary>
-internal sealed class DataPreparation : IrWalker
+internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements) : IrWalker
 {
     private readonly List<PreparedData> _declarations = [];
     private readonly Dictionary<IrLiteral, string> _names = new Dictionary<IrLiteral, string>();
     private int _next;
 
-    private DataPreparation() {}
-
     private void Add(PreparedData data)
     {
-        base.VisitLiteral(data.Value);
+        if (data.Value is IrArrayLiteral array && inlineElements?.Invoke(array) == true)
+        {
+            // Inlined elements only need storage when another declaration or function references them.
+            foreach (IrLiteral element in array.Elements)
+                base.VisitLiteral(element);
+
+            data = new PreparedData(data.Name, data.Value, data.Exported) { InlineElements = true };
+        }
+        else
+            base.VisitLiteral(data.Value);
 
         // The first name is the canonical reference; each explicitly named declaration is still emitted.
         if (data.Value is IrArrayLiteralBase or IrRecordLiteral)
@@ -25,9 +32,9 @@ internal sealed class DataPreparation : IrWalker
         _declarations.Add(data);
     }
 
-    public static PreparedEmissionPlan Build(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions)
+    public static PreparedEmissionPlan Build(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions, Func<IrArrayLiteral, bool>? inlineElements = null)
     {
-        DataPreparation preparation = new DataPreparation();
+        DataPreparation preparation = new DataPreparation(inlineElements);
         foreach (PreparedData declaration in data)
             preparation.Add(declaration);
 

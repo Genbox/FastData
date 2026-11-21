@@ -40,6 +40,9 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
     /// <summary>Creates a language renderer for a prepared lookup.</summary>
     protected abstract SourceEmitter CreateEmitter(PreparedLookup lookup);
 
+    /// <summary>Whether the backend inlines array elements in the initializer.</summary>
+    protected virtual bool InlineArrayElements(IrArrayLiteral array, IReadOnlyList<PreparedRecord> records) => false;
+
     /// <summary>Builds a prepared lookup for the supplied backend, preserving a validated core program for reference execution.</summary>
     protected PreparedLookup Prepare<TKey, TValue>(GeneratorConfigBase config, IContext context)
     {
@@ -72,6 +75,6 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         IrProgram optimized = IrOptimizer.Optimize(raw, options);
         FastDataProgram emissionLookup = FastDataValidator.Validate(optimized, lowered.Lookup.Contract);
         (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) = FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins);
-        return new PreparedLookup(lowered.Lookup, functions, calls, required, structureName, Encoding, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull);
+        return new PreparedLookup(lowered.Lookup, functions, calls, required, structureName, Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull);
     }
 }

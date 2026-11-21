@@ -27,8 +27,11 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     public string Literal(IrLiteral literal) => literals.Literal(literal);
     protected string Initializer(IrLiteral literal) => literals.Initializer(literal);
 
-    /// <summary>Renders aggregate storage in dependency order at the requested indentation.</summary>
-    public string DataDeclarations(int indent = 0) => JoinLines(Plan.Data.Select(Data), indent);
+    /// <summary>Renders data storage in dependency order at the requested indentation.</summary>
+    public string DataDeclarations(int indent = 0) => JoinLines(RenderDataDeclarations(Plan.Data), indent);
+
+    /// <summary>Renders storage declarations and initializer methods.</summary>
+    protected virtual IEnumerable<string> RenderDataDeclarations(IReadOnlyList<PreparedData> data) => data.Select(Data);
 
     /// <summary>Renders prepared functions at the requested indentation.</summary>
     public string FunctionDeclarations(int indent = 0) => JoinLines(Plan.Functions.Select(RenderFunction), indent);
