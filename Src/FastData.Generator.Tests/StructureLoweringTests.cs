@@ -250,6 +250,30 @@ public class StructureLoweringTests
             Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrStringLiteral(miss)));
     }
 
+    [Theory]
+    [InlineData(GeneratorEncoding.Utf8Bytes)]
+    [InlineData(GeneratorEncoding.Utf16CodeUnits)]
+    public void LengthBucketsFindAndEnumerateKeyValuePairs(GeneratorEncoding encoding)
+    {
+        string[] keys = ["todo", "cafés", "é", "à", "desk"];
+        int[] values = [10, 20, 30, 40, 50];
+        PreparingGenerator generator = new PreparingGenerator(encoding, IrBuiltins.Required);
+        StringGenerationResult generated = FastDataGenerator.GenerateKeyed(keys, values, new StringDataConfig(), generator);
+        Assert.Equal(StructureType.KeyLengthBuckets, generated.StructureType);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        int Find(string key) => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrStringLiteral(key))).Value;
+
+        Assert.Equal(new[] { "à", "é", "desk", "todo", "cafés" }.Select(key => new IrStringLiteral(key)), lookup.Contract.Enumeration!.EnumerateKeys(interpreter));
+        for (int i = 0; i < keys.Length; i++)
+            Assert.Equal(new IrI32Literal(values[i]), StoredValue(lookup, Find(keys[i])));
+
+        Assert.Equal(-1, Find("taco"));
+        Assert.Equal(-1, Find("xyz"));
+        Assert.Equal(-1, Find("abcdefgh"));
+    }
+
     private static IrLiteral StoredValue(FastDataProgram lookup, int slot)
     {
         LookupValues storage = lookup.Contract.Values!;

@@ -92,5 +92,9 @@ public enum StructureType : byte
 
     /// <summary>Uses a binary-fuse XOR table to recover and verify a candidate key index.</summary>
     [Description("Uses a binary-fuse XOR table to recover and verify a candidate key index.")]
-    ConstMap = 18
+    ConstMap = 18,
+
+    /// <summary>Groups string keys by length and searches only the matching length bucket.</summary>
+    [Description("Groups string keys by length and searches only the matching length bucket.")]
+    KeyLengthBuckets = 19
 }

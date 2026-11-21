@@ -290,7 +290,7 @@ public static partial class FastDataGenerator
                 cacheHashExits = [];
                 stringHashName = null;
 
-                StructureType selectedType = StringStructures.GetBest(keys, hasValues, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.AllowApproximation, props.LengthData.UniqueLengths, structureConfig, x => state.GetHashData(GetHashAnalysis(x.Span, StructureType.HashTable), cfg));
+                StructureType selectedType = StringStructures.GetBest(keys, hasValues, props.LengthData, cfg.AllowApproximation, structureConfig, x => state.GetHashData(GetHashAnalysis(x.Span, StructureType.HashTable), cfg));
                 IStructure<string, TValue, IContext> selectedStructure = StringStructureFactory<TValue>(selectedType, props, () => EnsureHashData(keys.Span, selectedType), encoding);
                 StructureInfo info = selectedStructure.GetInfo(keys);
 
@@ -376,6 +376,7 @@ public static partial class FastDataGenerator
         StructureType.HashTablePerfect => new HashTablePerfectStructure<string, TValue>(getHashData(), false),
         StructureType.Hyble => new HybleStructure<string, TValue>(getHashData(), true),
         StructureType.KeyLength => new KeyLengthStructure<TValue>(props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, encoding),
+        StructureType.KeyLengthBuckets => new KeyLengthBucketsStructure<TValue>(props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, encoding),
         StructureType.SingleValue => new SingleValueStructure<string, TValue>(),
         _ => throw new InvalidOperationException($"Unsupported DataStructure {type}")
     };

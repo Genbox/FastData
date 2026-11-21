@@ -22,6 +22,7 @@ public sealed record StructureConfig
         // Experiments show it is at the ~500-element boundary that Conditional starts to become slower. Use 400 to be safe.
         cfg.Limits[StructureType.Conditional] = [new ItemCountMinMaxLimit(0, 400)];
         cfg.Limits[StructureType.KeyLength] = [new ValueDensityMinMaxLimit(0.75f, 1)];
+        cfg.Limits[StructureType.KeyLengthBuckets] = [new ValueDensityMinMaxLimit(0.2f, 1)];
 
         // RRR stores one small entry per block, so cap automatic selection before sparse spans produce huge generated tables.
         cfg.Limits[StructureType.RrrBitVector] =

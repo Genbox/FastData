@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Enums;
 using Genbox.FastData.Generators.Helpers;
@@ -65,7 +66,8 @@ internal static class KeyAnalyzer
         byte NormalizeByte(byte value) => ignoreCase && value >= (byte)'A' && value <= (byte)'Z' ? (byte)(value + ('a' - 'A')) : value;
 
         // We need to create a length map for generators
-        HashSet<int> uniqLengths = new HashSet<int>();
+        Dictionary<int, int> lengthCounts = new Dictionary<int, int>();
+        int maxKeysPerLength = 0;
 
         // Track encoded byte lengths. All length-dependent logic (segments, delta maps,
         // hash expressions) operates on encoded bytes.
@@ -88,7 +90,9 @@ internal static class KeyAnalyzer
 
             minByteLength = Math.Min(minByteLength, bytes.Length);
             maxByteLength = Math.Max(maxByteLength, bytes.Length);
-            uniqLengths.Add(encoding == GeneratorEncoding.Utf16CodeUnits ? str.Length : bytes.Length);
+            int length = encoding == GeneratorEncoding.Utf16CodeUnits ? str.Length : bytes.Length;
+            int count = ++CollectionsMarshal.GetValueRefOrAddDefault(lengthCounts, length, out _);
+            maxKeysPerLength = Math.Max(maxKeysPerLength, count);
 
             firstCharMap.Add(ignoreCase ? char.ToLowerInvariant(str[0]) : str[0]);
             lastCharMap.Add(ignoreCase ? char.ToLowerInvariant(str[^1]) : str[^1]);
@@ -119,7 +123,7 @@ internal static class KeyAnalyzer
         int[]? right = null;
 
         // Convert lengths to an array and sort it so we can make it into ranges.
-        int[] lengthArr = uniqLengths.ToArray();
+        int[] lengthArr = lengthCounts.Keys.ToArray();
         Array.Sort(lengthArr);
 
         DataRanges<int> ranges = new DataRanges<int>(lengthArr.Length);
@@ -182,7 +186,7 @@ internal static class KeyAnalyzer
             }
         }
 
-        return new StringKeyProperties(new LengthData(keys.Length == uniqLengths.Count, ranges, minByteLength, maxByteLength), new DeltaData(left, right), new CharacterData(allAscii, charClass, firstCharMap, lastCharMap));
+        return new StringKeyProperties(new LengthData(lengthCounts.Count, maxKeysPerLength, ranges, minByteLength, maxByteLength), new DeltaData(left, right), new CharacterData(allAscii, charClass, firstCharMap, lastCharMap));
     }
 
     private static float CalculateDensity(int keyCount, ulong range) => keyCount / (range + 1.0f);

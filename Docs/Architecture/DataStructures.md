@@ -25,7 +25,7 @@ String keys are considered in this order:
 
 1. `SingleValue`
 2. `BloomFilter`
-3. `KeyLength`
+3. `KeyLength`, then `KeyLengthBuckets`
 4. `Conditional`
 5. `HashTablePerfect`
 6. `Hyble`
@@ -155,7 +155,7 @@ Construction is deterministic and retries bounded seeds when the binary-fuse gra
 
 `Hyble` constructs a displacement-based perfect placement from base hashes, a seed, and per-bucket displacements. It emits keys in their final positions, optional values, and cached hashes for string keys. Lookup computes the candidate position and verifies the stored key. Construction retries a bounded set of seeds and can fail; automatic generation then disables that structure and tries the next compatible choice. Hyble does not advertise enumeration or direct-access capabilities.
 
-## KeyLength
+## KeyLength and KeyLengthBuckets
 
 * Supports: String keys
 * Values: Yes
@@ -163,6 +163,8 @@ Construction is deterministic and retries bounded seeds when the binary-fuse gra
 * Compressed: No
 
 `KeyLength` uses string length as the index when every key length is unique and the length range is dense enough. The generated key table has one slot for every length in `[minLength, maxLength]`, so gaps still consume key slots. Empty length slots do not add string payload. With values, it also emits a type-reduced unsigned offset array of length `L = maxLength - minLength + 1` and a compact value array of length `n`, but value-related storage is not included above.
+
+`KeyLengthBuckets` groups keys contiguously by encoded length and scans only the matching bucket. It stores one start offset per length plus a terminal offset. Automatic selection considers it when there is more than one occupied length, at most five keys share a length and at least 20% of lengths in the observed range are occupied.
 
 ## Range
 

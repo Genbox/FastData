@@ -71,6 +71,9 @@ internal static class ContextLowerer
             case KeyLengthContext<TValue> keyLength:
                 KeyLength<TKey, TValue>.Lower(lowering, keyLength);
                 break;
+            case KeyLengthBucketsContext<TKey, TValue> lengthBuckets:
+                KeyLengthBuckets<TKey, TValue>.Lower(lowering, lengthBuckets);
+                break;
             default:
                 throw new NotSupportedException($"IR frontend lowering does not support the {config.StructureType} structure yet.");
         }

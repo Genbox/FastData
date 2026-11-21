@@ -172,15 +172,15 @@ internal static class Program
         StructureType.Auto or StructureType.Array or StructureType.BinarySearch or
         StructureType.BloomFilter or StructureType.Conditional or StructureType.ConstMap or StructureType.HashTableCompact or
         StructureType.HashTablePerfect or StructureType.HashTable or StructureType.Hyble or
-        StructureType.KeyLength or StructureType.SingleValue;
+        StructureType.KeyLength or StructureType.KeyLengthBuckets or StructureType.SingleValue;
 
-    private static bool IsNumericStructureSupported(StructureType structureType) => structureType is not (StructureType.KeyLength or StructureType.None);
+    private static bool IsNumericStructureSupported(StructureType structureType) => structureType is not (StructureType.KeyLength or StructureType.KeyLengthBuckets or StructureType.None);
 
     private static bool IsValueStructureSupported(StructureType structureType) => structureType is
         StructureType.Auto or StructureType.Array or StructureType.BinarySearch or
         StructureType.BinarySearchInterpolation or StructureType.BitSet or StructureType.Conditional or
         StructureType.ConstMap or StructureType.HashTableCompact or StructureType.HashTablePerfect or StructureType.HashTable or
-        StructureType.Hyble or StructureType.KeyLength or StructureType.Pgm or StructureType.SingleValue;
+        StructureType.Hyble or StructureType.KeyLength or StructureType.KeyLengthBuckets or StructureType.Pgm or StructureType.SingleValue;
 
     private readonly record struct CommonOptions(
         FileInfo InputFile,
