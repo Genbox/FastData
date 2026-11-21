@@ -5,6 +5,7 @@ using Genbox.FastData.Enums;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits;
+using Genbox.FastData.Generators.Enums;
 using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Generators.StringHash;
 using Genbox.FastData.Generators.StringHash.Framework;
@@ -236,6 +237,9 @@ public static partial class FastDataGenerator
         if (!props.CharacterData.AllAscii && encoding == GeneratorEncoding.AsciiBytes)
             throw new InvalidOperationException("Your data has non-ASCII in it, and the generator is set to produce an ASCII API. That's not supported.");
 
+        // ASCII case folding can only affect matches when the keys contain letters.
+        bool ignoreCase = cfg.IgnoreCase && (props.CharacterData.CharacterClasses & (CharacterClass.Uppercase | CharacterClass.Lowercase)) != CharacterClass.Unknown;
+
         LogMinMaxLength(logger, props.LengthData.MinByteLength, props.LengthData.MaxByteLength);
 
         StringHashInfo? cacheHashInfo = null;
@@ -246,7 +250,7 @@ public static partial class FastDataGenerator
         LogStructureType(logger, structureType.ToString());
 
         HashData? hashData = state.Hashes.TryGetValue(structureType, out StringHashAnalysis? selectedHash) ? state.GetHashData(selectedHash, cfg) : null;
-        IEarlyExit[] analysisExits = StringEarlyExits.GetExits(structureType, props, cfg.EarlyExitConfig, cfg.IgnoreCase, (uint)keys.Length, hashData);
+        IEarlyExit[] analysisExits = StringEarlyExits.GetExits(structureType, props, cfg.EarlyExitConfig, ignoreCase, (uint)keys.Length, hashData);
         List<IEarlyExit> mandatoryExits = new List<IEarlyExit>();
 
         // Hash analysis populates mandatory exits during structure selection.
@@ -254,7 +258,7 @@ public static partial class FastDataGenerator
         mandatoryExits.AddRange(structureInfo.MandatoryExits); // From the structure
 
         EarlyExitPlan irExits = EarlyExitPipeline.CreatePlan(mandatoryExits, analysisExits, cfg.EarlyExitConfig.Optimize);
-        StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, cfg.IgnoreCase, props.CharacterData.CharacterClasses, encoding, irExits, cfg.TypeReductionEnabled, cacheHashInfo, requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
+        StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, ignoreCase, props.CharacterData.CharacterClasses, encoding, irExits, cfg.TypeReductionEnabled, cacheHashInfo, requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
 
         string[] earlyExitNames = irExits.Exits.Select(x => x.GetType().Name).ToArray();
         return new PreparedGeneration<string, TValue>(keys, genCfg, structureInfo, res, earlyExitNames, stringHashName, () => structure.Create(keys, values), KeyStorageInfo.Strings(keys.Span));
@@ -330,19 +334,19 @@ public static partial class FastDataGenerator
             Candidate candidate;
 
             if (selectedType == StructureType.BloomFilter)
-                candidate = new Candidate(new Djb2StringHash(encoding, cfg.IgnoreCase), 0, 0);
+                candidate = new Candidate(new Djb2StringHash(encoding, ignoreCase), 0, 0);
             else if (selectedType == StructureType.ConstMap)
-                candidate = new Candidate(XxHash64StringHash.GetInstance(encoding, cfg.IgnoreCase), 0, 0);
+                candidate = new Candidate(XxHash64StringHash.GetInstance(encoding, ignoreCase), 0, 0);
             else if (cfg.StringAnalyzerConfig != null)
             {
-                candidate = HashBenchmark.GetBestHash(keySpan, props, cfg.StringAnalyzerConfig, factory, encoding, cfg.StringAnalyzerConfig.IncludeDefaultHash, cfg.IgnoreCase, cfg.StructureSettings);
+                candidate = HashBenchmark.GetBestHash(keySpan, props, cfg.StringAnalyzerConfig, factory, encoding, cfg.StringAnalyzerConfig.IncludeDefaultHash, ignoreCase, cfg.StructureSettings);
                 LogStringHashFitness(logger, candidate.Fitness);
             }
             else
             {
                 // When string analysis is disabled, we still produce IR that needs compilation. This is because the hashes are produced in FastData's core
                 // and the generated code's hash function must match, otherwise the generated hashes will be different from the runtime's hashes.
-                candidate = new Candidate(DefaultStringHash.GetInstance(encoding, cfg.IgnoreCase), 0, 0);
+                candidate = new Candidate(DefaultStringHash.GetInstance(encoding, ignoreCase), 0, 0);
             }
 
             IStringHash stringHash = candidate.StringHash;

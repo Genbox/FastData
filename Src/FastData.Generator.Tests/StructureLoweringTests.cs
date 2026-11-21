@@ -274,6 +274,28 @@ public class StructureLoweringTests
         Assert.Equal(-1, Find("abcdefgh"));
     }
 
+    [Fact]
+    public void LetterlessKeysUseTheOrdinalLookup()
+    {
+        string[] keys = ["[42]", "<37>", "19:28"];
+        StringDataConfig config = new StringDataConfig { StructureTypeOverride = StructureType.HashTable };
+        PreparingGenerator ordinal = new PreparingGenerator(GeneratorEncoding.Utf16CodeUnits, IrBuiltins.All);
+        PreparingGenerator ignoreCase = new PreparingGenerator(GeneratorEncoding.Utf16CodeUnits, IrBuiltins.All);
+
+        FastDataGenerator.Generate(keys, config, ordinal);
+        FastDataGenerator.Generate(keys, config with { IgnoreCase = true }, ignoreCase);
+
+        FastDataProgram lookup = ignoreCase.Lookup.Lookup;
+        Assert.Equal(ordinal.Lookup.Lookup.Program.Callables.Count, lookup.Program.Callables.Count);
+        Assert.DoesNotContain(lookup.Program.Callables.OfType<IrExternalFunction>(), static x => x.Symbol == IrBuiltins.GetSymbol(IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase));
+
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+        int Find(string key) => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrStringLiteral(key))).Value;
+        Assert.All(keys, key => Assert.True(Find(key) >= 0));
+        Assert.Equal(-1, Find("{42]"));
+        Assert.Equal(-1, Find("[4Z]"));
+    }
+
     private static IrLiteral StoredValue(FastDataProgram lookup, int slot)
     {
         LookupValues storage = lookup.Contract.Values!;

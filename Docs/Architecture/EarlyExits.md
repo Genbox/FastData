@@ -171,7 +171,7 @@ Offsets are compile-time constants in generated code. `offset >= 0` indexes from
 
 `AsciiLower` means ASCII-only normalization of `A-Z` to `a-z`. It is not Unicode case folding and it is not culture-sensitive. Implementations should use branch-light ASCII lowering, such as `candidate = unit | 0x20` followed by an unsigned ASCII range check.
 
-FastData rejects case-insensitive generation for non-ASCII key sets. Case-sensitive non-ASCII generation remains supported, but current character-position candidates are produced only for ASCII data; length exits can still apply.
+FastData rejects case-insensitive generation for non-ASCII key sets. It emits ordinal checks and hashes when the ASCII keys contain no letters. Case-sensitive non-ASCII generation remains supported, but current character-position candidates are produced only for ASCII data; length exits can still apply.
 
 `EqualsAt` and `EqualsAtAsciiLower` are fixed-position region comparisons used for prefix, suffix, or fragment checks.
 
