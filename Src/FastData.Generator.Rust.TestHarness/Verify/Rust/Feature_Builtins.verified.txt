@@ -102,6 +102,14 @@ impl LookupTable
             }
             return -1i32;
         }
+        if ((fdVariable0 == 11i32))
+        {
+            if (((Self::fdFunction24(Some("prefix-TOKEN"), 7i32, Some("Token")) && (Self::fdFunction24(Some("prefix-["), 7i32, Some("{")) == false)) && (Self::fdFunction24(Some("\u{e9}"), 0i32, Some("\u{e9}")) == false)))
+            {
+                return 11i32;
+            }
+            return -1i32;
+        }
         return -1i32;
     }
     #[inline(always)]
@@ -161,5 +169,13 @@ impl LookupTable
     fn fdFunction22<'a>(mut fdVariable0: u64) -> i32
     {
         return ((fdVariable0).trailing_zeros() as i32);
+    }
+    #[inline(always)]
+    fn fdFunction24<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32, mut fdVariable2: Option<&'a str>) -> bool
+    {
+        return {
+            let (text, offset, fragment) = (fdVariable0.unwrap().as_bytes(), (fdVariable1) as usize, (fdVariable2).unwrap().as_bytes());
+            fragment.is_ascii() && text[offset..offset + fragment.len()].eq_ignore_ascii_case(fragment)
+        };
     }
 }

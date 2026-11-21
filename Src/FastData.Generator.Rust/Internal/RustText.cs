@@ -19,7 +19,7 @@ internal sealed class RustText(GeneratorEncoding encoding)
     private string UnitsSuffix { get; } = encoding == GeneratorEncoding.Utf8Bytes ? ".as_bytes()" : "";
 
     public static IrBuiltinOperation SupportedBuiltins(GeneratorEncoding encoding) => encoding == GeneratorEncoding.Utf16CodeUnits
-        ? IrBuiltins.All & ~IrBuiltins.ByteReads
+        ? IrBuiltins.All & ~(IrBuiltins.ByteReads | IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase)
         : IrBuiltins.All;
 
     public string Call(IrBuiltinOperation operation, string[] arguments)
@@ -36,6 +36,12 @@ internal sealed class RustText(GeneratorEncoding encoding)
                                                      &text[offset..offset + fragment.len()] == fragment
                                                  }
                                                  """,
+            IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => $$"""
+                                                                {
+                                                                    let (text, offset, fragment) = ({{units}}, ({{arguments[1]}}) as usize, ({{arguments[2]}}).unwrap(){{UnitsSuffix}});
+                                                                    fragment.is_ascii() && text[offset..offset + fragment.len()].eq_ignore_ascii_case(fragment)
+                                                                }
+                                                                """,
             IrBuiltinOperation.ReadU8 => $"({units}[({arguments[1]}) as usize] as u32)",
             IrBuiltinOperation.ReadU16LittleEndian => Read(arguments, "u16", "u32"),
             IrBuiltinOperation.ReadU32LittleEndian => Read(arguments, "u32", "u32"),

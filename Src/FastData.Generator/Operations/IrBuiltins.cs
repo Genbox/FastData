@@ -16,14 +16,15 @@ public static class IrBuiltins
 
     /// <summary>Every builtin operation.</summary>
     public const IrBuiltinOperation All = IrBuiltinOperation.TextUnitAt | IrBuiltinOperation.TextLength | IrBuiltinOperation.TextEqualsAt | IrBuiltinOperation.TextIsAscii |
-                                          ByteReads |
+                                          IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase | ByteReads |
                                           IrBuiltinOperation.MultiplyHigh | IrBuiltinOperation.PopCount | IrBuiltinOperation.TrailingZeroCount;
 
-    private static readonly Dictionary<IrBuiltinOperation, (string Symbol, IrFunctionSignature? Signature)> _definitions = new Dictionary<IrBuiltinOperation, (string, IrFunctionSignature?)>(11)
+    private static readonly Dictionary<IrBuiltinOperation, (string Symbol, IrFunctionSignature? Signature)> _definitions = new Dictionary<IrBuiltinOperation, (string, IrFunctionSignature?)>(12)
     {
         [IrBuiltinOperation.TextUnitAt] = ("fastdata.lookup.text.unitAt", null),
         [IrBuiltinOperation.TextLength] = ("fastdata.lookup.text.length", new IrFunctionSignature(IrType.I32, [IrType.String])),
         [IrBuiltinOperation.TextEqualsAt] = ("fastdata.lookup.text.equalsAt", new IrFunctionSignature(IrType.Bool, [IrType.String, IrType.I32, IrType.String])),
+        [IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase] = ("fastdata.lookup.text.equalsAtAsciiIgnoreCase", new IrFunctionSignature(IrType.Bool, [IrType.String, IrType.I32, IrType.String])),
         [IrBuiltinOperation.TextIsAscii] = ("fastdata.lookup.text.isAscii", new IrFunctionSignature(IrType.Bool, [IrType.String])),
         [IrBuiltinOperation.ReadU8] = ("fastdata.lookup.read.u8", new IrFunctionSignature(IrType.U32, [IrType.String, IrType.I32])),
         [IrBuiltinOperation.ReadU16LittleEndian] = ("fastdata.lookup.read.u16LittleEndian", new IrFunctionSignature(IrType.U32, [IrType.String, IrType.I32])),

@@ -427,6 +427,11 @@ internal static class FeaturePrograms
                     calls.Add(function, new IrStringLiteral("prefix-suffix"), I32(7), new IrStringLiteral("suffix"));
                     calls.Add(function, new IrStringLiteral(MixedText), I32(0), new IrStringLiteral("B"));
                     break;
+                case IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase:
+                    calls.Add(function, new IrStringLiteral("prefix-TOKEN"), I32(7), new IrStringLiteral("Token"));
+                    calls.Add(function, new IrStringLiteral("prefix-["), I32(7), new IrStringLiteral("{"));
+                    calls.Add(function, new IrStringLiteral("é"), I32(0), new IrStringLiteral("é"));
+                    break;
                 case IrBuiltinOperation.TextIsAscii:
                     calls.Add(function, new IrStringLiteral("plain"));
                     calls.Add(function, new IrStringLiteral(MixedText));

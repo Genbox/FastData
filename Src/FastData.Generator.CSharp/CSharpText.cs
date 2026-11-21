@@ -67,6 +67,7 @@ public sealed class CSharpText(GeneratorEncoding encoding)
         IrBuiltinOperation.TextUnitAt => $"{arguments[0]}[{arguments[1]}]",
         IrBuiltinOperation.TextLength => $"{arguments[0]}.Length",
         IrBuiltinOperation.TextEqualsAt => $"({arguments[0]}).AsSpan({arguments[1]}).StartsWith(({arguments[2]}).AsSpan())",
+        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => $"EqualsAtAsciiIgnoreCase({arguments[0]}, {arguments[1]}, {arguments[2]})",
         IrBuiltinOperation.TextIsAscii => $"System.Text.Ascii.IsValid({arguments[0]})",
         _ => throw new NotSupportedException($"Builtin '{operation}' has no C# implementation.")
     };
@@ -75,6 +76,12 @@ public sealed class CSharpText(GeneratorEncoding encoding)
     {
         if (!IsUtf16)
             yield return "private static int CompareText(byte[]? left, byte[]? right) => ReferenceEquals(left, right) ? 0 : left is null ? -1 : right is null ? 1 : left.AsSpan().SequenceCompareTo(right.AsSpan());";
+
+        if (required.HasFlag(IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase))
+            yield return $"""
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                private static bool EqualsAtAsciiIgnoreCase({Type} text, int offset, {Type} fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
+                """;
 
         foreach (IrBuiltinOperation operation in _readOperations)
         {

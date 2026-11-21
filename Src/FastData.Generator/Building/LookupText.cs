@@ -15,6 +15,8 @@ public sealed class LookupText
     private readonly IrProgramBuilder _program;
     private IrFunctionId? _endsWith;
 
+    internal IrFunctionId? AsciiFoldFunctionId { private get; set; }
+
     internal LookupText(IrProgramBuilder program, IrBuiltinBuilder builtins)
     {
         _program = program;
@@ -39,6 +41,9 @@ public sealed class LookupText
     {
         if (foldFunctionId is not {} fold)
             return _builtins.Call(IrBuiltinOperation.TextEqualsAt, text, offset, fragment);
+
+        if (fold == AsciiFoldFunctionId)
+            return _builtins.Call(IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase, text, offset, fragment);
 
         if (!_equalsAtFolded.TryGetValue(fold, out IrFunctionId helper))
         {
@@ -80,9 +85,13 @@ public sealed class LookupText
     }
 
     /// <summary>Declares a unit-by-unit region comparison. The ordinal form supplies the TextEqualsAt fallback.</summary>
-    internal IrFunctionId AddEqualsAt(IrFunctionId? fold)
+    internal IrFunctionId AddEqualsAt(IrFunctionId? fold, bool asciiOnly = false)
     {
-        IrFunctionBuilder function = _program.Function(fold == null ? nameof(IrBuiltinOperation.TextEqualsAt) : "EqualsAtFolded", IrType.Bool);
+        string name = fold == null ? nameof(IrBuiltinOperation.TextEqualsAt) : "EqualsAtFolded";
+        if (asciiOnly)
+            name = nameof(IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase);
+
+        IrFunctionBuilder function = _program.Function(name, IrType.Bool);
         IrVariableId text = function.Parameter("text", IrType.String);
         IrVariableId offset = function.Parameter("offset", IrType.I32);
         IrVariableId fragment = function.Parameter("fragment", IrType.String);
@@ -91,11 +100,30 @@ public sealed class LookupText
         IrExpression textIndex = Add(Read(offset), Read(index));
         IrExpression left = UnitAt(Read(text), textIndex, fold);
         IrExpression right = UnitAt(Read(fragment), Read(index), fold);
+        IrExpression mismatch = NotEqual(left, right);
+        List<IrStatement> loop = new List<IrStatement>();
+
+        if (asciiOnly)
+        {
+            IrType unit = _program.Text.CodeUnitType;
+            IrVariableId inputUnit = function.Local("inputUnit", unit);
+            IrVariableId fragmentUnit = function.Local("fragmentUnit", unit);
+            loop.Add(Assign(inputUnit, left));
+            loop.Add(Assign(fragmentUnit, right));
+
+            IrExpression lowerInput = Or(Read(inputUnit), _program.Text.Unit(0x20));
+            IrExpression lowerFragment = Or(Read(fragmentUnit), _program.Text.Unit(0x20));
+            IrExpression sameLetter = AndAlso(Equal(lowerInput, lowerFragment),
+                AndAlso(GreaterOrEqual(lowerInput, _program.Text.Unit('a')), LessOrEqual(lowerInput, _program.Text.Unit('z'))));
+            mismatch = OrElse(GreaterOrEqual(Read(fragmentUnit), _program.Text.Unit(128)),
+                AndAlso(NotEqual(Read(inputUnit), Read(fragmentUnit)), Not(sameLetter)));
+        }
+
+        loop.Add(If(mismatch, Return(Bool(false))));
+        loop.Add(Increment(index));
         function.Define(Block(Assign(length, Length(Read(fragment))),
             Assign(index, I32(0)),
-            While(Less(Read(index), Read(length)),
-                If(NotEqual(left, right), Return(Bool(false))),
-                Increment(index)),
+            While(Less(Read(index), Read(length)), loop.ToArray()),
             Return(Bool(true))));
 
         return function.Id;

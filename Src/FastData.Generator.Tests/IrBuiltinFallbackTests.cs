@@ -174,6 +174,20 @@ public class IrBuiltinFallbackTests
     }
 
     [Theory]
+    [InlineData(IrTextEncoding.Utf8, "Token", "tOKEN", true)]
+    [InlineData(IrTextEncoding.Utf16, "Token", "tOKEN", true)]
+    [InlineData(IrTextEncoding.Utf8, "t[ken", "T{KEN", false)]
+    [InlineData(IrTextEncoding.Utf16, "t[ken", "T{KEN", false)]
+    [InlineData(IrTextEncoding.Utf8, "é", "é", false)]
+    [InlineData(IrTextEncoding.Utf16, "é", "é", false)]
+    public void AsciiEqualityMatchesRegions(IrTextEncoding encoding, string input, string fragment, bool expected)
+    {
+        const string prefix = "élan-";
+        int offset = new IrText(encoding).GetLength(prefix);
+        AssertNativeAndFallback(encoding, IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase, Constant(expected), Constant(prefix + input + "!"), Constant(offset), Constant(fragment));
+    }
+
+    [Theory]
     [MemberData(nameof(AsciiTexts))]
     public void TextIsAsciiScansUnits(IrTextEncoding encoding, string text) => AssertNativeAndFallback(encoding, IrBuiltinOperation.TextIsAscii, Constant(text.All(static c => c < 0x80)), Constant(text));
 

@@ -106,6 +106,14 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
+        if ((fdVariable0 == static_cast<std::int32_t>(11)))
+        {
+            if (((fdFunction24(std::optional<std::u8string_view>{std::u8string_view{u8"\x70\x72\x65\x66\x69\x78\x2D\x54\x4F\x4B\x45\x4E", 12}}, static_cast<std::int32_t>(7), std::optional<std::u8string_view>{std::u8string_view{u8"\x54\x6F\x6B\x65\x6E", 5}}) && (fdFunction24(std::optional<std::u8string_view>{std::u8string_view{u8"\x70\x72\x65\x66\x69\x78\x2D\x5B", 8}}, static_cast<std::int32_t>(7), std::optional<std::u8string_view>{std::u8string_view{u8"\x7B", 1}}) == false)) && (fdFunction24(std::optional<std::u8string_view>{std::u8string_view{u8"\xC3\xA9", 2}}, static_cast<std::int32_t>(0), std::optional<std::u8string_view>{std::u8string_view{u8"\xC3\xA9", 2}}) == false)))
+            {
+                return static_cast<std::int32_t>(11);
+            }
+            return static_cast<std::int32_t>(-1);
+        }
         return static_cast<std::int32_t>(-1);
     }
     static std::uint8_t fdFunction2(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
@@ -239,6 +247,30 @@ class LookupTable
     static std::int32_t fdFunction22(std::uint64_t fdVariable0)
     {
         return fdFunction21(fdVariable0);
+    }
+    static bool fdFunction23(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1, std::optional<std::u8string_view> fdVariable2)
+    {
+        std::int32_t fdVariable3{};
+        std::int32_t fdVariable4{};
+        std::uint8_t fdVariable5{};
+        std::uint8_t fdVariable6{};
+        fdVariable3 = static_cast<std::int32_t>((fdVariable2)->size());
+        fdVariable4 = static_cast<std::int32_t>(0);
+        while ((fdVariable4 < fdVariable3))
+        {
+            fdVariable5 = static_cast<std::uint8_t>((*(fdVariable0))[(fdVariable1 + fdVariable4)]);
+            fdVariable6 = static_cast<std::uint8_t>((*(fdVariable2))[fdVariable4]);
+            if (((fdVariable6 >= static_cast<std::uint8_t>(128)) || ((fdVariable5 != fdVariable6) && ((static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) != static_cast<std::uint8_t>((fdVariable6 | static_cast<std::uint8_t>(32)))) || ((static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) < static_cast<std::uint8_t>(97)) || (static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) > static_cast<std::uint8_t>(122)))))))
+            {
+                return false;
+            }
+            fdVariable4 = (fdVariable4 + static_cast<std::int32_t>(1));
+        }
+        return true;
+    }
+    static bool fdFunction24(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1, std::optional<std::u8string_view> fdVariable2)
+    {
+        return fdFunction23(fdVariable0, fdVariable1, fdVariable2);
     }
     public:
     static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }

@@ -33,6 +33,12 @@ public sealed class FastDataProgramBuilder
         KeyParameterId = _find.Parameter("key", keyType);
     }
 
+    internal FastDataProgramBuilder(IrType keyType, IrTextEncoding textEncoding, bool ignoreAsciiCase)
+        : this(keyType, textEncoding, ignoreAsciiCase ? LookupText.CreateAsciiFold : null)
+    {
+        Text.AsciiFoldFunctionId = Keys.FoldFunctionId;
+    }
+
     /// <summary>The underlying generic builder.</summary>
     public IrProgramBuilder Program { get; }
 

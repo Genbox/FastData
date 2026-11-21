@@ -109,6 +109,14 @@ internal static class LookupTable
                 }
                 return -1;
             }
+            if ((fdVariable0 == 11))
+            {
+                if (((fdFunction24("prefix-TOKEN", 7, "Token") && (fdFunction24("prefix-[", 7, "{") == false)) && (fdFunction24("\u00E9", 0, "\u00E9") == false)))
+                {
+                    return 11;
+                }
+                return -1;
+            }
             return -1;
         }
     }
@@ -200,6 +208,16 @@ internal static class LookupTable
             return BitOperations.TrailingZeroCount(fdVariable0);
         }
     }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool fdFunction24(string fdVariable0, int fdVariable1, string fdVariable2)
+    {
+        unchecked
+        {
+            return EqualsAtAsciiIgnoreCase(fdVariable0, fdVariable1, fdVariable2);
+        }
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool EqualsAtAsciiIgnoreCase(string text, int offset, string fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint ReadU8(string text, int offset) => Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

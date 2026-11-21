@@ -32,5 +32,7 @@ public enum IrBuiltinOperation
     /// <summary>Number of set bits in a U64, returned as I32.</summary>
     PopCount = 1 << 9,
     /// <summary>Number of trailing zero bits in a U64, returned as I32; 64 for zero.</summary>
-    TrailingZeroCount = 1 << 10
+    TrailingZeroCount = 1 << 10,
+    /// <summary>Like <see cref="TextEqualsAt" />, with ASCII case folding. A non-ASCII unit in either region prevents a match.</summary>
+    TextEqualsAtAsciiIgnoreCase = 1 << 11
 }

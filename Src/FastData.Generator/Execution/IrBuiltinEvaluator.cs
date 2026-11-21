@@ -57,6 +57,7 @@ public sealed class IrBuiltinEvaluator
         IrBuiltinOperation.TextUnitAt => TextUnitAt(arguments[0], arguments[1]),
         IrBuiltinOperation.TextLength => new IrI32Literal(TextLength(Text(arguments[0]))),
         IrBuiltinOperation.TextEqualsAt => TextEqualsAt(arguments[0], arguments[1], arguments[2]),
+        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => TextEqualsAt(arguments[0], arguments[1], arguments[2], ignoreAsciiCase: true),
         IrBuiltinOperation.TextIsAscii => new IrBoolLiteral(Ascii.IsValid(Text(arguments[0]).AsSpan())),
         IrBuiltinOperation.ReadU8 => new IrU32Literal((uint)Read(arguments[0], arguments[1], 1)),
         IrBuiltinOperation.ReadU16LittleEndian => new IrU32Literal((uint)Read(arguments[0], arguments[1], 2)),
@@ -78,7 +79,7 @@ public sealed class IrBuiltinEvaluator
         return _text.Unit((uint)units[index]);
     }
 
-    private IrBoolLiteral TextEqualsAt(IrLiteral text, IrLiteral offset, IrLiteral fragment)
+    private IrBoolLiteral TextEqualsAt(IrLiteral text, IrLiteral offset, IrLiteral fragment, bool ignoreAsciiCase = false)
     {
         TextUnits units = Units(text);
         TextUnits expected = Units(fragment);
@@ -86,7 +87,7 @@ public sealed class IrBuiltinEvaluator
         if (start < 0 || (long)start + expected.Length > units.Length)
             throw new IrExecutionException($"A fragment of length {expected.Length} at offset {start} does not fit text of length {units.Length}.");
 
-        return new IrBoolLiteral(units.EqualsAt(start, expected));
+        return new IrBoolLiteral(ignoreAsciiCase ? units.EqualsAtAsciiIgnoreCase(start, expected) : units.EqualsAt(start, expected));
     }
 
     private int TextLength(string value)
@@ -151,6 +152,10 @@ public sealed class IrBuiltinEvaluator
         public bool EqualsAt(int offset, TextUnits expected) => _text != null
             ? _text.AsSpan(offset, expected.Length).SequenceEqual(expected._text.AsSpan())
             : _units.AsSpan(offset, expected.Length).SequenceEqual(expected._units.AsSpan());
+
+        public bool EqualsAtAsciiIgnoreCase(int offset, TextUnits expected) => _text != null
+            ? Ascii.EqualsIgnoreCase(_text.AsSpan(offset, expected.Length), expected._text.AsSpan())
+            : Ascii.EqualsIgnoreCase(_units.AsSpan(offset, expected.Length), expected._units.AsSpan());
 
         public int Length => _text?.Length ?? _units!.Length;
         public int this[int index] => _text != null ? _text[index] : _units![index];
