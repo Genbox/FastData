@@ -115,15 +115,20 @@ public class StringEarlyExitsTests
         Assert.Equal((1UL << 0) | (1UL << 63), bitmap.BitSet);
     }
 
-    [Fact]
-    public void GetExits_LengthBitmapNotProducedWhenLengthExceeds64()
+    [Theory]
+    [InlineData(62, 70, 65)]
+    [InlineData(65, 193, 66)]
+    public void GetExits_LengthBitmapFiltersMissingResidues(int minLength, int maxLength, int missingLength)
     {
-        string[] keys = ["a", new string('b', 65)];
+        string[] keys = [new string('a', minLength), new string('b', maxLength)];
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
-        IEarlyExit[] exits = GetExits(keys, false, cfg);
+        LengthBitmapEarlyExit bitmap = Assert.Single(GetExits(keys, false, cfg).OfType<LengthBitmapEarlyExit>());
+        Func<string, bool> reject = EarlyExitTestEvaluator.Create<string>(bitmap);
 
-        Assert.DoesNotContain(exits, static x => x is LengthBitmapEarlyExit);
+        Assert.All(keys, key => Assert.False(reject(key)));
+        Assert.True(reject(new string('c', missingLength)));
+        Assert.False(reject(new string('c', maxLength + 64)));
     }
 
     [Fact]

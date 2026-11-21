@@ -219,7 +219,7 @@ if ((uint)(Length(value) - 5) <= 1)
 
 #### Length Bitmap
 
-`LengthBitmapEarlyExit` builds a 64-bit bitmap of observed lengths and rejects missing lengths in the 1 to 64 range. This is only emitted when the observed length density passes the density limit. Input `stable softice sophisticated santa` can yield:
+`LengthBitmapEarlyExit` builds a 64-bit bitmap of observed lengths modulo 64. It rejects every missing length within a span of up to 64 lengths. In a wider span, lengths that share a bit can pass through to exact lookup. The density limit accounts for those shared bits. Input `stable softice sophisticated santa` can yield:
 
 ```csharp
 if ((4208UL & (1UL << ((Length(value) - 1) & 63))) == 0)

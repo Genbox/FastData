@@ -6,7 +6,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 
 // (BitSet & (1UL << (int)((Length(inputKey) - 1) & 63))) == 0UL;
 /// <summary>Rejects strings whose length is absent from the configured length bitmap.</summary>
-/// <param name="BitSet">The bitmap of accepted lengths from 1 through 64.</param>
+/// <param name="BitSet">The bitmap of accepted length residues, indexed by (length minus one) modulo 64.</param>
 public sealed record LengthBitmapEarlyExit(ulong BitSet) : IEarlyExit
 {
     IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.LengthBitmap(context.Length(), BitSet);
@@ -15,13 +15,18 @@ public sealed record LengthBitmapEarlyExit(ulong BitSet) : IEarlyExit
     public bool IsWorseThan(IEarlyExit other) => false;
 
     /// <inheritdoc />
-    public ulong KeyspaceSize
+    public ulong KeyspaceSize => 64UL - (ulong)BitOperations.PopCount(BitSet);
+
+    internal long GetRejectedCount(int minLength, long span)
     {
-        get
-        {
-            // Bitmap tracks observed lengths in the first 64 slots; rejected count is missing bits.
-            int observed = BitOperations.PopCount(BitSet);
-            return 64UL - (ulong)observed;
-        }
+        ulong missing = ~BitSet;
+        long rejected = (span / 64) * BitOperations.PopCount(missing);
+        int tailLength = (int)(span % 64);
+
+        if (tailLength == 0)
+            return rejected;
+
+        ulong tail = BitOperations.RotateRight(missing, (minLength - 1) & 63);
+        return rejected + BitOperations.PopCount(tail & (ulong.MaxValue >> (64 - tailLength)));
     }
 }

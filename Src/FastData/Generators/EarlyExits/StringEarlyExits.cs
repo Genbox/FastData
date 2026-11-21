@@ -61,14 +61,14 @@ internal static class StringEarlyExits
                 }
             }
 
-            int bitCount = GetRangeCount(ranges);
-            float density = (float)bitCount / ((max - min) + 1);
-
-            if (config.IsEarlyExitEnabled(typeof(LengthBitmapEarlyExit)) && min >= 1 && max <= 64 && config.CheckDensityLimits(typeof(LengthBitmapEarlyExit), density))
+            if (config.IsEarlyExitEnabled(typeof(LengthBitmapEarlyExit)) && ranges.Ranges.Count > 1)
             {
-                ulong bitSet = BuildLengthBitmap(ranges);
-                if (bitSet != 0)
-                    yield return new LengthBitmapEarlyExit(bitSet);
+                LengthBitmapEarlyExit bitmap = new LengthBitmapEarlyExit(BuildLengthBitmap(ranges));
+                long span = (long)max - min + 1;
+                long rejected = bitmap.GetRejectedCount(min, span);
+                float density = (float)(span - rejected) / span;
+                if (rejected > 0 && config.CheckDensityLimits(typeof(LengthBitmapEarlyExit), density))
+                    yield return bitmap;
             }
         }
 
@@ -223,13 +223,13 @@ internal static class StringEarlyExits
     {
         int minLength = props.LengthData.LengthRanges.Min;
         int maxLength = props.LengthData.LengthRanges.Max;
-        double lengthSpan = maxLength >= minLength ? (maxLength - minLength) + 1d : 0d;
+        long lengthSpan = (long)maxLength - minLength + 1;
         double firstSpan = GetAsciiSpan(props.CharacterData.FirstCharMap);
         double lastSpan = GetAsciiSpan(props.CharacterData.LastCharMap);
 
         foreach (IEarlyExit exit in candidates)
         {
-            double ratio = GetRejectionRatio(exit, lengthSpan, firstSpan, lastSpan);
+            double ratio = GetRejectionRatio(exit, minLength, lengthSpan, firstSpan, lastSpan);
 
             if (ratio >= threshold)
                 yield return exit;
@@ -240,14 +240,14 @@ internal static class StringEarlyExits
     {
         int minLength = props.LengthData.LengthRanges.Min;
         int maxLength = props.LengthData.LengthRanges.Max;
-        double lengthSpan = maxLength >= minLength ? (maxLength - minLength) + 1d : 0d;
+        long lengthSpan = (long)maxLength - minLength + 1;
         double firstSpan = GetAsciiSpan(props.CharacterData.FirstCharMap);
         double lastSpan = GetAsciiSpan(props.CharacterData.LastCharMap);
 
-        return GetRejectionRatio(exit, lengthSpan, firstSpan, lastSpan) / GetEstimatedCost(exit);
+        return GetRejectionRatio(exit, minLength, lengthSpan, firstSpan, lastSpan) / GetEstimatedCost(exit);
     }
 
-    private static double GetRejectionRatio(IEarlyExit exit, double lengthSpan, double firstSpan, double lastSpan)
+    private static double GetRejectionRatio(IEarlyExit exit, int minLength, long lengthSpan, double firstSpan, double lastSpan)
     {
         if (exit is HashOutOfRangeEarlyExit hashRange)
             return hashRange.RejectionRatio;
@@ -256,7 +256,7 @@ internal static class StringEarlyExits
         double ratio;
 
         if (exit is LengthBitmapEarlyExit lengthBitmap)
-            ratio = span <= 0d ? 0d : (span - BitOperations.PopCount(lengthBitmap.BitSet)) / span;
+            ratio = lengthBitmap.GetRejectedCount(minLength, lengthSpan) / span;
         else if (exit is UnitAtBitmapEarlyExit unitBitmap)
             ratio = span <= 0d ? 0d : (span - BitOperations.PopCount(unitBitmap.Low) - BitOperations.PopCount(unitBitmap.High)) / span;
         else
@@ -305,39 +305,20 @@ internal static class StringEarlyExits
         return (map.Max - map.Min) + 1d;
     }
 
-    private static int GetRangeCount(DataRanges<int> ranges)
-    {
-        int count = 0;
-
-        foreach ((int Start, int End) range in ranges.Ranges)
-            count += (range.End - range.Start) + 1;
-
-        return count;
-    }
-
     private static ulong BuildLengthBitmap(DataRanges<int> ranges)
     {
-        const int maxIndex = 64;
-        ulong bitSet = 0;
+        ulong bits = 0;
 
-        foreach ((int Start, int End) range in ranges.Ranges)
+        foreach ((int start, int end) in ranges.Ranges)
         {
-            int start = range.Start;
-            int end = range.End;
+            if (end - start >= 63)
+                return ulong.MaxValue;
 
-            if (start > maxIndex)
-                continue;
-
-            end = Math.Min(end, maxIndex);
-
-            for (int value = start; value <= end; value++)
-            {
-                int bitIndex = (value - 1) & 63;
-                bitSet |= 1UL << bitIndex;
-            }
+            ulong consecutive = ulong.MaxValue >> (63 - (end - start));
+            bits |= BitOperations.RotateLeft(consecutive, (start - 1) & 63);
         }
 
-        return bitSet;
+        return bits;
     }
 
     private static double ClampRatio(double ratio)
