@@ -12,10 +12,16 @@ internal static class IrOptimizerTestHelper
 {
     internal static async Task AssertOptimizedAsync(IrExpression expression, IrExpression expected, string? name = null, IrTextEncoding encoding = IrTextEncoding.Utf16, [CallerMemberName]string testName = "", [CallerFilePath]string sourceFile = "")
     {
+        IrExpression optimized = AssertReduced(expression, expected, name, encoding);
+        await VerifyChangeAsync(IrOptimizerSnapshotFormatter.Format(expression), IrOptimizerSnapshotFormatter.Format(optimized), name, testName, sourceFile);
+    }
+
+    internal static IrExpression AssertReduced(IrExpression expression, IrExpression expected, string? name = null, IrTextEncoding encoding = IrTextEncoding.Utf16)
+    {
         IrExpression optimized = IrOptimizer.Simplify(expression, encoding: encoding);
         VerifySmtRewrite(expression, optimized, encoding);
         Assert.Equal($"{name}: {Format(expected)}", $"{name}: {Format(optimized)}");
-        await VerifyChangeAsync(IrOptimizerSnapshotFormatter.Format(expression), IrOptimizerSnapshotFormatter.Format(optimized), name, testName, sourceFile);
+        return optimized;
     }
 
     internal static async Task AssertFunctionOptimizedAsync(IrFunction function, IrExpression expected, string? name = null, [CallerMemberName]string testName = "", [CallerFilePath]string sourceFile = "")

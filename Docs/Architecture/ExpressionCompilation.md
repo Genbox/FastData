@@ -36,4 +36,4 @@ IrOptimizerOptions options = new IrOptimizerOptions
 IrProgram optimized = IrOptimizer.Optimize(rawProgram, options);
 ```
 
-Optimizer tests retain their structural and semantic assertions and also verify readable before/after IR snapshots in `Src/FastData.Library.Ir.Tests/Verify/IrOptimizer`. Each named case has its own `.verified.txt` file; parameterized cases include the case name in the filename. Function and program snapshots include declarations, temporary assignments, branches, and loops so CSE placement can be reviewed. The randomized Boolean suite checks all 20,000 expressions and snapshots the first eight seeded examples in one file.
+Optimizer tests check IR shape and equivalence. The Boolean suite checks 20,000 expressions and snapshots the first eight in `Src/FastData.Library.Ir.Tests/Verify/IrOptimizer`.

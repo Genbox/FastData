@@ -1,4 +1,3 @@
-using System.Globalization;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Model;
@@ -218,11 +217,8 @@ public sealed class IrOptimizerDataflowTests
         await VerifyProgramAsync(original, optimized, c ? "Taken" : "Skipped");
     }
 
-    [Theory]
-    [InlineData(0u, 1u)]
-    [InlineData(1u, 3u)]
-    [InlineData(3u, 7u)]
-    public async Task LoopAssignedVariableIsNotConstantInOrAfterTheLoop(uint n, uint expected)
+    [Fact]
+    public async Task LoopAssignedVariableIsNotConstantInOrAfterTheLoop()
     {
         // Before: k = 1; sum = 0; i = 0; while (i < n) { sum = sum + k; k = 2; i = i + 1 } return sum + k
         // After: k is 1 only in the first iteration and after zero iterations, so no read of k becomes a constant.
@@ -238,15 +234,21 @@ public sealed class IrOptimizerDataflowTests
 
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
-        Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(n)));
-        Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(n)));
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture));
+        Check(0u, 1u);
+        Check(1u, 3u);
+        Check(3u, 7u);
+
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint n, uint expected)
+        {
+            Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(n)));
+            Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(n)));
+        }
     }
 
-    [Theory]
-    [InlineData(0u, 0u)]
-    [InlineData(3u, 8u)]
-    public async Task StoreReadOnlyAfterALoopIsKept(uint n, uint expected)
+    [Fact]
+    public async Task StoreReadOnlyAfterALoopIsKept()
     {
         // Before: x = 0; i = 0; while (i < n) { i = i + 1; x = i + 5 } return x
         // After: the store of x in the loop reaches the return through the loop exit, so it stays.
@@ -260,15 +262,20 @@ public sealed class IrOptimizerDataflowTests
 
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
-        Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(n)));
-        Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(n)));
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture));
+        Check(0u, 0u);
+        Check(3u, 8u);
+
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint n, uint expected)
+        {
+            Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(n)));
+            Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(n)));
+        }
     }
 
-    [Theory]
-    [InlineData(3)]
-    [InlineData(40)]
-    public async Task StoreThatCanTrapIsKept(int count)
+    [Fact]
+    public async Task StoreThatCanTrapIsKept()
     {
         // Before: x = p << s; x = 0; return x
         // After: the shift traps for counts of 32 and above, so the first store stays even though x is overwritten.
@@ -282,18 +289,24 @@ public sealed class IrOptimizerDataflowTests
         IrProgram optimized = IrOptimizer.Optimize(original);
         Assert.Equal(2, optimized.Resolve(function.Id).Body.Statements.Count);
 
-        if (count < 32)
-        {
-            Assert.Equal(U32(0), new IrInterpreter(original).Invoke(function.Id, U32(1), I32(count)));
-            Assert.Equal(U32(0), new IrInterpreter(optimized).Invoke(function.Id, U32(1), I32(count)));
-        }
-        else
-        {
-            Assert.ThrowsAny<IrExecutionException>(() => new IrInterpreter(original).Invoke(function.Id, U32(1), I32(count)));
-            Assert.ThrowsAny<IrExecutionException>(() => new IrInterpreter(optimized).Invoke(function.Id, U32(1), I32(count)));
-        }
+        Check(3);
+        Check(40);
 
-        await VerifyProgramAsync(original, optimized, count.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(int count)
+        {
+            if (count < 32)
+            {
+                Assert.Equal(U32(0), new IrInterpreter(original).Invoke(function.Id, U32(1), I32(count)));
+                Assert.Equal(U32(0), new IrInterpreter(optimized).Invoke(function.Id, U32(1), I32(count)));
+            }
+            else
+            {
+                Assert.ThrowsAny<IrExecutionException>(() => new IrInterpreter(original).Invoke(function.Id, U32(1), I32(count)));
+                Assert.ThrowsAny<IrExecutionException>(() => new IrInterpreter(optimized).Invoke(function.Id, U32(1), I32(count)));
+            }
+        }
     }
 
     [Fact]

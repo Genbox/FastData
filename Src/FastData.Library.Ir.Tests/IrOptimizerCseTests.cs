@@ -78,10 +78,8 @@ public sealed class IrOptimizerCseTests
         await VerifyProgramAsync(original, optimized);
     }
 
-    [Theory]
-    [InlineData(false, false, 0)]
-    [InlineData(true, true, 1)]
-    public async Task ShortCircuitCseExecutesOnlyInsideItsGuard(bool enabled, bool expected, int expectedCalls)
+    [Fact]
+    public async Task ShortCircuitCseExecutesOnlyInsideItsGuard()
     {
         // Before: enabled && (read() + read() > 0)
         // After: read() is materialized once inside the enabled guard.
@@ -94,22 +92,27 @@ public sealed class IrOptimizerCseTests
         IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => IrFunctionEffects.Pure };
 
         IrProgram optimized = IrOptimizer.Optimize(original, options);
-        int calls = 0;
-        IrInterpreter interpreter = new IrInterpreter(optimized, (_, _) =>
-        {
-            calls++;
-            return U64(5);
-        });
+        Check(false, false, 0);
+        Check(true, true, 1);
 
-        Assert.Equal(Bool(expected), interpreter.Invoke(function.Id, Bool(enabled)));
-        Assert.Equal(expectedCalls, calls);
-        await VerifyProgramAsync(original, optimized, enabled ? "Enabled" : "Disabled", options: options);
+        await VerifyProgramAsync(original, optimized, options: options);
+
+        void Check(bool enabled, bool expected, int expectedCalls)
+        {
+            int calls = 0;
+            IrInterpreter interpreter = new IrInterpreter(optimized, (_, _) =>
+            {
+                calls++;
+                return U64(5);
+            });
+
+            Assert.Equal(Bool(expected), interpreter.Invoke(function.Id, Bool(enabled)));
+            Assert.Equal(expectedCalls, calls);
+        }
     }
 
-    [Theory]
-    [InlineData(false, 0)]
-    [InlineData(true, 3)]
-    public async Task BalancingRetainsShortCircuitReadOrder(bool enabled, int expectedCalls)
+    [Fact]
+    public async Task BalancingRetainsShortCircuitReadOrder()
     {
         // Before: enabled && read(0) && ... && read(6), left-deep.
         // After: a balanced chain with the same guard and read order.
@@ -125,16 +128,23 @@ public sealed class IrOptimizerCseTests
         function.Define(Block(Return(expression)));
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
-        List<int> calls = new List<int>();
-        IrInterpreter interpreter = new IrInterpreter(optimized, (_, arguments) =>
-        {
-            int index = Assert.IsType<IrI32Literal>(arguments[0]).Value;
-            calls.Add(index);
-            return Bool(index < 2);
-        });
+        Check(false, 0);
+        Check(true, 3);
 
-        Assert.Equal(Bool(false), interpreter.Invoke(function.Id, Bool(enabled)));
-        Assert.Equal(Enumerable.Range(0, expectedCalls), calls);
-        await VerifyProgramAsync(original, optimized, enabled ? "Enabled" : "Disabled");
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(bool enabled, int expectedCalls)
+        {
+            List<int> calls = new List<int>();
+            IrInterpreter interpreter = new IrInterpreter(optimized, (_, arguments) =>
+            {
+                int index = Assert.IsType<IrI32Literal>(arguments[0]).Value;
+                calls.Add(index);
+                return Bool(index < 2);
+            });
+
+            Assert.Equal(Bool(false), interpreter.Invoke(function.Id, Bool(enabled)));
+            Assert.Equal(Enumerable.Range(0, expectedCalls), calls);
+        }
     }
 }

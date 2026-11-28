@@ -1,5 +1,0 @@
-﻿Before:
-(false != v0:Bool)
-
-After:
-v0:Bool

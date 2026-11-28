@@ -1,4 +1,3 @@
-using System.Globalization;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Model;
@@ -13,11 +12,8 @@ using static IrOptimizerTestHelper;
 
 public sealed class IrOptimizerLoopInvariantTests
 {
-    [Theory]
-    [InlineData(0u, 5u)]
-    [InlineData(1u, 5u + 14u)]
-    [InlineData(4u, 5u + (4u * 14u))]
-    public async Task InvariantExpressionInTheBodyIsHoisted(uint n, uint expected)
+    [Fact]
+    public async Task InvariantExpressionInTheBodyIsHoisted()
     {
         // Before: i = 0; acc = 5; while (i < n) { acc = acc + ((a * 3) ^ b); i = i + 1 } return acc
         // After: t = (a * 3) ^ b is computed once before the loop and the body only adds t.
@@ -37,19 +33,24 @@ public sealed class IrOptimizerLoopInvariantTests
         IrFunction result = optimized.Resolve(function.Id);
 
         // (2 * 3) ^ 8 = 14
-        Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(2), U32(8), U32(n)));
-        Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(2), U32(8), U32(n)));
+        Check(0u, 5u);
+        Check(1u, 5u + 14u);
+        Check(4u, 5u + (4u * 14u));
+
         Assert.Equal(original.Resolve(function.Id).Locals.Count + 1, result.Locals.Count);
         Assert.False(Contains(Loop(result), BinaryOperation.Multiply));
         Assert.True(Contains(Before(result), BinaryOperation.Multiply));
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint n, uint expected)
+        {
+            Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(2), U32(8), U32(n)));
+            Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(2), U32(8), U32(n)));
+        }
     }
 
-    [Theory]
-    [InlineData(0u, 3u)]
-    [InlineData(2u, 0u)]
-    [InlineData(2u, 3u)]
-    public async Task NestedLoopsHoistToTheOutermostInvariantPosition(uint m, uint n)
+    [Fact]
+    public async Task NestedLoopsHoistToTheOutermostInvariantPosition()
     {
         // Before: while (j < m) { j = j + 1; i = 0; while (i < n) { i = i + 1; acc = acc + ((a * 3) ^ b) + ((j * 5) ^ a) } }
         // After: (a * 3) ^ b is computed before the outer loop, (j * 5) ^ a only changes with j and is computed before the inner loop.
@@ -73,29 +74,34 @@ public sealed class IrOptimizerLoopInvariantTests
         IrFunction result = optimized.Resolve(function.Id);
 
         // With a = 2 and b = 8, (a * 3) ^ b is 14
-        uint reference = 7;
-
-        for (uint x = 1; x <= m; x++)
-        {
-            for (uint y = 0; y < n; y++)
-                reference += 14 + ((x * 5) ^ 2);
-        }
-
-        Assert.Equal(U32(reference), new IrInterpreter(original).Invoke(function.Id, U32(2), U32(8), U32(m), U32(n)));
-        Assert.Equal(U32(reference), new IrInterpreter(optimized).Invoke(function.Id, U32(2), U32(8), U32(m), U32(n)));
+        Check(0u, 3u);
+        Check(2u, 0u);
+        Check(2u, 3u);
 
         // The invariant of both loops is outside the outer loop. The one that depends on j is outside the inner loop only.
         IrLoopStatement outerLoop = Loop(result);
         Assert.True(Contains(Before(result), BinaryOperation.Multiply));
         Assert.False(Contains(Loop(outerLoop.Body), BinaryOperation.Multiply));
         Assert.Equal(1, Count(outerLoop.Body, BinaryOperation.Multiply));
-        await VerifyProgramAsync(original, optimized, m.ToString(CultureInfo.InvariantCulture) + "_" + n.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint m, uint n)
+        {
+            uint reference = 7;
+
+            for (uint x = 1; x <= m; x++)
+            {
+                for (uint y = 0; y < n; y++)
+                    reference += 14 + ((x * 5) ^ 2);
+            }
+
+            Assert.Equal(U32(reference), new IrInterpreter(original).Invoke(function.Id, U32(2), U32(8), U32(m), U32(n)));
+            Assert.Equal(U32(reference), new IrInterpreter(optimized).Invoke(function.Id, U32(2), U32(8), U32(m), U32(n)));
+        }
     }
 
-    [Theory]
-    [InlineData(0u, 10u)]
-    [InlineData(3u, 15u)]
-    public async Task InvariantExpressionInTheConditionIsHoisted(uint a, uint expected)
+    [Fact]
+    public async Task InvariantExpressionInTheConditionIsHoisted()
     {
         // Before: i = 0; while (i < ((a * 3) ^ 6)) { i = i + 5 } return i
         // After: the bound is computed once before the loop and the condition compares against it.
@@ -112,17 +118,22 @@ public sealed class IrOptimizerLoopInvariantTests
         IrFunction result = optimized.Resolve(function.Id);
 
         // The bound is 6 for a = 0 and 15 for a = 3
-        Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(a)));
-        Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(a)));
+        Check(0u, 10u);
+        Check(3u, 15u);
+
         Assert.Equal(original.Resolve(function.Id).Locals.Count + 1, result.Locals.Count);
         Assert.False(Contains(Loop(result), BinaryOperation.Multiply));
-        await VerifyProgramAsync(original, optimized, a.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint a, uint expected)
+        {
+            Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(a)));
+            Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(a)));
+        }
     }
 
-    [Theory]
-    [InlineData(0u)]
-    [InlineData(3u)]
-    public async Task ExpressionReadingAVariableAssignedInTheLoopIsNotHoisted(uint n)
+    [Fact]
+    public async Task ExpressionReadingAVariableAssignedInTheLoopIsNotHoisted()
     {
         // Before: while (i < n) { k = k + 1; acc = acc + ((k * 3) ^ b); i = i + 1 }
         // After: k changes in every iteration, so nothing moves out of the loop.
@@ -140,18 +151,22 @@ public sealed class IrOptimizerLoopInvariantTests
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
         IrFunction result = optimized.Resolve(function.Id);
-        Assert.Equal(new IrInterpreter(original).Invoke(function.Id, U32(8), U32(n)), new IrInterpreter(optimized).Invoke(function.Id, U32(8), U32(n)));
+        Check(0u);
+        Check(3u);
+
         Assert.Equal(original.Resolve(function.Id).Locals.Count, result.Locals.Count);
         Assert.False(Contains(Before(result), BinaryOperation.Multiply));
         Assert.True(Contains(Loop(result), BinaryOperation.Multiply));
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint n)
+        {
+            Assert.Equal(new IrInterpreter(original).Invoke(function.Id, U32(8), U32(n)), new IrInterpreter(optimized).Invoke(function.Id, U32(8), U32(n)));
+        }
     }
 
-    [Theory]
-    [InlineData(0u, 0u, false)]
-    [InlineData(1u, 4u, false)]
-    [InlineData(1u, 0u, true)]
-    public async Task DivisionByAnUnknownDivisorIsNotHoisted(uint n, uint b, bool traps)
+    [Fact]
+    public async Task DivisionByAnUnknownDivisorIsNotHoisted()
     {
         // Before: while (i < n) { acc = acc + ((a / b) ^ c); i = i + 1 }
         // After: the division traps when b is zero and the loop may not run, so it stays in the body.
@@ -170,17 +185,22 @@ public sealed class IrOptimizerLoopInvariantTests
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
         IrFunction result = optimized.Resolve(function.Id);
-        AssertSameOutcome(original, optimized, function.Id, traps, U32(100), U32(b), U32(9), U32(n));
+        Check(0u, 0u, false);
+        Check(1u, 4u, false);
+        Check(1u, 0u, true);
+
         Assert.Equal(original.Resolve(function.Id).Locals.Count, result.Locals.Count);
         Assert.True(Contains(Loop(result), BinaryOperation.Divide));
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture) + "_" + b.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint n, uint b, bool traps)
+        {
+            AssertSameOutcome(original, optimized, function.Id, traps, U32(100), U32(b), U32(9), U32(n));
+        }
     }
 
-    [Theory]
-    [InlineData(0u, 40, false)]
-    [InlineData(2u, 3, false)]
-    [InlineData(2u, 40, true)]
-    public async Task ShiftByAVariableCountIsNotHoisted(uint n, int count, bool traps)
+    [Fact]
+    public async Task ShiftByAVariableCountIsNotHoisted()
     {
         // Before: while (i < n) { acc = acc + ((a << s) ^ c); i = i + 1 }
         // After: a count of 32 or more traps and the loop may not run, so the shift stays in the body.
@@ -199,16 +219,22 @@ public sealed class IrOptimizerLoopInvariantTests
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
         IrFunction result = optimized.Resolve(function.Id);
-        AssertSameOutcome(original, optimized, function.Id, traps, U32(5), I32(count), U32(9), U32(n));
+        Check(0u, 40, false);
+        Check(2u, 3, false);
+        Check(2u, 40, true);
+
         Assert.Equal(original.Resolve(function.Id).Locals.Count, result.Locals.Count);
         Assert.True(Contains(Loop(result), BinaryOperation.ShiftLeft));
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture) + "_" + count.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint n, int count, bool traps)
+        {
+            AssertSameOutcome(original, optimized, function.Id, traps, U32(5), I32(count), U32(9), U32(n));
+        }
     }
 
-    [Theory]
-    [InlineData(0u)]
-    [InlineData(3u)]
-    public async Task UnknownCallIsNotHoisted(uint n)
+    [Fact]
+    public async Task UnknownCallIsNotHoisted()
     {
         // Before: while (i < n) { acc = acc + (next(a) ^ b); i = i + 1 }, with next of unknown effects
         // After: every iteration still calls next, once each and in order.
@@ -226,21 +252,26 @@ public sealed class IrOptimizerLoopInvariantTests
 
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
-        List<uint> expectedCalls = new List<uint>();
-        List<uint> actualCalls = new List<uint>();
-        IrLiteral expected = new IrInterpreter(original, (_, arguments) => Record(expectedCalls, arguments)).Invoke(function.Id, U32(4), U32(1), U32(n));
-        IrLiteral actual = new IrInterpreter(optimized, (_, arguments) => Record(actualCalls, arguments)).Invoke(function.Id, U32(4), U32(1), U32(n));
-        Assert.Equal(expected, actual);
-        Assert.Equal((int)n, actualCalls.Count);
-        Assert.Equal(expectedCalls, actualCalls);
+        Check(0u);
+        Check(3u);
+
         Assert.Equal(original.Resolve(function.Id).Locals.Count, optimized.Resolve(function.Id).Locals.Count);
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint n)
+        {
+            List<uint> expectedCalls = new List<uint>();
+            List<uint> actualCalls = new List<uint>();
+            IrLiteral expected = new IrInterpreter(original, (_, arguments) => Record(expectedCalls, arguments)).Invoke(function.Id, U32(4), U32(1), U32(n));
+            IrLiteral actual = new IrInterpreter(optimized, (_, arguments) => Record(actualCalls, arguments)).Invoke(function.Id, U32(4), U32(1), U32(n));
+            Assert.Equal(expected, actual);
+            Assert.Equal((int)n, actualCalls.Count);
+            Assert.Equal(expectedCalls, actualCalls);
+        }
     }
 
-    [Theory]
-    [InlineData(0u)]
-    [InlineData(3u)]
-    public async Task TotalCallIsHoistedAndEvaluatedOnce(uint n)
+    [Fact]
+    public async Task TotalCallIsHoistedAndEvaluatedOnce()
     {
         // Before: while (i < n) { acc = acc + (total(a) ^ b); i = i + 1 }, with total a pure and total function
         // After: total(a) is computed once before the loop, even when the loop does not run.
@@ -260,15 +291,22 @@ public sealed class IrOptimizerLoopInvariantTests
         IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => IrFunctionEffects.Pure | IrFunctionEffects.Total };
 
         IrProgram optimized = IrOptimizer.Optimize(original, options);
-        List<uint> expectedCalls = new List<uint>();
-        List<uint> actualCalls = new List<uint>();
-        IrLiteral expected = new IrInterpreter(original, (_, arguments) => Record(expectedCalls, arguments)).Invoke(function.Id, U32(4), U32(1), U32(n));
-        IrLiteral actual = new IrInterpreter(optimized, (_, arguments) => Record(actualCalls, arguments)).Invoke(function.Id, U32(4), U32(1), U32(n));
-        Assert.Equal(expected, actual);
-        Assert.Equal((int)n, expectedCalls.Count);
-        Assert.Single(actualCalls);
+        Check(0u);
+        Check(3u);
+
         Assert.Equal(original.Resolve(function.Id).Locals.Count + 1, optimized.Resolve(function.Id).Locals.Count);
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture), options: options);
+        await VerifyProgramAsync(original, optimized, options: options);
+
+        void Check(uint n)
+        {
+            List<uint> expectedCalls = new List<uint>();
+            List<uint> actualCalls = new List<uint>();
+            IrLiteral expected = new IrInterpreter(original, (_, arguments) => Record(expectedCalls, arguments)).Invoke(function.Id, U32(4), U32(1), U32(n));
+            IrLiteral actual = new IrInterpreter(optimized, (_, arguments) => Record(actualCalls, arguments)).Invoke(function.Id, U32(4), U32(1), U32(n));
+            Assert.Equal(expected, actual);
+            Assert.Equal((int)n, expectedCalls.Count);
+            Assert.Single(actualCalls);
+        }
     }
 
     [Fact]
@@ -302,10 +340,8 @@ public sealed class IrOptimizerLoopInvariantTests
         await VerifyProgramAsync(original, optimized, options: options);
     }
 
-    [Theory]
-    [InlineData(0u, 0u)]
-    [InlineData(2u, 1u)]
-    public async Task LoopThatRunsZeroTimesIsUnchanged(uint n, uint b)
+    [Fact]
+    public async Task LoopThatRunsZeroTimesIsUnchanged()
     {
         // Before: while (i < n) { acc = acc + ((a / b) ^ c) + ((a * 3) ^ c); i = i + 1 }
         // After: the total (a * 3) ^ c is hoisted and the division, which traps for b = 0, stays in the body. n = 0 with b = 0 must not trap.
@@ -324,11 +360,18 @@ public sealed class IrOptimizerLoopInvariantTests
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
         IrFunction result = optimized.Resolve(function.Id);
-        AssertSameOutcome(original, optimized, function.Id, false, U32(100), U32(b), U32(9), U32(n));
+        Check(0u, 0u);
+        Check(2u, 1u);
+
         Assert.Equal(original.Resolve(function.Id).Locals.Count + 1, result.Locals.Count);
         Assert.True(Contains(Loop(result), BinaryOperation.Divide));
         Assert.False(Contains(Loop(result), BinaryOperation.Multiply));
-        await VerifyProgramAsync(original, optimized, n.ToString(CultureInfo.InvariantCulture));
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(uint n, uint b)
+        {
+            AssertSameOutcome(original, optimized, function.Id, false, U32(100), U32(b), U32(9), U32(n));
+        }
     }
 
     private static IrLiteral Record(List<uint> calls, IReadOnlyList<IrLiteral> arguments)
