@@ -63,9 +63,9 @@ Setting `StringAnalyzerConfig.Selection` to `StringHashSelection.CostModel` repl
 
 1. use the lower collision count of the base table and any eligible rounded table. Without `StructureSettings`, use the simulated count.
 2. keep the candidates within `CollisionTolerancePercent` of the fewest collisions, exactly as the benchmark selection does.
-3. pick the lowest `HashCost.Estimate()` among them. Ties go to fewer collisions and then to the earlier candidate.
+3. rank by estimated cost weighted by encoded key length. Break ties by fewer collisions, then candidate order.
 
-`HashCost` walks the hash IR and sums operation weights: 1 for a read or a simple binary operation, 1 for a branch, 2 for a table lookup, 3 for a multiply and 20 for a divide or modulo. Conversions, literals and variable accesses are free. A loop is charged its body once per iteration, where the iteration count is the average encoded key length divided by the largest constant step in the body. Of the two sides of a conditional, the more expensive one is counted. The weights are target independent and have not been calibrated against measurements.
+`HashCost` weights reads, simple operations, and branches at 1, lookups at 2, multiplies at 3, and division or modulo at 20. Conversions, literals, and variable reads are free. Length facts resolve checks and counted loops. Unknown loops use the largest constant step, and unknown branches use the costlier path.
 
 After selection, `HashData.Create()` computes final hash codes and the final table size using `HashTableCapacityFactor`, optional bucket-size optimization, and optional power-of-two modulo rounding. `HashData.HashCodesPerfect` means there are no collisions after applying the final table modulo, which allows `StringStructures` to choose `HashTablePerfect`.
 

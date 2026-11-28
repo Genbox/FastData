@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Genbox.FastData.Config;
 using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Enums;
@@ -90,7 +91,7 @@ internal static class HashBenchmark
         return qualifying.OrderBy(static candidate => candidate.Time).ThenByDescending(static candidate => candidate.Fitness).First();
     }
 
-    /// <summary>Selects the candidate with the lowest estimated cost among those within the collision tolerance. Nothing is timed, so the same candidates always give the same result.</summary>
+    /// <summary>Selects the lowest-cost candidate within collision tolerance, weighted by key length.</summary>
     /// <param name="candidates">The candidates, in the order ties are resolved.</param>
     /// <param name="sim">The simulator that holds the encoded keys.</param>
     /// <param name="collisionTolerancePercent">The maximum percentage increase over the fewest collisions a candidate may have.</param>
@@ -100,12 +101,14 @@ internal static class HashBenchmark
         if (candidates.Count == 0)
             throw new InvalidOperationException("No string hash candidates were produced.");
 
-        long totalLength = 0;
-
+        Dictionary<int, int> lengthCounts = new Dictionary<int, int>();
         foreach (byte[] key in sim.EncodedData)
-            totalLength += key.Length;
+            CollectionsMarshal.GetValueRefOrAddDefault(lengthCounts, key.Length, out _)++;
 
-        int averageLength = sim.EncodedData.Length == 0 ? 0 : (int)(totalLength / sim.EncodedData.Length);
+        // Accumulate weighted costs in the same order regardless of key order.
+        KeyValuePair<int, int>[] lengths = lengthCounts.ToArray();
+        Array.Sort(lengths, static (left, right) => left.Key.CompareTo(right.Key));
+
         HashData.CollisionLayout? selectionLayout = structureSettings == null ? null : HashData.GetSelectionLayout(sim.EncodedData.Length, structureSettings);
         int[] collisions = new int[candidates.Count];
         int minCollisions = int.MaxValue;
@@ -130,9 +133,9 @@ internal static class HashBenchmark
                 continue;
 
             Candidate candidate = candidates[i];
-            candidate.Cost = HashCost.Estimate(candidate.Program, averageLength);
+            candidate.Cost = HashCost.EstimateAverage(candidate.Program, lengths, sim.EncodedData.Length);
 
-            // Earlier candidates win ties, so the result does not depend on anything but the candidate order.
+            // Within the same cost, prefer fewer collisions, then the earlier candidate.
             if (best == -1 || candidate.Cost < candidates[best].Cost || (candidate.Cost <= candidates[best].Cost && collisions[i] < collisions[best]))
                 best = i;
         }
