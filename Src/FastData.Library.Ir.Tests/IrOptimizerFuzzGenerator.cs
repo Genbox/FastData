@@ -11,8 +11,8 @@ using static IrFactory;
 /// <summary>Builds random single-function IR programs with heavy subexpression sharing. Loops are bounded by construction.</summary>
 internal sealed class IrOptimizerFuzzGenerator(Random random)
 {
-    private static readonly IrType[] _integerTypes = [IrType.U8, IrType.U32, IrType.U64, IrType.I32, IrType.I8];
-    private static readonly IrType[] _parameterTypes = [IrType.U32, IrType.U32, IrType.U64, IrType.U8, IrType.I32, IrType.I32, IrType.I8, IrType.Bool, IrType.Bool, IrType.Bool];
+    private static readonly IrType[] _integerTypes = [IrType.U8, IrType.U16, IrType.U32, IrType.U64, IrType.I8, IrType.I16, IrType.I32, IrType.I64];
+    private static readonly IrType[] _parameterTypes = [IrType.U32, IrType.U32, IrType.U64, IrType.U8, IrType.I32, IrType.I32, IrType.I8, IrType.Bool, IrType.Bool, IrType.Bool, IrType.U16, IrType.I16, IrType.I64];
     private static readonly BinaryOperation[] _arithmetic = [BinaryOperation.Add, BinaryOperation.Subtract, BinaryOperation.Multiply, BinaryOperation.And, BinaryOperation.Or, BinaryOperation.ExclusiveOr];
     private static readonly BinaryOperation[] _comparisons = [BinaryOperation.Equal, BinaryOperation.NotEqual, BinaryOperation.LessThan, BinaryOperation.LessThanOrEqual, BinaryOperation.GreaterThan, BinaryOperation.GreaterThanOrEqual];
 
@@ -121,6 +121,37 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
         return builder.Build();
     }
 
+    // These generated prefix programs go through the same interpreter/replay and
+    // once/twice symbolic verification as the random cases. Coverage is measured
+    // from execution, so unreachable syntax cannot satisfy the requirements.
+    internal IrProgram BuildCoverage(int index)
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        PureId = builder.ExternalFunction("pure", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        TotalId = builder.ExternalFunction("total", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        UnknownId = builder.ExternalFunction("unk", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        IrFunctionBuilder function = builder.Function("Coverage", IrType.U32);
+        FunctionId = function.Id;
+        for (int i = 0; i < _parameterTypes.Length; i++)
+            GetVariables(_parameterTypes[i]).Add(function.Parameter("p" + i, _parameterTypes[i]));
+
+        IrVariableId value = function.Local("value", IrType.U32);
+        IrVariableId counter = function.Local("counter", IrType.U32);
+        IrExpression input = Read(new IrVariableId(0, IrType.U32));
+        IrBlock body = index switch
+        {
+            -4 => Block(Assign(value, Add(Call(PureId, U32(0)), Call(TotalId, input))), Assign(counter, U32(0)),
+                While(Less(Read(counter), U32(3)), Assign(counter, Add(Read(counter), U32(1))),
+                    If(Equal(Read(counter), U32(1)), new IrContinueStatement()),
+                    Assign(value, Add(Read(value), Call(UnknownId, input))), new IrBreakStatement()), Return(Read(value))),
+            -3 => Block(Return(Call(PureId, U32(3)))),
+            -2 => Block(Return(Call(TotalId, input))),
+            _ => Block(Assign(value, Call(UnknownId, input)), Return(Call(UnknownId, input)))
+        };
+        function.Define(body);
+        return builder.Build();
+    }
+
     // Locals and parameters that are reassigned across statements, in branches and in loops, with values that often repeat earlier expressions.
     private void BuildDataflowBody(IrFunctionBuilder function, IrType returnType, List<IrStatement> body)
     {
@@ -225,10 +256,12 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
             Assigned(statement, assigned);
 
         int count = random.Next(1, 3);
+        IrVariableId[] destinations = Enumerable.Range(0, count).Select(_ => GetRandomVariable()).Where(variable => variable != counter).ToArray();
+        foreach (IrVariableId destination in destinations)
+            assigned.Add(destination.Value);
 
-        for (int k = 0; k < count; k++)
+        foreach (IrVariableId v in destinations)
         {
-            IrVariableId v = GetRandomVariable();
 
             // The counter is only assigned by the loop's own increment, which is what bounds the loop.
             if (v == counter)
@@ -372,7 +405,7 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
             3 => mask >> 1,
             4 => (mask >> 1) + 1,
             5 => (ulong)random.Next(0, 9),
-            _ => (ulong)random.NextInt64()
+            _ => RandomBits()
         };
 
         return IntegerBits(type, v & mask);
@@ -474,6 +507,13 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
             return Binary(random.Next(2) == 0 ? BinaryOperation.Divide : BinaryOperation.Modulo, CreateExpression(type, depth - 1), CreateExpression(type, depth - 1));
 
         return Binary(_arithmetic[random.Next(_arithmetic.Length)], CreateExpression(type, depth - 1), CreateExpression(type, depth - 1));
+    }
+
+    private ulong RandomBits()
+    {
+        Span<byte> bytes = stackalloc byte[8];
+        random.NextBytes(bytes);
+        return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes);
     }
 
     private IrLiteral CreateSmallLiteral(IrType type) => IntegerBits(type, (ulong)random.Next(0, 10) & Mask(type));
