@@ -77,13 +77,34 @@ impl FastData
     {
         let mut fdVariable2: i32 = Default::default();
         let mut fdVariable3: u64 = Default::default();
+        let mut fdVariable4: i32 = Default::default();
+        let mut fdVariable5: i32 = Default::default();
         fdVariable2 = 0i32;
         fdVariable3 = 352654597u64;
-        while ((fdVariable1 > 0i32))
+        if ((fdVariable1 >= 4i32))
         {
+            fdVariable4 = (((fdVariable1 as u32)).wrapping_sub(4u32) as i32);
+            while ((fdVariable2 <= fdVariable4))
+            {
+                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[(fdVariable2) as usize] as u32) as u64));
+                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64));
+                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64));
+                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(3u32) as i32)) as usize] as u32) as u64));
+                fdVariable2 = (((fdVariable2 as u32)).wrapping_add(4u32) as i32);
+            }
+        }
+        if ((fdVariable2 < fdVariable1))
+        {
+            fdVariable5 = (((fdVariable1 as u32)).wrapping_sub((fdVariable2 as u32)) as i32);
             fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[(fdVariable2) as usize] as u32) as u64));
-            fdVariable2 = (((fdVariable2 as u32)).wrapping_add(1u32) as i32);
-            fdVariable1 = (((fdVariable1 as u32)).wrapping_sub(1u32) as i32);
+            if ((fdVariable5 > 1i32))
+            {
+                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64));
+            }
+            if ((fdVariable5 > 2i32))
+            {
+                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64));
+            }
         }
         fdVariable3 = ((fdVariable3).wrapping_mul(1566083941u64)).wrapping_add(352654597u64);
         return fdVariable3;

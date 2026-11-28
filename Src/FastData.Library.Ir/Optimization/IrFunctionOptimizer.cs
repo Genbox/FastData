@@ -38,6 +38,8 @@ internal sealed class IrFunctionOptimizer
         IrLoopInvariants invariants = new IrLoopInvariants(_context, blocks, SharingWeight, Temporary);
         IrDeadStores dead = new IrDeadStores(_context, blocks, _source.Parameters.Count);
         IrBlock body = _source.Body;
+        if (_context.Options.SerialHashReads is {} reads)
+            body = IrSerialHashLoop.Rewrite(body, reads, Temporary);
 
         // Each pass can expose work for the others, e.g. a propagated constant folds a branch and a reused value becomes a copy.
         for (int pass = 0; pass < MaxPasses; pass++)

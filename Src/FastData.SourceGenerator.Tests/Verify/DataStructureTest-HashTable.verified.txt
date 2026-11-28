@@ -96,13 +96,28 @@ internal static class StaticData
         {
             int fdVariable2 = default!;
             ulong fdVariable3 = default!;
+            ulong fdVariable4 = default!;
+            int fdVariable5 = default!;
             fdVariable2 = 0;
             fdVariable3 = 352654597UL;
-            while ((fdVariable1 > 0))
+            if ((fdVariable1 >= 4))
+            {
+                fdVariable5 = ((int)(((uint)fdVariable1) - 4U));
+                while ((fdVariable2 <= fdVariable5))
+                {
+                    fdVariable4 = ((ulong)ReadU32(fdVariable0, fdVariable2));
+                    fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ (fdVariable4 & 65535UL));
+                    fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ (fdVariable4 >> 16));
+                    fdVariable2 = ((int)(((uint)fdVariable2) + 4U));
+                }
+            }
+            if ((fdVariable2 < fdVariable1))
             {
                 fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ ((ulong)ReadU16(fdVariable0, fdVariable2)));
-                fdVariable2 = ((int)(((uint)fdVariable2) + 2U));
-                fdVariable1 = ((int)(((uint)fdVariable1) - 2U));
+                if ((((int)(((uint)fdVariable1) - ((uint)fdVariable2))) > 2))
+                {
+                    fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ ((ulong)ReadU16(fdVariable0, ((int)(((uint)fdVariable2) + 2U)))));
+                }
             }
             fdVariable3 = ((fdVariable3 * 1566083941UL) + 352654597UL);
             return fdVariable3;
@@ -110,4 +125,6 @@ internal static class StaticData
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint ReadU16(string text, int offset) => Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint ReadU32(string text, int offset) => Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
 }

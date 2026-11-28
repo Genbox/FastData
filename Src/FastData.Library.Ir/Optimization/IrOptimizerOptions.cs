@@ -5,6 +5,8 @@ namespace Genbox.FastData.Library.Ir.Optimization;
 /// <summary>Execution facts and resource limits for generic IR optimization.</summary>
 public sealed class IrOptimizerOptions
 {
+    internal IrSerialHashReadBuiltins? SerialHashReads { get; init; }
+
     /// <summary>Describes external functions. Unspecified functions are treated as unknown; defined functions are analyzed from their bodies.</summary>
     public Func<IrFunctionId, IrFunctionEffects>? FunctionEffects { get; init; }
 

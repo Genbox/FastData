@@ -29,7 +29,9 @@ public class StringHashTests
     public static TheoryData<StringHashFunc, bool, string, ulong> GetDefaultHashSpecs() => new TheoryData<StringHashFunc, bool, string, ulong>
     {
         { DefaultStringHash.UTF16Instance.GetProgram().Compile(), true, "hello world", 16317555765854685474 },
-        { DefaultStringHash.UTF8Instance.GetProgram().Compile(), false, "hello world", 16317555765854685474 }
+        { DefaultStringHash.UTF8Instance.GetProgram().Compile(), false, "hello world", 16317555765854685474 },
+        { DefaultStringHash.UTF16Instance.GetProgram().Compile(), true, "Aé𝄞", 16751004610233888132 },
+        { DefaultStringHash.UTF8Instance.GetProgram().Compile(), false, "Aé𝄞", 4192241085352435257 }
     };
 
     public static TheoryData<string, ulong> GetGoXxHash64Specs() => new TheoryData<string, ulong>

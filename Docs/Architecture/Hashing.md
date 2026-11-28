@@ -72,7 +72,7 @@ After selection, `HashData.Create()` computes final hash codes and the final tab
 
 ## Default Hash
 
-`DefaultStringHash` is the safe baseline and fallback. It hashes the whole encoded input one unit at a time with a DJB2-like mixer:
+`DefaultStringHash` mixes encoding units in order. Shared IR groups four byte reads for ASCII and UTF-8 or pairs UTF-16 reads, then handles the remainder with a bounded tail.
 
 * initial seed: `352654597`
 * mixer: `(((hash << 5) | (hash >> 27)) + hash) ^ read`
@@ -193,7 +193,7 @@ Limits:
 
 `IrHashBuilder` constructs typed FastData IR from hash specifications. There are two paths:
 
-* `BuildOneByOne()` emits the simple serial loop used by `DefaultStringHash`.
+* `BuildOneByOne()` and `BuildOneByOneWithFinalizer()` emit serial loops. Shared IR unrolls them before scoring, compilation, or import.
 * `Build()` emits segment-based hashes used by brute-force and genetic hashes.
 
 For fixed-size segments, `Build()` emits straight-line reads in 8, 4, 2, and 1 byte chunks. Left-aligned segments read from a constant offset. Right-aligned segments compute the offset from `length`.

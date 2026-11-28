@@ -14,13 +14,12 @@ using static IrFactory;
 
 internal static class IrHashBuilder
 {
-    /// <summary>Produces a hash IR that reads the whole input one encoding unit at a time.</summary>
-    /// <remarks>This intentionally emits a simple serial loop. Use it for default/debug scenarios where preserving the byte/code-unit order is more important than throughput.</remarks>
+    /// <summary>Produces a serial hash that mixes every encoding unit in input order.</summary>
     internal static HashProgram BuildOneByOne(ulong initialSeed, Mixer mixer, Avalanche avalanche, GeneratorEncoding encoding, bool ignoreCase = false)
     {
         (HashBuildContext context, List<IrStatement> statements, IrVariableExpression hash) = BuildOneByOneBody(initialSeed, mixer, encoding, ignoreCase);
         statements.Add(Assign(hash, avalanche(hash)));
-        return context.Finish(statements, hash);
+        return context.Finish(statements, hash, unrollSerialLoop: true);
     }
 
     /// <summary>Produces a serial hash with the standard 64-bit avalanche finalizer.</summary>
@@ -28,7 +27,7 @@ internal static class IrHashBuilder
     {
         (HashBuildContext context, List<IrStatement> statements, IrVariableExpression hash) = BuildOneByOneBody(initialSeed, mixer, encoding, ignoreCase);
         IrExpression result = AvalancheNumericHash.Finalize(context, statements, hash);
-        return context.Finish(statements, result);
+        return context.Finish(statements, result, unrollSerialLoop: true);
     }
 
     private static (HashBuildContext Context, List<IrStatement> Statements, IrVariableExpression Hash) BuildOneByOneBody(ulong initialSeed, Mixer mixer, GeneratorEncoding encoding, bool ignoreCase)
@@ -48,14 +47,9 @@ internal static class IrHashBuilder
         ];
 
         int size = StringHelper.GetSize(encoding);
-
-        // while (length > 0)
-        IrLoopStatement loop = new IrLoopStatement(Greater(length, Constant(0)),
-            Block(Assign(hash, mixer(hash, GetReadFunc(input, offset, size, ignoreCase))),
-                AddAssign(offset, Constant(size)),
-                SubtractAssign(length, Constant(size))));
-
-        statements.Add(loop);
+        statements.Add(While(Less(offset, length),
+            Assign(hash, mixer(hash, GetReadFunc(input, offset, size, ignoreCase))),
+            AddAssign(offset, Constant(size))));
 
         return (context, statements, hash);
     }

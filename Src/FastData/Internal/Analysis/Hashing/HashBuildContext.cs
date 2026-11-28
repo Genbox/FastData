@@ -11,6 +11,11 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
     // Declarations carry names and types, not runtime state. IDs remain local to each function.
     private static readonly IrVariable[] _stringParameters = [new IrVariable("data", IrType.ArrayOf(IrType.U8)), new IrVariable("length", IrType.I32)];
     private static readonly IrOptimizerOptions _optimizerOptions = new IrOptimizerOptions { FunctionEffects = static id => id.Value >= 0 && id.Value < HashRead.Count ? IrFunctionEffects.Pure : IrFunctionEffects.None };
+    private static readonly IrOptimizerOptions _serialOptimizerOptions = new IrOptimizerOptions
+    {
+        FunctionEffects = _optimizerOptions.FunctionEffects,
+        SerialHashReads = new IrSerialHashReadBuiltins(HashRead.FromSize(1).Id, HashRead.FromSize(2).Id, HashRead.FromSize(4).Id)
+    };
     private readonly List<IrVariable> _locals = new List<IrVariable>();
     private readonly IrVariable[] _parameters = parameters;
     private List<IrData>? _data;
@@ -38,14 +43,15 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
     }
 
     /// <summary>Completes the hash. Fitness counts are taken directly from the IR, independent of how it was constructed.</summary>
-    internal HashProgram Finish(List<IrStatement> statements, IrExpression result)
+    internal HashProgram Finish(List<IrStatement> statements, IrExpression result, bool unrollSerialLoop = false)
     {
         List<IrStatement> bodyStatements = new List<IrStatement>(statements.Count + 1);
         bodyStatements.AddRange(statements);
         bodyStatements.Add(new IrReturnStatement(result));
         IrBlock body = new IrBlock(bodyStatements);
         IrFunction function = new IrFunction("Hash", IrType.U64, _parameters, _locals.ToArray(), body);
-        function = IrOptimizer.Optimize(function, _optimizerOptions);
+        IrOptimizerOptions options = unrollSerialLoop ? _serialOptimizerOptions : _optimizerOptions;
+        function = IrOptimizer.Optimize(function, options);
         (int nodes, int operations) = Count(function.Body);
         nodes += 1 + function.Parameters.Count + function.Locals.Count;
         return new HashProgram(function, _data?.ToArray() ?? [], nodes, operations);

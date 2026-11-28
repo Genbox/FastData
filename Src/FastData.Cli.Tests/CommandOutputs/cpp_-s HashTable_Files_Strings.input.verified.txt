@@ -96,13 +96,34 @@ class FastData
     {
         std::int32_t fdVariable2{};
         std::uint64_t fdVariable3{};
+        std::int32_t fdVariable4{};
+        std::int32_t fdVariable5{};
         fdVariable2 = static_cast<std::int32_t>(0);
         fdVariable3 = 352654597ULL;
-        while ((fdVariable1 > static_cast<std::int32_t>(0)))
+        if ((fdVariable1 >= static_cast<std::int32_t>(4)))
         {
+            fdVariable4 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) - 4U));
+            while ((fdVariable2 <= fdVariable4))
+            {
+                fdVariable3 = ((((fdVariable3 << static_cast<std::int32_t>(5)) | (fdVariable3 >> static_cast<std::int32_t>(27))) + fdVariable3) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdVariable0, fdVariable2)));
+                fdVariable3 = ((((fdVariable3 << static_cast<std::int32_t>(5)) | (fdVariable3 >> static_cast<std::int32_t>(27))) + fdVariable3) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdVariable0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable2) + 1U)))));
+                fdVariable3 = ((((fdVariable3 << static_cast<std::int32_t>(5)) | (fdVariable3 >> static_cast<std::int32_t>(27))) + fdVariable3) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdVariable0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable2) + 2U)))));
+                fdVariable3 = ((((fdVariable3 << static_cast<std::int32_t>(5)) | (fdVariable3 >> static_cast<std::int32_t>(27))) + fdVariable3) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdVariable0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable2) + 3U)))));
+                fdVariable2 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable2) + 4U));
+            }
+        }
+        if ((fdVariable2 < fdVariable1))
+        {
+            fdVariable5 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) - static_cast<std::uint32_t>(fdVariable2)));
             fdVariable3 = ((((fdVariable3 << static_cast<std::int32_t>(5)) | (fdVariable3 >> static_cast<std::int32_t>(27))) + fdVariable3) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdVariable0, fdVariable2)));
-            fdVariable2 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable2) + 1U));
-            fdVariable1 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) - 1U));
+            if ((fdVariable5 > static_cast<std::int32_t>(1)))
+            {
+                fdVariable3 = ((((fdVariable3 << static_cast<std::int32_t>(5)) | (fdVariable3 >> static_cast<std::int32_t>(27))) + fdVariable3) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdVariable0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable2) + 1U)))));
+            }
+            if ((fdVariable5 > static_cast<std::int32_t>(2)))
+            {
+                fdVariable3 = ((((fdVariable3 << static_cast<std::int32_t>(5)) | (fdVariable3 >> static_cast<std::int32_t>(27))) + fdVariable3) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdVariable0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable2) + 2U)))));
+            }
         }
         fdVariable3 = ((fdVariable3 * 1566083941ULL) + 352654597ULL);
         return fdVariable3;
