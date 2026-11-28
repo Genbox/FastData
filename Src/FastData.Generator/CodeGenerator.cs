@@ -91,8 +91,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
             XorUnitBitmap = optimizeEarlyExits,
             ShortAsciiPrefixBuiltins = prefix,
             ConditionalLookup = conditionalLookup ? (lowered.Lookup.Contract.FindFunctionId, lowered.Lookup.Contract.Values == null) : null,
-            BoundedBitmapMasks = optimizeEarlyExits,
-            OmitBitmapCoveredGaps = optimizeEarlyExits,
+            BoundedBitmapMasks = optimizeEarlyExits && frontendStructure != StructureType.KeyLengthBuckets,
             FixedLengthHash = lowered.StringHashFunctionId is {} hash ? (lowered.Lookup.Contract.FindFunctionId, hash) : null,
             FunctionEffects = id => raw.ResolveCallable(id) is IrExternalFunction external && IrBuiltins.TryGetOperation(external.Symbol, out _)
                 ? IrFunctionEffects.Pure

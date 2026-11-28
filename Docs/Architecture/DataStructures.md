@@ -178,7 +178,7 @@ Identity-hashed integer lookups compare the stored key directly. Empty slots hol
 
 `KeyLength` uses string length as the index when every key length is unique and the length range is dense enough. The generated key table has one slot for every length in `[minLength, maxLength]`, so gaps still consume key slots. Empty length slots do not add string payload. With values, it also emits a type-reduced unsigned offset array of length `L = maxLength - minLength + 1` and a compact value array of length `n`, but value-related storage is not included above.
 
-`KeyLengthBuckets` groups keys contiguously by encoded length and scans only the matching bucket. It stores one start offset per length plus a terminal offset. Automatic selection considers it when there is more than one occupied length, at most five keys share a length and at least 20% of lengths in the observed range are occupied.
+`KeyLengthBuckets` groups keys contiguously by encoded length and scans only the matching bucket. The lowerer checks the bucket offsets and can unroll scans of up to five keys or pack adjacent byte offsets. When the preceding length guards prove that a bucket exists, the emitted lookup can compute regular or periodic offsets directly. The reference lookup retains the original offset table and scan. Automatic selection requires more than one occupied length, at most five keys per length, and at least 20% occupancy across the observed length range.
 
 ## Range
 

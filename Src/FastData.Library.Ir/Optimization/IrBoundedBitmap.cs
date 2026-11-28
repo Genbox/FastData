@@ -46,7 +46,7 @@ internal static class IrBoundedBitmap
         ulong allowed = BitOperations.RotateRight(test.Word, (int)(start & 63)) & (ulong.MaxValue >> (63 - (int)width.Value));
         // An excluded interval is redundant when the bitmap already rejects every residue it contains.
         if (bounds.Operation == (and ? BinaryOperation.GreaterThan : BinaryOperation.LessThanOrEqual))
-            return options.OmitBitmapCoveredGaps && allowed == 0 ? bitmap : null;
+            return options.BoundedBitmapMasks && allowed == 0 ? bitmap : null;
 
         if (allowed == 0)
             return Bool(!and);

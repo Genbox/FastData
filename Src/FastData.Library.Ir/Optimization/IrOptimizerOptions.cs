@@ -14,7 +14,6 @@ public sealed class IrOptimizerOptions
     internal (IrFunctionId Lookup, IrFunctionId Hash)? FixedLengthHash { get; init; }
     internal (IrFunctionId Function, bool MembershipOnly)? ConditionalLookup { get; init; }
     internal bool BoundedBitmapMasks { get; init; }
-    internal bool OmitBitmapCoveredGaps { get; init; }
 
     /// <summary>Describes external functions. Unspecified functions are treated as unknown; defined functions are analyzed from their bodies.</summary>
     public Func<IrFunctionId, IrFunctionEffects>? FunctionEffects { get; init; }

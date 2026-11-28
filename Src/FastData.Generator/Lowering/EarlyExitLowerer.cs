@@ -5,6 +5,7 @@ using Genbox.FastData.Generators.EarlyExits;
 using Genbox.FastData.Library.Ir.Interop;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
+using Genbox.FastData.Library.Ir.Optimization;
 
 namespace Genbox.FastData.Generator.Lowering;
 
@@ -68,6 +69,17 @@ internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExit
             statements[index] = guard;
 
         return new IrBlock(statements);
+    }
+
+    internal bool GuardsLengthRange(int minimum, long maximum)
+    {
+        if (_length is not IrVariableExpression length)
+            return false;
+
+        // Cached reads in the rejection prefix have a single assignment. A successful text length is nonnegative.
+        IrOptimizationContext context = new IrOptimizationContext(new IrOptimizerOptions(), builder.Program.Text.Encoding);
+        IrValueRange surviving = IrRangePropagation.AfterRejections(length, body.OfType<IrIfStatement>(), new IrExpressionReducer(context));
+        return (minimum == 0 || surviving.Min >= minimum) && surviving.Max <= maximum;
     }
 
     private IrExpression Cache(string name, IrExpression value)

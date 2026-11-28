@@ -15,7 +15,6 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
     internal IrOptimizerOptions Options => options;
     internal IrTextEncoding Encoding => encoding;
     internal IrLiteral? GetDataValue(IrDataId id) => program?.Resolve(id).Value;
-
     internal IrExpression Intern(IrExpression expression)
     {
         if (_interned.TryGetValue(expression, out IrExpression? existing))
