@@ -17,7 +17,7 @@ public abstract record DataConfig
     /// <summary>Gets or sets generated data-structure capabilities required by the caller.</summary>
     public StructureCapability RequiredCapability { get; init; }
 
-    /// <summary>Gets or sets the structure type to create instead of selecting one automatically, or <see cref="StructureType.Auto" /> for automatic selection.</summary>
+    /// <summary>Gets or sets the structure type to create instead of selecting one automatically, or <see cref="StructureType.Auto" /> for automatic selection. Explicit <see cref="StructureType.BloomFilter" /> selection also requires <see cref="AllowApproximation" />.</summary>
     public StructureType StructureTypeOverride { get; init; } = StructureType.Auto;
 
     /// <summary>Gets or sets a value indicating whether data structures use the smallest possible internal data types to reduce memory.</summary>

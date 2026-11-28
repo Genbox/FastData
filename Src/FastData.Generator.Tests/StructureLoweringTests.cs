@@ -77,7 +77,7 @@ public class StructureLoweringTests
 
         foreach (bool disabled in new[] { true, false })
         {
-            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = new EarlyExitConfig { Disabled = disabled } };
+            NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = structure, AllowApproximation = structure == StructureType.BloomFilter, EarlyExitConfig = new EarlyExitConfig { Disabled = disabled } };
             PreparingGenerator doubles = new PreparingGenerator();
             FastDataGenerator.Generate(keys, config, doubles);
             PreparingGenerator singles = new PreparingGenerator();

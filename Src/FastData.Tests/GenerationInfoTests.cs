@@ -18,7 +18,7 @@ public class GenerationInfoTests
     public void AnalysisDescribesGeneratedMembershipStorage(StructureType structure)
     {
         int[] keys = [1, 65, 130, 194, 256];
-        GenerationInfo<int> info = FastDataGenerator.Analyze(keys, new NumericDataConfig { StructureTypeOverride = structure });
+        GenerationInfo<int> info = FastDataGenerator.Analyze(keys, new NumericDataConfig { StructureTypeOverride = structure, AllowApproximation = structure == StructureType.BloomFilter });
         CapturingGenerator generator = new CapturingGenerator();
         GenerationResult result = FastDataGenerator.Generate(info, generator);
 
@@ -89,7 +89,7 @@ public class GenerationInfoTests
     [Fact]
     public void NumericStructuresShareDefaultHashAnalysisAndSeparateBloomHashing()
     {
-        GenerationInfo<int> info = FastDataGenerator.Analyze(new[] { 1, 2, 3 }, new NumericDataConfig { StructureTypeOverride = StructureType.Array });
+        GenerationInfo<int> info = FastDataGenerator.Analyze(new[] { 1, 2, 3 }, new NumericDataConfig { StructureTypeOverride = StructureType.Array, AllowApproximation = true });
         GenerationInfo<int> table = FastDataGenerator.Analyze(info, StructureType.HashTable);
         GenerationInfo<int> bloom = FastDataGenerator.Analyze(info, StructureType.BloomFilter);
         NumericAnalysis<int> analysis = Assert.IsType<NumericAnalysis<int>>(info.Analysis);
@@ -107,7 +107,7 @@ public class GenerationInfoTests
     [Fact]
     public void StringStructuresShareDefaultHashAnalysisAndKeepSpecializedHashes()
     {
-        GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable });
+        GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable, AllowApproximation = true });
         GenerationInfo<string> bloom = FastDataGenerator.Analyze(info, StructureType.BloomFilter);
         GenerationInfo<string> constMap = FastDataGenerator.Analyze(info, StructureType.ConstMap);
         StringAnalysis analysis = Assert.IsType<StringAnalysis>(info.Analysis);

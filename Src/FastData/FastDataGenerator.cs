@@ -527,6 +527,9 @@ public static partial class FastDataGenerator
 
     private static StructureCapability GetRequiredCapabilities(DataConfig cfg, bool hasValues)
     {
+        if (cfg.StructureTypeOverride == StructureType.BloomFilter && !cfg.AllowApproximation)
+            throw new InvalidOperationException("BloomFilter requires AllowApproximation = true because membership results may contain false positives.");
+
         if (!hasValues && cfg.RequiredCapability.HasFlag(StructureCapability.KeyValueLookup))
             throw new InvalidOperationException("KeyValueLookup requires values. Use GenerateKeyed or provide a values file.");
 

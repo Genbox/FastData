@@ -191,6 +191,11 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
         bool ignoreCase = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.IgnoreCase)).Value.Value is true;
         object? levelArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.AnalysisLevel)).Value.Value;
 
+        int structure = structureArg == null ? 0 : Convert.ToInt32(structureArg, CultureInfo.InvariantCulture);
+
+        if (structure == (int)StructureType.BloomFilter)
+            return CreateConfigurationDiagnostic(location, "FastData attributes generate exact lookups and do not enable approximation. BloomFilter requires AllowApproximation in the runtime generation API.");
+
         if (runtimeKeyType != typeof(string))
         {
             if (ignoreCase)
@@ -208,7 +213,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             Values = valueArr,
             ClassName = name,
             Namespace = (string?)ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.Namespace)).Value.Value,
-            StructureType = structureArg == null ? 0 : Convert.ToInt32(structureArg, CultureInfo.InvariantCulture),
+            StructureType = structure,
             RequiredCapability = capabilityArg == null ? 0 : Convert.ToInt32(capabilityArg, CultureInfo.InvariantCulture),
             IgnoreCase = ignoreCase,
             AnalysisLevel = levelArg == null ? (int)AnalysisLevel.Balanced : Convert.ToInt32(levelArg, CultureInfo.InvariantCulture),
