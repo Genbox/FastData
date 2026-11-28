@@ -8,7 +8,7 @@ using Microsoft.Z3;
 namespace Genbox.FastData.Library.Ir.Tests;
 
 using static IrFactory;
-using static IrSmtInductiveVerifier;
+using static IrSmtCompositionalVerifier;
 
 #pragma warning disable IDISP001, IDISP003, IDISP004, IDISP015
 
@@ -40,8 +40,8 @@ public sealed class IrOptimizerCompositionalSmtTests
             [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32), new IrVariable("sum", IrType.U32)], body);
 
         IrFunction after = IrOptimizer.Optimize(before);
-        IrLoopStatement[] a = Loops(before.Body);
-        IrLoopStatement[] b = Loops(after.Body);
+        IrLoopStatement[] a = IrSmtTraversal.LoopOccurrences(before.Body).ToArray();
+        IrLoopStatement[] b = IrSmtTraversal.LoopOccurrences(after.Body).ToArray();
         Assert.Equal(2, b.Length);
 
         int Temp(IrLoopStatement loop)
@@ -157,8 +157,8 @@ public sealed class IrOptimizerCompositionalSmtTests
 
         IrFunction after = IrOptimizer.Optimize(before);
         Assert.Equal(before.VariableCount, after.VariableCount);
-        IrLoopStatement[] a = Loops(before.Body);
-        IrLoopStatement[] b = Loops(after.Body);
+        IrLoopStatement[] a = IrSmtTraversal.LoopOccurrences(before.Body).ToArray();
+        IrLoopStatement[] b = IrSmtTraversal.LoopOccurrences(after.Body).ToArray();
         Plan plan = new Plan([new LoopPair(a[0], b[0], Counter(6, 1, 3)), new LoopPair(a[1], b[1], Counter(6, 2, 4)), new LoopPair(a[2], b[2], Counter(6, 1, 3))]);
         IrSmtVerifier.AssertInductiveEquivalent(before, after, plan);
     }
@@ -294,30 +294,4 @@ public sealed class IrOptimizerCompositionalSmtTests
     private static BitVecExpr Remaining(Context context, IReadOnlyList<Expr> a, int limit, int index) => context.MkBVSub((BitVecExpr)a[limit], (BitVecExpr)a[index]);
 
     private static BoolExpr EqualState(Context context, IReadOnlyList<Expr> a, IReadOnlyList<Expr> b, int count) => context.MkAnd(Enumerable.Range(0, count).Select(index => context.MkEq(a[index], b[index])).ToArray());
-
-    private static IrLoopStatement[] Loops(IrBlock block)
-    {
-        List<IrLoopStatement> result = new List<IrLoopStatement>();
-
-        void Visit(IrBlock current)
-        {
-            foreach (IrStatement statement in current.Statements)
-            {
-                if (statement is IrLoopStatement loop)
-                {
-                    result.Add(loop);
-                    Visit(loop.Body);
-                }
-                else if (statement is IrIfStatement branch)
-                {
-                    Visit(branch.IfTrue);
-                    if (branch.IfFalse != null)
-                        Visit(branch.IfFalse);
-                }
-            }
-        }
-
-        Visit(block);
-        return result.ToArray();
-    }
 }

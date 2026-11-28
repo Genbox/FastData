@@ -171,7 +171,7 @@ public sealed class IrOptimizerLoopSmtTests
 
         foreach ((IrBlock before, IrBlock after) in pairs)
         {
-            IrSmtVerifier.BoundedResult result = IrSmtVerifier.CheckBoundedEquivalent(new IrFunction("Before", IrType.U32, parameters, locals, before), new IrFunction("After", IrType.U32, parameters, locals, after), 2);
+            IrSmtVerifier.BoundedResult result = IrSmtVerifier.CheckBoundedEquivalent(new IrFunction("F", IrType.U32, parameters, locals, before), new IrFunction("F", IrType.U32, parameters, locals, after), 2);
             Assert.Equal(IrSmtVerifier.BoundedStatus.Counterexample, result.Status);
         }
     }
@@ -231,6 +231,11 @@ public sealed class IrOptimizerLoopSmtTests
         for (int index = 0; index < 3; index++)
             selected = AndAlso(Equal(Read(new IrVariableId(index, IrType.Bool)), Bool((selection & (1 << index)) != 0)), selected);
 
+        IrFunction straightBefore = new IrFunction("StraightOriginal", IrType.U32, parameters, [], Block(Return(Read(value))));
+        IrFunction straightChanged = new IrFunction("StraightChanged", IrType.U32, parameters, [],
+            Block(If(selected, Return(Add(Read(value), U32(1)))), Return(Read(value))));
+        Assert.Equal(Microsoft.Z3.Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(straightBefore, straightChanged).Status);
+
         IrStatement step = Assign(i, Add(Read(i), U32(1)));
         IrStatement loop = While(Less(Read(i), And(Read(count), U32(1))), step);
         IrVariable[] locals = [new IrVariable("i", IrType.U32)];
@@ -255,5 +260,36 @@ public sealed class IrOptimizerLoopSmtTests
         IrVariableId i = new IrVariableId(0, IrType.U32);
         return new IrFunction("Count", IrType.U32, [], [new IrVariable("i", IrType.U32)],
             Block(Assign(i, U32(0)), While(Less(Read(i), U32(count)), Assign(i, Add(Read(i), U32(1)))), Return(result)));
+    }
+
+    [Fact]
+    public void LoopCarriedProductsPreserveTrapsAndEffectsAcrossAssignments()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        IrFunctionBuilder function = builder.Function("Products", IrType.I8);
+        IrVariableId seed = function.Parameter("seed", IrType.I8);
+        IrVariableId value = function.Local("value", IrType.I8);
+        IrVariableId iteration = function.Local("iteration", IrType.U32);
+        IrVariableId observed = function.Local("observed", IrType.U32);
+        function.Define(Block(Assign(value, Read(seed)), Assign(iteration, U32(0)),
+            new IrLoopStatement(Less(Read(iteration), U32(3)), Block(
+                Assign(iteration, Add(Read(iteration), U32(1))),
+                If(Equal(Read(iteration), U32(1)), new IrContinueStatement()),
+                Assign(value, Multiply(Read(value), Read(value))),
+                Assign(observed, Call(mark, Convert(IrType.U32, Read(value)))),
+                If(Equal(Read(value), new IrI8Literal(1)), new IrBreakStatement()))),
+            Return(Read(value))));
+        IrProgram before = builder.Build();
+        IrProgram once = IrOptimizer.Optimize(before);
+        IrProgram twice = IrOptimizer.Optimize(once);
+        IrSmtVerifier.AssertBoundedEquivalent(before.Resolve(function.Id), once.Resolve(function.Id), 3, before, once);
+        IrSmtVerifier.AssertBoundedEquivalent(before.Resolve(function.Id), twice.Resolve(function.Id), 3, before, twice);
+
+        IrLiteral[][] cases = new sbyte[] { sbyte.MinValue, -4, -1, 0, 1, 2, 3, 4, sbyte.MaxValue }
+            .Select(input => new IrLiteral[] { new IrI8Literal(input) }).ToArray();
+        foreach (IrProgram program in new[] { before, once, twice })
+            IrSmtVerifier.AssertMatchesInterpreterCases(program, function.Id, cases, 3,
+                handler: (_, arguments) => (IrU32Literal)arguments[0]);
     }
 }

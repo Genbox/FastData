@@ -3,39 +3,56 @@ using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// The union graph covers proof dependencies in both versions, including wrappers.
+// Compute recursion in each actual program. Overlapping recursive components
+// share one atomic proof group; alternating acyclic edges never invent recursion.
 internal sealed class IrSmtCallGraph
 {
     private readonly Dictionary<int, Component> _recursive = new Dictionary<int, Component>();
 
-    internal IrSmtCallGraph(IrProgram? before, IrProgram? after)
+    internal IrSmtCallGraph(IrSmtCallGraph before, IrSmtCallGraph after)
+    {
+        List<HashSet<IrFunctionId>> groups = new List<HashSet<IrFunctionId>>();
+        foreach (Component component in before._recursive.Values.Concat(after._recursive.Values).Distinct())
+        {
+            HashSet<IrFunctionId> members = new HashSet<IrFunctionId>(component.Members);
+            for (int i = groups.Count - 1; i >= 0; i--)
+            {
+                if (!groups[i].Overlaps(members))
+                    continue;
+
+                members.UnionWith(groups[i]);
+                groups.RemoveAt(i);
+            }
+            groups.Add(members);
+        }
+        foreach (HashSet<IrFunctionId> members in groups)
+        {
+            Component component = new Component(members.Min(id => id.Value), members.OrderBy(id => id.Value).ToArray());
+            foreach (IrFunctionId id in members)
+                _recursive.Add(id.Value, component);
+        }
+    }
+
+    internal IrSmtCallGraph(IrProgram? program)
     {
         Dictionary<int, IrFunctionId> ids = new Dictionary<int, IrFunctionId>();
         Dictionary<int, HashSet<int>> edges = new Dictionary<int, HashSet<int>>();
 
-        foreach (IrProgram? program in new[] { before, after })
+        if (program != null)
         {
-            if (program == null)
-                continue;
-
             for (int i = 0; i < program.Callables.Count; i++)
             {
                 if (program.Callables[i] is not IrFunction function)
                     continue;
 
-                ids.TryAdd(i, new IrFunctionId(i, function.ReturnType));
-
-                if (!edges.TryGetValue(i, out HashSet<int>? children))
+                ids.Add(i, new IrFunctionId(i, function.ReturnType));
+                HashSet<int> children = new HashSet<int>();
+                edges.Add(i, children);
+                foreach (IrFunctionCallExpression call in IrSmtTraversal.Nodes(function.Body).OfType<IrFunctionCallExpression>())
                 {
-                    children = new HashSet<int>();
-                    edges.Add(i, children);
-                }
-
-                Visit(function.Body, expression =>
-                {
-                    if (expression is IrFunctionCallExpression call && program.ResolveCallable(call.FunctionId) is IrFunction)
+                    if (program.ResolveCallable(call.FunctionId) is IrFunction)
                         children.Add(call.FunctionId.Value);
-                });
+                }
             }
         }
 
@@ -45,24 +62,16 @@ internal sealed class IrSmtCallGraph
         Stack<int> stack = new Stack<int>();
         HashSet<int> active = new HashSet<int>();
 
-        void Connect(int vertex)
+        void Enter(int vertex)
         {
             index.Add(vertex, next);
             low.Add(vertex, next++);
             stack.Push(vertex);
             active.Add(vertex);
+        }
 
-            foreach (int child in edges[vertex])
-            {
-                if (!index.TryGetValue(child, out int childIndex))
-                {
-                    Connect(child);
-                    low[vertex] = Math.Min(low[vertex], low[child]);
-                }
-                else if (active.Contains(child))
-                    low[vertex] = Math.Min(low[vertex], childIndex);
-            }
-
+        void Complete(int vertex)
+        {
             if (low[vertex] != index[vertex])
                 return;
 
@@ -87,71 +96,39 @@ internal sealed class IrSmtCallGraph
 
         foreach (int vertex in ids.Keys)
         {
-            if (!index.ContainsKey(vertex))
-                Connect(vertex);
+            if (index.ContainsKey(vertex))
+                continue;
+
+            // Explicit DFS frames implement the same Tarjan low-link updates,
+            // including edges to active ancestors and completed child subtrees.
+            Stack<(int Vertex, int[] Children, int Next)> pending = new Stack<(int, int[], int)>();
+            Enter(vertex);
+            pending.Push((vertex, edges[vertex].ToArray(), 0));
+            while (pending.TryPop(out (int Vertex, int[] Children, int Next) frame))
+            {
+                if (frame.Next == frame.Children.Length)
+                {
+                    Complete(frame.Vertex);
+                    if (pending.TryPeek(out (int Vertex, int[] Children, int Next) parent))
+                        low[parent.Vertex] = Math.Min(low[parent.Vertex], low[frame.Vertex]);
+
+                    continue;
+                }
+
+                int child = frame.Children[frame.Next];
+                pending.Push((frame.Vertex, frame.Children, frame.Next + 1));
+                if (!index.TryGetValue(child, out int childIndex))
+                {
+                    Enter(child);
+                    pending.Push((child, edges[child].ToArray(), 0));
+                }
+                else if (active.Contains(child))
+                    low[frame.Vertex] = Math.Min(low[frame.Vertex], childIndex);
+            }
         }
     }
 
     internal Component? Recursive(IrFunctionId id) => _recursive.GetValueOrDefault(id.Value);
-
-    private static void Visit(IrBlock block, Action<IrExpression> action)
-    {
-        void Expression(IrExpression expression)
-        {
-            action(expression);
-
-            switch (expression)
-            {
-                case IrFunctionCallExpression call:
-                    foreach (IrExpression argument in call.Arguments)
-                        Expression(argument);
-
-                    break;
-                case IrBinaryExpression binary:
-                    Expression(binary.Left);
-                    Expression(binary.Right);
-                    break;
-                case IrLogicalExpression logical:
-                    Expression(logical.Left);
-                    Expression(logical.Right);
-                    break;
-                case IrConversionExpression conversion:
-                    Expression(conversion.Operand);
-                    break;
-                case IrIndexExpression index:
-                    Expression(index.Collection);
-                    Expression(index.Index);
-                    break;
-                case IrFieldExpression field:
-                    Expression(field.Receiver);
-                    break;
-            }
-        }
-
-        foreach (IrStatement statement in block.Statements)
-        {
-            switch (statement)
-            {
-                case IrAssignmentStatement assignment:
-                    Expression(assignment.Value);
-                    break;
-                case IrReturnStatement exit:
-                    Expression(exit.Value);
-                    break;
-                case IrIfStatement branch:
-                    Expression(branch.Condition);
-                    Visit(branch.IfTrue, action);
-                    if (branch.IfFalse != null)
-                        Visit(branch.IfFalse, action);
-
-                    break;
-                case IrLoopStatement loop:
-                    Expression(loop.Condition);
-                    Visit(loop.Body, action);
-                    break;
-            }
-        }
-    }
 
     internal sealed record Component(int Key, IrFunctionId[] Members);
 }

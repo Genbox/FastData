@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -11,20 +12,31 @@ namespace Genbox.FastData.Library.Ir.Tests;
 #pragma warning disable IDISP001, IDISP003, IDISP004, IDISP015
 
 // Independent executable model: do not use IrOperations, optimizer reductions, or inferred ranges here.
-internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? readVariable = null, Func<IrFunctionId, IReadOnlyList<Expr>, BoolExpr, IrSmtEncoder.Value>? invoke = null, IrSmtAggregateModel? aggregates = null, IrProgram? program = null)
+internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? readVariable = null, Func<IrFunctionId, IReadOnlyList<Expr>, BoolExpr, IrSmtEncoder.Value>? invoke = null, IrSmtAggregateModel? aggregates = null, IrProgram? program = null, IrSmtEncodingWork? work = null)
 {
     private readonly Dictionary<IrExpression, bool> _calls = new Dictionary<IrExpression, bool>(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<IrExpression, Value> _values = new Dictionary<IrExpression, Value>(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<IrVariableId, Expr> _variables = new Dictionary<IrVariableId, Expr>();
     internal List<BoolExpr> Assumptions { get; } = new List<BoolExpr>();
     internal IrSmtAggregateModel Aggregates { get; } = aggregates ?? new IrSmtAggregateModel(context, program: program);
+    internal IrSmtEncodingWork Work { get; } = work ?? new IrSmtEncodingWork();
 
     internal Value Encode(IrExpression expression, BoolExpr? path = null)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
         path ??= context.MkTrue();
+        if (path.IsFalse)
+            return Unreachable(expression.Type);
+
         bool cacheable = invoke == null || !ContainsCall(expression);
         if (cacheable && _values.TryGetValue(expression, out Value cached))
             return cached;
+
+        // Cached call-free outcomes must describe every valuation, independently
+        // of the first caller's path. Path-based pruning is only contextual for
+        // effectful expressions, whose outcomes are never cached here.
+        if (cacheable)
+            path = context.MkTrue();
 
         Value value = expression switch
         {
@@ -53,6 +65,7 @@ internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? re
 
     private bool ContainsCall(IrExpression expression)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
         if (_calls.TryGetValue(expression, out bool cached))
             return cached;
 
@@ -73,46 +86,9 @@ internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? re
 
     internal BoolExpr Succeeds(Value value) => context.MkEq(value.Trap, context.MkInt(0));
 
-    internal static bool Supports(IrExpression expression, IrProgram? program = null) => expression switch
-    {
-        IrRecordLiteral record => record.Fields.All(field => Supports(field, program)),
-        IrArrayLiteralBase array => SupportedType(array.Type, program)
-                                    && Enumerable.Range(0, array.Count).All(index => Supports(array.ElementAt(index), program)),
-        IrVariableExpression or IrLiteral => SupportedType(expression.Type, program),
-        IrDataExpression data => program != null && Supports(program.Resolve(data.DataId).Value, program),
-        IrIndexExpression index => Supports(index.Collection, program) && Supports(index.Index, program),
-        IrFieldExpression field => Supports(field.Receiver, program),
-        IrBinaryExpression binary => Supports(binary.Left, program) && Supports(binary.Right, program),
-        IrLogicalExpression logical => Supports(logical.Left, program) && Supports(logical.Right, program),
-        IrConversionExpression conversion => SupportsConversion(conversion) && Supports(conversion.Operand, program),
-        _ => false
-    };
+    internal static bool Supports(IrExpression expression, IrProgram? program = null) => new IrSmtSupport(program).Expression(expression);
 
-    internal static bool SupportedType(IrType type, IrProgram? program = null)
-    {
-        HashSet<IrRecordId> visiting = new HashSet<IrRecordId>();
-
-        bool Supported(IrType current)
-        {
-            if (current.Kind == IrTypeKind.Array)
-                return Supported(current.ElementType!);
-
-            if (current.Kind == IrTypeKind.Record)
-            {
-                IrRecordId id = current.RecordId!.Value;
-                if (program == null || !visiting.Add(id))
-                    return false;
-
-                bool result = program.Resolve(id).Fields.All(field => Supported(field.Type));
-                visiting.Remove(id);
-                return result;
-            }
-
-            return current == IrType.Bool || current.IsIntegral || current.IsFloatingPoint || current.Kind == IrTypeKind.Char || current == IrType.String;
-        }
-
-        return Supported(type);
-    }
+    internal static bool SupportedType(IrType type, IrProgram? program = null) => new IrSmtSupport(program).Type(type);
 
     internal static bool SupportsConversion(IrConversionExpression conversion) => conversion.Conversion switch
     {
@@ -210,7 +186,11 @@ internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? re
         Value left = Encode(logical.Left, path);
         BoolExpr a = (BoolExpr)left.Result;
         bool and = logical.Operation == LogicalOperation.AndAlso;
-        Value right = Encode(logical.Right, context.MkAnd(path, Succeeds(left), and ? a : context.MkNot(a)));
+        BoolExpr required = (BoolExpr)context.MkAnd(path, Succeeds(left), and ? a : context.MkNot(a)).Simplify();
+        if (required.IsFalse)
+            return left;
+
+        Value right = Encode(logical.Right, required);
         BoolExpr b = (BoolExpr)right.Result;
         IntExpr selected = (IntExpr)context.MkITE(and ? a : context.MkNot(a), right.Trap, context.MkInt(0));
         return new Value(and ? context.MkAnd(a, b) : context.MkOr(a, b), FirstTrap(left.Trap, selected));
@@ -223,20 +203,31 @@ internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? re
 
         for (int i = 0; i < arguments.Length; i++)
         {
+            path = (BoolExpr)path.Simplify();
+            if (path.IsFalse)
+                return Unreachable(call.Type) with { Trap = trap };
+
             Value argument = Encode(call.Arguments[i], path);
             arguments[i] = argument.Result;
             trap = FirstTrap(trap, argument.Trap);
             path = context.MkAnd(path, Succeeds(argument));
         }
 
+        path = (BoolExpr)path.Simplify();
+        if (path.IsFalse)
+            return Unreachable(call.Type) with { Trap = trap };
+
+        Work.Call();
         Value result = invoke!(call.FunctionId, arguments, path);
         return new Value(result.Result, FirstTrap(trap, result.Trap));
     }
 
+    private Value Unreachable(IrType type) => new Value(context.MkFreshConst("unreachable", Aggregates.Sort(type)), context.MkInt(0));
+
     private Value Index(IrIndexExpression index, BoolExpr path)
     {
         Value collection = Encode(index.Collection, path);
-        Value position = Encode(index.Index, context.MkAnd(path, Succeeds(collection)));
+        Value position = Encode(index.Index, (BoolExpr)context.MkAnd(path, Succeeds(collection)).Simplify());
         SeqExpr sequence = (SeqExpr)Aggregates.Field(index.Collection.Type, collection.Result, 0);
         IntExpr offset = context.MkBV2Int((BitVecExpr)position.Result, true);
         BoolExpr valid = context.MkAnd(context.MkNot(Aggregates.IsNull(index.Collection.Type, collection.Result)),
@@ -256,7 +247,7 @@ internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? re
     private Value Binary(IrBinaryExpression binary, BoolExpr path)
     {
         Value left = Encode(binary.Left, path);
-        Value right = Encode(binary.Right, context.MkAnd(path, Succeeds(left)));
+        Value right = Encode(binary.Right, (BoolExpr)context.MkAnd(path, Succeeds(left)).Simplify());
         Expr result;
         IntExpr ownTrap = context.MkInt(0);
         BinaryOperation operation = binary.Operation;

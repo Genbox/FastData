@@ -45,7 +45,8 @@ public sealed class IrOptimizerExternalSmtTests
             foreach (uint value in new[] { 0U, 3U, 17U })
             {
                 foreach (bool condition in new[] { false, true })
-                    IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [U32(value), Bool(condition)], handler: Handler(effects), options: options);
+                    IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [U32(value), Bool(condition)], handler: Handler(effects), options: options,
+                        assumeSourceReadStability: ReferenceEquals(program, before));
             }
         }
 
@@ -131,7 +132,7 @@ public sealed class IrOptimizerExternalSmtTests
                     memory++;
 
                 return U32(memory);
-            }, options: options);
+            }, options: options, assumeSourceReadStability: ReferenceEquals(program, before));
         }
 
         uint state = 7;
@@ -241,7 +242,7 @@ public sealed class IrOptimizerExternalSmtTests
         IrSmtFunctionEncoder.Outcome outcome = new IrSmtFunctionEncoder(context, inputs, program, externalModel: externals).Encode(program.Resolve(function.Id));
         using Solver solver = context.MkSolver();
         using Params parameters = context.MkParams();
-        parameters.Add("timeout", 10000U);
+        parameters.Add("timeout", IrSmtSolver.TimeoutMilliseconds);
         solver.Parameters = parameters;
         solver.Assert(inputs.Assumptions.ToArray());
         solver.Assert(context.MkEq(outcome.Value.Trap, context.MkInt(4)), context.MkNot(outcome.BoundExceeded), context.MkNot(outcome.Returned));
@@ -272,7 +273,8 @@ public sealed class IrOptimizerExternalSmtTests
         foreach (IrProgram program in new[] { before, after })
         {
             foreach (uint count in new[] { 0U, 1U, 3U })
-                IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [U32(count)], 3, Handler(effects), options);
+                IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [U32(count)], 3, Handler(effects), options,
+                    assumeSourceReadStability: ReferenceEquals(program, before));
         }
     }
 
@@ -303,7 +305,8 @@ public sealed class IrOptimizerExternalSmtTests
             foreach (IrLiteral text in new IrLiteral[] { new IrNullLiteral(IrType.String), new IrStringLiteral(""), new IrStringLiteral("😀\0") })
             {
                 IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [text], handler: (_, arguments) =>
-                    new IrRecordLiteral(record, [arguments[0], new IrF64Literal(0x7FF0123456789ABC)]), options: options);
+                    new IrRecordLiteral(record, [arguments[0], new IrF64Literal(0x7FF0123456789ABC)]), options: options,
+                    assumeSourceReadStability: ReferenceEquals(program, before));
             }
         }
     }

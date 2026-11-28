@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
@@ -7,7 +8,7 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-using static IrSmtInductiveVerifier;
+using static IrSmtTraversal;
 using Transition = IrSmtFunctionEncoder.Transition;
 
 // One disposable arena owns frozen specifications. Each stage has independent
@@ -41,11 +42,21 @@ internal sealed class IrSmtCompositionalVerifier
         _recursive = recursive;
         _beforeWrites = Writes(before.Body);
         _afterWrites = Writes(after.Body);
-        _description = $"Before:\n{IrOptimizerSnapshotFormatter.Format(before)}\nAfter:\n{IrOptimizerSnapshotFormatter.Format(after)}";
+        _description = $"Before:\n{IrOptimizerSnapshotFormatter.Format(before, beforeProgram)}\nAfter:\n{IrOptimizerSnapshotFormatter.Format(after, afterProgram)}";
     }
 
     internal static Result Check(IrFunction before, IrFunction after, Plan plan, IrProgram? beforeProgram, IrProgram? afterProgram, IrOptimizerOptions? options)
     {
+        try { return CheckCore(before, after, plan, beforeProgram, afterProgram, options); }
+        catch (Exception exception) when (IrSmtVerifier.IsSetupLimit(exception))
+        {
+            return new Result(ProofStatus.Inconclusive, 0, "Inductive verification setup inconclusive; no full proof. " + exception.Message);
+        }
+    }
+
+    private static Result CheckCore(IrFunction before, IrFunction after, Plan plan, IrProgram? beforeProgram, IrProgram? afterProgram, IrOptimizerOptions? options)
+    {
+        IrSmtVerifier.RequireSameContext(beforeProgram, afterProgram);
         if (before.ReturnType != after.ReturnType || !before.Parameters.Select(variable => variable.Type).SequenceEqual(after.Parameters.Select(variable => variable.Type))
                                                   || !Supported(before, beforeProgram) || !Supported(after, afterProgram))
             return new Result(ProofStatus.Unsupported, 0, "Compositional induction requires matching signatures and supported IR/callable identities; no full proof.");
@@ -65,6 +76,7 @@ internal sealed class IrSmtCompositionalVerifier
 
     private Result Run(bool arbitraryEntry = false, CallCertificate? callCertificate = null)
     {
+        _returnCertificate = callCertificate;
         Context context = _session.Context;
         Stage stage = new Stage(this, context);
         if (_recursive != null)
@@ -104,8 +116,10 @@ internal sealed class IrSmtCompositionalVerifier
         Expr rank = stage.LoopRank(pair.Certificate, a, b);
         stage.Ensure(context.MkTrue(), Nonnegative(context, rank), "ranking nonnegativity");
         Expr? history = stage.Externals?.ArbitraryHistory();
-        Transition testA = stage.Test(_before, _beforeProgram, pair.Before.Condition, a, context.MkTrue(), history, true);
-        Transition testB = stage.Test(_after, _afterProgram, pair.After.Condition, b, context.MkTrue(), history, false);
+        (IrBlock prefixA, IrExpression guardA, IrBlock bodyA) = LoopHeader(pair.Before);
+        (IrBlock prefixB, IrExpression guardB, IrBlock bodyB) = LoopHeader(pair.After);
+        Transition testA = stage.Test(_before, _beforeProgram, guardA, a, context.MkTrue(), history, true, prefixA);
+        Transition testB = stage.Test(_after, _afterProgram, guardB, b, context.MkTrue(), history, false, prefixB);
         stage.Ensure(context.MkTrue(), Same(context, testA, testB), "condition outcomes, guards and effects");
         BoolExpr enterA = context.MkAnd(testA.Returned, (BoolExpr)testA.Value.Result);
         BoolExpr enterB = context.MkAnd(testB.Returned, (BoolExpr)testB.Value.Result);
@@ -113,10 +127,15 @@ internal sealed class IrSmtCompositionalVerifier
         BoolExpr exitB = context.MkAnd(testB.Returned, context.MkNot((BoolExpr)testB.Value.Result));
         stage.Ensure(context.MkOr(exitA, exitB), stage.ExitSummary(pair.Certificate, testA.Variables, testB.Variables), "false-condition exit summary");
 
-        Pair body = stage.Block(pair.Before.Body, pair.After.Body,
+        Pair body = stage.Block(bodyA, bodyB,
             new Pair(stage.Start(_before, testA.Variables, enterA, testA.Effects), stage.Start(_after, testB.Variables, enterB, testB.Effects)));
 
         stage.Ensure(context.MkTrue(), Same(context, body.A, body.B), "body completion, traps, returns and effects");
+        if (_returnCertificate != null)
+        {
+            stage.Ensure(body.A.Returned, stage.LoopReturnPost(_returnCertificate, body.A.Value.Result, true), "source loop return postcondition");
+            stage.Ensure(body.B.Returned, stage.LoopReturnPost(_returnCertificate, body.B.Value.Result, false), "target loop return postcondition");
+        }
         BoolExpr backedge = context.MkOr(body.A.Active, body.A.Continued);
         stage.Ensure(backedge, stage.Invariant(pair.Certificate, body.A.Variables, body.B.Variables), "invariant preservation");
         stage.Ensure(backedge, Decreases(context, stage.LoopRank(pair.Certificate, body.A.Variables, body.B.Variables), rank), "ranking strict decrease");
@@ -140,6 +159,8 @@ internal sealed class IrSmtCompositionalVerifier
 
         return (a, b);
     }
+
+    private CallCertificate? _returnCertificate;
 
     private CallCertificate? ReturnCertificate(IrFunctionId id) => _plan.Calls?.FirstOrDefault(certificate => certificate.Function == id);
 
@@ -222,35 +243,25 @@ internal sealed class IrSmtCompositionalVerifier
         finally { _session.ProvingGroups.Remove(component.Key); }
     }
 
-    private static HashSet<int> Writes(IrBlock body)
+    private static (IrBlock Prefix, IrExpression Guard, IrBlock Body) LoopHeader(IrLoopStatement loop)
     {
-        HashSet<int> writes = new HashSet<int>();
-
-        void Collect(IrBlock block)
+        if (loop.Condition is IrBoolLiteral { Value: true })
         {
-            foreach (IrStatement statement in block.Statements)
+            for (int i = 0; i < loop.Body.Statements.Count; i++)
             {
-                switch (statement)
-                {
-                    case IrAssignmentStatement assignment:
-                        writes.Add(assignment.VariableId.Value);
-                        break;
-                    case IrLoopStatement loop:
-                        Collect(loop.Body);
-                        break;
-                    case IrIfStatement branch:
-                        Collect(branch.IfTrue);
-                        if (branch.IfFalse != null)
-                            Collect(branch.IfFalse);
+                IrStatement statement = loop.Body.Statements[i];
+                if (statement is IrIfStatement { IfFalse: null } branch && branch.IfTrue.Statements is [IrBreakStatement])
+                    return (new IrBlock(loop.Body.Statements.Take(i).ToArray()), IrFactory.Not(branch.Condition), new IrBlock(loop.Body.Statements.Skip(i + 1).ToArray()));
 
-                        break;
-                }
+                if (statement is not IrAssignmentStatement)
+                    break;
             }
         }
-
-        Collect(body);
-        return writes;
+        return (new IrBlock([]), loop.Condition, loop.Body);
     }
+
+    private static bool BreaksLoop(IrBlock block) => block.Statements.Any(statement => statement is IrBreakStatement
+        || (statement is IrIfStatement branch && (BreaksLoop(branch.IfTrue) || (branch.IfFalse != null && BreaksLoop(branch.IfFalse)))));
 
     private sealed record RecursiveActivation(IrSmtCallGraph.Component Component, RecursiveCertificate Certificate);
     private sealed record RecursiveForm(Expr[] Parameters, BoolExpr Entry, Expr Rank);
@@ -265,7 +276,9 @@ internal sealed class IrSmtCompositionalVerifier
         internal ProofSession(IrProgram? before, IrProgram? after, IrOptimizerOptions? options)
         {
             Aggregates = new IrSmtAggregateModel(Context, program: before);
-            Graph = new IrSmtCallGraph(before, after);
+            BeforeGraph = new IrSmtCallGraph(before);
+            AfterGraph = new IrSmtCallGraph(after);
+            Graph = new IrSmtCallGraph(BeforeGraph, AfterGraph);
             Dictionary<IrFunctionId, IrFunctionEffects> effects = new Dictionary<IrFunctionId, IrFunctionEffects>();
             Options = new IrOptimizerOptions
             {
@@ -286,6 +299,8 @@ internal sealed class IrSmtCompositionalVerifier
         internal IrSmtAggregateModel Aggregates { get; }
         internal IrOptimizerOptions Options { get; }
         internal IrSmtCallGraph Graph { get; }
+        internal IrSmtCallGraph BeforeGraph { get; }
+        internal IrSmtCallGraph AfterGraph { get; }
         internal Dictionary<IrFunctionId, RecursiveForm> RecursiveForms { get; } = new Dictionary<IrFunctionId, RecursiveForm>();
         internal Dictionary<IrFunctionId, ReturnForm> ReturnForms { get; } = new Dictionary<IrFunctionId, ReturnForm>();
         internal Dictionary<(IrFunction Before, IrFunction After, Certificate Certificate), LoopForm> LoopForms { get; } = new Dictionary<(IrFunction Before, IrFunction After, Certificate Certificate), LoopForm>();
@@ -293,7 +308,7 @@ internal sealed class IrSmtCompositionalVerifier
         internal HashSet<IrFunctionId> Proving { get; } = new HashSet<IrFunctionId>();
         internal HashSet<int> RecursiveGroups { get; } = new HashSet<int>();
         internal HashSet<int> ProvingGroups { get; } = new HashSet<int>();
-        internal Dictionary<int, string> RankDomains { get; } = new Dictionary<int, string>();
+        internal Dictionary<int, Sort> RankDomains { get; } = new Dictionary<int, Sort>();
 
         public void Dispose() => Context.Dispose();
     }
@@ -342,7 +357,8 @@ internal sealed class IrSmtCompositionalVerifier
             if (!_owner._session.RecursiveForms.TryGetValue(certificate.Function, out RecursiveForm? form))
             {
                 Expr[] parameters = FormalArguments(certificate.Function);
-                form = new RecursiveForm(parameters, certificate.Entry?.Invoke(_context, parameters) ?? _context.MkTrue(), certificate.Rank!(_context, parameters));
+                IReadOnlyList<Expr> arguments = Array.AsReadOnly(parameters);
+                form = new RecursiveForm(parameters, certificate.Entry?.Invoke(_context, arguments) ?? _context.MkTrue(), certificate.Rank!(_context, arguments));
                 Closed(parameters, form.Entry);
                 Closed(parameters, form.Rank);
                 _owner._session.RecursiveForms.Add(certificate.Function, form);
@@ -369,13 +385,15 @@ internal sealed class IrSmtCompositionalVerifier
             {
                 Expr[] parameters = FormalArguments(certificate.Function);
                 Expr result = _context.MkFreshConst("formalResult", Inputs.Aggregates.Sort(certificate.Function.ReturnType));
-                form = new ReturnForm([.. parameters, result], certificate.Returns(_context, parameters, result));
+                form = new ReturnForm([.. parameters, result], certificate.Returns(_context, Array.AsReadOnly(parameters), result));
                 Closed(form.ParametersAndResult, form.Predicate);
                 _owner._session.ReturnForms.Add(certificate.Function, form);
             }
 
             return (BoolExpr)form.Predicate.Substitute(form.ParametersAndResult, [.. arguments, value]);
         }
+
+        internal BoolExpr LoopReturnPost(CallCertificate certificate, Expr value, bool source) => ReturnPost(certificate, source ? _argumentsA : _argumentsB, value);
 
         internal Expr EntryRank(bool source)
         {
@@ -387,23 +405,19 @@ internal sealed class IrSmtCompositionalVerifier
 
         private void CheckRankDomain(int group, Expr rank)
         {
-            string domain = rank switch
-            {
-                IntExpr => "Int",
-                BitVecExpr bits => "UnsignedBV" + bits.SortSize,
-                _ => string.Empty
-            };
-
-            if (domain.Length == 0 || (_owner._session.RankDomains.TryGetValue(group, out string? expected) && domain != expected))
+            Sort domain = rank.Sort;
+            if (rank is not IntExpr and not BitVecExpr || (_owner._session.RankDomains.TryGetValue(group, out Sort? expected) && !domain.Equals(expected)))
                 _owner.Fail(ProofStatus.Unsupported, "Every rank in a recursive group must use one common integer or unsigned bit-vector domain; no full proof.");
 
             _owner._session.RankDomains[group] = domain;
         }
 
-        private BoolExpr Invocation(Certificate certificate, IReadOnlyList<Expr> a, IReadOnlyList<Expr> b)
+        private BoolExpr Invocation(Certificate certificate, IReadOnlyList<Expr> a, IReadOnlyList<Expr> b, bool head = true)
         {
             LoopForm form = LoopSpecification(certificate);
-            List<BoolExpr> facts = new List<BoolExpr> { (BoolExpr)Apply(form, form.Invocation, a, b) };
+            List<BoolExpr> facts = new List<BoolExpr>();
+            if (head)
+                facts.Add((BoolExpr)Apply(form, form.Invocation, a, b));
 
             for (int i = 0; i < _argumentsA.Length; i++)
             {
@@ -419,7 +433,7 @@ internal sealed class IrSmtCompositionalVerifier
 
         internal BoolExpr Invariant(Certificate certificate, IReadOnlyList<Expr> a, IReadOnlyList<Expr> b) => _context.MkAnd((BoolExpr)Apply(LoopSpecification(certificate), LoopSpecification(certificate).Invariant, a, b), Invocation(certificate, a, b));
 
-        internal BoolExpr ExitSummary(Certificate certificate, IReadOnlyList<Expr> a, IReadOnlyList<Expr> b) => _context.MkAnd((BoolExpr)Apply(LoopSpecification(certificate), LoopSpecification(certificate).Summary, a, b), Invocation(certificate, a, b));
+        internal BoolExpr ExitSummary(Certificate certificate, IReadOnlyList<Expr> a, IReadOnlyList<Expr> b) => _context.MkAnd((BoolExpr)Apply(LoopSpecification(certificate), LoopSpecification(certificate).Summary, a, b), Invocation(certificate, a, b, false));
 
         internal Expr LoopRank(Certificate certificate, IReadOnlyList<Expr> a, IReadOnlyList<Expr> b) => Apply(LoopSpecification(certificate), LoopSpecification(certificate).Rank!, a, b);
 
@@ -434,10 +448,12 @@ internal sealed class IrSmtCompositionalVerifier
                 Expr[] Variables(IrFunction function) => function.Parameters.Concat(function.Locals)
                                                                  .Select(variable => _context.MkFreshConst("formalVariable", Inputs.Aggregates.Sort(variable.Type))).ToArray();
 
-                Expr[] a = Variables(_owner._before);
-                Expr[] b = Variables(_owner._after);
-                Expr[] originalA = a[.._argumentsA.Length].Select(value => _context.MkFreshConst("formalOriginal", value.Sort)).ToArray();
-                Expr[] originalB = b[.._argumentsB.Length].Select(value => _context.MkFreshConst("formalOriginal", value.Sort)).ToArray();
+                // Callbacks receive views that cannot mutate the formal argument
+                // maps retained for later substitution and proof stages.
+                IReadOnlyList<Expr> a = Array.AsReadOnly(Variables(_owner._before));
+                IReadOnlyList<Expr> b = Array.AsReadOnly(Variables(_owner._after));
+                IReadOnlyList<Expr> originalA = Array.AsReadOnly(a.Take(_argumentsA.Length).Select(value => _context.MkFreshConst("formalOriginal", value.Sort)).ToArray());
+                IReadOnlyList<Expr> originalB = Array.AsReadOnly(b.Take(_argumentsB.Length).Select(value => _context.MkFreshConst("formalOriginal", value.Sort)).ToArray());
                 BoolExpr invariant = certificate.Invariant(_context, a, b);
                 form = new LoopForm([.. originalA, .. originalB, .. a, .. b], invariant, certificate.Rank?.Invoke(_context, a, b),
                     certificate.Summary?.Invoke(_context, a, b) ?? invariant,
@@ -483,8 +499,8 @@ internal sealed class IrSmtCompositionalVerifier
                         Sort => true,
                         _ => false
                     },
-                    Z3_parameter_kind.Z3_PARAMETER_INTERNAL => false,
-                    _ => true
+                    Z3_parameter_kind.Z3_PARAMETER_INT or Z3_parameter_kind.Z3_PARAMETER_DOUBLE or Z3_parameter_kind.Z3_PARAMETER_RATIONAL or Z3_parameter_kind.Z3_PARAMETER_SYMBOL or Z3_parameter_kind.Z3_PARAMETER_SORT => true,
+                    _ => false
                 });
             }
 
@@ -553,7 +569,13 @@ internal sealed class IrSmtCompositionalVerifier
 
         private Pair Loop(IrLoopStatement before, IrLoopStatement after, Pair state)
         {
-            LoopPair? pair = _owner._plan.Loops.FirstOrDefault(candidate => ReferenceEquals(candidate.Before, before) && ReferenceEquals(candidate.After, after));
+            LoopPair[] matches = _owner._plan.Loops.Where(candidate => ReferenceEquals(candidate.Before, before) && ReferenceEquals(candidate.After, after)
+                && (candidate.BeforeOwner == null || ReferenceEquals(candidate.BeforeOwner, _owner._before))
+                && (candidate.AfterOwner == null || ReferenceEquals(candidate.AfterOwner, _owner._after))).ToArray();
+            if (matches.Length > 1)
+                _owner.Fail(ProofStatus.Inconclusive, "Loop certificates are ambiguous; specify the owning before/after functions. No full proof.");
+
+            LoopPair? pair = matches.SingleOrDefault();
             if (pair == null)
                 _owner.Fail(ProofStatus.Inconclusive, "A matched loop has no certificate in the proof plan; no full proof.");
 
@@ -574,8 +596,16 @@ internal sealed class IrSmtCompositionalVerifier
                 Inputs.Assumptions.Add(_context.MkNot(returned));
 
             Inputs.Assumptions.Add(_context.MkAnd(_context.MkGe(trap, _context.MkInt(0)), _context.MkNot(_context.MkEq(trap, _context.MkInt(3)))));
+            if (LoopHeader(before).Guard is IrBoolLiteral { Value: true } && !BreaksLoop(LoopHeader(before).Body))
+                Inputs.Assumptions.Add(_context.MkOr(_context.MkNot(_context.MkEq(trap, _context.MkInt(0))), returned));
+
             Expr value = _context.MkFreshConst("loopResult", Inputs.Aggregates.Sort(_owner._before.ReturnType));
             Inputs.Assumptions.Add(Inputs.Aggregates.WellFormed(_owner._before.ReturnType, value));
+            if (_owner._returnCertificate != null)
+            {
+                Inputs.Assumptions.Add(_context.MkImplies(_context.MkAnd(state.A.Active, _context.MkEq(trap, _context.MkInt(0)), returned), LoopReturnPost(_owner._returnCertificate, value, true)));
+                Inputs.Assumptions.Add(_context.MkImplies(_context.MkAnd(state.B.Active, _context.MkEq(trap, _context.MkInt(0)), returned), LoopReturnPost(_owner._returnCertificate, value, false)));
+            }
             Expr? effects = HasEffects(before, _owner._beforeProgram) || HasEffects(after, _owner._afterProgram) ? Externals?.ArbitraryHistory() : null;
             Transition summaryA = AbstractExit(state.A, a, trap, returned, value, effects);
             Transition summaryB = AbstractExit(state.B, b, trap, returned, value, effects);
@@ -615,18 +645,23 @@ internal sealed class IrSmtCompositionalVerifier
             Transition testB = Test(_owner._after, _owner._afterProgram, after.Condition, entry.B.Variables, entry.B.Active, entry.B.Effects, false);
             Transition a = AfterTest(entry.A, testA);
             Transition b = AfterTest(entry.B, testB);
-            Ensure(_context.MkTrue(), _context.MkAnd(Aligned(_context, a, b),
-                _context.MkImplies(_context.MkAnd(a.Active, b.Active), _context.MkEq(testA.Value.Result, testB.Value.Result))), "branch outcomes, guards and effects");
-
             BoolExpr left = (BoolExpr)testA.Value.Result;
             BoolExpr right = (BoolExpr)testB.Value.Result;
-            Pair yes = Block(before.IfTrue, after.IfTrue,
-                new Pair(a with { Active = _context.MkAnd(a.Active, left) }, b with { Active = _context.MkAnd(b.Active, right) }));
+            BoolExpr aligned = Aligned(_context, a, b);
+            BoolExpr same = _context.MkAnd(aligned, _context.MkImplies(_context.MkAnd(a.Active, b.Active), _context.MkEq(left, right)));
+            Result? normal = Prove(_context, Inputs, Premise, same, "branch outcomes, guards and effects", _owner._description, ref _owner._session.Proved);
+            bool crossed = normal != null;
+            if (crossed)
+                Ensure(_context.MkTrue(), _context.MkAnd(aligned, _context.MkImplies(_context.MkAnd(a.Active, b.Active), _context.MkEq(left, _context.MkNot(right)))), "crossed branch outcomes, guards and effects");
 
-            Pair no = Block(before.IfFalse ?? new IrBlock([]), after.IfFalse ?? new IrBlock([]),
-                new Pair(a with { Active = _context.MkAnd(a.Active, _context.MkNot(left)) }, b with { Active = _context.MkAnd(b.Active, _context.MkNot(right)) }));
+            BoolExpr targetYes = crossed ? _context.MkNot(right) : right;
+            IrBlock empty = new IrBlock([]);
+            Pair yes = Block(before.IfTrue, crossed ? after.IfFalse ?? empty : after.IfTrue,
+                new Pair(a with { Active = _context.MkAnd(a.Active, left) }, b with { Active = _context.MkAnd(b.Active, targetYes) }));
+            Pair no = Block(before.IfFalse ?? empty, crossed ? after.IfTrue : after.IfFalse ?? empty,
+                new Pair(a with { Active = _context.MkAnd(a.Active, _context.MkNot(left)) }, b with { Active = _context.MkAnd(b.Active, _context.MkNot(targetYes)) }));
 
-            return new Pair(Merge(left, yes.A, no.A), Merge(right, yes.B, no.B));
+            return new Pair(Merge(left, yes.A, no.A), Merge(targetYes, yes.B, no.B));
         }
 
         private Transition AfterTest(Transition entry, Transition test) => new Transition(test.Variables, new IrSmtEncoder.Value(entry.Value.Result,
@@ -654,10 +689,10 @@ internal sealed class IrSmtCompositionalVerifier
                 _context.MkOr(entry.Continued, next.Continued), next.Effects);
         }
 
-        internal Transition Test(IrFunction function, IrProgram? program, IrExpression expression, Expr[] variables, BoolExpr path, Expr? effects, bool source)
+        internal Transition Test(IrFunction function, IrProgram? program, IrExpression expression, Expr[] variables, BoolExpr path, Expr? effects, bool source, IrBlock? prefix = null)
         {
-            IrBlock body = IrFactory.Block(IrFactory.Return(expression));
-            IrFunction condition = new IrFunction(function.Name + " condition", IrType.Bool, function.Parameters, function.Locals, body);
+            IrBlock body = new IrBlock([.. (prefix?.Statements ?? []), IrFactory.Return(expression)]);
+            IrFunction condition = new IrFunction(function.Name + (prefix == null ? " condition" : " head"), IrType.Bool, function.Parameters, function.Locals, body);
             return Fragment(_context, Inputs, Externals, program, condition, body, variables, path, effects, source,
                 (id, arguments, callPath, history) => InvokeDefined(id, arguments, callPath, history, source));
         }
@@ -666,12 +701,15 @@ internal sealed class IrSmtCompositionalVerifier
         {
             // A failed earlier operand/argument must not execute or require a proof of
             // an unreachable callee. Loop-free wrappers still execute in private frames.
-            if (((BoolExpr)path.Simplify()).IsFalse)
+            using Solver reachable = IrSmtSolver.Create(_context);
+            reachable.Assert([.. Inputs.Assumptions, Premise, path]);
+            if (((BoolExpr)path.Simplify()).IsFalse || reachable.Check() == Status.UNSATISFIABLE)
                 return new IrSmtFunctionEncoder.CallOutcome(new IrSmtEncoder.Value(Inputs.Encode(IrFactory.Default(id.ReturnType)).Result, _context.MkInt(0)), effects);
 
             (IrFunction before, IrFunction after) = _owner.Resolve(id);
             IrSmtCallGraph.Component? component = _owner._session.Graph.Recursive(id);
-            if (component == null && !ContainsLoop(before.Body) && !ContainsLoop(after.Body))
+            IrFunction current = source ? before : after;
+            if ((source ? _owner._session.BeforeGraph : _owner._session.AfterGraph).Recursive(id) == null && !ContainsLoop(current.Body))
                 return null;
 
             if (component != null && _owner._recursive?.Component.Key == component.Key)
@@ -751,10 +789,6 @@ internal sealed class IrSmtCompositionalVerifier
             };
         }
 
-        private static bool ContainsReturn(IrBlock block) => block.Statements.Any(statement => statement is IrReturnStatement
-                                                                                               || (statement is IrLoopStatement loop && ContainsReturn(loop.Body))
-                                                                                               || (statement is IrIfStatement branch && (ContainsReturn(branch.IfTrue) || (branch.IfFalse != null && ContainsReturn(branch.IfFalse)))));
-
         private static Piece[] Pieces(IrBlock block)
         {
             List<Piece> pieces = new List<Piece>();
@@ -777,4 +811,98 @@ internal sealed class IrSmtCompositionalVerifier
 
         private sealed record DefinedSummary(IrType ReturnType, FuncDecl Result, FuncDecl Completion, FuncDecl? History);
     }
+    internal static Result? Prove(Context context, IrSmtEncoder inputs, BoolExpr premise, BoolExpr conclusion, string obligation, string description, ref int proved)
+    {
+        using Solver solver = IrSmtSolver.Create(context);
+        solver.Assert(inputs.Assumptions.ToArray());
+        solver.Assert(context.MkAnd(premise, context.MkNot(conclusion)));
+        Status status = solver.Check();
+
+        if (status == Status.UNSATISFIABLE)
+        {
+            proved++;
+            return null;
+        }
+
+        if (status == Status.UNKNOWN)
+            return new Result(ProofStatus.Inconclusive, proved, $"Inductive obligation '{obligation}' is unknown with a {IrSmtSolver.TimeoutMilliseconds} ms solver budget: {solver.ReasonUnknown}. No full proof.\n{description}\n{IrSmtSolver.FormatProblem(context, solver.Assertions)}");
+
+        using Microsoft.Z3.Model model = solver.Model;
+        return new Result(ProofStatus.Inconclusive, proved,
+            $"Inductive obligation '{obligation}' failed. This may reflect an insufficient invariant or an unreachable head state; it is not reported as a concrete program counterexample or a bounded result. No full proof.\n{model}\n{description}\n{IrSmtSolver.FormatProblem(context, solver.Assertions)}");
+    }
+
+    internal static BoolExpr Same(Context context, IrSmtFunctionEncoder.Transition a, IrSmtFunctionEncoder.Transition b) => context.MkAnd(context.MkEq(a.Value.Trap, b.Value.Trap), context.MkEq(a.Returned, b.Returned), context.MkEq(a.Effects, b.Effects),
+        context.MkEq(context.MkOr(a.Active, a.Continued), context.MkOr(b.Active, b.Continued)), context.MkEq(a.Broken, b.Broken),
+        context.MkImplies(context.MkAnd(a.Returned, b.Returned), context.MkEq(a.Value.Result, b.Value.Result)));
+
+    internal static BoolExpr CompletedSame(Context context, IrSmtFunctionEncoder.Transition a, IrSmtFunctionEncoder.Transition b) => context.MkAnd(Same(context, a, b), context.MkNot(context.MkOr(a.Active, a.Continued, a.Broken, b.Active, b.Continued, b.Broken)));
+
+    // Unsigned bit-vector order is precisely the natural-number order of its bit
+    // patterns. Keeping that comparison in BV theory avoids expensive mixed BV/Int
+    // conversions without changing the well-founded measure or its proof domain.
+    internal static BoolExpr Nonnegative(Context context, Expr rank) => rank switch
+    {
+        BitVecExpr => context.MkTrue(),
+        IntExpr integer => context.MkGe(integer, context.MkInt(0)),
+        _ => throw new NotSupportedException("An inductive rank must be an integer or an unsigned bit-vector.")
+    };
+
+    internal static BoolExpr Decreases(Context context, Expr next, Expr previous) => (next, previous) switch
+    {
+        (BitVecExpr a, BitVecExpr b) => context.MkBVULT(a, b),
+        (IntExpr a, IntExpr b) => context.MkLt(a, b),
+        _ => throw new NotSupportedException("An inductive rank must have a consistent integer or unsigned bit-vector sort.")
+    };
+
+    internal static IrSmtFunctionEncoder.Transition Fragment(Context context, IrSmtEncoder inputs, IrSmtExternalModel? externals, IrProgram? program, IrFunction function, IrBlock block, IReadOnlyList<Expr> variables, BoolExpr path, Expr? effects, bool source, Func<IrFunctionId, IReadOnlyList<Expr>, BoolExpr, Expr, IrSmtFunctionEncoder.CallOutcome?>? invokeDefined = null) => new IrSmtFunctionEncoder(context, inputs, program, externalModel: externals, assumeSourceReadStability: source, invokeDefined: invokeDefined)
+        .EncodeFragment(function, block, variables, path, effects);
+
+    internal static Expr[] Initial(IrSmtEncoder inputs, IrFunction function) => Enumerable.Range(0, function.VariableCount).Select(index => index < function.Parameters.Count
+        ? inputs.Encode(IrFactory.Read(new IrVariableId(index, function.Parameters[index].Type))).Result
+        : inputs.Encode(IrFactory.Default(function.Locals[index - function.Parameters.Count].Type)).Result).ToArray();
+
+    internal static Expr[] Head(Context context, IrSmtEncoder inputs, IrFunction function, string name)
+    {
+        Expr[] variables = new Expr[function.VariableCount];
+
+        for (int i = 0; i < variables.Length; i++)
+        {
+            IrType type = i < function.Parameters.Count ? function.Parameters[i].Type : function.Locals[i - function.Parameters.Count].Type;
+            variables[i] = context.MkFreshConst(name + i, inputs.Aggregates.Sort(type));
+            inputs.Assumptions.Add(inputs.Aggregates.WellFormed(type, variables[i]));
+        }
+
+        return variables;
+    }
+
+    internal static IrSmtExternalModel? ExternalModel(Context context, IrSmtEncoder inputs, IrProgram? program, IrOptimizerOptions? options) => program?.Callables.Any(callable => callable is IrExternalFunction) == true ? new IrSmtExternalModel(context, inputs, program, options) : null;
+
+    internal static bool Supported(IrFunction function, IrProgram? program) => IrSmtFunctionEncoder.Supports(function, program, true, true, true);
+
+    internal static void Validate(IrFunction function, IrProgram? program)
+    {
+        if (program == null)
+            _ = new IrProgram([function]);
+        else if (!program.Callables.Any(callable => ReferenceEquals(callable, function)))
+            _ = new IrProgram([.. program.Callables, function], program.Data, program.Records, program.TextEncoding);
+    }
+
+    internal enum ProofStatus
+    {
+        ProvenEquivalent,
+        Inconclusive,
+        Unsupported
+    }
+
+    internal sealed record Certificate(Func<Context, IReadOnlyList<Expr>, IReadOnlyList<Expr>, BoolExpr> Invariant, Func<Context, IReadOnlyList<Expr>, IReadOnlyList<Expr>, Expr>? Rank, Func<Context, IReadOnlyList<Expr>, IReadOnlyList<Expr>, BoolExpr>? Summary = null, Func<Context, IReadOnlyList<Expr>, IReadOnlyList<Expr>, IReadOnlyList<Expr>, IReadOnlyList<Expr>, BoolExpr>? InvocationInvariant = null);
+
+    internal sealed record LoopPair(IrLoopStatement Before, IrLoopStatement After, Certificate Certificate, IrFunction? BeforeOwner = null, IrFunction? AfterOwner = null);
+    internal sealed record CallCertificate(IrFunctionId Function, Func<Context, IReadOnlyList<Expr>, Expr, BoolExpr> Returns);
+
+    internal sealed record RecursiveCertificate(IrFunctionId Function, Func<Context, IReadOnlyList<Expr>, Expr>? Rank, Func<Context, IReadOnlyList<Expr>, BoolExpr>? Entry = null);
+
+    internal sealed record Plan(IReadOnlyList<LoopPair> Loops, IReadOnlyList<CallCertificate>? Calls = null, IReadOnlyList<RecursiveCertificate>? Recursion = null);
+
+    internal readonly record struct Result(ProofStatus Status, int ObligationsProved, string Diagnostic);
 }

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -21,6 +22,11 @@ internal sealed class IrSmtAggregateModel
     private int _nextIndex;
     private int _nextSort;
     private ReExpr? _textDomain;
+    private readonly Dictionary<IrType, bool> _requiresWellFormed = new Dictionary<IrType, bool>();
+    private int _wellFormedSteps;
+    private readonly Dictionary<IrType, int> _layoutSizes = new Dictionary<IrType, int>();
+    private readonly HashSet<IrType> _sizing = new HashSet<IrType>();
+    private const int LayoutLimit = 4096;
 
     internal IrSmtAggregateModel(Context context, IrTextEncoding encoding = IrTextEncoding.Utf16, IrProgram? program = null)
     {
@@ -38,6 +44,7 @@ internal sealed class IrSmtAggregateModel
 
     internal Sort Sort(IrType type)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
         if (type == IrType.Bool)
             return _context.BoolSort;
 
@@ -55,6 +62,11 @@ internal sealed class IrSmtAggregateModel
 
         if (_sorts.TryGetValue(type, out DatatypeSort? sort))
             return sort;
+
+        // Z3 may compute enormous cardinalities for tiny, shared datatype
+        // schemas. Bound that structural expansion before entering native code.
+        if (LayoutSize(type) > LayoutLimit)
+            throw new IrSmtResourceLimitException("Aggregate datatype layout exceeded the native setup expansion limit.");
 
         if (!_building.Add(type))
             throw new NotSupportedException("SMT aggregate verification does not support recursive record layouts.");
@@ -75,6 +87,31 @@ internal sealed class IrSmtAggregateModel
         _sorts.Add(type, sort);
         _building.Remove(type);
         return sort;
+    }
+
+    private int LayoutSize(IrType type)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (_layoutSizes.TryGetValue(type, out int known))
+            return known;
+
+        if (!_sizing.Add(type))
+            throw new NotSupportedException("SMT aggregate verification does not support recursive record layouts.");
+
+        try
+        {
+            int size = 1;
+            if (type.Kind == IrTypeKind.Array)
+                size = Math.Min(LayoutLimit + 1, size + LayoutSize(type.ElementType!));
+            else if (type.Kind == IrTypeKind.Record)
+            {
+                foreach (IrType field in _records[type.RecordId!.Value])
+                    size = Math.Min(LayoutLimit + 1, size + LayoutSize(field));
+            }
+            _layoutSizes.Add(type, size);
+            return size;
+        }
+        finally { _sizing.Remove(type); }
     }
 
     internal Expr Null(IrType type) => ((DatatypeSort)Sort(type)).Constructors[0].Apply();
@@ -135,28 +172,55 @@ internal sealed class IrSmtAggregateModel
         }
     }
 
-    internal BoolExpr WellFormed(IrType type, Expr value)
+    internal BoolExpr WellFormed(IrType type, Expr value, IrLiteral? concrete = null)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (++_wellFormedSteps > IrSmtEncodingWork.ExpansionLimit)
+            throw new IrSmtResourceLimitException("Aggregate well-formedness encoding exceeded the setup expansion limit.");
+
+        if (!RequiresWellFormed(type))
+            return _context.MkTrue();
+
         if (type.CharacterKind == IrCharacterKind.Ascii)
             return _context.MkBVULE((BitVecExpr)value, _context.MkBV(127, 8));
 
         if (!type.AcceptsNull)
             return _context.MkTrue();
 
+        if (concrete is IrNullLiteral)
+            return IsNull(type, value);
+
         BoolExpr contents;
 
         if (type.Kind == IrTypeKind.Record)
         {
             IrType[] fields = _records[type.RecordId!.Value];
-            contents = _context.MkAnd(fields.Select((field, index) => WellFormed(field, Field(type, value, index))).ToArray());
+            contents = _context.MkAnd(fields.Select((field, index) => WellFormed(field, Field(type, value, index), (concrete as IrRecordLiteral)?.Fields[index])).ToArray());
         }
         else
         {
             SeqExpr sequence = (SeqExpr)Field(type, value, 0);
-            BoolExpr length = _context.MkLe(_context.MkLength(sequence), _context.MkInt(int.MaxValue));
+            // Packed String arrays require one terminal offset beyond the last
+            // element; the offset buffer itself has an Int32 length.
+            int maximumLength = type.Kind == IrTypeKind.Array && type.ElementType == IrType.String ? int.MaxValue - 1 : int.MaxValue;
+            BoolExpr length = _context.MkLe(_context.MkLength(sequence), _context.MkInt(maximumLength));
 
             if (type == IrType.String)
                 contents = _context.MkAnd(length, _context.MkInRe(sequence, TextDomain()));
+            else if (concrete is IrArrayLiteralBase array)
+            {
+                // Concrete replay can check every element of this exact length.
+                // A quantified symbolic index into a literal sequence can yield UNKNOWN.
+                contents = _context.MkAnd(length, _context.MkEq(_context.MkLength(sequence), _context.MkInt(array.Count)));
+                if (RequiresWellFormed(array.ElementType))
+                {
+                    BoolExpr[] elements = new BoolExpr[array.Count];
+                    for (int i = 0; i < elements.Length; i++)
+                        elements[i] = WellFormed(array.ElementType, _context.MkNth(sequence, _context.MkInt(i)), array.ElementAt(i));
+
+                    contents = _context.MkAnd(contents, _context.MkAnd(elements));
+                }
+            }
             else
             {
                 IntExpr index = _context.MkIntConst("elementIndex" + _nextIndex++);
@@ -172,6 +236,21 @@ internal sealed class IrSmtAggregateModel
         }
 
         return _context.MkOr(IsNull(type, value), contents);
+    }
+
+    private bool RequiresWellFormed(IrType type)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (_requiresWellFormed.TryGetValue(type, out bool result))
+            return result;
+
+        // A nominal record made entirely of unrestricted scalar fields has no
+        // extra domain predicate: its datatype constructors already enforce its
+        // shape. Determine that once per subtype, without unfolding field paths.
+        result = type.Kind is IrTypeKind.Array or IrTypeKind.String || type.CharacterKind == IrCharacterKind.Ascii
+            || (type.Kind == IrTypeKind.Record && _records[type.RecordId!.Value].Any(RequiresWellFormed));
+        _requiresWellFormed.Add(type, result);
+        return result;
     }
 
     private SeqExpr Unit(uint value) => _context.MkUnit(_context.CharFromBV(_context.MkBV(value, 18)));

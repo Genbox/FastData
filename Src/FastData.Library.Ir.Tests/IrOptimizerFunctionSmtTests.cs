@@ -163,5 +163,39 @@ public sealed class IrOptimizerFunctionSmtTests
         }
     }
 
+    [Fact]
+    public void ConstantBytePredicatesPreserveConversionTrapsAndCallOrder()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, []));
+        IrFunctionBuilder function = builder.Function("Mask", IrType.Bool);
+        IrVariableId unit = function.Parameter("unit", IrType.U8);
+        IrVariableId observed = function.Local("observed", IrType.U32);
+        IrVariableId converted = function.Local("converted", IrType.U8);
+        IrExpression value = Convert(IrType.U8, Convert(IrType.Char(IrCharacterKind.Ascii), Read(unit)));
+        IrLiteral one = new IrU8Literal(1);
+        IrExpression predicate = Greater(Xor(value, And(Or(value, one), value)), one);
+        IrStatement effect = Assign(observed, Call(mark));
+        IrStatement conversion = Assign(converted, value);
+        function.Define(Block(effect, Return(predicate)));
+        IrProgram before = builder.Build();
+        IrFunction declaration = before.Resolve(function.Id);
+        IrProgram WithBody(IrBlock body) => new IrProgram([before.Callables[0],
+            new IrFunction(declaration.Name, declaration.ReturnType, declaration.Parameters, declaration.Locals, body)]);
+        IrProgram simplified = WithBody(Block(effect, conversion, Return(Bool(false))));
+        IrProgram removedTrap = WithBody(Block(effect, Return(Bool(false))));
+        IrProgram reordered = WithBody(Block(conversion, effect, Return(Bool(false))));
+
+        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), simplified.Resolve(function.Id), before, simplified);
+        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(before.Resolve(function.Id), removedTrap.Resolve(function.Id), before, removedTrap).Status);
+        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(before.Resolve(function.Id), reordered.Resolve(function.Id), before, reordered).Status);
+        foreach (IrProgram program in new[] { before, simplified, removedTrap, reordered })
+        {
+            uint observation = 77;
+            IrLiteral[][] cases = new byte[] { 0, 127, 128, 255 }.Select(input => new IrLiteral[] { new IrU8Literal(input) }).ToArray();
+            IrSmtVerifier.AssertMatchesInterpreterCases(program, function.Id, cases, handler: (_, _) => U32(observation++));
+        }
+    }
+
     private static void AssertMatchesInterpreter(IrProgram program, IrFunctionId id, IrLiteral[] arguments) => IrSmtVerifier.AssertMatchesInterpreter(program, id, arguments);
 }

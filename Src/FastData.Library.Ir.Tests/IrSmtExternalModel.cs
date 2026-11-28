@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Optimization;
 using Microsoft.Z3;
 
@@ -14,6 +16,7 @@ internal sealed class IrSmtExternalModel
     private readonly Dictionary<IrFunctionId, External> _functions = new Dictionary<IrFunctionId, External>();
     private readonly DatatypeSort _history;
     private readonly IrSmtEncoder _inputs;
+    private readonly Dictionary<IrProgram, Dictionary<IrFunction, bool>> _readOnly = new Dictionary<IrProgram, Dictionary<IrFunction, bool>>(ReferenceEqualityComparer.Instance);
 
     internal IrSmtExternalModel(Context context, IrSmtEncoder inputs, IrProgram program, IrOptimizerOptions? options = null)
     {
@@ -77,7 +80,44 @@ internal sealed class IrSmtExternalModel
 
     internal bool HasObservableEffects(IrFunctionId id) => (_functions[id].Effects & IrFunctionEffects.Pure) == IrFunctionEffects.None;
 
-    internal IrSmtEncoder.Value Invoke(IrFunctionId id, IReadOnlyList<Expr> arguments, BoolExpr path, State state, Region? sourceRegion = null)
+    [SuppressMessage("Usage", "SS004:ElementaryMethodsOfTypeInCollectionNotOverridden", Justification = "The caches and block traversal use explicit reference comparers to distinguish different IR instances.")]
+    internal bool IsReadOnly(IrFunction function, IrProgram program)
+    {
+        if (!_readOnly.TryGetValue(program, out Dictionary<IrFunction, bool>? functions))
+        {
+            functions = new Dictionary<IrFunction, bool>(ReferenceEqualityComparer.Instance);
+            _readOnly.Add(program, functions);
+        }
+
+        if (functions.TryGetValue(function, out bool cached))
+            return cached;
+
+        // Determine this directly from declarations and the bodies, independently
+        // of the optimizer's effect analysis. An effectful callee's statements
+        // keep their own expression boundaries; a read-only helper participates
+        // in the caller's stable read region.
+        HashSet<object> visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        Stack<IrBlock> pending = new Stack<IrBlock>();
+        pending.Push(function.Body);
+        while (pending.TryPop(out IrBlock? body))
+        {
+            foreach (IrFunctionCallExpression call in IrSmtTraversal.Nodes(body, visited: visited).OfType<IrFunctionCallExpression>())
+            {
+                if (program.ResolveCallable(call.FunctionId) is IrFunction callee)
+                    pending.Push(callee.Body);
+                else if (HasObservableEffects(call.FunctionId))
+                {
+                    functions[function] = false;
+                    return false;
+                }
+            }
+        }
+
+        functions[function] = true;
+        return true;
+    }
+
+    internal IrSmtEncoder.Value Invoke(IrFunctionId id, IReadOnlyList<Expr> arguments, BoolExpr path, State state, Region? sourceRegion = null, BoolExpr? tracePath = null)
     {
         External function = _functions[id];
         Expr[] input = [state.Trace, .. arguments];
@@ -121,7 +161,7 @@ internal sealed class IrSmtExternalModel
             // prefix distinguishes independent invocations while coupling equal traces
             // between versions to the same arbitrary environment choices.
             Expr next = _history.Constructors[1].Apply(state.Trace, function.Event.Apply(arguments.ToArray()));
-            state.Trace = _context.MkITE(path, next, state.Trace);
+            state.Trace = _context.MkITE(tracePath ?? path, next, state.Trace);
         }
 
         return value;

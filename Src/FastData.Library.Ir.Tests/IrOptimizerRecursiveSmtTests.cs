@@ -9,7 +9,7 @@ using Microsoft.Z3;
 namespace Genbox.FastData.Library.Ir.Tests;
 
 using static IrFactory;
-using static IrSmtInductiveVerifier;
+using static IrSmtCompositionalVerifier;
 
 #pragma warning disable IDISP001, IDISP003, IDISP004, IDISP015
 
