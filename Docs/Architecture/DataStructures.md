@@ -52,6 +52,8 @@ Complexity below is the amortized time for a single query after generated code h
 
 `Array` emits a linear scan over the keys. It is mostly useful when explicitly requested or as a simple baseline. Early exits can make it faster than a plain runtime array lookup for rejected keys.
 
+For integral arrays with more than eight keys, the array lowerer emits four key checks per iteration and handles the tail in slot order.
+
 ## BinarySearch
 
 * Supports: Numeric and string keys
@@ -60,6 +62,10 @@ Complexity below is the amortized time for a single query after generated code h
 * Compressed: No
 
 `BinarySearch` sorts the keys at generation time and emits binary-search logic. It is useful when predictable memory usage matters and logarithmic lookup cost is acceptable.
+
+For sorted integral keys, the binary-search lowerer fixes the emitted probe count from the table size. Frontend contexts carry their sorted-order guarantee. Other contexts use this specialization only after their key order is verified. A final equality check confirms the candidate.
+
+For integral keys up to 32 bits, the emitted search advances the binary-search index using the sign of the widened pivot-minus-key difference.
 
 ## BinarySearchInterpolation
 

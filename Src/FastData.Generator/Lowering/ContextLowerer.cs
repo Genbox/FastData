@@ -14,6 +14,7 @@ internal static class ContextLowerer
     public static LoweredLookup Lower<TKey, TValue>(GeneratorConfigBase config, IContext context, IrTextEncoding textEncoding)
     {
         LoweringContext<TKey, TValue> lowering = new LoweringContext<TKey, TValue>(config, textEncoding);
+        (IrBlock Body, IrVariableId LastLocal)? emission = null;
         EarlyExitLowerer exits = new EarlyExitLowerer(lowering.Builder, config.EarlyExits, lowering.Body, lowering.Functions);
         exits.Lower();
 
@@ -26,10 +27,10 @@ internal static class ContextLowerer
                 SingleValue<TKey, TValue>.Lower(lowering, single);
                 break;
             case ArrayContext<TKey, TValue> array:
-                Array<TKey, TValue>.Lower(lowering, array.Keys, array.Values);
+                emission = Array<TKey, TValue>.Lower(lowering, array.Keys, array.Values);
                 break;
             case BinarySearchContext<TKey, TValue> search:
-                BinarySearch<TKey, TValue>.Lower(lowering, search.Keys, search.Values);
+                emission = BinarySearch<TKey, TValue>.Lower(lowering, search);
                 break;
             case ConditionalContext<TKey, TValue> conditional:
                 Conditional<TKey, TValue>.Lower(lowering, conditional.Keys, conditional.Values);
@@ -83,8 +84,14 @@ internal static class ContextLowerer
         lowering.ExportConstants();
         FastDataProgram lookup = lowering.Builder.Build(new IrBlock(lowering.Body));
         IrFunction find = lookup.Program.Resolve(lookup.Contract.FindFunctionId);
-        IrBlock body = exits.ForEmission(find.Body);
-        IrFunction? emissionFind = ReferenceEquals(body, find.Body) ? null : new IrFunction(find.Name, find.ReturnType, find.Parameters, find.Locals, body);
+        IrBlock emissionBody = exits.ForEmission(emission?.Body ?? find.Body);
+        IrFunction? emissionFind = null;
+        if (!ReferenceEquals(emissionBody, find.Body))
+        {
+            IReadOnlyList<IrVariable> locals = emission is {} alternative ? find.Locals.Take(alternative.LastLocal.Value + 1 - find.Parameters.Count).ToArray() : find.Locals;
+            emissionFind = new IrFunction(find.Name, find.ReturnType, find.Parameters, locals, emissionBody);
+        }
+
         return new LoweredLookup(lookup, lowering.KeyStorage, lowering.ValueStorage)
         {
             ValuesMayBeNull = lowering.ValuesMayBeNull,

@@ -12,5 +12,5 @@ internal sealed class BinarySearchStructure<TKey, TValue> : IStructure<TKey, TVa
         KeySlots = keys.Length
     };
 
-    public BinarySearchContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values) => new BinarySearchContext<TKey, TValue>(keys, values);
+    public BinarySearchContext<TKey, TValue> Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values) => new BinarySearchContext<TKey, TValue>(keys, values) { SortedByFrontend = true };
 }

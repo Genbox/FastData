@@ -29,7 +29,12 @@ public class StructureLoweringTests
     [InlineData(StructureType.SingleValue)]
     public void NumericStructuresPreserveValuesAndEnumeration(StructureType structure)
     {
-        int[] keys = structure == StructureType.SingleValue ? [2] : [1, 2, 3, 8];
+        int[] keys = structure switch
+        {
+            StructureType.SingleValue => [2],
+            StructureType.Array or StructureType.BinarySearch => [8, 1, 26, 2, 98, 17, 91, 16, 3, 18, 32, 11, 60, 52, 72],
+            _ => [1, 2, 3, 8]
+        };
         string[] values = keys.Select(key => $"value{key}").ToArray();
         PreparingGenerator generator = new PreparingGenerator();
         FastDataGenerator.GenerateKeyed(keys, values, new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
