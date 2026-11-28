@@ -14,6 +14,7 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
     private readonly RustTypes _types = new RustTypes(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_");
 
     protected override string ApiKey => Lookup.Lookup.KeyType == IrType.String ? "Some(key)" : "key";
+    private string KeyLifetime => Lookup.Lookup.KeyType.Kind is IrTypeKind.Array or IrTypeKind.Record ? "<'a>" : "";
     private bool FlatValues => Lookup.Lookup.ValueType is {} value && ReferenceValue(value) && !Lookup.ValuesMayBeNull;
 
     public override string MemberReference(string name) => "Self::" + ExportName(name);
@@ -129,11 +130,11 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
         }
     }
 
-    protected override string PublicKeyType(IrType type) => type == IrType.String ? "&" + _text.Type : Type(type);
+    protected override string PublicKeyType(IrType type) => type == IrType.String ? "&" + _text.Type : _types.Type(type, "'a");
 
     protected override string Contains(RenderedLookupApi api) => $$"""
                                                                    #[inline(always)]
-                                                                   pub fn contains(key: {{api.KeyType}}) -> bool { {{api.Contains}} }
+                                                                   pub fn contains{{KeyLifetime}}(key: {{api.KeyType}}) -> bool { {{api.Contains}} }
                                                                    """;
 
     protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value)
@@ -143,7 +144,7 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
         string expression = FlatValues && !plain ? $"({value.Expression}).unwrap()" : value.Expression;
         return $$"""
                  #[inline(always)]
-                 pub fn try_lookup(key: {{api.KeyType}}) -> Option<{{type}}>
+                 pub fn try_lookup{{KeyLifetime}}(key: {{api.KeyType}}) -> Option<{{type}}>
                  {
                      let slot = {{api.Find}};
                      if {{api.Found}} { Some({{expression}}) } else { None }
