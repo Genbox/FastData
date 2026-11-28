@@ -70,14 +70,16 @@ internal static class EarlyExitIr
         return NotEqual(And(Convert(unsigned, key), IntegerBits(unsigned, mask)), IntegerBits(unsigned, 0));
     }
 
-    internal static IrExpression LowByteBitmap(IrExpression key, ulong word0, ulong word1, ulong word2, ulong word3)
+    internal static IrExpression LowByteBitmap(IEarlyExitIrContext context, ulong word0, ulong word1, ulong word2, ulong word3)
     {
-        IrType unsigned = key.Type.CharacterKind is {} kind ? IrType.UnitOf(kind) : IrType.UnsignedOf(key.Type);
-        IrExpression bucket = Convert(IrType.I32, And(Convert(unsigned, key), IntegerBits(unsigned, 255)));
+        if ((word0 & word1 & word2 & word3) == ulong.MaxValue)
+            return Bool(false);
+
+        ReadOnlySpan<ulong> words = stackalloc ulong[] { word0, word1, word2, word3 };
+        IrExpression bucket = Convert(IrType.I32, LowByte(context.Key));
         IrExpression wordIndex = Convert(IrType.I32, ShiftRight(Convert(IrType.U32, bucket), I32(6)));
         IrExpression bit = Bit(bucket);
         IrExpression? result = null;
-        ReadOnlySpan<ulong> words = stackalloc ulong[] { word0, word1, word2, word3 };
 
         for (int i = 0; i < words.Length; i++)
         {
@@ -89,5 +91,24 @@ internal static class EarlyExitIr
         }
 
         return result ?? Bool(false);
+    }
+
+    internal static IrExpression? IndexedLowByteBitmap(IrExpression key, ReadOnlySpan<ulong> words)
+    {
+        // The reference condition already reduces to a constant or a single bucket comparison in these cases.
+        int fullWords = words.Count(ulong.MaxValue);
+        if (fullWords == 4 || (fullWords == 3 && words.Contains(0UL)))
+            return null;
+
+        IrExpression bucket = Convert(IrType.U32, LowByte(key));
+        IrExpression index = Convert(IrType.I32, ShiftRight(bucket, I32(6)));
+        IrExpression bit = ShiftLeft(U64(1), Convert(IrType.I32, And(bucket, U32(63))));
+        return Equal(And(Index(new IrPackedArrayLiteral<ulong>(words.ToArray()), index), bit), U64(0));
+    }
+
+    private static IrBinaryExpression LowByte(IrExpression key)
+    {
+        IrType unsigned = key.Type.CharacterKind is {} kind ? IrType.UnitOf(kind) : IrType.UnsignedOf(key.Type);
+        return And(Convert(unsigned, key), IntegerBits(unsigned, 255));
     }
 }

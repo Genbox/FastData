@@ -16,6 +16,9 @@ public interface IEarlyExit
     /// <summary>Constructs the IR condition that rejects a key.</summary>
     IrExpression GetCondition(IEarlyExitIrContext context);
 
+    /// <summary>An optional emission-only predicate for the same key, using the values already prepared by GetCondition.</summary>
+    internal virtual IrExpression? GetEmissionCondition(IEarlyExitIrContext context) => null;
+
     /// <summary>Determines whether this early exit is less useful than another candidate.</summary>
     /// <param name="other">The candidate to compare with.</param>
     /// <returns><see langword="true" /> when <paramref name="other" /> should be preferred.</returns>

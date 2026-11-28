@@ -10,6 +10,7 @@ namespace Genbox.FastData.Generator.Lowering;
 internal sealed record LoweredLookup(FastDataProgram Lookup, IrDataId? KeyStorage, IrDataId? ValueStorage)
 {
     public bool ValuesMayBeNull { get; init; } = true;
+    public IrFunction? EmissionFind { get; init; }
     public IReadOnlyList<IrRecordId> InlineRecords { get; init; } = [];
     public IReadOnlyDictionary<Type, IrRecordId> ClrRecords { get; init; } = new Dictionary<Type, IrRecordId>();
 }

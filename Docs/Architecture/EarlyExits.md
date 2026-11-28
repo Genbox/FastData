@@ -133,6 +133,8 @@ if ((value & 1) != 0)
 
 `ValueLowByteBitmapEarlyExit` records the observed low bytes of integral keys in four 64-bit words. It rejects a key when its low byte is absent, but still lets non-members through when they share a low byte with an observed key. It is not generated for `BitSet`, and the default density limit requires at most half of the 256 low-byte values to be present.
 
+With optimization enabled, shared IR uses four static bitmap words when the index is in range. The top two bits select the word and the low six select the bit.
+
 `ValueNotEqualEarlyExit<TKey>` is implemented as an early-exit type, but it is not currently produced by the numeric early-exit analyzer.
 
 ## String Flow
@@ -219,10 +221,10 @@ if ((uint)(Length(value) - 5) <= 1)
 
 #### Length Bitmap
 
-`LengthBitmapEarlyExit` builds a 64-bit bitmap of observed lengths modulo 64. It rejects every missing length within a span of up to 64 lengths. In a wider span, lengths that share a bit can pass through to exact lookup. The density limit accounts for those shared bits. Input `stable softice sophisticated santa` can yield:
+`LengthBitmapEarlyExit` records observed lengths modulo 64. A span of at most 64 has no aliases. Wider spans can pass aliases to exact lookup, and the density limit accounts for shared bits. Shared IR rotates the mask to index it directly by length. This mask covers `stable softice sophisticated santa`.
 
 ```csharp
-if ((4208UL & (1UL << ((Length(value) - 1) & 63))) == 0)
+if ((8416UL & (1UL << (Length(value) & 63))) == 0)
     return false;
 ```
 
@@ -267,6 +269,8 @@ When ignore-case is enabled this uses `UnitAtAsciiLower`.
 
 `UnitAtBitmapEarlyExit` builds a bitmap of observed selected units and rejects missing ASCII units. This is only emitted when the observed unit density passes the density limit. Input `alpha zulu` yields a bitmap test for `UnitAt(value, 0)`. When ignore-case is enabled this uses `UnitAtAsciiLower`.
 
+The shared optimizer selects bitmap words with XOR when both words contain accepted units.
+
 #### Equals At Offset
 
 `EqualsAtEarlyExit` rejects strings that do not contain an observed fragment at a fixed offset. Offset `0` acts as a prefix check. Any negative offset means that the fragment must end with the string; target renderers derive the start from the fragment's own length so UTF-16 code units and UTF-8 bytes cannot disagree. Input `preOne preTwo preSix` can yield:
@@ -275,6 +279,8 @@ When ignore-case is enabled this uses `UnitAtAsciiLower`.
 if (!EqualsAt(value, 0, "pre"))
     return false;
 ```
+
+Shared IR uses guarded reads for case-sensitive prefixes of one to three ASCII bytes in UTF-8. It uses little-endian U16 reads when the length permits and binds a portable fallback as needed. Earlier guards can prove the new length check redundant.
 
 Input `OneSuf TwoSuf SixSuf` can yield:
 
@@ -321,7 +327,7 @@ When two list entries are merged, the later index must be removed first. Removin
 
 ## IR lowering
 
-`EarlyExitLowerer` emits a `-1` return for a rejected key before the structure search. Hash checks and the search share one hash assignment.
+`EarlyExitLowerer` returns `-1` for rejected keys. Hash checks and lookup share one computed hash. Optimization can fuse adjacent rejections while preserving short-circuit read order.
 
 The public APIs consume that same search result. `Contains` returns whether the slot is nonnegative. `TryLookup` reads the value only for a found slot and otherwise reports a miss (resetting its output value in C#). The IR renderers do not build independent method headers or repeat early-exit decisions.
 

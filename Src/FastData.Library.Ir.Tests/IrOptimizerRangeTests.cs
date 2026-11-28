@@ -23,6 +23,70 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
+    public void RotatesMembershipMasksWhilePreservingNumericBitValues()
+    {
+        IrOptimizerOptions options = new IrOptimizerOptions { RotateBitmapIndexes = true };
+        IrExpression index = And(Convert(IrType.I32, Add(_u32, U32(1))), I32(63));
+        IrExpression bits = And(ShiftLeft(U64(1), index), U64(6));
+        IrExpression expected = And(ShiftLeft(U64(1), And(Convert(IrType.I32, _u32), I32(63))), U64(3));
+
+        IrSmtVerifier.AssertEquivalent(bits, IrOptimizer.Simplify(bits, options));
+        foreach (BinaryOperation comparison in new[] { BinaryOperation.Equal, BinaryOperation.NotEqual })
+        {
+            IrExpression predicate = Binary(comparison, bits, U64(0));
+            IrExpression optimized = IrOptimizer.Simplify(predicate, options);
+            IrSmtVerifier.AssertEquivalent(predicate, optimized);
+            Assert.Equal(IrOptimizerSnapshotFormatter.Format(IrOptimizer.Simplify(Binary(comparison, expected, U64(0)))), IrOptimizerSnapshotFormatter.Format(optimized));
+        }
+    }
+
+    [Fact]
+    public void CombinesOverlappingMaskConstraints()
+    {
+        IrExpression expression = AndAlso(Equal(And(_u32, U32(0x3C)), U32(0x14)), Equal(And(_u32, U32(0x0F)), U32(5)));
+        IrBinaryExpression optimized = Assert.IsType<IrBinaryExpression>(IrOptimizer.Simplify(expression));
+        IrBinaryExpression mask = Assert.IsType<IrBinaryExpression>(optimized.Left);
+
+        IrSmtVerifier.AssertEquivalent(expression, optimized);
+        Assert.Equal(BinaryOperation.Equal, optimized.Operation);
+        Assert.Equal(BinaryOperation.And, mask.Operation);
+        Assert.Equal(0x3FU, Assert.IsType<IrU32Literal>(mask.Right).Value);
+        Assert.Equal(0x15U, Assert.IsType<IrU32Literal>(optimized.Right).Value);
+    }
+
+    [Fact]
+    public void FoldsLowBitRangeAndForbiddenBitToOneTest()
+    {
+        IrExpression expression = OrElse(Greater(_u32, U32(1023)), NotEqual(And(_u32, U32(16)), U32(0)));
+        IrBinaryExpression optimized = Assert.IsType<IrBinaryExpression>(IrOptimizer.Simplify(expression));
+        IrBinaryExpression mask = Assert.IsType<IrBinaryExpression>(optimized.Left);
+
+        IrSmtVerifier.AssertEquivalent(expression, optimized);
+        Assert.Equal(BinaryOperation.NotEqual, optimized.Operation);
+        Assert.Equal(BinaryOperation.And, mask.Operation);
+        Assert.Equal(~1023U | 16U, Assert.IsType<IrU32Literal>(mask.Right).Value);
+    }
+
+    [Fact]
+    public void FoldsBoundsReadFromConstantDataIntoOneComparison()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrDataId bounds = builder.AddData("bounds", new IrPackedArrayLiteral<int>([-300, 325]));
+        IrFunctionBuilder function = builder.Function("contains", IrType.Bool);
+        IrVariableExpression key = Read(function.Parameter("key", IrType.I32));
+        function.Define(Block(Return(AndAlso(GreaterOrEqual(key, Index(Read(bounds), I32(0))), Less(key, Index(Read(bounds), I32(1)))))));
+
+        IrProgram input = builder.Build();
+        IrProgram optimized = IrOptimizer.Optimize(input);
+        IrFunction result = optimized.Resolve(function.Id);
+        IrBinaryExpression comparison = Assert.IsType<IrBinaryExpression>(Assert.IsType<IrReturnStatement>(Assert.Single(result.Body.Statements)).Value);
+
+        IrSmtVerifier.AssertEquivalent(input.Resolve(function.Id), result, input, optimized);
+        Assert.Equal(BinaryOperation.LessThanOrEqual, comparison.Operation);
+        Assert.Equal(624U, Assert.IsType<IrU32Literal>(comparison.Right).Value);
+    }
+
+    [Fact]
     public async Task ZeroShiftedByModuloCountFolds()
     {
         // Before: 0U << (int)(x % 32U)

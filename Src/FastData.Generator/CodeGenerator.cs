@@ -9,8 +9,10 @@ using Genbox.FastData.Generator.Validation;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
 using Genbox.FastData.Library.Ir.Optimization;
+using Genbox.FastData.Library.Ir.Visiting;
 
 namespace Genbox.FastData.Generator;
 
@@ -50,7 +52,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
             throw new ArgumentException("Frontend and backend text encodings must match.", nameof(config));
 
         LoweredLookup lowered = ContextLowerer.Lower<TKey, TValue>(config, context, TextEncoding);
-        return Prepare(lowered, config.StructureType.ToString());
+        return Prepare(lowered, config.StructureType.ToString(), frontendLookup: true, optimizeEarlyExits: config.EarlyExits.Optimize);
     }
 
     /// <summary>Prepares a validated lookup using the target's text encoding and builtin support.</summary>
@@ -62,11 +64,28 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         return Prepare(new LoweredLookup(lookup, null, null), "Custom");
     }
 
-    private PreparedLookup Prepare(LoweredLookup lowered, string structureName)
+    private PreparedLookup Prepare(LoweredLookup lowered, string structureName, bool frontendLookup = false, bool optimizeEarlyExits = false)
     {
         IrProgram raw = lowered.Lookup.Program;
+        List<IrCallable>? callables = null;
+        if (lowered.EmissionFind is {} find)
+        {
+            callables = new List<IrCallable>(raw.Callables);
+            callables[lowered.Lookup.Contract.FindFunctionId.Value] = find;
+        }
+
+        IrShortAsciiPrefixBuiltins? prefix = optimizeEarlyExits ? PreparePrefixBuiltins(raw, ref callables) : null;
+        if (callables != null)
+            raw = new IrProgram(callables.ToArray(), raw.Data, raw.Records, raw.TextEncoding);
+
         IrOptimizerOptions options = new IrOptimizerOptions
         {
+            FuseAdjacentReturns = optimizeEarlyExits,
+            RotateBitmapIndexes = frontendLookup && lowered.Lookup.KeyType == IrType.String,
+            XorUnitBitmap = optimizeEarlyExits,
+            ShortAsciiPrefixBuiltins = prefix,
+            BoundedBitmapMasks = optimizeEarlyExits,
+            OmitBitmapCoveredGaps = optimizeEarlyExits,
             FunctionEffects = id => raw.ResolveCallable(id) is IrExternalFunction external && IrBuiltins.TryGetOperation(external.Symbol, out _)
                 ? IrFunctionEffects.Pure
                 : IrFunctionEffects.None
@@ -74,7 +93,68 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 
         IrProgram optimized = IrOptimizer.Optimize(raw, options);
         FastDataProgram emissionLookup = FastDataValidator.Validate(optimized, lowered.Lookup.Contract);
-        (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) = FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins);
-        return new PreparedLookup(lowered.Lookup, functions, calls, required, structureName, Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull);
+        IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix);
+        (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) =
+            FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins, unusedCallables);
+        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, structureName, Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, omitUnusedData: frontendLookup);
+    }
+
+    private static IrShortAsciiPrefixBuiltins? PreparePrefixBuiltins(IrProgram program, ref List<IrCallable>? callables)
+    {
+        if (program.TextEncoding != IrTextEncoding.Utf8 || FindBuiltin(program.Callables, IrBuiltinOperation.TextEqualsAt) is not {} equalsAt)
+            return null;
+
+        IrFunctionId length = FindOrDeclareBuiltin(program, IrBuiltinOperation.TextLength, ref callables);
+        IrFunctionId unitAt = FindOrDeclareBuiltin(program, IrBuiltinOperation.TextUnitAt, ref callables);
+        IrFunctionId readU16 = FindOrDeclareBuiltin(program, IrBuiltinOperation.ReadU16LittleEndian, ref callables);
+        return new IrShortAsciiPrefixBuiltins(length, unitAt, equalsAt, readU16);
+    }
+
+    private static IrFunctionId FindOrDeclareBuiltin(IrProgram program, IrBuiltinOperation operation, ref List<IrCallable>? callables)
+    {
+        if (FindBuiltin(callables ?? program.Callables, operation) is {} existing)
+            return existing;
+
+        callables ??= new List<IrCallable>(program.Callables);
+        IrFunctionSignature signature = IrBuiltins.GetSignature(operation, program.TextEncoding);
+        IrFunctionId id = new IrFunctionId(callables.Count, signature.ReturnType);
+        callables.Add(new IrExternalFunction(IrBuiltins.GetSymbol(operation), signature));
+        return id;
+    }
+
+    private static IrFunctionId? FindBuiltin(IReadOnlyList<IrCallable> callables, IrBuiltinOperation operation)
+    {
+        string symbol = IrBuiltins.GetSymbol(operation);
+        for (int i = 0; i < callables.Count; i++)
+        {
+            if (callables[i] is IrExternalFunction external && external.Symbol == symbol)
+                return new IrFunctionId(i, external.Signature.ReturnType);
+        }
+
+        return null;
+    }
+
+    private static HashSet<int>? UnusedCallables(IrProgram program, IrShortAsciiPrefixBuiltins? prefix)
+    {
+        if (prefix == null)
+            return null;
+
+        // Keep callable IDs in the IR while omitting declarations left unused by a rewrite.
+        HashSet<int> unused = prefix is {} builtins ? [builtins.Length.Value, builtins.UnitAt.Value, builtins.EqualsAt.Value, builtins.ReadU16.Value] : [];
+
+        CallableReferences references = new CallableReferences(unused);
+        foreach (IrFunction function in program.Callables.OfType<IrFunction>())
+            references.Visit(function);
+
+        return unused;
+    }
+
+    private sealed class CallableReferences(HashSet<int> unused) : IrWalker
+    {
+        public override void VisitCall(IrFunctionCallExpression call)
+        {
+            unused.Remove(call.FunctionId.Value);
+            base.VisitCall(call);
+        }
     }
 }

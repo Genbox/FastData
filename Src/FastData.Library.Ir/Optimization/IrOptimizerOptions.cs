@@ -5,7 +5,13 @@ namespace Genbox.FastData.Library.Ir.Optimization;
 /// <summary>Execution facts and resource limits for generic IR optimization.</summary>
 public sealed class IrOptimizerOptions
 {
+    internal bool FuseAdjacentReturns { get; init; }
+    internal bool RotateBitmapIndexes { get; init; }
     internal IrSerialHashReadBuiltins? SerialHashReads { get; init; }
+    internal bool XorUnitBitmap { get; init; }
+    internal IrShortAsciiPrefixBuiltins? ShortAsciiPrefixBuiltins { get; init; }
+    internal bool BoundedBitmapMasks { get; init; }
+    internal bool OmitBitmapCoveredGaps { get; init; }
 
     /// <summary>Describes external functions. Unspecified functions are treated as unknown; defined functions are analyzed from their bodies.</summary>
     public Func<IrFunctionId, IrFunctionEffects>? FunctionEffects { get; init; }

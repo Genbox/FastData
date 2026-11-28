@@ -14,6 +14,7 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
     internal IrCost Cost { get; } = new IrCost();
     internal IrOptimizerOptions Options => options;
     internal IrTextEncoding Encoding => encoding;
+    internal IrLiteral? GetDataValue(IrDataId id) => program?.Resolve(id).Value;
 
     internal IrExpression Intern(IrExpression expression)
     {
@@ -102,7 +103,7 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
         if (_ranges.TryGetValue(expression, out IrValueRange existing))
             return existing;
 
-        IrValueRange result = IrValueRange.Compute(expression, this);
+        IrValueRange result = IrValueRange.Compute(expression, this, static (context, operand) => context.Range(operand));
         _ranges.Add(expression, result);
         return result;
     }

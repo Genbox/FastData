@@ -44,7 +44,7 @@ public class IrHashOptimizationTests
         function.Define(Block(Assign(index, U64(0)), Assign(count, U64(0)),
             While(LessOrEqual(Multiply(next, next), Read(limit)),
                 Assign(index, next), If(Equal(Read(index), U64(2)), new IrContinueStatement()),
-                If(AndAlso(Greater(Read(index), U64(0)), Less(Read(index), U64(10))), Assign(count, Add(Read(count), U64(1))))), Return(Read(count))));
+                If(AndAlso(NotEqual(And(Read(index), U64(0xF)), U64(0)), Less(Read(index), U64(10))), Assign(count, Add(Read(count), U64(1))))), Return(Read(count))));
 
         IrFunction optimized = IrOptimizer.Optimize(builder.Build()).Resolve(function.Id);
         HashProgram program = new HashProgram(optimized, [], 0, 0);

@@ -14,6 +14,7 @@ internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExit
     private readonly Dictionary<(int Offset, bool IgnoreCase), IrExpression> _units = new Dictionary<(int, bool), IrExpression>();
     private IrFunctionId? _fold = builder.Keys.FoldFunctionId;
     private IrExpression? _length;
+    private List<(int Index, IrStatement Guard)>? _emissionGuards;
 
     public IrExpression Key => Read(builder.KeyParameterId);
 
@@ -49,8 +50,24 @@ internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExit
         foreach (IEarlyExit exit in plan.Exits)
         {
             IrExpression condition = plan.GetCondition(exit, this);
-            body.Add(If(condition, Return(I32(-1))));
+            IrReturnStatement miss = Return(I32(-1));
+            if (plan.Optimize && exit.GetEmissionCondition(this) is {} emission)
+                (_emissionGuards ??= []).Add((body.Count, If(emission, miss)));
+
+            body.Add(If(condition, miss));
         }
+    }
+
+    internal IrBlock ForEmission(IrBlock block)
+    {
+        if (_emissionGuards == null)
+            return block;
+
+        IrStatement[] statements = block.Statements.ToArray();
+        foreach ((int index, IrStatement guard) in _emissionGuards)
+            statements[index] = guard;
+
+        return new IrBlock(statements);
     }
 
     private IrExpression Cache(string name, IrExpression value)

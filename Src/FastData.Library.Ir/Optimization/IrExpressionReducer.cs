@@ -146,8 +146,21 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         if (expression is IrFieldExpression { Receiver: IrRecordLiteral record } field && field.FieldId.Value < record.Fields.Count)
             return record.Fields[field.FieldId.Value];
 
-        if (expression is IrIndexExpression { Collection: IrArrayLiteralBase array, Index: IrI32Literal index } && index.Value >= 0 && index.Value < array.Count)
-            return array.ElementAt(index.Value);
+        if (expression is IrIndexExpression { Index: IrI32Literal index } element)
+        {
+            IrArrayLiteralBase? array = element.Collection switch
+            {
+                IrArrayLiteralBase literal => literal,
+                IrDataExpression data when element.Type.IsIntegral => context.GetDataValue(data.DataId) as IrArrayLiteralBase,
+                _ => null
+            };
+
+            if (array != null && index.Value >= 0 && index.Value < array.Count)
+                return array.ElementAt(index.Value);
+        }
+
+        if (expression is IrIndexExpression { Collection: IrArrayLiteralBase { Count: 1 } singleton } read && context.Discardable(read.Index) && context.Range(read.Index) is { Min.IsZero: true, Max.IsZero: true })
+            return singleton.ElementAt(0);
 
         if (expression is IrConversionExpression conversion)
         {
@@ -173,6 +186,12 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
 
         if (expression is not IrBinaryExpression binary)
             return expression;
+
+        if (context.Options.RotateBitmapIndexes && IrBitmapIndexRotation.TryReduce(binary) is {} rotated)
+            return rotated;
+
+        if (context.Options.XorUnitBitmap && IrBitSelectReduction.TryReduce(binary, context) is {} selected)
+            return selected;
 
         IrExpression a = binary.Left;
         IrExpression b = binary.Right;
@@ -361,60 +380,9 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
                 return Bool(op == BinaryOperation.LessThanOrEqual);
         }
 
-        // A comparison decided by the operand ranges is a constant, provided dropping the operands cannot hide a trap.
-        if (context.Discardable(a) && context.Discardable(b))
-        {
-            IrValueRange ra = context.Range(a);
-            IrValueRange rb = context.Range(b);
-            bool less = ra.Max < rb.Min;
-            bool lessOrEqual = ra.Max <= rb.Min;
-            bool greater = ra.Min > rb.Max;
-            bool greaterOrEqual = ra.Min >= rb.Max;
-
-            switch (op)
-            {
-                case BinaryOperation.Equal or BinaryOperation.NotEqual:
-                    if (less || greater)
-                        return Bool(op == BinaryOperation.NotEqual);
-
-                    if (ra.IsConstant && ra == rb)
-                        return Bool(op == BinaryOperation.Equal);
-
-                    break;
-                case BinaryOperation.LessThan:
-                    if (less)
-                        return Bool(true);
-
-                    if (greaterOrEqual)
-                        return Bool(false);
-
-                    break;
-                case BinaryOperation.LessThanOrEqual:
-                    if (lessOrEqual)
-                        return Bool(true);
-
-                    if (greater)
-                        return Bool(false);
-
-                    break;
-                case BinaryOperation.GreaterThan:
-                    if (greater)
-                        return Bool(true);
-
-                    if (lessOrEqual)
-                        return Bool(false);
-
-                    break;
-                case BinaryOperation.GreaterThanOrEqual:
-                    if (greaterOrEqual)
-                        return Bool(true);
-
-                    if (less)
-                        return Bool(false);
-
-                    break;
-            }
-        }
+        // A comparison decided by the operand ranges is a constant if both operands are safe to discard.
+        if (context.Discardable(a) && context.Discardable(b) && IrValueRange.Compare(op, context.Range(a), context.Range(b)) is bool result)
+            return Bool(result);
 
         return binary;
     }

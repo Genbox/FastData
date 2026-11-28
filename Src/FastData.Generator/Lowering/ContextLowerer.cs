@@ -1,4 +1,5 @@
 using Genbox.FastData.Generator.DataStructures;
+using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.Contexts;
@@ -13,7 +14,8 @@ internal static class ContextLowerer
     public static LoweredLookup Lower<TKey, TValue>(GeneratorConfigBase config, IContext context, IrTextEncoding textEncoding)
     {
         LoweringContext<TKey, TValue> lowering = new LoweringContext<TKey, TValue>(config, textEncoding);
-        new EarlyExitLowerer(lowering.Builder, config.EarlyExits, lowering.Body, lowering.Functions).Lower();
+        EarlyExitLowerer exits = new EarlyExitLowerer(lowering.Builder, config.EarlyExits, lowering.Body, lowering.Functions);
+        exits.Lower();
 
         switch (context)
         {
@@ -79,6 +81,16 @@ internal static class ContextLowerer
         }
 
         lowering.ExportConstants();
-        return new LoweredLookup(lowering.Builder.Build(new IrBlock(lowering.Body)), lowering.KeyStorage, lowering.ValueStorage) { ValuesMayBeNull = lowering.ValuesMayBeNull, InlineRecords = lowering.InlineRecords, ClrRecords = lowering.Objects.Records };
+        FastDataProgram lookup = lowering.Builder.Build(new IrBlock(lowering.Body));
+        IrFunction find = lookup.Program.Resolve(lookup.Contract.FindFunctionId);
+        IrBlock body = exits.ForEmission(find.Body);
+        IrFunction? emissionFind = ReferenceEquals(body, find.Body) ? null : new IrFunction(find.Name, find.ReturnType, find.Parameters, find.Locals, body);
+        return new LoweredLookup(lookup, lowering.KeyStorage, lowering.ValueStorage)
+        {
+            ValuesMayBeNull = lowering.ValuesMayBeNull,
+            InlineRecords = lowering.InlineRecords,
+            ClrRecords = lowering.Objects.Records,
+            EmissionFind = emissionFind
+        };
     }
 }

@@ -1,15 +1,17 @@
+using System.Collections.Generic;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generator.Operations;
 using Genbox.FastData.Generator.Preparation;
 using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Optimization;
 
 namespace Genbox.FastData.Generator.Prepared;
 
 /// <summary>A validated lookup and its emission plan, shared by IR backends.</summary>
 public sealed class PreparedLookup
 {
-    internal PreparedLookup(FastDataProgram lookup, IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation requiredBuiltins, string structureName, GeneratorEncoding encoding, Func<IrArrayLiteral, IReadOnlyList<PreparedRecord>, bool> inlineArrayElements, IrDataId? keyStorage = null, IrDataId? valueStorage = null, IReadOnlyList<IrRecordId>? inlineRecords = null, IReadOnlyDictionary<Type, IrRecordId>? clrRecords = null, bool valuesMayBeNull = true)
+    internal PreparedLookup(FastDataProgram lookup, FastDataProgram emissionLookup, IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation requiredBuiltins, string structureName, GeneratorEncoding encoding, Func<IrArrayLiteral, IReadOnlyList<PreparedRecord>, bool> inlineArrayElements, IrDataId? keyStorage = null, IrDataId? valueStorage = null, IReadOnlyList<IrRecordId>? inlineRecords = null, IReadOnlyDictionary<Type, IrRecordId>? clrRecords = null, bool valuesMayBeNull = true, bool omitUnusedData = false)
     {
         StructureName = structureName;
         Encoding = encoding;
@@ -26,8 +28,17 @@ public sealed class PreparedLookup
             return new PreparedRecord(model ? record.Name : PreparedNames.Name("fdRecord", i), record, inlineRecords?.Any(id => id.Value == i) == true, model);
         }).ToArray();
 
-        Data = PrepareData(lookup);
-        EmissionPlan = DataPreparation.Build(Data, functions, array => inlineArrayElements(array, Records));
+        Data = PrepareData(emissionLookup);
+        IReadOnlyList<PreparedData> declarations = Data;
+        if (omitUnusedData)
+        {
+            HashSet<int> references = IrOptimizer.ReferencedData(functions.Select(static function => function.Function));
+            // Public wrappers can access storage directly, outside any prepared IR function.
+            int? values = lookup.Contract.Values?.DataId.Value;
+            declarations = Data.Where((data, i) => data.Exported || i == keyStorage?.Value || i == valueStorage?.Value || i == values || references.Contains(i)).ToArray();
+        }
+
+        EmissionPlan = DataPreparation.Build(declarations, functions, array => inlineArrayElements(array, Records));
     }
 
     /// <summary>The configured encoding that determines generated text APIs and storage.</summary>
@@ -67,7 +78,7 @@ public sealed class PreparedLookup
     /// <summary>Returns the emitted function name, including any builtin fallback alias.</summary>
     public string FunctionName(IrFunctionId function) => Calls[function.Value].Name;
 
-    /// <summary>Returns the emitted name of a data declaration.</summary>
+    /// <summary>Returns the stable data name. See <see cref="EmissionPlan" /> for emitted declarations.</summary>
     public string DataName(IrDataId data) => Data[data.Value].Name;
 
     /// <summary>Returns the emitted name of a record field.</summary>

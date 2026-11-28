@@ -33,15 +33,7 @@ internal static class FastData
     {
         unchecked
         {
-            if (((((uint)fdVariable0) - 42U) > 58U))
-            {
-                return -1;
-            }
-            if ((((byte)(fdVariable0 & ((byte)129))) != ((byte)0)))
-            {
-                return -1;
-            }
-            if ((((((uint)fdVariable0) - 43U) <= 56U) && (((1UL << (((int)(((uint)fdVariable0) - 43U)) & 63)) & 144115050636378111UL) != 0UL)))
+            if (((((((uint)fdVariable0) - 42U) > 58U) || (((byte)(fdVariable0 & ((byte)129))) != ((byte)0))) || (((((uint)fdVariable0) - 43U) <= 56U) && (((1UL << (((int)(((uint)fdVariable0) - 43U)) & 63)) & 144115050636378111UL) != 0UL))))
             {
                 return -1;
             }

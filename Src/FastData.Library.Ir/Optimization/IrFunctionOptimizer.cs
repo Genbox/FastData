@@ -35,16 +35,23 @@ internal sealed class IrFunctionOptimizer
     {
         IrBlockSummaries blocks = new IrBlockSummaries(_context);
         IrForwardValues forward = new IrForwardValues(_context, _reducer, blocks, SharingWeight);
+        IrRangePropagation ranges = new IrRangePropagation(_context, blocks);
         IrLoopInvariants invariants = new IrLoopInvariants(_context, blocks, SharingWeight, Temporary);
         IrDeadStores dead = new IrDeadStores(_context, blocks, _source.Parameters.Count);
         IrBlock body = _source.Body;
+        if (_context.Options.FuseAdjacentReturns)
+            body = IrAdjacentReturnFusion.Rewrite(body);
+
         if (_context.Options.SerialHashReads is {} reads)
             body = IrSerialHashLoop.Rewrite(body, reads, Temporary);
+
+        if (_context.Encoding == IrTextEncoding.Utf8 && _context.Options.ShortAsciiPrefixBuiltins is {} prefix)
+            body = IrShortAsciiPrefix.Rewrite(body, prefix, _reducer, Temporary);
 
         // Each pass can expose work for the others, e.g. a propagated constant folds a branch and a reused value becomes a copy.
         for (int pass = 0; pass < MaxPasses; pass++)
         {
-            IrBlock next = dead.Run(invariants.Run(forward.Run(Block(body))));
+            IrBlock next = dead.Run(invariants.Run(ranges.Run(forward.Run(Block(body)))));
             if (ReferenceEquals(next, body))
                 break;
 

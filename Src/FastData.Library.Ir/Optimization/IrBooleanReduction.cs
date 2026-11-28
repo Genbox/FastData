@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Genbox.FastData.Library.Ir.Building;
@@ -43,7 +44,7 @@ internal static class IrBooleanReduction
         {
             int originalCount = terms.Count;
             if (discardable)
-                terms = MergeComparisons(terms, and, context.Encoding);
+                terms = MergeComparisons(terms, and, context);
 
             // Associating a uniform short-circuit chain retains operand order even for effectful calls.
             IrExpression candidate = Balance(terms, expression.Operation, 0, terms.Count);
@@ -118,7 +119,7 @@ internal static class IrBooleanReduction
         return new IrLogicalExpression(operation, Balance(terms, operation, start, half), Balance(terms, operation, start + half, count - half));
     }
 
-    private static List<IrExpression> MergeComparisons(List<IrExpression> terms, bool and, IrTextEncoding encoding)
+    private static List<IrExpression> MergeComparisons(List<IrExpression> terms, bool and, IrOptimizationContext context)
     {
         // Combine comparisons of the same operand pair at the position of the first comparison.
         List<IrExpression> merged = new List<IrExpression>(terms.Count);
@@ -173,14 +174,14 @@ internal static class IrBooleanReduction
 
             int index = bounds[key];
             IrLiteral previous = (IrLiteral)((IrBinaryExpression)result[index]).Right;
-            bool higher = ((IrBoolLiteral)IrOperations.Binary(BinaryOperation.LessThan, previous, limit, encoding)).Value;
+            bool higher = ((IrBoolLiteral)IrOperations.Binary(BinaryOperation.LessThan, previous, limit, context.Encoding)).Value;
             bool lowerBound = comparison.Operation is BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual;
             bool keepHigher = and == lowerBound;
             if (higher == keepHigher)
                 result[index] = comparison;
         }
 
-        return result;
+        return MergeIntegralTests(result, and, context);
     }
 
     private static IrBinaryExpression? OrderedDomainComparison(IrExpression expression)
@@ -190,6 +191,141 @@ internal static class IrBooleanReduction
 
         return comparison.Left is IrLiteral && comparison.Right is not IrLiteral ? Binary(Reverse(comparison.Operation), comparison.Right, comparison.Left) : comparison;
     }
+
+    private static List<IrExpression> MergeIntegralTests(List<IrExpression> terms, bool and, IrOptimizationContext context)
+    {
+        // Exact operands and same-direction bounds have already been merged. Group only the remaining
+        // interval and bitmap candidates, so ordinary equality chains never enter a pairwise search.
+        Dictionary<IrExpression, List<int>> groups = new Dictionary<IrExpression, List<int>>(ReferenceEqualityComparer.Instance);
+        bool[] removed = new bool[terms.Count];
+        for (int i = 0; i < terms.Count; i++)
+        {
+            if (terms[i] is not IrBinaryExpression { Right: IrLiteral } comparison || !comparison.Left.Type.IsIntegral || IntegralTestInput(comparison, and) is not {} input)
+                continue;
+
+            if (!groups.TryGetValue(input, out List<int>? previous))
+            {
+                groups.Add(input, [i]);
+                continue;
+            }
+
+            bool merged = false;
+            for (int j = 0; j < previous.Count; j++)
+            {
+                int index = previous[j];
+                if (terms[index] is not IrBinaryExpression candidate || TryMergeIntegralTests(candidate, comparison, and, context) is not {} replacement)
+                    continue;
+
+                terms[index] = replacement;
+                removed[i] = true;
+                merged = true;
+                break;
+            }
+
+            if (!merged)
+                previous.Add(i);
+        }
+
+        int count = 0;
+        for (int i = 0; i < terms.Count; i++)
+        {
+            if (!removed[i])
+                terms[count++] = terms[i];
+        }
+
+        terms.RemoveRange(count, terms.Count - count);
+        return terms;
+    }
+
+    private static IrExpression? IntegralTestInput(IrBinaryExpression comparison, bool and)
+    {
+        if (comparison.Right is IrU64Literal { Value: 0 } && comparison.Operation == (and ? BinaryOperation.NotEqual : BinaryOperation.Equal) && IrBoundedBitmap.Match(comparison.Left) is {} bitmap)
+            return bitmap.Input;
+
+        IrExpression left = comparison.Left;
+        if (comparison.Right is IrU32Literal { Value: < 64 } && comparison.Operation is BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan)
+        {
+            IrExpression index = left is IrBinaryExpression { Operation: BinaryOperation.Subtract, Right: IrU32Literal } subtraction ? subtraction.Left : left;
+            if (index is IrConversionExpression { Conversion: ConversionKind.Numeric, Operand: IrVariableExpression input })
+                return input;
+        }
+
+        return GetMaskedTest(left, comparison.Right, comparison.Operation, and)?.Value ?? (comparison.Operation is BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual ? left : null);
+    }
+
+    private static IrExpression? TryMergeIntegralTests(IrBinaryExpression first, IrBinaryExpression second, bool and, IrOptimizationContext context)
+    {
+        if ((IrBoundedBitmap.TryReduce(first, second, and, context.Options) ?? IrBoundedBitmap.TryReduce(second, first, and, context.Options)) is {} bitmap)
+            return bitmap;
+
+        if ((first.Operation is BinaryOperation.Equal or BinaryOperation.NotEqual || second.Operation is BinaryOperation.Equal or BinaryOperation.NotEqual) && GetMaskedTest(first.Left, first.Right, first.Operation, and) is {} left && GetMaskedTest(second.Left, second.Right, second.Operation, and) is {} right && ReferenceEquals(left.Value, right.Value))
+        {
+            if (((left.Expected ^ right.Expected) & left.BitMask & right.BitMask) != 0 || ((left.Expected & ~left.BitMask) | (right.Expected & ~right.BitMask)) != 0)
+                return Bool(!and);
+
+            IrType type = left.Value.Type;
+            return Binary(and ? BinaryOperation.Equal : BinaryOperation.NotEqual, And(left.Value, IntegerBits(type, left.BitMask | right.BitMask)), IntegerBits(type, left.Expected | right.Expected));
+        }
+
+        return ReferenceEquals(first.Left, second.Left) && first.Right is IrLiteral lower && second.Right is IrLiteral upper ? MergeIntegralBounds(first.Left, lower, upper, first.Operation, second.Operation, and, context) : null;
+    }
+
+    private static IrExpression? MergeIntegralBounds(IrExpression value, IrLiteral first, IrLiteral second, BinaryOperation ao, BinaryOperation bo, bool and, IrOptimizationContext context)
+    {
+        // An outside-range disjunction is the complement of the inside-range conjunction.
+        if (!and)
+        {
+            ao = ComplementBound(ao);
+            bo = ComplementBound(bo);
+        }
+
+        if (ao is BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual)
+        {
+            (ao, bo) = (bo, ao);
+            (first, second) = (second, first);
+        }
+
+        if (ao is not (BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual) || bo is not (BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual))
+            return null;
+
+        BigInteger lower = context.Range(first).Min + (ao == BinaryOperation.GreaterThan ? 1 : 0);
+        BigInteger upper = context.Range(second).Min - (bo == BinaryOperation.LessThan ? 1 : 0);
+        if (lower > upper)
+            return Bool(!and);
+
+        // Only the accepted interval maps to [0, upper - lower] under modular subtraction.
+        ulong mask = IrExpressionReducer.Mask(value.Type);
+        IrType unsigned = IrType.UnsignedOf(value.Type);
+        IrExpression offset = Subtract(Convert(unsigned, value), IntegerBits(unsigned, (ulong)(lower & mask)));
+        return Binary(and ? BinaryOperation.LessThanOrEqual : BinaryOperation.GreaterThan, offset, IntegerBits(unsigned, (ulong)(upper - lower)));
+    }
+
+    private static BinaryOperation ComplementBound(BinaryOperation operation) => operation switch
+    {
+        BinaryOperation.LessThan => BinaryOperation.GreaterThanOrEqual,
+        BinaryOperation.LessThanOrEqual => BinaryOperation.GreaterThan,
+        BinaryOperation.GreaterThan => BinaryOperation.LessThanOrEqual,
+        BinaryOperation.GreaterThanOrEqual => BinaryOperation.LessThan,
+        _ => operation
+    };
+
+    private static MaskedTest? GetMaskedTest(IrExpression value, IrExpression literal, BinaryOperation operation, bool and)
+    {
+        if (IrExpressionReducer.Bits(literal) is not ulong bits)
+            return null;
+
+        if (operation == (and ? BinaryOperation.Equal : BinaryOperation.NotEqual) && value is IrBinaryExpression { Operation: BinaryOperation.And } bitTest && IrExpressionReducer.Bits(bitTest.Right) is ulong mask)
+            return new MaskedTest(bitTest.Left, mask, bits);
+
+        // A bound with all its low bits set is equivalent to testing the bits above that bound.
+        if (operation == (and ? BinaryOperation.LessThanOrEqual : BinaryOperation.GreaterThan) && value.Type.IsUnsignedIntegral && (bits & unchecked(bits + 1)) == 0)
+            return new MaskedTest(value, IrExpressionReducer.Mask(value.Type) ^ bits, 0);
+
+        return null;
+    }
+
+    [StructLayout(LayoutKind.Auto)]
+    private readonly record struct MaskedTest(IrExpression Value, ulong BitMask, ulong Expected);
 
     private static int Mask(BinaryOperation operation) => operation switch
     {

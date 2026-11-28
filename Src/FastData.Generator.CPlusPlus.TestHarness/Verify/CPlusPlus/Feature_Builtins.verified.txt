@@ -260,7 +260,7 @@ class LookupTable
         {
             fdVariable5 = static_cast<std::uint8_t>((*(fdVariable0))[(fdVariable1 + fdVariable4)]);
             fdVariable6 = static_cast<std::uint8_t>((*(fdVariable2))[fdVariable4]);
-            if (((fdVariable6 >= static_cast<std::uint8_t>(128)) || ((fdVariable5 != fdVariable6) && ((static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) != static_cast<std::uint8_t>((fdVariable6 | static_cast<std::uint8_t>(32)))) || ((static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) < static_cast<std::uint8_t>(97)) || (static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) > static_cast<std::uint8_t>(122)))))))
+            if (((fdVariable6 >= static_cast<std::uint8_t>(128)) || ((fdVariable5 != fdVariable6) && ((static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) != static_cast<std::uint8_t>((fdVariable6 | static_cast<std::uint8_t>(32)))) || (static_cast<std::uint8_t>((static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) - static_cast<std::uint8_t>(97))) > static_cast<std::uint8_t>(25))))))
             {
                 return false;
             }

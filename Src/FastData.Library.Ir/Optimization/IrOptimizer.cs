@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Visiting;
 
 namespace Genbox.FastData.Library.Ir.Optimization;
 
@@ -32,4 +34,24 @@ public static class IrOptimizer
 
     /// <summary>Reduces an expression without introducing temporary locals. Use a function or program for CSE.</summary>
     public static IrExpression Simplify(IrExpression expression, IrOptimizerOptions? options = null, IrTextEncoding encoding = IrTextEncoding.Utf16) => new IrExpressionReducer(new IrOptimizationContext(options ?? new IrOptimizerOptions(), encoding)).Visit(expression);
+
+    internal static HashSet<int> ReferencedData(IEnumerable<IrFunction> functions)
+    {
+        HashSet<int> references = new HashSet<int>();
+        DataReferences visitor = new DataReferences(references);
+        foreach (IrFunction function in functions)
+            visitor.Visit(function);
+
+        return references;
+    }
+
+    private sealed class DataReferences(HashSet<int> references) : IrWalker
+    {
+        public override void VisitData(IrDataExpression data) => references.Add(data.DataId.Value);
+
+        public override void VisitLiteral(IrLiteral literal)
+        {
+            // Literal initializers cannot reference named data.
+        }
+    }
 }

@@ -9,7 +9,7 @@ namespace Genbox.FastData.Generator.Preparation;
 
 internal static class FunctionPreparation
 {
-    public static (IReadOnlyList<PreparedFunction> Functions, IReadOnlyList<PreparedCall> Calls, IrBuiltinOperation RequiredBuiltins) Run(IrProgram program, string namePrefix, IrBuiltinOperation supportedBuiltins)
+    public static (IReadOnlyList<PreparedFunction> Functions, IReadOnlyList<PreparedCall> Calls, IrBuiltinOperation RequiredBuiltins) Run(IrProgram program, string namePrefix, IrBuiltinOperation supportedBuiltins, IReadOnlySet<int>? unusedCallables = null)
     {
         IrBuiltins.ValidateSupport(supportedBuiltins);
         IReadOnlyList<IrCallable> callables = program.Callables;
@@ -31,7 +31,9 @@ internal static class FunctionPreparation
                 if (!IrBuiltins.TryGetOperation(external.Symbol, out operation))
                     throw new NotSupportedException($"Unknown external function '{external.Symbol}'.");
 
-                if (supportedBuiltins.HasFlag(operation))
+                if (unusedCallables?.Contains(i) == true)
+                    operation = IrBuiltinOperation.None;
+                else if (supportedBuiltins.HasFlag(operation))
                     requiredBuiltins |= operation;
                 else
                 {
@@ -62,7 +64,7 @@ internal static class FunctionPreparation
 
         for (int i = 0; i < callables.Count; i++)
         {
-            if (callables[i] is IrFunction function)
+            if (callables[i] is IrFunction function && unusedCallables?.Contains(i) != true)
                 functions.Add(new PreparedFunction(calls[i].Name, function, calls));
         }
 

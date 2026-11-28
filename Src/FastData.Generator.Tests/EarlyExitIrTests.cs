@@ -1,8 +1,13 @@
+using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Building;
 using Genbox.FastData.Generator.Execution;
 using Genbox.FastData.Generator.Lowering;
 using Genbox.FastData.Generator.Model;
+using Genbox.FastData.Generator.Prepared;
+using Genbox.FastData.Generator.Tests.Code;
+using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Library.Ir.Building;
@@ -69,12 +74,17 @@ public class EarlyExitIrTests
     [InlineData(true)]
     public void LengthGuardPrecedesCachedSuffixRead(bool optimize)
     {
-        FastDataProgram lookup = Build(IrType.String, [new LengthLessThanEarlyExit(1), new UnitAtNotEqualEarlyExit('a', false, -1), new UnitAtLessThanEarlyExit('a', -1)], optimize, IrTextEncoding.Utf8);
+        PreparedLookup prepared = Build<string>([new LengthLessThanEarlyExit(1), new UnitAtLessThanEarlyExit('a', -1), new UnitAtGreaterThanEarlyExit('c', -1)], optimize, IrTextEncoding.Utf8);
+        FastDataProgram lookup = prepared.Lookup;
         IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
         Assert.Equal(-1, Invoke(interpreter, lookup, "", IrTextEncoding.Utf8));
-        Assert.Equal(-1, Invoke(interpreter, lookup, "b", IrTextEncoding.Utf8));
-        Assert.Equal(0, Invoke(interpreter, lookup, "a", IrTextEncoding.Utf8));
-        Assert.Equal(2, lookup.Program.Resolve(lookup.Contract.FindFunctionId).Locals.Count);
+        Assert.Equal(-1, Invoke(interpreter, lookup, "Z", IrTextEncoding.Utf8));
+        Assert.Equal(-1, Invoke(interpreter, lookup, "d", IrTextEncoding.Utf8));
+        Assert.Equal(0, Invoke(interpreter, lookup, "b", IrTextEncoding.Utf8));
+        string name = prepared.FunctionName(lookup.Contract.FindFunctionId);
+        IrFunction find = Assert.Single(prepared.Functions, function => function.Name == name).Function;
+        Assert.Equal(2, find.Locals.Count);
+        Assert.Equal(optimize ? 2 : 3, find.Body.Statements.OfType<IrIfStatement>().Count());
     }
 
     [Fact]
@@ -103,27 +113,26 @@ public class EarlyExitIrTests
     [InlineData(IrTextEncoding.Utf16, -1)]
     public void LengthUsesTargetEncodingUnits(IrTextEncoding encoding, int expected)
     {
-        FastDataProgram lookup = Build(IrType.String, [new LengthLessThanEarlyExit(2)], true, encoding);
+        FastDataProgram lookup = Build<string>([new LengthLessThanEarlyExit(2)], true, encoding).Lookup;
         IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
         Assert.Equal(expected, Invoke(interpreter, lookup, "Æ", encoding));
     }
 
     private static void Check<T>(IEarlyExit exit, T rejected, T accepted, bool optimize, IrTextEncoding encoding = IrTextEncoding.Utf16)
     {
-        FastDataProgram lookup = Build(IrClrConverter.FromClrType(typeof(T)), [exit], optimize, encoding);
+        FastDataProgram lookup = Build<T>([exit], optimize, encoding).Lookup;
         IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
         Assert.Equal(-1, Invoke(interpreter, lookup, rejected!, encoding));
         Assert.Equal(0, Invoke(interpreter, lookup, accepted!, encoding));
     }
 
-    private static FastDataProgram Build(IrType type, IEarlyExit[] exits, bool optimize, IrTextEncoding encoding)
+    private static PreparedLookup Build<T>(IEarlyExit[] exits, bool optimize, IrTextEncoding encoding)
     {
-        FastDataProgramBuilder builder = new FastDataProgramBuilder(type, encoding);
+        GeneratorEncoding targetEncoding = encoding == IrTextEncoding.Utf8 ? GeneratorEncoding.Utf8Bytes : GeneratorEncoding.Utf16CodeUnits;
+        PreparingGenerator generator = new PreparingGenerator(targetEncoding);
         EarlyExitPlan plan = new EarlyExitPlan(exits, optimize);
-        List<IrStatement> body = new List<IrStatement>();
-        new EarlyExitLowerer(builder, plan, body).Lower();
-        body.Add(Return(I32(0)));
-        return builder.Build(new IrBlock(body.ToArray()));
+        ((ICodeGenerator)generator).Generate<T, byte>(new EarlyExitOnlyGeneratorConfig(plan), new EarlyExitOnlyContext());
+        return generator.Lookup;
     }
 
     private static int Invoke(IrInterpreter interpreter, FastDataProgram lookup, object key, IrTextEncoding encoding) => Assert.IsType<IrI32Literal>(interpreter.Invoke(lookup.Contract.FindFunctionId, IrClrConverter.FromValue(key, encoding: encoding))).Value;

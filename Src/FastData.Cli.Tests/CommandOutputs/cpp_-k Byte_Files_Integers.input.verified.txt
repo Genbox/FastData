@@ -28,15 +28,7 @@ class FastData
     private:
     static std::int32_t fdFunction0(std::uint8_t fdVariable0)
     {
-        if (((static_cast<std::uint32_t>(fdVariable0) - 42U) > 58U))
-        {
-            return static_cast<std::int32_t>(-1);
-        }
-        if ((static_cast<std::uint8_t>((fdVariable0 & static_cast<std::uint8_t>(129))) != static_cast<std::uint8_t>(0)))
-        {
-            return static_cast<std::int32_t>(-1);
-        }
-        if ((((static_cast<std::uint32_t>(fdVariable0) - 43U) <= 56U) && (((1ULL << (static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable0) - 43U)) & static_cast<std::int32_t>(63))) & 144115050636378111ULL) != 0ULL)))
+        if (((((static_cast<std::uint32_t>(fdVariable0) - 42U) > 58U) || (static_cast<std::uint8_t>((fdVariable0 & static_cast<std::uint8_t>(129))) != static_cast<std::uint8_t>(0))) || (((static_cast<std::uint32_t>(fdVariable0) - 43U) <= 56U) && (((1ULL << (static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable0) - 43U)) & static_cast<std::int32_t>(63))) & 144115050636378111ULL) != 0ULL))))
         {
             return static_cast<std::int32_t>(-1);
         }

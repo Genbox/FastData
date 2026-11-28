@@ -30,7 +30,7 @@ internal readonly record struct IrValueRange(BigInteger Min, BigInteger Max)
     }
 
     /// <summary>Computes the range of an integral expression from the ranges of its operands.</summary>
-    internal static IrValueRange Compute(IrExpression expression, IrOptimizationContext context)
+    internal static IrValueRange Compute<T>(IrExpression expression, T state, Func<T, IrExpression, IrValueRange> range)
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
         IrType type = expression.Type;
@@ -48,17 +48,39 @@ internal readonly record struct IrValueRange(BigInteger Min, BigInteger Max)
                 BigInteger value = type.IsSignedIntegral ? new BigInteger(unchecked((long)(bits.Value << shift)) >> shift) : new BigInteger(bits.Value);
                 return new IrValueRange(value, value);
             }
-            case IrConversionExpression { Conversion: ConversionKind.Numeric } conversion when conversion.Operand.Type.IsIntegral:
+            case IrConversionExpression { Conversion: ConversionKind.Numeric } conversion when type.IsIntegral && conversion.Operand.Type.IsIntegral:
+                return Wrap(range(state, conversion.Operand), full);
+            case IrBinaryExpression { Operation: BinaryOperation.Add or BinaryOperation.Subtract, Right: IrLiteral } offset when type.IsUnsignedIntegral:
             {
-                // Widening keeps the range. Narrowing keeps it only when every value is representable, otherwise the low bits wrap.
-                IrValueRange operand = context.Range(conversion.Operand);
-                return operand.Fits(type) ? operand : full;
+                // Translate before reducing modulo the target width. The cast and the offset can wrap at different points.
+                IrExpression input = offset.Left is IrConversionExpression { Conversion: ConversionKind.Numeric, Operand.Type.IsIntegral: true } cast ? cast.Operand : offset.Left;
+                return Wrap(Arithmetic(offset.Operation, range(state, input), range(state, offset.Right)), full);
             }
             case IrBinaryExpression binary when binary.Left.Type.IsIntegral && binary.Right.Type.IsIntegral:
-                return Binary(binary, type, context.Range(binary.Left), context.Range(binary.Right), full);
+                return Binary(binary, type, range(state, binary.Left), range(state, binary.Right), full);
             default:
                 return full;
         }
+    }
+
+    internal static bool? Compare(BinaryOperation operation, IrValueRange left, IrValueRange right)
+    {
+        bool less = left.Max < right.Min;
+        bool greater = left.Min > right.Max;
+        return operation switch
+        {
+            BinaryOperation.Equal or BinaryOperation.NotEqual when less || greater => operation == BinaryOperation.NotEqual,
+            BinaryOperation.Equal or BinaryOperation.NotEqual when left.IsConstant && left == right => operation == BinaryOperation.Equal,
+            BinaryOperation.LessThan when less => true,
+            BinaryOperation.LessThan when left.Min >= right.Max => false,
+            BinaryOperation.LessThanOrEqual when left.Max <= right.Min => true,
+            BinaryOperation.LessThanOrEqual when greater => false,
+            BinaryOperation.GreaterThan when greater => true,
+            BinaryOperation.GreaterThan when left.Max <= right.Min => false,
+            BinaryOperation.GreaterThanOrEqual when left.Min >= right.Max => true,
+            BinaryOperation.GreaterThanOrEqual when less => false,
+            _ => null
+        };
     }
 
     /// <summary>The mathematical result interval of an add, subtract or multiply, before any wrapping or overflow.</summary>
@@ -155,4 +177,15 @@ internal readonly record struct IrValueRange(BigInteger Min, BigInteger Max)
     }
 
     private static IrValueRange Restrict(IrValueRange range, IrType type, IrValueRange full) => range.Fits(type) ? range : full;
+
+    private static IrValueRange Wrap(IrValueRange range, IrValueRange full)
+    {
+        if (range.Min >= full.Min && range.Max <= full.Max)
+            return range;
+
+        BigInteger widthMask = full.Max - full.Min;
+        BigInteger min = full.Min + ((range.Min - full.Min) & widthMask);
+        BigInteger max = min + (range.Max - range.Min);
+        return max <= full.Max ? new IrValueRange(min, max) : full;
+    }
 }
