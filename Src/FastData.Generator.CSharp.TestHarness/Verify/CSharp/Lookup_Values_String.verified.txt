@@ -13,7 +13,7 @@ using System.Runtime.InteropServices;
 internal static class LookupTable
 {
 
-    private static readonly string[] fdData0 = new string[] { "alpha", "beta", "gamma" };
+    private static readonly string?[] fdData0 = new string?[] { "alpha", "beta", "gamma" };
     private static readonly int[] fdData1 = new int[] { 1, 2, 3 };
     public const int ItemCount = 3;
     public const int MinKeyLength = 4;
@@ -24,10 +24,10 @@ internal static class LookupTable
     public const bool HasSymbol = false;
     public const bool HasWhitespace = false;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(string key) => (fdFunction0(key) >= 0);
-    public static bool TryLookup(string key, out int value)
+    public static bool Contains(string? key) => key is not null && (fdFunction0(key) >= 0);
+    public static bool TryLookup(string? key, out int value)
     {
-        int slot = fdFunction0(key);
+        int slot = key is null ? -1 : fdFunction0(key);
         if ((slot >= 0))
         {
             value = (fdData1)[slot];
@@ -37,14 +37,14 @@ internal static class LookupTable
         value = default!;
         return false;
     }
-    public static ReadOnlySpan<string> KeySpan => fdData0;
+    public static ReadOnlySpan<string> KeySpan => fdData0!;
     public static ReadOnlySpan<int> ValueSpan => fdData1;
     public static IEnumerable<string> Keys
     {
         get
         {
             for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
-                yield return fdFunction2(position);
+                yield return fdFunction2(position)!;
         }
     }
     public static IEnumerable<int> Values
@@ -56,7 +56,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(string fdVariable0)
+    private static int fdFunction0(string? fdVariable0)
     {
         unchecked
         {
@@ -86,7 +86,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction2(long fdVariable0)
+    private static string? fdFunction2(long fdVariable0)
     {
         unchecked
         {

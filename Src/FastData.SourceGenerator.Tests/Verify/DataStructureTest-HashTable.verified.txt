@@ -14,11 +14,11 @@ internal static class StaticData
 {
     public readonly struct fdRecord0
     {
-        public readonly string fdField0;
+        public readonly string? fdField0;
         public readonly sbyte fdField1;
         public readonly ulong fdField2;
 
-        public fdRecord0(string fdField0, sbyte fdField1, ulong fdField2)
+        public fdRecord0(string? fdField0, sbyte fdField1, ulong fdField2)
         {
             this.fdField0 = fdField0;
             this.fdField1 = fdField1;
@@ -40,17 +40,17 @@ internal static class StaticData
     public const bool HasSymbol = false;
     public const bool HasWhitespace = false;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(string key) => (fdFunction0(key) >= 0);
+    public static bool Contains(string? key) => key is not null && (fdFunction0(key) >= 0);
     public static IEnumerable<string> Keys
     {
         get
         {
             for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
-                yield return fdFunction2(position);
+                yield return fdFunction2(position)!;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(string fdVariable0)
+    private static int fdFunction0(string? fdVariable0)
     {
         unchecked
         {
@@ -82,7 +82,7 @@ internal static class StaticData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction2(long fdVariable0)
+    private static string? fdFunction2(long fdVariable0)
     {
         unchecked
         {
@@ -90,7 +90,7 @@ internal static class StaticData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong fdFunction3(string fdVariable0, int fdVariable1)
+    private static ulong fdFunction3(string? fdVariable0, int fdVariable1)
     {
         unchecked
         {

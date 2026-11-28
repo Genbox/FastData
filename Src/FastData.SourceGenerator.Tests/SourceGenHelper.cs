@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
 using Genbox.FastData.Library.Testing.Helpers;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -15,12 +14,7 @@ internal static class SourceGenHelper
         RunSourceGenerator<T>(source, release, out codeGenDiagnostics, out Compilation compilation);
         compilerDiagnostics = compilation.GetDiagnostics(TestContext.Current.CancellationToken).ToArray();
 
-        StringBuilder sb = new StringBuilder();
-
-        foreach (SyntaxTree tree in compilation.SyntaxTrees.Skip(1))
-            sb.AppendLine(tree.ToString());
-
-        return sb.ToString();
+        return string.Join(Environment.NewLine, compilation.SyntaxTrees.Skip(1).Select(static tree => tree.ToString()));
     }
 
     [SuppressMessage("Minor Code Smell", "S3220:Method calls should not resolve ambiguously to overloads with \"params\"")]

@@ -657,7 +657,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction36()
+    private static string? fdFunction36()
     {
         unchecked
         {
@@ -665,7 +665,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction37()
+    private static string? fdFunction37()
     {
         unchecked
         {
@@ -673,7 +673,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction38()
+    private static string? fdFunction38()
     {
         unchecked
         {
@@ -681,7 +681,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction39()
+    private static string? fdFunction39()
     {
         unchecked
         {
@@ -689,7 +689,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction40()
+    private static string? fdFunction40()
     {
         unchecked
         {
@@ -697,7 +697,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction41()
+    private static string? fdFunction41()
     {
         unchecked
         {
@@ -705,7 +705,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction42()
+    private static string? fdFunction42()
     {
         unchecked
         {
@@ -713,7 +713,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction43()
+    private static string? fdFunction43()
     {
         unchecked
         {
@@ -721,7 +721,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction44()
+    private static string? fdFunction44()
     {
         unchecked
         {

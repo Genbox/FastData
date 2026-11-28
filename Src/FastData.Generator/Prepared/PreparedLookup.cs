@@ -11,7 +11,7 @@ namespace Genbox.FastData.Generator.Prepared;
 /// <summary>A validated lookup and its emission plan, shared by IR backends.</summary>
 public sealed class PreparedLookup
 {
-    internal PreparedLookup(FastDataProgram lookup, FastDataProgram emissionLookup, IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation requiredBuiltins, string structureName, GeneratorEncoding encoding, Func<IrArrayLiteral, IReadOnlyList<PreparedRecord>, bool> inlineArrayElements, IrDataId? keyStorage = null, IrDataId? valueStorage = null, IReadOnlyList<IrRecordId>? inlineRecords = null, IReadOnlyDictionary<Type, IrRecordId>? clrRecords = null, bool valuesMayBeNull = true, bool omitUnusedData = false)
+    internal PreparedLookup(FastDataProgram lookup, FastDataProgram emissionLookup, IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation requiredBuiltins, string structureName, GeneratorEncoding encoding, Func<IrArrayLiteral, IReadOnlyList<PreparedRecord>, bool> inlineArrayElements, IrDataId? keyStorage = null, IrDataId? valueStorage = null, IReadOnlyList<IrRecordId>? inlineRecords = null, IReadOnlyDictionary<Type, IrRecordId>? clrRecords = null, bool valuesMayBeNull = true, bool frontendLookup = false)
     {
         StructureName = structureName;
         Encoding = encoding;
@@ -21,6 +21,7 @@ public sealed class PreparedLookup
         KeyStorage = keyStorage;
         ValueStorage = valueStorage;
         ValuesMayBeNull = valuesMayBeNull;
+        KeysMayBeNull = !frontendLookup;
         ClrRecords = clrRecords ?? new Dictionary<Type, IrRecordId>();
         Records = lookup.Program.Records.Select((record, i) =>
         {
@@ -30,7 +31,7 @@ public sealed class PreparedLookup
 
         Data = PrepareData(emissionLookup);
         IReadOnlyList<PreparedData> declarations = Data;
-        if (omitUnusedData)
+        if (frontendLookup)
         {
             HashSet<int> references = IrOptimizer.ReferencedData(functions.Select(static function => function.Function));
             // Public wrappers can access storage directly, outside any prepared IR function.
@@ -43,6 +44,9 @@ public sealed class PreparedLookup
 
     /// <summary>The configured encoding that determines generated text APIs and storage.</summary>
     public GeneratorEncoding Encoding { get; }
+
+    /// <summary>Whether a custom lookup can define membership and enumeration for a null key.</summary>
+    public bool KeysMayBeNull { get; }
 
     /// <summary>Whether frontend values include a null reference.</summary>
     public bool ValuesMayBeNull { get; }

@@ -140,12 +140,14 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                  """;
     }
 
+    private string LiteralType(IrLiteral value) => value is IrNullLiteral ? Type(value.Type) : Type(value.Type).TrimEnd('?');
+
     protected override string Data(PreparedData data)
     {
         string visibility = data.Exported ? "public" : "private";
         bool canUseConstant = data.Exported || (data.Value is IrStringLiteral && LiteralReference(data.Value) == data.Name);
         string modifier = canUseConstant && CSharpLiterals.IsConstant(data.Value, Lookup.Encoding) ? "const" : "static readonly";
-        string declaration = $"{visibility} {modifier} {Type(data.Type)} {data.Name}";
+        string declaration = $"{visibility} {modifier} {LiteralType(data.Value)} {data.Name}";
 
         if (data.Value is IrArrayLiteralBase { Count: > 8 } array)
         {
@@ -173,15 +175,17 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                                                                             }
                                                                                                             """;
 
+    private bool NonNullTextKeys => Lookup.Lookup.KeyType == IrType.String && !Lookup.KeysMayBeNull;
+
     protected override string Contains(RenderedLookupApi api) => $"""
                                                                   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                                                                  public {PublicModifier}bool Contains({api.KeyType} key) => {api.Contains};
+                                                                  public {PublicModifier}bool Contains({api.KeyType} key) => {(NonNullTextKeys ? "key is not null && " : "")}{api.Contains};
                                                                   """;
 
     protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) => $$"""
                                                                                                public {{PublicModifier}}bool TryLookup({{api.KeyType}} key, out {{value.Type}} value)
                                                                                                {
-                                                                                                   int slot = {{api.Find}};
+                                                                                                   int slot = {{(NonNullTextKeys ? "key is null ? -1 : " : "")}}{{api.Find}};
                                                                                                    if ({{api.Found}})
                                                                                                    {
                                                                                                        value = {{value.Expression}};
@@ -193,15 +197,15 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                                                                }
                                                                                                """;
 
-    protected override string Slice(bool keys, RenderedLookupValue slice) => $"public {PublicModifier}ReadOnlySpan<{slice.Type}> {(keys ? "KeySpan" : "ValueSpan")} => {slice.Expression};";
+    protected override string Slice(bool keys, RenderedLookupValue slice) => $"public {PublicModifier}ReadOnlySpan<{(keys && NonNullTextKeys ? _text.Type : slice.Type)}> {(keys ? "KeySpan" : "ValueSpan")} => {slice.Expression}{(keys && NonNullTextKeys ? "!" : "")};";
 
     protected override string Enumeration(RenderedEnumeration enumeration) => $$"""
-                                                                                public {{PublicModifier}}IEnumerable<{{enumeration.Type}}> {{enumeration.Name}}
+                                                                                public {{PublicModifier}}IEnumerable<{{(enumeration.Name == "Keys" && NonNullTextKeys ? _text.Type : enumeration.Type)}}> {{enumeration.Name}}
                                                                                 {
                                                                                     get
                                                                                     {
                                                                                         for (long position = {{enumeration.Start}}; {{enumeration.HasCurrent}}; position = {{enumeration.Advance}})
-                                                                                            yield return {{enumeration.Current}};
+                                                                                            yield return {{enumeration.Current}}{{(enumeration.Name == "Keys" && NonNullTextKeys ? "!" : "")}};
                                                                                     }
                                                                                 }
                                                                                 """;

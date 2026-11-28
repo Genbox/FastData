@@ -106,7 +106,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix, trailingZeroCount, replacedHash, packedScan);
         (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) =
             FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins, unusedCallables);
-        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, omitUnusedData: frontendLookup);
+        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, frontendLookup: frontendLookup);
     }
 
     private static IrShortAsciiPrefixBuiltins? PreparePrefixBuiltins(IrProgram program, ref List<IrCallable>? callables)

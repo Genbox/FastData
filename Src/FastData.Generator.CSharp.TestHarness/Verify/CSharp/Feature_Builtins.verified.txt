@@ -121,7 +121,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ushort fdFunction2(string fdVariable0, int fdVariable1)
+    private static ushort fdFunction2(string? fdVariable0, int fdVariable1)
     {
         unchecked
         {
@@ -129,7 +129,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction4(string fdVariable0)
+    private static int fdFunction4(string? fdVariable0)
     {
         unchecked
         {
@@ -137,7 +137,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction6(string fdVariable0, int fdVariable1, string fdVariable2)
+    private static bool fdFunction6(string? fdVariable0, int fdVariable1, string? fdVariable2)
     {
         unchecked
         {
@@ -145,7 +145,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction8(string fdVariable0)
+    private static bool fdFunction8(string? fdVariable0)
     {
         unchecked
         {
@@ -153,7 +153,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint fdFunction10(string fdVariable0, int fdVariable1)
+    private static uint fdFunction10(string? fdVariable0, int fdVariable1)
     {
         unchecked
         {
@@ -161,7 +161,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint fdFunction12(string fdVariable0, int fdVariable1)
+    private static uint fdFunction12(string? fdVariable0, int fdVariable1)
     {
         unchecked
         {
@@ -169,7 +169,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint fdFunction14(string fdVariable0, int fdVariable1)
+    private static uint fdFunction14(string? fdVariable0, int fdVariable1)
     {
         unchecked
         {
@@ -177,7 +177,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong fdFunction16(string fdVariable0, int fdVariable1)
+    private static ulong fdFunction16(string? fdVariable0, int fdVariable1)
     {
         unchecked
         {
@@ -209,7 +209,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction24(string fdVariable0, int fdVariable1, string fdVariable2)
+    private static bool fdFunction24(string? fdVariable0, int fdVariable1, string? fdVariable2)
     {
         unchecked
         {

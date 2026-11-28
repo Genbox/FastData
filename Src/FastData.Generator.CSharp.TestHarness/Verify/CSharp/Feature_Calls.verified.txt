@@ -73,7 +73,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction3(string fdVariable0, int fdVariable1)
+    private static bool fdFunction3(string? fdVariable0, int fdVariable1)
     {
         unchecked
         {
@@ -81,7 +81,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong fdFunction5(int fdVariable0, ulong fdVariable1, bool fdVariable2, string fdVariable3)
+    private static ulong fdFunction5(int fdVariable0, ulong fdVariable1, bool fdVariable2, string? fdVariable3)
     {
         unchecked
         {

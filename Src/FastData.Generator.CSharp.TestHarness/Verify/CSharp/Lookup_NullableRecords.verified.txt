@@ -14,30 +14,30 @@ internal static class LookupTable
 {
     public sealed class Item
     {
-        public readonly string Name;
+        public readonly string? Name;
         public readonly int Count;
         public readonly Item? Child;
 
-        public Item(string Name, int Count, Item? Child)
+        public Item(string? Name, int Count, Item? Child)
         {
             this.Name = Name;
             this.Count = Count;
             this.Child = Child;
         }
-    public override bool Equals(object? other) => other is Item item && EqualityComparer<string>.Default.Equals(Name, item.Name) && EqualityComparer<int>.Default.Equals(Count, item.Count) && EqualityComparer<Item?>.Default.Equals(Child, item.Child);
+    public override bool Equals(object? other) => other is Item item && EqualityComparer<string?>.Default.Equals(Name, item.Name) && EqualityComparer<int>.Default.Equals(Count, item.Count) && EqualityComparer<Item?>.Default.Equals(Child, item.Child);
     public override int GetHashCode()
     {
         int hash = 17;
-        hash = unchecked(hash * 31 + EqualityComparer<string>.Default.GetHashCode(Name!));
+        hash = unchecked(hash * 31 + EqualityComparer<string?>.Default.GetHashCode(Name!));
         hash = unchecked(hash * 31 + EqualityComparer<int>.Default.GetHashCode(Count!));
         hash = unchecked(hash * 31 + EqualityComparer<Item?>.Default.GetHashCode(Child!));
         return hash;
     }
     }
     private static readonly int[] fdData0 = new int[] { 3, 7, 11 };
-    private static readonly Item? fdLiteral0 = new Item("first", 1, null);
-    private static readonly Item? fdLiteral2 = new Item("", 0, null);
-    private static readonly Item? fdLiteral1 = new Item("last", 0, fdLiteral2);
+    private static readonly Item fdLiteral0 = new Item("first", 1, null);
+    private static readonly Item fdLiteral2 = new Item("", 0, null);
+    private static readonly Item fdLiteral1 = new Item("last", 0, fdLiteral2);
     private static readonly Item?[] fdData1 = new Item?[] { null, fdLiteral0, fdLiteral1 };
     public const int ItemCount = 3;
     public const int MinKey = 3;

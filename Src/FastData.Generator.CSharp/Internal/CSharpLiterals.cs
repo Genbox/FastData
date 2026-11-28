@@ -98,9 +98,9 @@ internal sealed class CSharpLiterals(IReadOnlyList<PreparedRecord> records, Gene
         IrTypeKind.U64 => "ulong",
         IrTypeKind.F32 => "float",
         IrTypeKind.F64 => "double",
-        IrTypeKind.String => _text.Type,
+        IrTypeKind.String => _text.Type + "?",
         IrTypeKind.Char => "char",
-        IrTypeKind.Array => Type(type.ElementType!) + "[]",
+        IrTypeKind.Array => Type(type.ElementType!) + "[]?",
         IrTypeKind.Record => recordPrefix + records[type.RecordId!.Value.Value].Name + (records[type.RecordId.Value.Value].IsInline ? "" : "?"),
         _ => throw new NotSupportedException($"Type '{type}' is not supported by the C# emitter.")
     };

@@ -14,13 +14,13 @@ internal static class LookupTable
 {
 
     private static readonly int[] fdData0 = new int[] { 3, 7, 11 };
-    private static readonly string[] fdData1 = new string[] { null, "seven", "" };
+    private static readonly string?[] fdData1 = new string?[] { null, "seven", "" };
     public const int ItemCount = 3;
     public const int MinKey = 3;
     public const int MaxKey = 11;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Contains(int key) => (fdFunction0(key) >= 0);
-    public static bool TryLookup(int key, out string value)
+    public static bool TryLookup(int key, out string? value)
     {
         int slot = fdFunction0(key);
         if ((slot >= 0))
@@ -33,7 +33,7 @@ internal static class LookupTable
         return false;
     }
     public static ReadOnlySpan<int> KeySpan => fdData0;
-    public static ReadOnlySpan<string> ValueSpan => fdData1;
+    public static ReadOnlySpan<string?> ValueSpan => fdData1;
     public static IEnumerable<int> Keys
     {
         get
@@ -42,7 +42,7 @@ internal static class LookupTable
                 yield return fdFunction2(position);
         }
     }
-    public static IEnumerable<string> Values
+    public static IEnumerable<string?> Values
     {
         get
         {
@@ -89,7 +89,7 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string fdFunction3(long fdVariable0)
+    private static string? fdFunction3(long fdVariable0)
     {
         unchecked
         {
