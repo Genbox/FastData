@@ -53,6 +53,7 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
     // True when a uniform short-circuit chain exceeds the depth limit. Measured iteratively, since such chains can be arbitrarily deep.
     private static bool Unbalanced(IrLogicalExpression expression)
     {
+        Dictionary<IrExpression, int> depths = new Dictionary<IrExpression, int>(ReferenceEqualityComparer.Instance);
         Stack<(IrExpression Node, int Depth)> pending = new Stack<(IrExpression Node, int Depth)>();
         pending.Push((expression, 0));
 
@@ -62,6 +63,10 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
             if (level > ChainDepthLimit)
                 return true;
 
+            if (depths.TryGetValue(node, out int previous) && previous >= level)
+                continue;
+
+            depths[node] = level;
             if (node is IrLogicalExpression nested && nested.Operation == expression.Operation)
             {
                 pending.Push((nested.Left, level + 1));

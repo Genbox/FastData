@@ -28,6 +28,8 @@ public sealed class IrOptimizerSemanticsTests
             if (samples.Count < 8)
                 samples.Add((expression, optimized));
 
+            // Three Boolean variables have only eight input combinations, so this check is exhaustive and cheap.
+            // Keep it independent of the SMT encoder; SMT is useful when larger input domains make enumeration expensive.
             for (int mask = 0; mask < 8; mask++)
                 Assert.Equal(EvaluateBoolean(expression, mask), EvaluateBoolean(optimized, mask));
         }

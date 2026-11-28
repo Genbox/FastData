@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Building;
@@ -197,11 +198,44 @@ internal sealed class IrFunctionOptimizer
                     break;
             }
 
-            if (result.Count > 0 && result[^1] is IrReturnStatement or IrBreakStatement or IrContinueStatement)
+            if (result.Count > 0 && (Completion(result[^1]) & Flow.FallThrough) == Flow.None)
                 break;
         }
 
         return Finish(block, result);
+    }
+
+    [Flags]
+    private enum Flow
+    {
+        None = 0,
+        FallThrough = 1,
+        Break = 2
+    }
+
+    // Prune unreachable statements before CSE and hoisting can move their reads.
+    // A nested loop consumes its own breaks; continue never reaches the next
+    // statement in its block. Only a literal true guard excludes a loop exit.
+    private static Flow Completion(IrStatement statement) => statement switch
+    {
+        IrReturnStatement or IrContinueStatement => Flow.None,
+        IrBreakStatement => Flow.Break,
+        IrIfStatement branch => Completion(branch.IfTrue) | (branch.IfFalse == null ? Flow.FallThrough : Completion(branch.IfFalse)),
+        IrLoopStatement loop => loop.Condition is IrBoolLiteral { Value: true } && (Completion(loop.Body) & Flow.Break) == Flow.None ? Flow.None : Flow.FallThrough,
+        _ => Flow.FallThrough
+    };
+
+    private static Flow Completion(IrBlock block)
+    {
+        Flow flow = Flow.FallThrough;
+        foreach (IrStatement statement in block.Statements)
+        {
+            if ((flow & Flow.FallThrough) == Flow.None)
+                break;
+
+            flow = (flow & Flow.Break) | Completion(statement);
+        }
+        return flow;
     }
 
     private static IrBlock Finish(IrBlock source, List<IrStatement> statements)
