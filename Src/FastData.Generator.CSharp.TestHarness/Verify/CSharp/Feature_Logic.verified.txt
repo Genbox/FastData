@@ -17,11 +17,11 @@ internal static class LookupTable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Contains(int key) => (fdFunction0(key) >= 0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(int fdVariable0)
+    private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 == 0))
+            if ((fdArg0 == 0))
             {
                 if (((((fdFunction1(false, false) || fdFunction1(false, true)) || fdFunction1(true, false)) == false) && fdFunction1(true, true)))
                 {
@@ -29,7 +29,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 1))
+            if ((fdArg0 == 1))
             {
                 if ((((fdFunction2(false, false) == false) && fdFunction2(false, true)) && (fdFunction2(true, false) && fdFunction2(true, true))))
                 {
@@ -37,7 +37,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 2))
+            if ((fdArg0 == 2))
             {
                 if ((fdFunction3(false) && (fdFunction3(true) == false)))
                 {
@@ -45,7 +45,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 3))
+            if ((fdArg0 == 3))
             {
                 if ((fdFunction4(252645135U) == 4042322160U))
                 {
@@ -57,35 +57,35 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction1(bool fdVariable0, bool fdVariable1)
+    private static bool fdFunction1(bool fdArg0, bool fdArg1)
     {
         unchecked
         {
-            return (fdVariable0 && fdVariable1);
+            return (fdArg0 && fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction2(bool fdVariable0, bool fdVariable1)
+    private static bool fdFunction2(bool fdArg0, bool fdArg1)
     {
         unchecked
         {
-            return (fdVariable0 || fdVariable1);
+            return (fdArg0 || fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction3(bool fdVariable0)
+    private static bool fdFunction3(bool fdArg0)
     {
         unchecked
         {
-            return (fdVariable0 == false);
+            return (fdArg0 == false);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint fdFunction4(uint fdVariable0)
+    private static uint fdFunction4(uint fdArg0)
     {
         unchecked
         {
-            return (fdVariable0 ^ 4294967295U);
+            return (fdArg0 ^ 4294967295U);
         }
     }
 

@@ -75,49 +75,49 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(int fdVariable0)
+    private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            int fdVariable1 = default!;
-            fdVariable1 = 0;
-            while ((fdVariable1 < 3))
+            int fdVar0 = default!;
+            fdVar0 = 0;
+            while ((fdVar0 < 3))
             {
-                if (((fdData0)[fdVariable1] == fdVariable0))
+                if (((fdData0)[fdVar0] == fdArg0))
                 {
-                    return fdVariable1;
+                    return fdVar0;
                 }
-                fdVariable1 = (fdVariable1 + 1);
+                fdVar0 = (fdVar0 + 1);
             }
             return -1;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static long fdFunction1(long fdVariable0)
+    private static long fdFunction1(long fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 < 2L))
+            if ((fdArg0 < 2L))
             {
-                return (fdVariable0 + 1L);
+                return (fdArg0 + 1L);
             }
             return -1L;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction2(long fdVariable0)
+    private static int fdFunction2(long fdArg0)
     {
         unchecked
         {
-            return (fdData0)[((int)fdVariable0)];
+            return (fdData0)[((int)fdArg0)];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Item? fdFunction3(long fdVariable0)
+    private static Item? fdFunction3(long fdArg0)
     {
         unchecked
         {
-            return (fdData1)[((int)fdVariable0)];
+            return (fdData1)[((int)fdArg0)];
         }
     }
 

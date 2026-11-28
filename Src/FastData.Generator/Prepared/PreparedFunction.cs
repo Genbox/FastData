@@ -9,7 +9,15 @@ public sealed class PreparedFunction
     {
         Name = name;
         Function = function;
-        VariableNames = PreparedNames.Create("fdVariable", function.VariableCount);
+        int parameterCount = function.Parameters.Count;
+        string[] variableNames = new string[function.VariableCount];
+        for (int i = 0; i < parameterCount; i++)
+            variableNames[i] = PreparedNames.Name("fdArg", i);
+
+        for (int i = 0; i < function.Locals.Count; i++)
+            variableNames[parameterCount + i] = PreparedNames.Name("fdVar", i);
+
+        VariableNames = variableNames;
         Calls = calls;
     }
 

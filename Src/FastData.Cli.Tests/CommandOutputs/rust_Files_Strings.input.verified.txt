@@ -29,36 +29,36 @@ impl FastData
         }).fuse()
     }
     #[inline(always)]
-    fn fdFunction0<'a>(mut fdVariable0: Option<&'a str>) -> i32
+    fn fdFunction0<'a>(mut fdArg0: Option<&'a str>) -> i32
     {
-        if ((fdVariable0 == Some("test1")))
+        if ((fdArg0 == Some("test1")))
         {
             return 0i32;
         }
-        if ((fdVariable0 == Some("test2")))
+        if ((fdArg0 == Some("test2")))
         {
             return 1i32;
         }
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdVariable0 < 1i64))
+        if ((fdArg0 < 1i64))
         {
-            return (fdVariable0 + 1i64);
+            return (fdArg0 + 1i64);
         }
         return -1i64;
     }
     #[inline(always)]
-    fn fdFunction2<'a>(mut fdVariable0: i64) -> Option<&'a str>
+    fn fdFunction2<'a>(mut fdArg0: i64) -> Option<&'a str>
     {
-        return Self::fdFunction3((fdVariable0 as i32));
+        return Self::fdFunction3((fdArg0 as i32));
     }
     #[inline(always)]
-    fn fdFunction3<'a>(mut fdVariable0: i32) -> Option<&'a str>
+    fn fdFunction3<'a>(mut fdArg0: i32) -> Option<&'a str>
     {
-        if ((fdVariable0 == 0i32))
+        if ((fdArg0 == 0i32))
         {
             return Some("test1");
         }

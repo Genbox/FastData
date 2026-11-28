@@ -45,37 +45,37 @@ impl LookupTable
         }).fuse()
     }
     #[inline(always)]
-    fn fdFunction0<'a>(mut fdVariable0: Option<&'a str>) -> i32
+    fn fdFunction0<'a>(mut fdArg0: Option<&'a str>) -> i32
     {
-        let mut fdVariable1: i32 = Default::default();
-        fdVariable1 = 0i32;
-        while ((fdVariable1 < 3i32))
+        let mut fdVar0: i32 = Default::default();
+        fdVar0 = 0i32;
+        while ((fdVar0 < 3i32))
         {
-            if ((Some((Self::fdData0).unwrap()[(fdVariable1) as usize]) == fdVariable0))
+            if ((Some((Self::fdData0).unwrap()[(fdVar0) as usize]) == fdArg0))
             {
-                return fdVariable1;
+                return fdVar0;
             }
-            fdVariable1 = (fdVariable1 + 1i32);
+            fdVar0 = (fdVar0 + 1i32);
         }
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdVariable0 < 2i64))
+        if ((fdArg0 < 2i64))
         {
-            return (fdVariable0 + 1i64);
+            return (fdArg0 + 1i64);
         }
         return -1i64;
     }
     #[inline(always)]
-    fn fdFunction2<'a>(mut fdVariable0: i64) -> Option<&'a str>
+    fn fdFunction2<'a>(mut fdArg0: i64) -> Option<&'a str>
     {
-        return Some((Self::fdData0).unwrap()[((fdVariable0 as i32)) as usize]);
+        return Some((Self::fdData0).unwrap()[((fdArg0 as i32)) as usize]);
     }
     #[inline(always)]
-    fn fdFunction3<'a>(mut fdVariable0: i64) -> i32
+    fn fdFunction3<'a>(mut fdArg0: i64) -> i32
     {
-        return (Self::fdData1).unwrap()[((fdVariable0 as i32)) as usize];
+        return (Self::fdData1).unwrap()[((fdArg0 as i32)) as usize];
     }
 }

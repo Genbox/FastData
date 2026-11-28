@@ -16,9 +16,9 @@ class LookupTable
 
     private:
 
-    static std::int32_t fdFunction0(std::int32_t fdVariable0)
+    static std::int32_t fdFunction0(std::int32_t fdArg0)
     {
-        if ((fdVariable0 == static_cast<std::int32_t>(0)))
+        if ((fdArg0 == static_cast<std::int32_t>(0)))
         {
             if ((((fdFunction2(std::optional<std::u8string_view>{std::u8string_view{u8"\x41\xC3\xA9\xF0\x9F\x98\x80\x7A", 8}}, static_cast<std::int32_t>(0)) == static_cast<std::uint8_t>(65)) && (fdFunction2(std::optional<std::u8string_view>{std::u8string_view{u8"\x41\xC3\xA9\xF0\x9F\x98\x80\x7A", 8}}, static_cast<std::int32_t>(1)) == static_cast<std::uint8_t>(195))) && (fdFunction2(std::optional<std::u8string_view>{std::u8string_view{u8"\x41\xC3\xA9\xF0\x9F\x98\x80\x7A", 8}}, static_cast<std::int32_t>(3)) == static_cast<std::uint8_t>(240))))
             {
@@ -26,7 +26,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(1)))
+        if ((fdArg0 == static_cast<std::int32_t>(1)))
         {
             if ((((fdFunction4(std::optional<std::u8string_view>{std::u8string_view{u8"", 0}}) == static_cast<std::int32_t>(0)) && (fdFunction4(std::optional<std::u8string_view>{std::u8string_view{u8"\x70\x6C\x61\x69\x6E", 5}}) == static_cast<std::int32_t>(5))) && (fdFunction4(std::optional<std::u8string_view>{std::u8string_view{u8"\x41\xC3\xA9\xF0\x9F\x98\x80\x7A", 8}}) == static_cast<std::int32_t>(8))))
             {
@@ -34,7 +34,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(2)))
+        if ((fdArg0 == static_cast<std::int32_t>(2)))
         {
             if (((fdFunction6(std::optional<std::u8string_view>{std::u8string_view{u8"\x41\xC3\xA9\xF0\x9F\x98\x80\x7A", 8}}, static_cast<std::int32_t>(0), std::optional<std::u8string_view>{std::u8string_view{u8"\x41", 1}}) && fdFunction6(std::optional<std::u8string_view>{std::u8string_view{u8"\x41\xC3\xA9\xF0\x9F\x98\x80\x7A", 8}}, static_cast<std::int32_t>(1), std::optional<std::u8string_view>{std::u8string_view{u8"\xC3\xA9", 2}})) && (fdFunction6(std::optional<std::u8string_view>{std::u8string_view{u8"\x70\x72\x65\x66\x69\x78\x2D\x73\x75\x66\x66\x69\x78", 13}}, static_cast<std::int32_t>(7), std::optional<std::u8string_view>{std::u8string_view{u8"\x73\x75\x66\x66\x69\x78", 6}}) && (fdFunction6(std::optional<std::u8string_view>{std::u8string_view{u8"\x41\xC3\xA9\xF0\x9F\x98\x80\x7A", 8}}, static_cast<std::int32_t>(0), std::optional<std::u8string_view>{std::u8string_view{u8"\x42", 1}}) == false))))
             {
@@ -42,7 +42,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(3)))
+        if ((fdArg0 == static_cast<std::int32_t>(3)))
         {
             if ((fdFunction8(std::optional<std::u8string_view>{std::u8string_view{u8"\x70\x6C\x61\x69\x6E", 5}}) && (fdFunction8(std::optional<std::u8string_view>{std::u8string_view{u8"\x41\xC3\xA9\xF0\x9F\x98\x80\x7A", 8}}) == false)))
             {
@@ -50,7 +50,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(4)))
+        if ((fdArg0 == static_cast<std::int32_t>(4)))
         {
             if (((fdFunction10(std::optional<std::u8string_view>{std::u8string_view{u8"\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x61\x62\x63\x64\x65\x66", 16}}, static_cast<std::int32_t>(0)) == 48U) && (fdFunction10(std::optional<std::u8string_view>{std::u8string_view{u8"\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x61\x62\x63\x64\x65\x66", 16}}, static_cast<std::int32_t>(3)) == 51U)))
             {
@@ -58,7 +58,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(5)))
+        if ((fdArg0 == static_cast<std::int32_t>(5)))
         {
             if (((fdFunction12(std::optional<std::u8string_view>{std::u8string_view{u8"\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x61\x62\x63\x64\x65\x66", 16}}, static_cast<std::int32_t>(0)) == 12592U) && (fdFunction12(std::optional<std::u8string_view>{std::u8string_view{u8"\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x61\x62\x63\x64\x65\x66", 16}}, static_cast<std::int32_t>(3)) == 13363U)))
             {
@@ -66,7 +66,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(6)))
+        if ((fdArg0 == static_cast<std::int32_t>(6)))
         {
             if (((fdFunction14(std::optional<std::u8string_view>{std::u8string_view{u8"\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x61\x62\x63\x64\x65\x66", 16}}, static_cast<std::int32_t>(0)) == 858927408U) && (fdFunction14(std::optional<std::u8string_view>{std::u8string_view{u8"\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x61\x62\x63\x64\x65\x66", 16}}, static_cast<std::int32_t>(3)) == 909456435U)))
             {
@@ -74,7 +74,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(7)))
+        if ((fdArg0 == static_cast<std::int32_t>(7)))
         {
             if (((fdFunction16(std::optional<std::u8string_view>{std::u8string_view{u8"\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x61\x62\x63\x64\x65\x66", 16}}, static_cast<std::int32_t>(0)) == 3978425819141910832ULL) && (fdFunction16(std::optional<std::u8string_view>{std::u8string_view{u8"\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x61\x62\x63\x64\x65\x66", 16}}, static_cast<std::int32_t>(3)) == 7005692505135330355ULL)))
             {
@@ -82,7 +82,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(8)))
+        if ((fdArg0 == static_cast<std::int32_t>(8)))
         {
             if ((((fdFunction18(18446744073709551615ULL, 18446744073709551615ULL) == 18446744073709551614ULL) && (fdFunction18(9223372036854775808ULL, 4ULL) == 2ULL)) && (fdFunction18(12345ULL, 678ULL) == 0ULL)))
             {
@@ -90,7 +90,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(9)))
+        if ((fdArg0 == static_cast<std::int32_t>(9)))
         {
             if (((((fdFunction20(0ULL) == static_cast<std::int32_t>(0)) && (fdFunction20(1ULL) == static_cast<std::int32_t>(1))) && ((fdFunction20(240ULL) == static_cast<std::int32_t>(4)) && (fdFunction20(9223372036854775808ULL) == static_cast<std::int32_t>(1)))) && (fdFunction20(18446744073709551615ULL) == static_cast<std::int32_t>(64))))
             {
@@ -98,7 +98,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(10)))
+        if ((fdArg0 == static_cast<std::int32_t>(10)))
         {
             if (((((fdFunction22(0ULL) == static_cast<std::int32_t>(64)) && (fdFunction22(1ULL) == static_cast<std::int32_t>(0))) && ((fdFunction22(240ULL) == static_cast<std::int32_t>(4)) && (fdFunction22(9223372036854775808ULL) == static_cast<std::int32_t>(63)))) && (fdFunction22(18446744073709551615ULL) == static_cast<std::int32_t>(0))))
             {
@@ -106,7 +106,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(11)))
+        if ((fdArg0 == static_cast<std::int32_t>(11)))
         {
             if (((fdFunction24(std::optional<std::u8string_view>{std::u8string_view{u8"\x70\x72\x65\x66\x69\x78\x2D\x54\x4F\x4B\x45\x4E", 12}}, static_cast<std::int32_t>(7), std::optional<std::u8string_view>{std::u8string_view{u8"\x54\x6F\x6B\x65\x6E", 5}}) && (fdFunction24(std::optional<std::u8string_view>{std::u8string_view{u8"\x70\x72\x65\x66\x69\x78\x2D\x5B", 8}}, static_cast<std::int32_t>(7), std::optional<std::u8string_view>{std::u8string_view{u8"\x7B", 1}}) == false)) && (fdFunction24(std::optional<std::u8string_view>{std::u8string_view{u8"\xC3\xA9", 2}}, static_cast<std::int32_t>(0), std::optional<std::u8string_view>{std::u8string_view{u8"\xC3\xA9", 2}}) == false)))
             {
@@ -116,146 +116,146 @@ class LookupTable
         }
         return static_cast<std::int32_t>(-1);
     }
-    static std::uint8_t fdFunction2(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint8_t fdFunction2(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return static_cast<std::uint8_t>((*(fdVariable0))[fdVariable1]);
+        return static_cast<std::uint8_t>((*(fdArg0))[fdArg1]);
     }
-    static std::int32_t fdFunction4(std::optional<std::u8string_view> fdVariable0)
+    static std::int32_t fdFunction4(std::optional<std::u8string_view> fdArg0)
     {
-        return static_cast<std::int32_t>((fdVariable0)->size());
+        return static_cast<std::int32_t>((fdArg0)->size());
     }
-    static bool fdFunction5(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1, std::optional<std::u8string_view> fdVariable2)
+    static bool fdFunction5(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1, std::optional<std::u8string_view> fdArg2)
     {
-        std::int32_t fdVariable3{};
-        std::int32_t fdVariable4{};
-        fdVariable3 = static_cast<std::int32_t>((fdVariable2)->size());
-        fdVariable4 = static_cast<std::int32_t>(0);
-        while ((fdVariable4 < fdVariable3))
+        std::int32_t fdVar0{};
+        std::int32_t fdVar1{};
+        fdVar0 = static_cast<std::int32_t>((fdArg2)->size());
+        fdVar1 = static_cast<std::int32_t>(0);
+        while ((fdVar1 < fdVar0))
         {
-            if ((static_cast<std::uint8_t>((*(fdVariable0))[(fdVariable1 + fdVariable4)]) != static_cast<std::uint8_t>((*(fdVariable2))[fdVariable4])))
+            if ((static_cast<std::uint8_t>((*(fdArg0))[(fdArg1 + fdVar1)]) != static_cast<std::uint8_t>((*(fdArg2))[fdVar1])))
             {
                 return false;
             }
-            fdVariable4 = (fdVariable4 + static_cast<std::int32_t>(1));
+            fdVar1 = (fdVar1 + static_cast<std::int32_t>(1));
         }
         return true;
     }
-    static bool fdFunction6(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1, std::optional<std::u8string_view> fdVariable2)
+    static bool fdFunction6(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1, std::optional<std::u8string_view> fdArg2)
     {
-        return fdFunction5(fdVariable0, fdVariable1, fdVariable2);
+        return fdFunction5(fdArg0, fdArg1, fdArg2);
     }
-    static bool fdFunction7(std::optional<std::u8string_view> fdVariable0)
+    static bool fdFunction7(std::optional<std::u8string_view> fdArg0)
     {
-        std::int32_t fdVariable1{};
-        std::int32_t fdVariable2{};
-        fdVariable1 = static_cast<std::int32_t>((fdVariable0)->size());
-        fdVariable2 = static_cast<std::int32_t>(0);
-        while ((fdVariable2 < fdVariable1))
+        std::int32_t fdVar0{};
+        std::int32_t fdVar1{};
+        fdVar0 = static_cast<std::int32_t>((fdArg0)->size());
+        fdVar1 = static_cast<std::int32_t>(0);
+        while ((fdVar1 < fdVar0))
         {
-            if ((static_cast<std::uint8_t>((*(fdVariable0))[fdVariable2]) >= static_cast<std::uint8_t>(128)))
+            if ((static_cast<std::uint8_t>((*(fdArg0))[fdVar1]) >= static_cast<std::uint8_t>(128)))
             {
                 return false;
             }
-            fdVariable2 = (fdVariable2 + static_cast<std::int32_t>(1));
+            fdVar1 = (fdVar1 + static_cast<std::int32_t>(1));
         }
         return true;
     }
-    static bool fdFunction8(std::optional<std::u8string_view> fdVariable0)
+    static bool fdFunction8(std::optional<std::u8string_view> fdArg0)
     {
-        return fdFunction7(fdVariable0);
+        return fdFunction7(fdArg0);
     }
-    static std::uint32_t fdFunction9(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint32_t fdFunction9(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[fdVariable1]));
+        return static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[fdArg1]));
     }
-    static std::uint32_t fdFunction10(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint32_t fdFunction10(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return fdFunction9(fdVariable0, fdVariable1);
+        return fdFunction9(fdArg0, fdArg1);
     }
-    static std::uint32_t fdFunction11(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint32_t fdFunction11(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[fdVariable1])) | (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 1U))])) << static_cast<std::int32_t>(8)));
+        return (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[fdArg1])) | (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 1U))])) << static_cast<std::int32_t>(8)));
     }
-    static std::uint32_t fdFunction12(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint32_t fdFunction12(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return fdFunction11(fdVariable0, fdVariable1);
+        return fdFunction11(fdArg0, fdArg1);
     }
-    static std::uint32_t fdFunction13(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint32_t fdFunction13(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return (((static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[fdVariable1])) | (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 1U))])) << static_cast<std::int32_t>(8))) | (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 2U))])) << static_cast<std::int32_t>(16))) | (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 3U))])) << static_cast<std::int32_t>(24)));
+        return (((static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[fdArg1])) | (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 1U))])) << static_cast<std::int32_t>(8))) | (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 2U))])) << static_cast<std::int32_t>(16))) | (static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 3U))])) << static_cast<std::int32_t>(24)));
     }
-    static std::uint32_t fdFunction14(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint32_t fdFunction14(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return fdFunction13(fdVariable0, fdVariable1);
+        return fdFunction13(fdArg0, fdArg1);
     }
-    static std::uint64_t fdFunction15(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint64_t fdFunction15(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return (((((((static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[fdVariable1]))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 1U))]))) << static_cast<std::int32_t>(8))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 2U))]))) << static_cast<std::int32_t>(16))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 3U))]))) << static_cast<std::int32_t>(24))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 4U))]))) << static_cast<std::int32_t>(32))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 5U))]))) << static_cast<std::int32_t>(40))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 6U))]))) << static_cast<std::int32_t>(48))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdVariable0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVariable1) + 7U))]))) << static_cast<std::int32_t>(56)));
+        return (((((((static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[fdArg1]))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 1U))]))) << static_cast<std::int32_t>(8))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 2U))]))) << static_cast<std::int32_t>(16))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 3U))]))) << static_cast<std::int32_t>(24))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 4U))]))) << static_cast<std::int32_t>(32))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 5U))]))) << static_cast<std::int32_t>(40))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 6U))]))) << static_cast<std::int32_t>(48))) | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) + 7U))]))) << static_cast<std::int32_t>(56)));
     }
-    static std::uint64_t fdFunction16(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static std::uint64_t fdFunction16(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return fdFunction15(fdVariable0, fdVariable1);
+        return fdFunction15(fdArg0, fdArg1);
     }
-    static std::uint64_t fdFunction17(std::uint64_t fdVariable0, std::uint64_t fdVariable1)
+    static std::uint64_t fdFunction17(std::uint64_t fdArg0, std::uint64_t fdArg1)
     {
-        std::uint64_t fdVariable2{};
-        std::uint64_t fdVariable3{};
-        std::uint64_t fdVariable4{};
-        std::uint64_t fdVariable5{};
-        std::uint64_t fdVariable6{};
-        fdVariable2 = ((fdVariable0 & 4294967295ULL) * (fdVariable1 & 4294967295ULL));
-        fdVariable3 = ((fdVariable0 & 4294967295ULL) * (fdVariable1 >> static_cast<std::int32_t>(32)));
-        fdVariable4 = ((fdVariable0 >> static_cast<std::int32_t>(32)) * (fdVariable1 & 4294967295ULL));
-        fdVariable5 = ((fdVariable0 >> static_cast<std::int32_t>(32)) * (fdVariable1 >> static_cast<std::int32_t>(32)));
-        fdVariable6 = ((((fdVariable2 >> static_cast<std::int32_t>(32)) + (fdVariable3 & 4294967295ULL)) + (fdVariable4 & 4294967295ULL)) >> static_cast<std::int32_t>(32));
-        return (((fdVariable5 + (fdVariable3 >> static_cast<std::int32_t>(32))) + (fdVariable4 >> static_cast<std::int32_t>(32))) + fdVariable6);
+        std::uint64_t fdVar0{};
+        std::uint64_t fdVar1{};
+        std::uint64_t fdVar2{};
+        std::uint64_t fdVar3{};
+        std::uint64_t fdVar4{};
+        fdVar0 = ((fdArg0 & 4294967295ULL) * (fdArg1 & 4294967295ULL));
+        fdVar1 = ((fdArg0 & 4294967295ULL) * (fdArg1 >> static_cast<std::int32_t>(32)));
+        fdVar2 = ((fdArg0 >> static_cast<std::int32_t>(32)) * (fdArg1 & 4294967295ULL));
+        fdVar3 = ((fdArg0 >> static_cast<std::int32_t>(32)) * (fdArg1 >> static_cast<std::int32_t>(32)));
+        fdVar4 = ((((fdVar0 >> static_cast<std::int32_t>(32)) + (fdVar1 & 4294967295ULL)) + (fdVar2 & 4294967295ULL)) >> static_cast<std::int32_t>(32));
+        return (((fdVar3 + (fdVar1 >> static_cast<std::int32_t>(32))) + (fdVar2 >> static_cast<std::int32_t>(32))) + fdVar4);
     }
-    static std::uint64_t fdFunction18(std::uint64_t fdVariable0, std::uint64_t fdVariable1)
+    static std::uint64_t fdFunction18(std::uint64_t fdArg0, std::uint64_t fdArg1)
     {
-        return fdFunction17(fdVariable0, fdVariable1);
+        return fdFunction17(fdArg0, fdArg1);
     }
-    static std::int32_t fdFunction19(std::uint64_t fdVariable0)
+    static std::int32_t fdFunction19(std::uint64_t fdArg0)
     {
-        std::int32_t fdVariable1{};
-        fdVariable1 = static_cast<std::int32_t>(0);
-        while ((fdVariable0 != 0ULL))
+        std::int32_t fdVar0{};
+        fdVar0 = static_cast<std::int32_t>(0);
+        while ((fdArg0 != 0ULL))
         {
-            fdVariable0 = (fdVariable0 & (fdVariable0 - 1ULL));
-            fdVariable1 = (fdVariable1 + static_cast<std::int32_t>(1));
+            fdArg0 = (fdArg0 & (fdArg0 - 1ULL));
+            fdVar0 = (fdVar0 + static_cast<std::int32_t>(1));
         }
-        return fdVariable1;
+        return fdVar0;
     }
-    static std::int32_t fdFunction20(std::uint64_t fdVariable0)
+    static std::int32_t fdFunction20(std::uint64_t fdArg0)
     {
-        return fdFunction19(fdVariable0);
+        return fdFunction19(fdArg0);
     }
-    static std::int32_t fdFunction22(std::uint64_t fdVariable0)
+    static std::int32_t fdFunction22(std::uint64_t fdArg0)
     {
-        return static_cast<std::int32_t>(std::countr_zero<std::uint64_t>(fdVariable0));
+        return static_cast<std::int32_t>(std::countr_zero<std::uint64_t>(fdArg0));
     }
-    static bool fdFunction23(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1, std::optional<std::u8string_view> fdVariable2)
+    static bool fdFunction23(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1, std::optional<std::u8string_view> fdArg2)
     {
-        std::int32_t fdVariable3{};
-        std::int32_t fdVariable4{};
-        std::uint8_t fdVariable5{};
-        std::uint8_t fdVariable6{};
-        fdVariable3 = static_cast<std::int32_t>((fdVariable2)->size());
-        fdVariable4 = static_cast<std::int32_t>(0);
-        while ((fdVariable4 < fdVariable3))
+        std::int32_t fdVar0{};
+        std::int32_t fdVar1{};
+        std::uint8_t fdVar2{};
+        std::uint8_t fdVar3{};
+        fdVar0 = static_cast<std::int32_t>((fdArg2)->size());
+        fdVar1 = static_cast<std::int32_t>(0);
+        while ((fdVar1 < fdVar0))
         {
-            fdVariable5 = static_cast<std::uint8_t>((*(fdVariable0))[(fdVariable1 + fdVariable4)]);
-            fdVariable6 = static_cast<std::uint8_t>((*(fdVariable2))[fdVariable4]);
-            if (((fdVariable6 >= static_cast<std::uint8_t>(128)) || ((fdVariable5 != fdVariable6) && ((static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) != static_cast<std::uint8_t>((fdVariable6 | static_cast<std::uint8_t>(32)))) || (static_cast<std::uint8_t>((static_cast<std::uint8_t>((fdVariable5 | static_cast<std::uint8_t>(32))) - static_cast<std::uint8_t>(97))) > static_cast<std::uint8_t>(25))))))
+            fdVar2 = static_cast<std::uint8_t>((*(fdArg0))[(fdArg1 + fdVar1)]);
+            fdVar3 = static_cast<std::uint8_t>((*(fdArg2))[fdVar1]);
+            if (((fdVar3 >= static_cast<std::uint8_t>(128)) || ((fdVar2 != fdVar3) && ((static_cast<std::uint8_t>((fdVar2 | static_cast<std::uint8_t>(32))) != static_cast<std::uint8_t>((fdVar3 | static_cast<std::uint8_t>(32)))) || (static_cast<std::uint8_t>((static_cast<std::uint8_t>((fdVar2 | static_cast<std::uint8_t>(32))) - static_cast<std::uint8_t>(97))) > static_cast<std::uint8_t>(25))))))
             {
                 return false;
             }
-            fdVariable4 = (fdVariable4 + static_cast<std::int32_t>(1));
+            fdVar1 = (fdVar1 + static_cast<std::int32_t>(1));
         }
         return true;
     }
-    static bool fdFunction24(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1, std::optional<std::u8string_view> fdVariable2)
+    static bool fdFunction24(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1, std::optional<std::u8string_view> fdArg2)
     {
-        return fdFunction23(fdVariable0, fdVariable1, fdVariable2);
+        return fdFunction23(fdArg0, fdArg1, fdArg2);
     }
     public:
     static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }

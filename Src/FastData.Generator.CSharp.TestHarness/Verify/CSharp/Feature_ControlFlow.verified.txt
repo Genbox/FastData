@@ -17,11 +17,11 @@ internal static class LookupTable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Contains(int key) => (fdFunction0(key) >= 0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(int fdVariable0)
+    private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 == 0))
+            if ((fdArg0 == 0))
             {
                 if (((((fdFunction1(-1) == 0) && (fdFunction1(0) == 0)) && ((fdFunction1(1) == 1) && (fdFunction1(4) == 4))) && (fdFunction1(20) == 16)))
                 {
@@ -29,7 +29,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 1))
+            if ((fdArg0 == 1))
             {
                 if ((((fdFunction2(-5) == -1) && (fdFunction2(0) == 0)) && ((fdFunction2(5) == 1) && (fdFunction2(500) == 2))))
                 {
@@ -37,7 +37,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 2))
+            if ((fdArg0 == 2))
             {
                 if (((fdFunction3(10, 3U) == 3) && (fdFunction3(2, 5U) == -1)))
                 {
@@ -45,7 +45,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 3))
+            if ((fdArg0 == 3))
             {
                 if (((fdFunction4(-3) == 3) && (fdFunction4(4) == 4)))
                 {
@@ -57,48 +57,48 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction1(int fdVariable0)
+    private static int fdFunction1(int fdArg0)
     {
         unchecked
         {
-            int fdVariable1 = default!;
-            int fdVariable2 = default!;
-            fdVariable1 = 0;
-            fdVariable2 = 0;
-            while ((fdVariable1 < fdVariable0))
+            int fdVar0 = default!;
+            int fdVar1 = default!;
+            fdVar0 = 0;
+            fdVar1 = 0;
+            while ((fdVar0 < fdArg0))
             {
-                fdVariable1 = (fdVariable1 + 1);
-                if (((fdVariable1 & 1) == 0))
+                fdVar0 = (fdVar0 + 1);
+                if (((fdVar0 & 1) == 0))
                 {
                     continue;
                 }
-                fdVariable2 = (fdVariable2 + fdVariable1);
-                if ((fdVariable2 > 10))
+                fdVar1 = (fdVar1 + fdVar0);
+                if ((fdVar1 > 10))
                 {
                     break;
                 }
             }
-            return fdVariable2;
+            return fdVar1;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction2(int fdVariable0)
+    private static int fdFunction2(int fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 < 0))
+            if ((fdArg0 < 0))
             {
                 return -1;
             }
             else
             {
-                if ((fdVariable0 == 0))
+                if ((fdArg0 == 0))
                 {
                     return 0;
                 }
                 else
                 {
-                    if ((fdVariable0 > 100))
+                    if ((fdArg0 > 100))
                     {
                         return 2;
                     }
@@ -108,38 +108,38 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction3(int fdVariable0, uint fdVariable1)
+    private static int fdFunction3(int fdArg0, uint fdArg1)
     {
         unchecked
         {
-            int fdVariable2 = default!;
-            fdVariable2 = 1;
-            while ((fdVariable2 <= fdVariable0))
+            int fdVar0 = default!;
+            fdVar0 = 1;
+            while ((fdVar0 <= fdArg0))
             {
-                if (((((uint)fdVariable2) % fdVariable1) == 0U))
+                if (((((uint)fdVar0) % fdArg1) == 0U))
                 {
-                    return fdVariable2;
+                    return fdVar0;
                 }
-                fdVariable2 = (fdVariable2 + 1);
+                fdVar0 = (fdVar0 + 1);
             }
             return -1;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction4(int fdVariable0)
+    private static int fdFunction4(int fdArg0)
     {
         unchecked
         {
-            int fdVariable1 = default!;
-            if ((fdVariable0 > 0))
+            int fdVar0 = default!;
+            if ((fdArg0 > 0))
             {
-                fdVariable1 = fdVariable0;
+                fdVar0 = fdArg0;
             }
             else
             {
-                fdVariable1 = (0 - fdVariable0);
+                fdVar0 = (0 - fdArg0);
             }
-            return fdVariable1;
+            return fdVar0;
         }
     }
 

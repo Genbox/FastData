@@ -49,11 +49,11 @@ public partial class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(int fdVariable0)
+    private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            switch (fdVariable0)
+            switch (fdArg0)
             {
                 case 3: return 0;
                 case 7: return 1;
@@ -63,35 +63,35 @@ public partial class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static long fdFunction1(long fdVariable0)
+    private static long fdFunction1(long fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 < 2L))
+            if ((fdArg0 < 2L))
             {
-                return (fdVariable0 + 1L);
+                return (fdArg0 + 1L);
             }
             return -1L;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction2(long fdVariable0)
+    private static int fdFunction2(long fdArg0)
     {
         unchecked
         {
-            return fdFunction3(((int)fdVariable0));
+            return fdFunction3(((int)fdArg0));
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction3(int fdVariable0)
+    private static int fdFunction3(int fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 == 0))
+            if ((fdArg0 == 0))
             {
                 return 3;
             }
-            if ((fdVariable0 == 1))
+            if ((fdArg0 == 1))
             {
                 return 7;
             }
@@ -99,11 +99,11 @@ public partial class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction4(long fdVariable0)
+    private static int fdFunction4(long fdArg0)
     {
         unchecked
         {
-            return (fdData0)[((int)fdVariable0)];
+            return (fdData0)[((int)fdArg0)];
         }
     }
 

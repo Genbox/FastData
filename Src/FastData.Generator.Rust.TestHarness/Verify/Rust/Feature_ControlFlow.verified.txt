@@ -12,9 +12,9 @@ impl LookupTable
     #[inline(always)]
     pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
     #[inline(always)]
-    fn fdFunction0<'a>(mut fdVariable0: i32) -> i32
+    fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdVariable0 == 0i32))
+        if ((fdArg0 == 0i32))
         {
             if (((((Self::fdFunction1(-1i32) == 0i32) && (Self::fdFunction1(0i32) == 0i32)) && ((Self::fdFunction1(1i32) == 1i32) && (Self::fdFunction1(4i32) == 4i32))) && (Self::fdFunction1(20i32) == 16i32)))
             {
@@ -22,7 +22,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 1i32))
+        if ((fdArg0 == 1i32))
         {
             if ((((Self::fdFunction2(-5i32) == -1i32) && (Self::fdFunction2(0i32) == 0i32)) && ((Self::fdFunction2(5i32) == 1i32) && (Self::fdFunction2(500i32) == 2i32))))
             {
@@ -30,7 +30,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 2i32))
+        if ((fdArg0 == 2i32))
         {
             if (((Self::fdFunction3(10i32, 3u32) == 3i32) && (Self::fdFunction3(2i32, 5u32) == -1i32)))
             {
@@ -38,7 +38,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 3i32))
+        if ((fdArg0 == 3i32))
         {
             if (((Self::fdFunction4(-3i32) == 3i32) && (Self::fdFunction4(4i32) == 4i32)))
             {
@@ -49,43 +49,43 @@ impl LookupTable
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction1<'a>(mut fdVariable0: i32) -> i32
+    fn fdFunction1<'a>(mut fdArg0: i32) -> i32
     {
-        let mut fdVariable1: i32 = Default::default();
-        let mut fdVariable2: i32 = Default::default();
-        fdVariable1 = 0i32;
-        fdVariable2 = 0i32;
-        while ((fdVariable1 < fdVariable0))
+        let mut fdVar0: i32 = Default::default();
+        let mut fdVar1: i32 = Default::default();
+        fdVar0 = 0i32;
+        fdVar1 = 0i32;
+        while ((fdVar0 < fdArg0))
         {
-            fdVariable1 = (fdVariable1 + 1i32);
-            if (((fdVariable1 & 1i32) == 0i32))
+            fdVar0 = (fdVar0 + 1i32);
+            if (((fdVar0 & 1i32) == 0i32))
             {
                 continue;
             }
-            fdVariable2 = (fdVariable2 + fdVariable1);
-            if ((fdVariable2 > 10i32))
+            fdVar1 = (fdVar1 + fdVar0);
+            if ((fdVar1 > 10i32))
             {
                 break;
             }
         }
-        return fdVariable2;
+        return fdVar1;
     }
     #[inline(always)]
-    fn fdFunction2<'a>(mut fdVariable0: i32) -> i32
+    fn fdFunction2<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdVariable0 < 0i32))
+        if ((fdArg0 < 0i32))
         {
             return -1i32;
         }
         else
         {
-            if ((fdVariable0 == 0i32))
+            if ((fdArg0 == 0i32))
             {
                 return 0i32;
             }
             else
             {
-                if ((fdVariable0 > 100i32))
+                if ((fdArg0 > 100i32))
                 {
                     return 2i32;
                 }
@@ -94,32 +94,32 @@ impl LookupTable
         }
     }
     #[inline(always)]
-    fn fdFunction3<'a>(mut fdVariable0: i32, mut fdVariable1: u32) -> i32
+    fn fdFunction3<'a>(mut fdArg0: i32, mut fdArg1: u32) -> i32
     {
-        let mut fdVariable2: i32 = Default::default();
-        fdVariable2 = 1i32;
-        while ((fdVariable2 <= fdVariable0))
+        let mut fdVar0: i32 = Default::default();
+        fdVar0 = 1i32;
+        while ((fdVar0 <= fdArg0))
         {
-            if ((((fdVariable2 as u32) % fdVariable1) == 0u32))
+            if ((((fdVar0 as u32) % fdArg1) == 0u32))
             {
-                return fdVariable2;
+                return fdVar0;
             }
-            fdVariable2 = (fdVariable2 + 1i32);
+            fdVar0 = (fdVar0 + 1i32);
         }
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction4<'a>(mut fdVariable0: i32) -> i32
+    fn fdFunction4<'a>(mut fdArg0: i32) -> i32
     {
-        let mut fdVariable1: i32 = Default::default();
-        if ((fdVariable0 > 0i32))
+        let mut fdVar0: i32 = Default::default();
+        if ((fdArg0 > 0i32))
         {
-            fdVariable1 = fdVariable0;
+            fdVar0 = fdArg0;
         }
         else
         {
-            fdVariable1 = (0i32 - fdVariable0);
+            fdVar0 = (0i32 - fdArg0);
         }
-        return fdVariable1;
+        return fdVar0;
     }
 }

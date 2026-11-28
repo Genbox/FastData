@@ -12,9 +12,9 @@ impl LookupTable
     #[inline(always)]
     pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
     #[inline(always)]
-    fn fdFunction0<'a>(mut fdVariable0: i32) -> i32
+    fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdVariable0 == 0i32))
+        if ((fdArg0 == 0i32))
         {
             if (((Self::fdFunction1(-128i8) == 128u8) && (Self::fdFunction1(-91i8) == 165u8)))
             {
@@ -22,7 +22,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 1i32))
+        if ((fdArg0 == 1i32))
         {
             if (((Self::fdFunction2(-128i8) == -128i16) && (Self::fdFunction2(-91i8) == -91i16)))
             {
@@ -30,7 +30,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 2i32))
+        if ((fdArg0 == 2i32))
         {
             if (((Self::fdFunction3(-128i8) == 65408u16) && (Self::fdFunction3(-91i8) == 65445u16)))
             {
@@ -38,7 +38,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 3i32))
+        if ((fdArg0 == 3i32))
         {
             if (((Self::fdFunction4(-128i8) == -128i32) && (Self::fdFunction4(-91i8) == -91i32)))
             {
@@ -46,7 +46,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 4i32))
+        if ((fdArg0 == 4i32))
         {
             if (((Self::fdFunction5(-128i8) == 4294967168u32) && (Self::fdFunction5(-91i8) == 4294967205u32)))
             {
@@ -54,7 +54,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 5i32))
+        if ((fdArg0 == 5i32))
         {
             if (((Self::fdFunction6(-128i8) == -128i64) && (Self::fdFunction6(-91i8) == -91i64)))
             {
@@ -62,7 +62,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 6i32))
+        if ((fdArg0 == 6i32))
         {
             if (((Self::fdFunction7(-128i8) == 18446744073709551488u64) && (Self::fdFunction7(-91i8) == 18446744073709551525u64)))
             {
@@ -70,7 +70,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 7i32))
+        if ((fdArg0 == 7i32))
         {
             if (((Self::fdFunction8(128u8) == -128i8) && (Self::fdFunction8(165u8) == -91i8)))
             {
@@ -78,7 +78,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 8i32))
+        if ((fdArg0 == 8i32))
         {
             if (((Self::fdFunction9(128u8) == 128i16) && (Self::fdFunction9(165u8) == 165i16)))
             {
@@ -86,7 +86,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 9i32))
+        if ((fdArg0 == 9i32))
         {
             if (((Self::fdFunction10(128u8) == 128u16) && (Self::fdFunction10(165u8) == 165u16)))
             {
@@ -94,7 +94,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 10i32))
+        if ((fdArg0 == 10i32))
         {
             if (((Self::fdFunction11(128u8) == 128i32) && (Self::fdFunction11(165u8) == 165i32)))
             {
@@ -102,7 +102,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 11i32))
+        if ((fdArg0 == 11i32))
         {
             if (((Self::fdFunction12(128u8) == 128u32) && (Self::fdFunction12(165u8) == 165u32)))
             {
@@ -110,7 +110,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 12i32))
+        if ((fdArg0 == 12i32))
         {
             if (((Self::fdFunction13(128u8) == 128i64) && (Self::fdFunction13(165u8) == 165i64)))
             {
@@ -118,7 +118,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 13i32))
+        if ((fdArg0 == 13i32))
         {
             if (((Self::fdFunction14(128u8) == 128u64) && (Self::fdFunction14(165u8) == 165u64)))
             {
@@ -126,7 +126,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 14i32))
+        if ((fdArg0 == 14i32))
         {
             if (((Self::fdFunction15(-32768i16) == 0i8) && (Self::fdFunction15(-23131i16) == -91i8)))
             {
@@ -134,7 +134,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 15i32))
+        if ((fdArg0 == 15i32))
         {
             if (((Self::fdFunction16(-32768i16) == 0u8) && (Self::fdFunction16(-23131i16) == 165u8)))
             {
@@ -142,7 +142,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 16i32))
+        if ((fdArg0 == 16i32))
         {
             if (((Self::fdFunction17(-32768i16) == 32768u16) && (Self::fdFunction17(-23131i16) == 42405u16)))
             {
@@ -150,7 +150,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 17i32))
+        if ((fdArg0 == 17i32))
         {
             if (((Self::fdFunction18(-32768i16) == -32768i32) && (Self::fdFunction18(-23131i16) == -23131i32)))
             {
@@ -158,7 +158,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 18i32))
+        if ((fdArg0 == 18i32))
         {
             if (((Self::fdFunction19(-32768i16) == 4294934528u32) && (Self::fdFunction19(-23131i16) == 4294944165u32)))
             {
@@ -166,7 +166,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 19i32))
+        if ((fdArg0 == 19i32))
         {
             if (((Self::fdFunction20(-32768i16) == -32768i64) && (Self::fdFunction20(-23131i16) == -23131i64)))
             {
@@ -174,7 +174,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 20i32))
+        if ((fdArg0 == 20i32))
         {
             if (((Self::fdFunction21(-32768i16) == 18446744073709518848u64) && (Self::fdFunction21(-23131i16) == 18446744073709528485u64)))
             {
@@ -182,7 +182,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 21i32))
+        if ((fdArg0 == 21i32))
         {
             if (((Self::fdFunction22(32768u16) == 0i8) && (Self::fdFunction22(42405u16) == -91i8)))
             {
@@ -190,7 +190,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 22i32))
+        if ((fdArg0 == 22i32))
         {
             if (((Self::fdFunction23(32768u16) == 0u8) && (Self::fdFunction23(42405u16) == 165u8)))
             {
@@ -198,7 +198,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 23i32))
+        if ((fdArg0 == 23i32))
         {
             if (((Self::fdFunction24(32768u16) == -32768i16) && (Self::fdFunction24(42405u16) == -23131i16)))
             {
@@ -206,7 +206,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 24i32))
+        if ((fdArg0 == 24i32))
         {
             if (((Self::fdFunction25(32768u16) == 32768i32) && (Self::fdFunction25(42405u16) == 42405i32)))
             {
@@ -214,7 +214,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 25i32))
+        if ((fdArg0 == 25i32))
         {
             if (((Self::fdFunction26(32768u16) == 32768u32) && (Self::fdFunction26(42405u16) == 42405u32)))
             {
@@ -222,7 +222,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 26i32))
+        if ((fdArg0 == 26i32))
         {
             if (((Self::fdFunction27(32768u16) == 32768i64) && (Self::fdFunction27(42405u16) == 42405i64)))
             {
@@ -230,7 +230,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 27i32))
+        if ((fdArg0 == 27i32))
         {
             if (((Self::fdFunction28(32768u16) == 32768u64) && (Self::fdFunction28(42405u16) == 42405u64)))
             {
@@ -238,7 +238,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 28i32))
+        if ((fdArg0 == 28i32))
         {
             if (((Self::fdFunction29(-2147483648i32) == 0i8) && (Self::fdFunction29(-1515870811i32) == -91i8)))
             {
@@ -246,7 +246,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 29i32))
+        if ((fdArg0 == 29i32))
         {
             if (((Self::fdFunction30(-2147483648i32) == 0u8) && (Self::fdFunction30(-1515870811i32) == 165u8)))
             {
@@ -254,7 +254,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 30i32))
+        if ((fdArg0 == 30i32))
         {
             if (((Self::fdFunction31(-2147483648i32) == 0i16) && (Self::fdFunction31(-1515870811i32) == -23131i16)))
             {
@@ -262,7 +262,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 31i32))
+        if ((fdArg0 == 31i32))
         {
             if (((Self::fdFunction32(-2147483648i32) == 0u16) && (Self::fdFunction32(-1515870811i32) == 42405u16)))
             {
@@ -270,7 +270,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 32i32))
+        if ((fdArg0 == 32i32))
         {
             if (((Self::fdFunction33(-2147483648i32) == 2147483648u32) && (Self::fdFunction33(-1515870811i32) == 2779096485u32)))
             {
@@ -278,7 +278,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 33i32))
+        if ((fdArg0 == 33i32))
         {
             if (((Self::fdFunction34(-2147483648i32) == -2147483648i64) && (Self::fdFunction34(-1515870811i32) == -1515870811i64)))
             {
@@ -286,7 +286,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 34i32))
+        if ((fdArg0 == 34i32))
         {
             if (((Self::fdFunction35(-2147483648i32) == 18446744071562067968u64) && (Self::fdFunction35(-1515870811i32) == 18446744072193680805u64)))
             {
@@ -294,7 +294,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 35i32))
+        if ((fdArg0 == 35i32))
         {
             if (((Self::fdFunction36(2147483648u32) == 0i8) && (Self::fdFunction36(2779096485u32) == -91i8)))
             {
@@ -302,7 +302,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 36i32))
+        if ((fdArg0 == 36i32))
         {
             if (((Self::fdFunction37(2147483648u32) == 0u8) && (Self::fdFunction37(2779096485u32) == 165u8)))
             {
@@ -310,7 +310,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 37i32))
+        if ((fdArg0 == 37i32))
         {
             if (((Self::fdFunction38(2147483648u32) == 0i16) && (Self::fdFunction38(2779096485u32) == -23131i16)))
             {
@@ -318,7 +318,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 38i32))
+        if ((fdArg0 == 38i32))
         {
             if (((Self::fdFunction39(2147483648u32) == 0u16) && (Self::fdFunction39(2779096485u32) == 42405u16)))
             {
@@ -326,7 +326,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 39i32))
+        if ((fdArg0 == 39i32))
         {
             if (((Self::fdFunction40(2147483648u32) == -2147483648i32) && (Self::fdFunction40(2779096485u32) == -1515870811i32)))
             {
@@ -334,7 +334,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 40i32))
+        if ((fdArg0 == 40i32))
         {
             if (((Self::fdFunction41(2147483648u32) == 2147483648i64) && (Self::fdFunction41(2779096485u32) == 2779096485i64)))
             {
@@ -342,7 +342,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 41i32))
+        if ((fdArg0 == 41i32))
         {
             if (((Self::fdFunction42(2147483648u32) == 2147483648u64) && (Self::fdFunction42(2779096485u32) == 2779096485u64)))
             {
@@ -350,7 +350,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 42i32))
+        if ((fdArg0 == 42i32))
         {
             if (((Self::fdFunction43(-9223372036854775808i64) == 0i8) && (Self::fdFunction43(-6510615555426900571i64) == -91i8)))
             {
@@ -358,7 +358,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 43i32))
+        if ((fdArg0 == 43i32))
         {
             if (((Self::fdFunction44(-9223372036854775808i64) == 0u8) && (Self::fdFunction44(-6510615555426900571i64) == 165u8)))
             {
@@ -366,7 +366,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 44i32))
+        if ((fdArg0 == 44i32))
         {
             if (((Self::fdFunction45(-9223372036854775808i64) == 0i16) && (Self::fdFunction45(-6510615555426900571i64) == -23131i16)))
             {
@@ -374,7 +374,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 45i32))
+        if ((fdArg0 == 45i32))
         {
             if (((Self::fdFunction46(-9223372036854775808i64) == 0u16) && (Self::fdFunction46(-6510615555426900571i64) == 42405u16)))
             {
@@ -382,7 +382,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 46i32))
+        if ((fdArg0 == 46i32))
         {
             if (((Self::fdFunction47(-9223372036854775808i64) == 0i32) && (Self::fdFunction47(-6510615555426900571i64) == -1515870811i32)))
             {
@@ -390,7 +390,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 47i32))
+        if ((fdArg0 == 47i32))
         {
             if (((Self::fdFunction48(-9223372036854775808i64) == 0u32) && (Self::fdFunction48(-6510615555426900571i64) == 2779096485u32)))
             {
@@ -398,7 +398,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 48i32))
+        if ((fdArg0 == 48i32))
         {
             if (((Self::fdFunction49(-9223372036854775808i64) == 9223372036854775808u64) && (Self::fdFunction49(-6510615555426900571i64) == 11936128518282651045u64)))
             {
@@ -406,7 +406,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 49i32))
+        if ((fdArg0 == 49i32))
         {
             if (((Self::fdFunction50(9223372036854775808u64) == 0i8) && (Self::fdFunction50(11936128518282651045u64) == -91i8)))
             {
@@ -414,7 +414,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 50i32))
+        if ((fdArg0 == 50i32))
         {
             if (((Self::fdFunction51(9223372036854775808u64) == 0u8) && (Self::fdFunction51(11936128518282651045u64) == 165u8)))
             {
@@ -422,7 +422,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 51i32))
+        if ((fdArg0 == 51i32))
         {
             if (((Self::fdFunction52(9223372036854775808u64) == 0i16) && (Self::fdFunction52(11936128518282651045u64) == -23131i16)))
             {
@@ -430,7 +430,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 52i32))
+        if ((fdArg0 == 52i32))
         {
             if (((Self::fdFunction53(9223372036854775808u64) == 0u16) && (Self::fdFunction53(11936128518282651045u64) == 42405u16)))
             {
@@ -438,7 +438,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 53i32))
+        if ((fdArg0 == 53i32))
         {
             if (((Self::fdFunction54(9223372036854775808u64) == 0i32) && (Self::fdFunction54(11936128518282651045u64) == -1515870811i32)))
             {
@@ -446,7 +446,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 54i32))
+        if ((fdArg0 == 54i32))
         {
             if (((Self::fdFunction55(9223372036854775808u64) == 0u32) && (Self::fdFunction55(11936128518282651045u64) == 2779096485u32)))
             {
@@ -454,7 +454,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 55i32))
+        if ((fdArg0 == 55i32))
         {
             if (((Self::fdFunction56(9223372036854775808u64) == -9223372036854775808i64) && (Self::fdFunction56(11936128518282651045u64) == -6510615555426900571i64)))
             {
@@ -462,7 +462,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 56i32))
+        if ((fdArg0 == 56i32))
         {
             if ((((Self::fdFunction57(f32::from_bits(2143289410u32)) == 2143289410u32) && (Self::fdFunction57(f32::from_bits(2147483648u32)) == 2147483648u32)) && (Self::fdFunction57(f32::from_bits(1069547520u32)) == 1069547520u32)))
             {
@@ -470,7 +470,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 57i32))
+        if ((fdArg0 == 57i32))
         {
             if ((((((Self::fdFunction58(2143289410u32)).to_bits() as u32) == 2143289410u32) && (((Self::fdFunction58(2147483648u32)).to_bits() as u32) == 2147483648u32)) && (((Self::fdFunction58(1069547520u32)).to_bits() as u32) == 1069547520u32)))
             {
@@ -478,7 +478,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 58i32))
+        if ((fdArg0 == 58i32))
         {
             if (((Self::fdFunction59(f32::from_bits(4286578688u32)) == -8388608i32) && (Self::fdFunction59(f32::from_bits(3222274048u32)) == -1072693248i32)))
             {
@@ -486,7 +486,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 59i32))
+        if ((fdArg0 == 59i32))
         {
             if (((((Self::fdFunction60(-8388608i32)).to_bits() as u32) == 4286578688u32) && (((Self::fdFunction60(-1072693248i32)).to_bits() as u32) == 3222274048u32)))
             {
@@ -494,7 +494,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 60i32))
+        if ((fdArg0 == 60i32))
         {
             if ((((Self::fdFunction61(f64::from_bits(9221120237041090626u64)) == 9221120237041090626u64) && (Self::fdFunction61(f64::from_bits(9223372036854775808u64)) == 9223372036854775808u64)) && (Self::fdFunction61(f64::from_bits(4609434218613702656u64)) == 4609434218613702656u64)))
             {
@@ -502,7 +502,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 61i32))
+        if ((fdArg0 == 61i32))
         {
             if ((((((Self::fdFunction62(9221120237041090626u64)).to_bits() as u64) == 9221120237041090626u64) && (((Self::fdFunction62(9223372036854775808u64)).to_bits() as u64) == 9223372036854775808u64)) && (((Self::fdFunction62(4609434218613702656u64)).to_bits() as u64) == 4609434218613702656u64)))
             {
@@ -510,7 +510,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 62i32))
+        if ((fdArg0 == 62i32))
         {
             if (((Self::fdFunction63(f64::from_bits(18442240474082181120u64)) == -4503599627370496i64) && (Self::fdFunction63(f64::from_bits(13835621005235585024u64)) == -4611123068473966592i64)))
             {
@@ -518,7 +518,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 63i32))
+        if ((fdArg0 == 63i32))
         {
             if (((((Self::fdFunction64(-4503599627370496i64)).to_bits() as u64) == 18442240474082181120u64) && (((Self::fdFunction64(-4611123068473966592i64)).to_bits() as u64) == 13835621005235585024u64)))
             {
@@ -526,7 +526,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 64i32))
+        if ((fdArg0 == 64i32))
         {
             if (((Self::fdFunction65(65u8) == 65u8) && (Self::fdFunction65(127u8) == 127u8)))
             {
@@ -534,7 +534,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 65i32))
+        if ((fdArg0 == 65i32))
         {
             if (((Self::fdFunction66(65u8) == 65u8) && (Self::fdFunction66(127u8) == 127u8)))
             {
@@ -542,7 +542,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 66i32))
+        if ((fdArg0 == 66i32))
         {
             if (((Self::fdFunction67(65u16) == 65u16) && (Self::fdFunction67(57344u16) == 57344u16)))
             {
@@ -550,7 +550,7 @@ impl LookupTable
             }
             return -1i32;
         }
-        if ((fdVariable0 == 67i32))
+        if ((fdArg0 == 67i32))
         {
             if (((Self::fdFunction68(65u16) == 65u16) && (Self::fdFunction68(57344u16) == 57344u16)))
             {
@@ -561,343 +561,343 @@ impl LookupTable
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction1<'a>(mut fdVariable0: i8) -> u8
+    fn fdFunction1<'a>(mut fdArg0: i8) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction2<'a>(mut fdVariable0: i8) -> i16
+    fn fdFunction2<'a>(mut fdArg0: i8) -> i16
     {
-        return (fdVariable0 as i16);
+        return (fdArg0 as i16);
     }
     #[inline(always)]
-    fn fdFunction3<'a>(mut fdVariable0: i8) -> u16
+    fn fdFunction3<'a>(mut fdArg0: i8) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
     #[inline(always)]
-    fn fdFunction4<'a>(mut fdVariable0: i8) -> i32
+    fn fdFunction4<'a>(mut fdArg0: i8) -> i32
     {
-        return (fdVariable0 as i32);
+        return (fdArg0 as i32);
     }
     #[inline(always)]
-    fn fdFunction5<'a>(mut fdVariable0: i8) -> u32
+    fn fdFunction5<'a>(mut fdArg0: i8) -> u32
     {
-        return (fdVariable0 as u32);
+        return (fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction6<'a>(mut fdVariable0: i8) -> i64
+    fn fdFunction6<'a>(mut fdArg0: i8) -> i64
     {
-        return (fdVariable0 as i64);
+        return (fdArg0 as i64);
     }
     #[inline(always)]
-    fn fdFunction7<'a>(mut fdVariable0: i8) -> u64
+    fn fdFunction7<'a>(mut fdArg0: i8) -> u64
     {
-        return (fdVariable0 as u64);
+        return (fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction8<'a>(mut fdVariable0: u8) -> i8
+    fn fdFunction8<'a>(mut fdArg0: u8) -> i8
     {
-        return (fdVariable0 as i8);
+        return (fdArg0 as i8);
     }
     #[inline(always)]
-    fn fdFunction9<'a>(mut fdVariable0: u8) -> i16
+    fn fdFunction9<'a>(mut fdArg0: u8) -> i16
     {
-        return (fdVariable0 as i16);
+        return (fdArg0 as i16);
     }
     #[inline(always)]
-    fn fdFunction10<'a>(mut fdVariable0: u8) -> u16
+    fn fdFunction10<'a>(mut fdArg0: u8) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
     #[inline(always)]
-    fn fdFunction11<'a>(mut fdVariable0: u8) -> i32
+    fn fdFunction11<'a>(mut fdArg0: u8) -> i32
     {
-        return (fdVariable0 as i32);
+        return (fdArg0 as i32);
     }
     #[inline(always)]
-    fn fdFunction12<'a>(mut fdVariable0: u8) -> u32
+    fn fdFunction12<'a>(mut fdArg0: u8) -> u32
     {
-        return (fdVariable0 as u32);
+        return (fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction13<'a>(mut fdVariable0: u8) -> i64
+    fn fdFunction13<'a>(mut fdArg0: u8) -> i64
     {
-        return (fdVariable0 as i64);
+        return (fdArg0 as i64);
     }
     #[inline(always)]
-    fn fdFunction14<'a>(mut fdVariable0: u8) -> u64
+    fn fdFunction14<'a>(mut fdArg0: u8) -> u64
     {
-        return (fdVariable0 as u64);
+        return (fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction15<'a>(mut fdVariable0: i16) -> i8
+    fn fdFunction15<'a>(mut fdArg0: i16) -> i8
     {
-        return (fdVariable0 as i8);
+        return (fdArg0 as i8);
     }
     #[inline(always)]
-    fn fdFunction16<'a>(mut fdVariable0: i16) -> u8
+    fn fdFunction16<'a>(mut fdArg0: i16) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction17<'a>(mut fdVariable0: i16) -> u16
+    fn fdFunction17<'a>(mut fdArg0: i16) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
     #[inline(always)]
-    fn fdFunction18<'a>(mut fdVariable0: i16) -> i32
+    fn fdFunction18<'a>(mut fdArg0: i16) -> i32
     {
-        return (fdVariable0 as i32);
+        return (fdArg0 as i32);
     }
     #[inline(always)]
-    fn fdFunction19<'a>(mut fdVariable0: i16) -> u32
+    fn fdFunction19<'a>(mut fdArg0: i16) -> u32
     {
-        return (fdVariable0 as u32);
+        return (fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction20<'a>(mut fdVariable0: i16) -> i64
+    fn fdFunction20<'a>(mut fdArg0: i16) -> i64
     {
-        return (fdVariable0 as i64);
+        return (fdArg0 as i64);
     }
     #[inline(always)]
-    fn fdFunction21<'a>(mut fdVariable0: i16) -> u64
+    fn fdFunction21<'a>(mut fdArg0: i16) -> u64
     {
-        return (fdVariable0 as u64);
+        return (fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction22<'a>(mut fdVariable0: u16) -> i8
+    fn fdFunction22<'a>(mut fdArg0: u16) -> i8
     {
-        return (fdVariable0 as i8);
+        return (fdArg0 as i8);
     }
     #[inline(always)]
-    fn fdFunction23<'a>(mut fdVariable0: u16) -> u8
+    fn fdFunction23<'a>(mut fdArg0: u16) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction24<'a>(mut fdVariable0: u16) -> i16
+    fn fdFunction24<'a>(mut fdArg0: u16) -> i16
     {
-        return (fdVariable0 as i16);
+        return (fdArg0 as i16);
     }
     #[inline(always)]
-    fn fdFunction25<'a>(mut fdVariable0: u16) -> i32
+    fn fdFunction25<'a>(mut fdArg0: u16) -> i32
     {
-        return (fdVariable0 as i32);
+        return (fdArg0 as i32);
     }
     #[inline(always)]
-    fn fdFunction26<'a>(mut fdVariable0: u16) -> u32
+    fn fdFunction26<'a>(mut fdArg0: u16) -> u32
     {
-        return (fdVariable0 as u32);
+        return (fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction27<'a>(mut fdVariable0: u16) -> i64
+    fn fdFunction27<'a>(mut fdArg0: u16) -> i64
     {
-        return (fdVariable0 as i64);
+        return (fdArg0 as i64);
     }
     #[inline(always)]
-    fn fdFunction28<'a>(mut fdVariable0: u16) -> u64
+    fn fdFunction28<'a>(mut fdArg0: u16) -> u64
     {
-        return (fdVariable0 as u64);
+        return (fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction29<'a>(mut fdVariable0: i32) -> i8
+    fn fdFunction29<'a>(mut fdArg0: i32) -> i8
     {
-        return (fdVariable0 as i8);
+        return (fdArg0 as i8);
     }
     #[inline(always)]
-    fn fdFunction30<'a>(mut fdVariable0: i32) -> u8
+    fn fdFunction30<'a>(mut fdArg0: i32) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction31<'a>(mut fdVariable0: i32) -> i16
+    fn fdFunction31<'a>(mut fdArg0: i32) -> i16
     {
-        return (fdVariable0 as i16);
+        return (fdArg0 as i16);
     }
     #[inline(always)]
-    fn fdFunction32<'a>(mut fdVariable0: i32) -> u16
+    fn fdFunction32<'a>(mut fdArg0: i32) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
     #[inline(always)]
-    fn fdFunction33<'a>(mut fdVariable0: i32) -> u32
+    fn fdFunction33<'a>(mut fdArg0: i32) -> u32
     {
-        return (fdVariable0 as u32);
+        return (fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction34<'a>(mut fdVariable0: i32) -> i64
+    fn fdFunction34<'a>(mut fdArg0: i32) -> i64
     {
-        return (fdVariable0 as i64);
+        return (fdArg0 as i64);
     }
     #[inline(always)]
-    fn fdFunction35<'a>(mut fdVariable0: i32) -> u64
+    fn fdFunction35<'a>(mut fdArg0: i32) -> u64
     {
-        return (fdVariable0 as u64);
+        return (fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction36<'a>(mut fdVariable0: u32) -> i8
+    fn fdFunction36<'a>(mut fdArg0: u32) -> i8
     {
-        return (fdVariable0 as i8);
+        return (fdArg0 as i8);
     }
     #[inline(always)]
-    fn fdFunction37<'a>(mut fdVariable0: u32) -> u8
+    fn fdFunction37<'a>(mut fdArg0: u32) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction38<'a>(mut fdVariable0: u32) -> i16
+    fn fdFunction38<'a>(mut fdArg0: u32) -> i16
     {
-        return (fdVariable0 as i16);
+        return (fdArg0 as i16);
     }
     #[inline(always)]
-    fn fdFunction39<'a>(mut fdVariable0: u32) -> u16
+    fn fdFunction39<'a>(mut fdArg0: u32) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
     #[inline(always)]
-    fn fdFunction40<'a>(mut fdVariable0: u32) -> i32
+    fn fdFunction40<'a>(mut fdArg0: u32) -> i32
     {
-        return (fdVariable0 as i32);
+        return (fdArg0 as i32);
     }
     #[inline(always)]
-    fn fdFunction41<'a>(mut fdVariable0: u32) -> i64
+    fn fdFunction41<'a>(mut fdArg0: u32) -> i64
     {
-        return (fdVariable0 as i64);
+        return (fdArg0 as i64);
     }
     #[inline(always)]
-    fn fdFunction42<'a>(mut fdVariable0: u32) -> u64
+    fn fdFunction42<'a>(mut fdArg0: u32) -> u64
     {
-        return (fdVariable0 as u64);
+        return (fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction43<'a>(mut fdVariable0: i64) -> i8
+    fn fdFunction43<'a>(mut fdArg0: i64) -> i8
     {
-        return (fdVariable0 as i8);
+        return (fdArg0 as i8);
     }
     #[inline(always)]
-    fn fdFunction44<'a>(mut fdVariable0: i64) -> u8
+    fn fdFunction44<'a>(mut fdArg0: i64) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction45<'a>(mut fdVariable0: i64) -> i16
+    fn fdFunction45<'a>(mut fdArg0: i64) -> i16
     {
-        return (fdVariable0 as i16);
+        return (fdArg0 as i16);
     }
     #[inline(always)]
-    fn fdFunction46<'a>(mut fdVariable0: i64) -> u16
+    fn fdFunction46<'a>(mut fdArg0: i64) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
     #[inline(always)]
-    fn fdFunction47<'a>(mut fdVariable0: i64) -> i32
+    fn fdFunction47<'a>(mut fdArg0: i64) -> i32
     {
-        return (fdVariable0 as i32);
+        return (fdArg0 as i32);
     }
     #[inline(always)]
-    fn fdFunction48<'a>(mut fdVariable0: i64) -> u32
+    fn fdFunction48<'a>(mut fdArg0: i64) -> u32
     {
-        return (fdVariable0 as u32);
+        return (fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction49<'a>(mut fdVariable0: i64) -> u64
+    fn fdFunction49<'a>(mut fdArg0: i64) -> u64
     {
-        return (fdVariable0 as u64);
+        return (fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction50<'a>(mut fdVariable0: u64) -> i8
+    fn fdFunction50<'a>(mut fdArg0: u64) -> i8
     {
-        return (fdVariable0 as i8);
+        return (fdArg0 as i8);
     }
     #[inline(always)]
-    fn fdFunction51<'a>(mut fdVariable0: u64) -> u8
+    fn fdFunction51<'a>(mut fdArg0: u64) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction52<'a>(mut fdVariable0: u64) -> i16
+    fn fdFunction52<'a>(mut fdArg0: u64) -> i16
     {
-        return (fdVariable0 as i16);
+        return (fdArg0 as i16);
     }
     #[inline(always)]
-    fn fdFunction53<'a>(mut fdVariable0: u64) -> u16
+    fn fdFunction53<'a>(mut fdArg0: u64) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
     #[inline(always)]
-    fn fdFunction54<'a>(mut fdVariable0: u64) -> i32
+    fn fdFunction54<'a>(mut fdArg0: u64) -> i32
     {
-        return (fdVariable0 as i32);
+        return (fdArg0 as i32);
     }
     #[inline(always)]
-    fn fdFunction55<'a>(mut fdVariable0: u64) -> u32
+    fn fdFunction55<'a>(mut fdArg0: u64) -> u32
     {
-        return (fdVariable0 as u32);
+        return (fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction56<'a>(mut fdVariable0: u64) -> i64
+    fn fdFunction56<'a>(mut fdArg0: u64) -> i64
     {
-        return (fdVariable0 as i64);
+        return (fdArg0 as i64);
     }
     #[inline(always)]
-    fn fdFunction57<'a>(mut fdVariable0: f32) -> u32
+    fn fdFunction57<'a>(mut fdArg0: f32) -> u32
     {
-        return ((fdVariable0).to_bits() as u32);
+        return ((fdArg0).to_bits() as u32);
     }
     #[inline(always)]
-    fn fdFunction58<'a>(mut fdVariable0: u32) -> f32
+    fn fdFunction58<'a>(mut fdArg0: u32) -> f32
     {
-        return f32::from_bits(fdVariable0 as u32);
+        return f32::from_bits(fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction59<'a>(mut fdVariable0: f32) -> i32
+    fn fdFunction59<'a>(mut fdArg0: f32) -> i32
     {
-        return ((fdVariable0).to_bits() as i32);
+        return ((fdArg0).to_bits() as i32);
     }
     #[inline(always)]
-    fn fdFunction60<'a>(mut fdVariable0: i32) -> f32
+    fn fdFunction60<'a>(mut fdArg0: i32) -> f32
     {
-        return f32::from_bits(fdVariable0 as u32);
+        return f32::from_bits(fdArg0 as u32);
     }
     #[inline(always)]
-    fn fdFunction61<'a>(mut fdVariable0: f64) -> u64
+    fn fdFunction61<'a>(mut fdArg0: f64) -> u64
     {
-        return ((fdVariable0).to_bits() as u64);
+        return ((fdArg0).to_bits() as u64);
     }
     #[inline(always)]
-    fn fdFunction62<'a>(mut fdVariable0: u64) -> f64
+    fn fdFunction62<'a>(mut fdArg0: u64) -> f64
     {
-        return f64::from_bits(fdVariable0 as u64);
+        return f64::from_bits(fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction63<'a>(mut fdVariable0: f64) -> i64
+    fn fdFunction63<'a>(mut fdArg0: f64) -> i64
     {
-        return ((fdVariable0).to_bits() as i64);
+        return ((fdArg0).to_bits() as i64);
     }
     #[inline(always)]
-    fn fdFunction64<'a>(mut fdVariable0: i64) -> f64
+    fn fdFunction64<'a>(mut fdArg0: i64) -> f64
     {
-        return f64::from_bits(fdVariable0 as u64);
+        return f64::from_bits(fdArg0 as u64);
     }
     #[inline(always)]
-    fn fdFunction65<'a>(mut fdVariable0: u8) -> u8
+    fn fdFunction65<'a>(mut fdArg0: u8) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction66<'a>(mut fdVariable0: u8) -> u8
+    fn fdFunction66<'a>(mut fdArg0: u8) -> u8
     {
-        return (fdVariable0 as u8);
+        return (fdArg0 as u8);
     }
     #[inline(always)]
-    fn fdFunction67<'a>(mut fdVariable0: u16) -> u16
+    fn fdFunction67<'a>(mut fdArg0: u16) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
     #[inline(always)]
-    fn fdFunction68<'a>(mut fdVariable0: u16) -> u16
+    fn fdFunction68<'a>(mut fdArg0: u16) -> u16
     {
-        return (fdVariable0 as u16);
+        return (fdArg0 as u16);
     }
 }

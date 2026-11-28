@@ -17,11 +17,11 @@ internal static class LookupTable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Contains(int key) => (fdFunction0(key) >= 0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(int fdVariable0)
+    private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 == 0))
+            if ((fdArg0 == 0))
             {
                 if (fdFunction1())
                 {
@@ -29,7 +29,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 1))
+            if ((fdArg0 == 1))
             {
                 if ((fdFunction2() == false))
                 {
@@ -37,7 +37,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 2))
+            if ((fdArg0 == 2))
             {
                 if ((fdFunction3() == 'A'))
                 {
@@ -45,7 +45,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 3))
+            if ((fdArg0 == 3))
             {
                 if ((fdFunction4() == '\\'))
                 {
@@ -53,7 +53,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 4))
+            if ((fdArg0 == 4))
             {
                 if ((fdFunction5() == '\''))
                 {
@@ -61,7 +61,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 5))
+            if ((fdArg0 == 5))
             {
                 if ((fdFunction6() == '"'))
                 {
@@ -69,7 +69,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 6))
+            if ((fdArg0 == 6))
             {
                 if ((fdFunction7() == '\uE000'))
                 {
@@ -77,7 +77,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 7))
+            if ((fdArg0 == 7))
             {
                 if ((fdFunction8() == ((sbyte)-128)))
                 {
@@ -85,7 +85,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 8))
+            if ((fdArg0 == 8))
             {
                 if ((fdFunction9() == ((sbyte)127)))
                 {
@@ -93,7 +93,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 9))
+            if ((fdArg0 == 9))
             {
                 if ((fdFunction10() == ((byte)255)))
                 {
@@ -101,7 +101,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 10))
+            if ((fdArg0 == 10))
             {
                 if ((fdFunction11() == ((short)-32768)))
                 {
@@ -109,7 +109,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 11))
+            if ((fdArg0 == 11))
             {
                 if ((fdFunction12() == ((short)32767)))
                 {
@@ -117,7 +117,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 12))
+            if ((fdArg0 == 12))
             {
                 if ((fdFunction13() == ((ushort)65535)))
                 {
@@ -125,7 +125,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 13))
+            if ((fdArg0 == 13))
             {
                 if ((fdFunction14() == int.MinValue))
                 {
@@ -133,7 +133,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 14))
+            if ((fdArg0 == 14))
             {
                 if ((fdFunction15() == 2147483647))
                 {
@@ -141,7 +141,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 15))
+            if ((fdArg0 == 15))
             {
                 if ((fdFunction16() == 4294967295U))
                 {
@@ -149,7 +149,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 16))
+            if ((fdArg0 == 16))
             {
                 if ((fdFunction17() == long.MinValue))
                 {
@@ -157,7 +157,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 17))
+            if ((fdArg0 == 17))
             {
                 if ((fdFunction18() == 9223372036854775807L))
                 {
@@ -165,7 +165,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 18))
+            if ((fdArg0 == 18))
             {
                 if ((fdFunction19() == 18446744073709551615UL))
                 {
@@ -173,7 +173,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 19))
+            if ((fdArg0 == 19))
             {
                 if ((BitConverter.SingleToUInt32Bits(fdFunction20()) == 0U))
                 {
@@ -181,7 +181,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 20))
+            if ((fdArg0 == 20))
             {
                 if ((BitConverter.SingleToUInt32Bits(fdFunction21()) == 2147483648U))
                 {
@@ -189,7 +189,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 21))
+            if ((fdArg0 == 21))
             {
                 if ((BitConverter.SingleToUInt32Bits(fdFunction22()) == 2143289410U))
                 {
@@ -197,7 +197,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 22))
+            if ((fdArg0 == 22))
             {
                 if ((BitConverter.SingleToUInt32Bits(fdFunction23()) == 2139095040U))
                 {
@@ -205,7 +205,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 23))
+            if ((fdArg0 == 23))
             {
                 if ((BitConverter.SingleToUInt32Bits(fdFunction24()) == 4286578688U))
                 {
@@ -213,7 +213,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 24))
+            if ((fdArg0 == 24))
             {
                 if ((BitConverter.SingleToUInt32Bits(fdFunction25()) == 1U))
                 {
@@ -221,7 +221,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 25))
+            if ((fdArg0 == 25))
             {
                 if ((BitConverter.SingleToUInt32Bits(fdFunction26()) == 2139095039U))
                 {
@@ -229,7 +229,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 26))
+            if ((fdArg0 == 26))
             {
                 if ((BitConverter.SingleToUInt32Bits(fdFunction27()) == 1069547520U))
                 {
@@ -237,7 +237,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 27))
+            if ((fdArg0 == 27))
             {
                 if ((BitConverter.DoubleToUInt64Bits(fdFunction28()) == 0UL))
                 {
@@ -245,7 +245,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 28))
+            if ((fdArg0 == 28))
             {
                 if ((BitConverter.DoubleToUInt64Bits(fdFunction29()) == 9223372036854775808UL))
                 {
@@ -253,7 +253,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 29))
+            if ((fdArg0 == 29))
             {
                 if ((BitConverter.DoubleToUInt64Bits(fdFunction30()) == 9221120237041090626UL))
                 {
@@ -261,7 +261,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 30))
+            if ((fdArg0 == 30))
             {
                 if ((BitConverter.DoubleToUInt64Bits(fdFunction31()) == 9218868437227405312UL))
                 {
@@ -269,7 +269,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 31))
+            if ((fdArg0 == 31))
             {
                 if ((BitConverter.DoubleToUInt64Bits(fdFunction32()) == 18442240474082181120UL))
                 {
@@ -277,7 +277,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 32))
+            if ((fdArg0 == 32))
             {
                 if ((BitConverter.DoubleToUInt64Bits(fdFunction33()) == 1UL))
                 {
@@ -285,7 +285,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 33))
+            if ((fdArg0 == 33))
             {
                 if ((BitConverter.DoubleToUInt64Bits(fdFunction34()) == 9218868437227405311UL))
                 {
@@ -293,7 +293,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 34))
+            if ((fdArg0 == 34))
             {
                 if ((BitConverter.DoubleToUInt64Bits(fdFunction35()) == 4591870180066957722UL))
                 {
@@ -301,7 +301,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 35))
+            if ((fdArg0 == 35))
             {
                 if ((fdFunction36() == ""))
                 {
@@ -309,7 +309,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 36))
+            if ((fdArg0 == 36))
             {
                 if ((fdFunction37() == "plain"))
                 {
@@ -317,7 +317,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 37))
+            if ((fdArg0 == 37))
             {
                 if ((fdFunction38() == "quote\"key"))
                 {
@@ -325,7 +325,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 38))
+            if ((fdArg0 == 38))
             {
                 if ((fdFunction39() == "back\\slash"))
                 {
@@ -333,7 +333,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 39))
+            if ((fdArg0 == 39))
             {
                 if ((fdFunction40() == "line\u000Afeed\u0009tab\u000Dreturn"))
                 {
@@ -341,7 +341,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 40))
+            if ((fdArg0 == 40))
             {
                 if ((fdFunction41() == "nul\u0000byte"))
                 {
@@ -349,7 +349,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 41))
+            if ((fdArg0 == 41))
             {
                 if ((fdFunction42() == "\uD83D\uDE00"))
                 {
@@ -357,7 +357,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 42))
+            if ((fdArg0 == 42))
             {
                 if ((fdFunction43() == "\uE000"))
                 {
@@ -365,7 +365,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 43))
+            if ((fdArg0 == 43))
             {
                 if ((fdFunction44() == "{braces} $dollar #hash %d"))
                 {

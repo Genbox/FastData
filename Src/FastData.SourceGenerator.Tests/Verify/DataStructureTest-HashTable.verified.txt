@@ -50,77 +50,77 @@ internal static class StaticData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(string? fdVariable0)
+    private static int fdFunction0(string? fdArg0)
     {
         unchecked
         {
-            ulong fdVariable1 = default!;
-            int fdVariable2 = default!;
-            fdVariable1 = fdFunction3(fdVariable0, (fdVariable0.Length * 2));
-            fdVariable2 = (((int)(fdData1)[((int)(fdVariable1 % 3UL))]) - 1);
-            while ((fdVariable2 >= 0))
+            ulong fdVar0 = default!;
+            int fdVar1 = default!;
+            fdVar0 = fdFunction3(fdArg0, (fdArg0.Length * 2));
+            fdVar1 = (((int)(fdData1)[((int)(fdVar0 % 3UL))]) - 1);
+            while ((fdVar1 >= 0))
             {
-                if (((((fdData0)[fdVariable2]!).fdField2 == fdVariable1) && (((fdData0)[fdVariable2]!).fdField0 == fdVariable0)))
+                if (((((fdData0)[fdVar1]!).fdField2 == fdVar0) && (((fdData0)[fdVar1]!).fdField0 == fdArg0)))
                 {
-                    return fdVariable2;
+                    return fdVar1;
                 }
-                fdVariable2 = ((int)((fdData0)[fdVariable2]!).fdField1);
+                fdVar1 = ((int)((fdData0)[fdVar1]!).fdField1);
             }
             return -1;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static long fdFunction1(long fdVariable0)
+    private static long fdFunction1(long fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 < 2L))
+            if ((fdArg0 < 2L))
             {
-                return (fdVariable0 + 1L);
+                return (fdArg0 + 1L);
             }
             return -1L;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string? fdFunction2(long fdVariable0)
+    private static string? fdFunction2(long fdArg0)
     {
         unchecked
         {
-            return ((fdData0)[((int)fdVariable0)]!).fdField0;
+            return ((fdData0)[((int)fdArg0)]!).fdField0;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong fdFunction3(string? fdVariable0, int fdVariable1)
+    private static ulong fdFunction3(string? fdArg0, int fdArg1)
     {
         unchecked
         {
-            int fdVariable2 = default!;
-            ulong fdVariable3 = default!;
-            ulong fdVariable4 = default!;
-            int fdVariable5 = default!;
-            fdVariable2 = 0;
-            fdVariable3 = 352654597UL;
-            if ((fdVariable1 >= 4))
+            int fdVar0 = default!;
+            ulong fdVar1 = default!;
+            ulong fdVar2 = default!;
+            int fdVar3 = default!;
+            fdVar0 = 0;
+            fdVar1 = 352654597UL;
+            if ((fdArg1 >= 4))
             {
-                fdVariable5 = ((int)(((uint)fdVariable1) - 4U));
-                while ((fdVariable2 <= fdVariable5))
+                fdVar3 = ((int)(((uint)fdArg1) - 4U));
+                while ((fdVar0 <= fdVar3))
                 {
-                    fdVariable4 = ((ulong)ReadU32(fdVariable0, fdVariable2));
-                    fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ (fdVariable4 & 65535UL));
-                    fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ (fdVariable4 >> 16));
-                    fdVariable2 = ((int)(((uint)fdVariable2) + 4U));
+                    fdVar2 = ((ulong)ReadU32(fdArg0, fdVar0));
+                    fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ (fdVar2 & 65535UL));
+                    fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ (fdVar2 >> 16));
+                    fdVar0 = ((int)(((uint)fdVar0) + 4U));
                 }
             }
-            if ((fdVariable2 < fdVariable1))
+            if ((fdVar0 < fdArg1))
             {
-                fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ ((ulong)ReadU16(fdVariable0, fdVariable2)));
-                if ((((int)(((uint)fdVariable1) - ((uint)fdVariable2))) > 2))
+                fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0, fdVar0)));
+                if ((((int)(((uint)fdArg1) - ((uint)fdVar0))) > 2))
                 {
-                    fdVariable3 = ((((fdVariable3 << 5) | (fdVariable3 >> 27)) + fdVariable3) ^ ((ulong)ReadU16(fdVariable0, ((int)(((uint)fdVariable2) + 2U)))));
+                    fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0, ((int)(((uint)fdVar0) + 2U)))));
                 }
             }
-            fdVariable3 = ((fdVariable3 * 1566083941UL) + 352654597UL);
-            return fdVariable3;
+            fdVar1 = ((fdVar1 * 1566083941UL) + 352654597UL);
+            return fdVar1;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -16,9 +16,9 @@ class LookupTable
 
     private:
 
-    static std::int32_t fdFunction0(std::int32_t fdVariable0)
+    static std::int32_t fdFunction0(std::int32_t fdArg0)
     {
-        if ((fdVariable0 == static_cast<std::int32_t>(0)))
+        if ((fdArg0 == static_cast<std::int32_t>(0)))
         {
             if ((fdFunction1(-9LL) == 81LL))
             {
@@ -26,7 +26,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(1)))
+        if ((fdArg0 == static_cast<std::int32_t>(1)))
         {
             if ((fdFunction2(3LL, 4LL) == 25LL))
             {
@@ -34,7 +34,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(2)))
+        if ((fdArg0 == static_cast<std::int32_t>(2)))
         {
             if ((fdFunction3(std::optional<std::u8string_view>{std::u8string_view{u8"\x68\x65\x6C\x6C\x6F", 5}}, static_cast<std::int32_t>(5)) && (fdFunction3(std::optional<std::u8string_view>{std::u8string_view{u8"\x68\x69", 2}}, static_cast<std::int32_t>(5)) == false)))
             {
@@ -42,7 +42,7 @@ class LookupTable
             }
             return static_cast<std::int32_t>(-1);
         }
-        if ((fdVariable0 == static_cast<std::int32_t>(3)))
+        if ((fdArg0 == static_cast<std::int32_t>(3)))
         {
             if ((((fdFunction5(static_cast<std::int32_t>(7), 100ULL, true, std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x78\x74", 4}}) == 107ULL) && (fdFunction5(static_cast<std::int32_t>(7), 100ULL, false, std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x78\x74", 4}}) == 100ULL)) && (fdFunction5(static_cast<std::int32_t>(-1), 1ULL, true, std::optional<std::u8string_view>{std::u8string_view{u8"\x61\x62", 2}}) == 1ULL)))
             {
@@ -52,25 +52,25 @@ class LookupTable
         }
         return static_cast<std::int32_t>(-1);
     }
-    static std::int64_t fdFunction1(std::int64_t fdVariable0)
+    static std::int64_t fdFunction1(std::int64_t fdArg0)
     {
-        return (fdVariable0 * fdVariable0);
+        return (fdArg0 * fdArg0);
     }
-    static std::int64_t fdFunction2(std::int64_t fdVariable0, std::int64_t fdVariable1)
+    static std::int64_t fdFunction2(std::int64_t fdArg0, std::int64_t fdArg1)
     {
-        return (fdFunction1(fdVariable0) + fdFunction1(fdVariable1));
+        return (fdFunction1(fdArg0) + fdFunction1(fdArg1));
     }
-    static bool fdFunction3(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1)
+    static bool fdFunction3(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
     {
-        return (static_cast<std::int32_t>((fdVariable0)->size()) >= fdVariable1);
+        return (static_cast<std::int32_t>((fdArg0)->size()) >= fdArg1);
     }
-    static std::uint64_t fdFunction5(std::int32_t fdVariable0, std::uint64_t fdVariable1, bool fdVariable2, std::optional<std::u8string_view> fdVariable3)
+    static std::uint64_t fdFunction5(std::int32_t fdArg0, std::uint64_t fdArg1, bool fdArg2, std::optional<std::u8string_view> fdArg3)
     {
-        if ((fdVariable2 && fdFunction3(fdVariable3, static_cast<std::int32_t>(3))))
+        if ((fdArg2 && fdFunction3(fdArg3, static_cast<std::int32_t>(3))))
         {
-            return (fdVariable1 + static_cast<std::uint64_t>(static_cast<std::uint32_t>(fdVariable0)));
+            return (fdArg1 + static_cast<std::uint64_t>(static_cast<std::uint32_t>(fdArg0)));
         }
-        return fdVariable1;
+        return fdArg1;
     }
     public:
     static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }

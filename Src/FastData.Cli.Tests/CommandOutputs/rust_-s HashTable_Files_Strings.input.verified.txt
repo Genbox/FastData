@@ -42,72 +42,72 @@ impl FastData
         }).fuse()
     }
     #[inline(always)]
-    fn fdFunction0<'a>(mut fdVariable0: Option<&'a str>) -> i32
+    fn fdFunction0<'a>(mut fdArg0: Option<&'a str>) -> i32
     {
-        let mut fdVariable1: u64 = Default::default();
-        let mut fdVariable2: i32 = Default::default();
-        fdVariable1 = Self::fdFunction3(fdVariable0, (fdVariable0.unwrap().len() as i32));
-        fdVariable2 = (((Self::fdData1).unwrap()[(((fdVariable1 % 2u64) as i32)) as usize] as i32) - 1i32);
-        while ((fdVariable2 >= 0i32))
+        let mut fdVar0: u64 = Default::default();
+        let mut fdVar1: i32 = Default::default();
+        fdVar0 = Self::fdFunction3(fdArg0, (fdArg0.unwrap().len() as i32));
+        fdVar1 = (((Self::fdData1).unwrap()[(((fdVar0 % 2u64) as i32)) as usize] as i32) - 1i32);
+        while ((fdVar1 >= 0i32))
         {
-            if (((((Self::fdData0).unwrap()[(fdVariable2) as usize]).unwrap().fdField2 == fdVariable1) && (((Self::fdData0).unwrap()[(fdVariable2) as usize]).unwrap().fdField0 == fdVariable0)))
+            if (((((Self::fdData0).unwrap()[(fdVar1) as usize]).unwrap().fdField2 == fdVar0) && (((Self::fdData0).unwrap()[(fdVar1) as usize]).unwrap().fdField0 == fdArg0)))
             {
-                return fdVariable2;
+                return fdVar1;
             }
-            fdVariable2 = (((Self::fdData0).unwrap()[(fdVariable2) as usize]).unwrap().fdField1 as i32);
+            fdVar1 = (((Self::fdData0).unwrap()[(fdVar1) as usize]).unwrap().fdField1 as i32);
         }
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdVariable0 < 1i64))
+        if ((fdArg0 < 1i64))
         {
-            return (fdVariable0 + 1i64);
+            return (fdArg0 + 1i64);
         }
         return -1i64;
     }
     #[inline(always)]
-    fn fdFunction2<'a>(mut fdVariable0: i64) -> Option<&'a str>
+    fn fdFunction2<'a>(mut fdArg0: i64) -> Option<&'a str>
     {
-        return ((Self::fdData0).unwrap()[((fdVariable0 as i32)) as usize]).unwrap().fdField0;
+        return ((Self::fdData0).unwrap()[((fdArg0 as i32)) as usize]).unwrap().fdField0;
     }
     #[inline(always)]
-    fn fdFunction3<'a>(mut fdVariable0: Option<&'a str>, mut fdVariable1: i32) -> u64
+    fn fdFunction3<'a>(mut fdArg0: Option<&'a str>, mut fdArg1: i32) -> u64
     {
-        let mut fdVariable2: i32 = Default::default();
-        let mut fdVariable3: u64 = Default::default();
-        let mut fdVariable4: i32 = Default::default();
-        let mut fdVariable5: i32 = Default::default();
-        fdVariable2 = 0i32;
-        fdVariable3 = 352654597u64;
-        if ((fdVariable1 >= 4i32))
+        let mut fdVar0: i32 = Default::default();
+        let mut fdVar1: u64 = Default::default();
+        let mut fdVar2: i32 = Default::default();
+        let mut fdVar3: i32 = Default::default();
+        fdVar0 = 0i32;
+        fdVar1 = 352654597u64;
+        if ((fdArg1 >= 4i32))
         {
-            fdVariable4 = (((fdVariable1 as u32)).wrapping_sub(4u32) as i32);
-            while ((fdVariable2 <= fdVariable4))
+            fdVar2 = (((fdArg1 as u32)).wrapping_sub(4u32) as i32);
+            while ((fdVar0 <= fdVar2))
             {
-                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[(fdVariable2) as usize] as u32) as u64));
-                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64));
-                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64));
-                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(3u32) as i32)) as usize] as u32) as u64));
-                fdVariable2 = (((fdVariable2 as u32)).wrapping_add(4u32) as i32);
+                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[(fdVar0) as usize] as u32) as u64));
+                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64));
+                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64));
+                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(3u32) as i32)) as usize] as u32) as u64));
+                fdVar0 = (((fdVar0 as u32)).wrapping_add(4u32) as i32);
             }
         }
-        if ((fdVariable2 < fdVariable1))
+        if ((fdVar0 < fdArg1))
         {
-            fdVariable5 = (((fdVariable1 as u32)).wrapping_sub((fdVariable2 as u32)) as i32);
-            fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[(fdVariable2) as usize] as u32) as u64));
-            if ((fdVariable5 > 1i32))
+            fdVar3 = (((fdArg1 as u32)).wrapping_sub((fdVar0 as u32)) as i32);
+            fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[(fdVar0) as usize] as u32) as u64));
+            if ((fdVar3 > 1i32))
             {
-                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64));
+                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64));
             }
-            if ((fdVariable5 > 2i32))
+            if ((fdVar3 > 2i32))
             {
-                fdVariable3 = ((((fdVariable3 << 5i32) | (fdVariable3 >> 27i32))).wrapping_add(fdVariable3) ^ ((fdVariable0.unwrap().as_bytes()[((((fdVariable2 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64));
+                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64));
             }
         }
-        fdVariable3 = ((fdVariable3).wrapping_mul(1566083941u64)).wrapping_add(352654597u64);
-        return fdVariable3;
+        fdVar1 = ((fdVar1).wrapping_mul(1566083941u64)).wrapping_add(352654597u64);
+        return fdVar1;
     }
 }
 ,

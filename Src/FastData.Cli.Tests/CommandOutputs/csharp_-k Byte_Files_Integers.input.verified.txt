@@ -29,15 +29,15 @@ internal static class FastData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(byte fdVariable0)
+    private static int fdFunction0(byte fdArg0)
     {
         unchecked
         {
-            if (((((((uint)fdVariable0) - 42U) > 58U) || (((byte)(fdVariable0 & ((byte)129))) != ((byte)0))) || (((((uint)fdVariable0) - 43U) <= 56U) && (((1UL << (((int)(((uint)fdVariable0) - 43U)) & 63)) & 144115050636378111UL) != 0UL))))
+            if (((((((uint)fdArg0) - 42U) > 58U) || (((byte)(fdArg0 & ((byte)129))) != ((byte)0))) || (((((uint)fdArg0) - 43U) <= 56U) && (((1UL << (((int)(((uint)fdArg0) - 43U)) & 63)) & 144115050636378111UL) != 0UL))))
             {
                 return -1;
             }
-            switch (fdVariable0)
+            switch (fdArg0)
             {
                 case ((byte)42): return 0;
                 case ((byte)62): return 1;
@@ -48,31 +48,31 @@ internal static class FastData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static long fdFunction1(long fdVariable0)
+    private static long fdFunction1(long fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 < 3L))
+            if ((fdArg0 < 3L))
             {
-                return (fdVariable0 + 1L);
+                return (fdArg0 + 1L);
             }
             return -1L;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static byte fdFunction2(long fdVariable0)
+    private static byte fdFunction2(long fdArg0)
     {
         unchecked
         {
-            return fdFunction3(((int)fdVariable0));
+            return fdFunction3(((int)fdArg0));
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static byte fdFunction3(int fdVariable0)
+    private static byte fdFunction3(int fdArg0)
     {
         unchecked
         {
-            switch (fdVariable0)
+            switch (fdArg0)
             {
                 case 0: return ((byte)42);
                 case 1: return ((byte)62);

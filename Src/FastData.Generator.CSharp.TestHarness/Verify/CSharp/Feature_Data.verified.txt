@@ -77,11 +77,11 @@ internal static class LookupTable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Contains(int key) => (fdFunction0(key) >= 0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(int fdVariable0)
+    private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 == 0))
+            if ((fdArg0 == 0))
             {
                 if ((((fdFunction1(0) == ((sbyte)-128)) && (fdFunction1(1) == ((sbyte)-1))) && (fdFunction1(2) == ((sbyte)127))))
                 {
@@ -89,7 +89,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 1))
+            if ((fdArg0 == 1))
             {
                 if ((((fdFunction2(0) == ((byte)0)) && (fdFunction2(1) == ((byte)127))) && (fdFunction2(2) == ((byte)255))))
                 {
@@ -97,7 +97,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 2))
+            if ((fdArg0 == 2))
             {
                 if ((((fdFunction3(0) == ((short)-32768)) && (fdFunction3(1) == ((short)-1))) && (fdFunction3(2) == ((short)32767))))
                 {
@@ -105,7 +105,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 3))
+            if ((fdArg0 == 3))
             {
                 if ((((fdFunction4(0) == ((ushort)0)) && (fdFunction4(1) == ((ushort)32768))) && (fdFunction4(2) == ((ushort)65535))))
                 {
@@ -113,7 +113,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 4))
+            if ((fdArg0 == 4))
             {
                 if ((((fdFunction5(0) == int.MinValue) && (fdFunction5(1) == -1)) && (fdFunction5(2) == 2147483647)))
                 {
@@ -121,7 +121,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 5))
+            if ((fdArg0 == 5))
             {
                 if ((((fdFunction6(0) == 0U) && (fdFunction6(1) == 2147483648U)) && (fdFunction6(2) == 4294967295U)))
                 {
@@ -129,7 +129,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 6))
+            if ((fdArg0 == 6))
             {
                 if ((((fdFunction7(0) == long.MinValue) && (fdFunction7(1) == -1L)) && (fdFunction7(2) == 9223372036854775807L)))
                 {
@@ -137,7 +137,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 7))
+            if ((fdArg0 == 7))
             {
                 if ((((fdFunction8(0) == 0UL) && (fdFunction8(1) == 9223372036854775808UL)) && (fdFunction8(2) == 18446744073709551615UL)))
                 {
@@ -145,7 +145,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 8))
+            if ((fdArg0 == 8))
             {
                 if ((((BitConverter.SingleToUInt32Bits(fdFunction9(0)) == 2147483648U) && (BitConverter.SingleToUInt32Bits(fdFunction9(1)) == 2143289410U)) && ((BitConverter.SingleToUInt32Bits(fdFunction9(2)) == 4286578688U) && (BitConverter.SingleToUInt32Bits(fdFunction9(3)) == 1U))))
                 {
@@ -153,7 +153,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 9))
+            if ((fdArg0 == 9))
             {
                 if ((((BitConverter.DoubleToUInt64Bits(fdFunction10(0)) == 9223372036854775808UL) && (BitConverter.DoubleToUInt64Bits(fdFunction10(1)) == 9221120237041090626UL)) && ((BitConverter.DoubleToUInt64Bits(fdFunction10(2)) == 18442240474082181120UL) && (BitConverter.DoubleToUInt64Bits(fdFunction10(3)) == 1UL))))
                 {
@@ -161,7 +161,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 10))
+            if ((fdArg0 == 10))
             {
                 if (((fdFunction11(0) && (fdFunction11(1) == false)) && fdFunction11(2)))
                 {
@@ -169,7 +169,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 11))
+            if ((fdArg0 == 11))
             {
                 if ((((fdFunction12(0) == "alpha") && (fdFunction12(2) == "")) && (fdFunction12(3) == "\uD83D\uDE00")))
                 {
@@ -177,7 +177,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 12))
+            if ((fdArg0 == 12))
             {
                 if ((((fdFunction13(0) == false) && fdFunction13(1)) && ((fdFunction13(2) == false) && (fdFunction13(3) == false))))
                 {
@@ -185,7 +185,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 13))
+            if ((fdArg0 == 13))
             {
                 if ((((fdFunction14(0) == false) && fdFunction14(1)) && ((fdFunction14(2) == false) && (fdFunction14(3) == false))))
                 {
@@ -193,7 +193,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 14))
+            if ((fdArg0 == 14))
             {
                 if ((((fdFunction15(0) == ((ushort)3)) && (fdFunction15(2) == ((ushort)65535))) && (fdFunction15(3) == ((ushort)0))))
                 {
@@ -201,7 +201,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 15))
+            if ((fdArg0 == 15))
             {
                 if ((((fdFunction16(0) == false) && fdFunction16(2)) && (fdFunction16(3) == false)))
                 {
@@ -209,7 +209,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 16))
+            if ((fdArg0 == 16))
             {
                 if (((fdFunction17(0) == 7) && (fdFunction17(3) == -1)))
                 {
@@ -217,7 +217,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 17))
+            if ((fdArg0 == 17))
             {
                 if (((fdFunction18(0) == false) && fdFunction18(3)))
                 {
@@ -225,7 +225,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 18))
+            if ((fdArg0 == 18))
             {
                 if (((BitConverter.DoubleToUInt64Bits(fdFunction19(0)) == 4602678819172646912UL) && (BitConverter.DoubleToUInt64Bits(fdFunction19(3)) == 9223372036854775808UL)))
                 {
@@ -233,7 +233,7 @@ internal static class LookupTable
                 }
                 return -1;
             }
-            if ((fdVariable0 == 19))
+            if ((fdArg0 == 19))
             {
                 if ((fdFunction20(0) && (fdFunction20(3) == false)))
                 {
@@ -245,163 +245,163 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static sbyte fdFunction1(int fdVariable0)
+    private static sbyte fdFunction1(int fdArg0)
     {
         unchecked
         {
-            return (fdData0)[fdVariable0];
+            return (fdData0)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static byte fdFunction2(int fdVariable0)
+    private static byte fdFunction2(int fdArg0)
     {
         unchecked
         {
-            return (fdData1)[fdVariable0];
+            return (fdData1)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static short fdFunction3(int fdVariable0)
+    private static short fdFunction3(int fdArg0)
     {
         unchecked
         {
-            return (fdData2)[fdVariable0];
+            return (fdData2)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ushort fdFunction4(int fdVariable0)
+    private static ushort fdFunction4(int fdArg0)
     {
         unchecked
         {
-            return (fdData3)[fdVariable0];
+            return (fdData3)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction5(int fdVariable0)
+    private static int fdFunction5(int fdArg0)
     {
         unchecked
         {
-            return (fdData4)[fdVariable0];
+            return (fdData4)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint fdFunction6(int fdVariable0)
+    private static uint fdFunction6(int fdArg0)
     {
         unchecked
         {
-            return (fdData5)[fdVariable0];
+            return (fdData5)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static long fdFunction7(int fdVariable0)
+    private static long fdFunction7(int fdArg0)
     {
         unchecked
         {
-            return (fdData6)[fdVariable0];
+            return (fdData6)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong fdFunction8(int fdVariable0)
+    private static ulong fdFunction8(int fdArg0)
     {
         unchecked
         {
-            return (fdData7)[fdVariable0];
+            return (fdData7)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float fdFunction9(int fdVariable0)
+    private static float fdFunction9(int fdArg0)
     {
         unchecked
         {
-            return (fdData8)[fdVariable0];
+            return (fdData8)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static double fdFunction10(int fdVariable0)
+    private static double fdFunction10(int fdArg0)
     {
         unchecked
         {
-            return (fdData9)[fdVariable0];
+            return (fdData9)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction11(int fdVariable0)
+    private static bool fdFunction11(int fdArg0)
     {
         unchecked
         {
-            return (fdData10)[fdVariable0];
+            return (fdData10)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string? fdFunction12(int fdVariable0)
+    private static string? fdFunction12(int fdArg0)
     {
         unchecked
         {
-            return (fdData11)[fdVariable0];
+            return (fdData11)[fdArg0];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction13(int fdVariable0)
+    private static bool fdFunction13(int fdArg0)
     {
         unchecked
         {
-            return ((fdData11)[fdVariable0] == null);
+            return ((fdData11)[fdArg0] == null);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction14(int fdVariable0)
+    private static bool fdFunction14(int fdArg0)
     {
         unchecked
         {
-            return ((fdData12)[fdVariable0] == null);
+            return ((fdData12)[fdArg0] == null);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ushort fdFunction15(int fdVariable0)
+    private static ushort fdFunction15(int fdArg0)
     {
         unchecked
         {
-            return ((fdData12)[fdVariable0]!).fdField1;
+            return ((fdData12)[fdArg0]!).fdField1;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction16(int fdVariable0)
+    private static bool fdFunction16(int fdArg0)
     {
         unchecked
         {
-            return (((fdData12)[fdVariable0]!).fdField0 == null);
+            return (((fdData12)[fdArg0]!).fdField0 == null);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction17(int fdVariable0)
+    private static int fdFunction17(int fdArg0)
     {
         unchecked
         {
-            return (((fdData12)[fdVariable0]!).fdField0!).fdField0;
+            return (((fdData12)[fdArg0]!).fdField0!).fdField0;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction18(int fdVariable0)
+    private static bool fdFunction18(int fdArg0)
     {
         unchecked
         {
-            return ((((fdData12)[fdVariable0]!).fdField0!).fdField1 == null);
+            return ((((fdData12)[fdArg0]!).fdField0!).fdField1 == null);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static double fdFunction19(int fdVariable0)
+    private static double fdFunction19(int fdArg0)
     {
         unchecked
         {
-            return (((fdData12)[fdVariable0]!).fdField0!).fdField2;
+            return (((fdData12)[fdArg0]!).fdField0!).fdField2;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool fdFunction20(int fdVariable0)
+    private static bool fdFunction20(int fdArg0)
     {
         unchecked
         {
-            return (((fdData12)[fdVariable0]!).fdField0!).fdField3;
+            return (((fdData12)[fdArg0]!).fdField0!).fdField3;
         }
     }
 

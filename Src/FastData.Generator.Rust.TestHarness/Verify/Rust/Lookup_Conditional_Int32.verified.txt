@@ -38,9 +38,9 @@ impl LookupTable
         }).fuse()
     }
     #[inline(always)]
-    fn fdFunction0<'a>(mut fdVariable0: i32) -> i32
+    fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
-        match fdVariable0
+        match fdArg0
         {
             3i32 => return 0i32,
             7i32 => return 1i32,
@@ -50,35 +50,35 @@ impl LookupTable
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdVariable0 < 2i64))
+        if ((fdArg0 < 2i64))
         {
-            return (fdVariable0 + 1i64);
+            return (fdArg0 + 1i64);
         }
         return -1i64;
     }
     #[inline(always)]
-    fn fdFunction2<'a>(mut fdVariable0: i64) -> i32
+    fn fdFunction2<'a>(mut fdArg0: i64) -> i32
     {
-        return Self::fdFunction3((fdVariable0 as i32));
+        return Self::fdFunction3((fdArg0 as i32));
     }
     #[inline(always)]
-    fn fdFunction3<'a>(mut fdVariable0: i32) -> i32
+    fn fdFunction3<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdVariable0 == 0i32))
+        if ((fdArg0 == 0i32))
         {
             return 3i32;
         }
-        if ((fdVariable0 == 1i32))
+        if ((fdArg0 == 1i32))
         {
             return 7i32;
         }
         return 11i32;
     }
     #[inline(always)]
-    fn fdFunction4<'a>(mut fdVariable0: i64) -> i32
+    fn fdFunction4<'a>(mut fdArg0: i64) -> i32
     {
-        return (Self::fdData0).unwrap()[((fdVariable0 as i32)) as usize];
+        return (Self::fdData0).unwrap()[((fdArg0 as i32)) as usize];
     }
 }

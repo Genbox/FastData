@@ -24,13 +24,13 @@ impl FastData
         }).fuse()
     }
     #[inline(always)]
-    fn fdFunction0<'a>(mut fdVariable0: u8) -> i32
+    fn fdFunction0<'a>(mut fdArg0: u8) -> i32
     {
-        if ((((((fdVariable0 as u32)).wrapping_sub(42u32) > 58u32) || ((fdVariable0 & 129u8) != 0u8)) || ((((fdVariable0 as u32)).wrapping_sub(43u32) <= 56u32) && (((1u64 << ((((fdVariable0 as u32)).wrapping_sub(43u32) as i32) & 63i32)) & 144115050636378111u64) != 0u64))))
+        if ((((((fdArg0 as u32)).wrapping_sub(42u32) > 58u32) || ((fdArg0 & 129u8) != 0u8)) || ((((fdArg0 as u32)).wrapping_sub(43u32) <= 56u32) && (((1u64 << ((((fdArg0 as u32)).wrapping_sub(43u32) as i32) & 63i32)) & 144115050636378111u64) != 0u64))))
         {
             return -1i32;
         }
-        match fdVariable0
+        match fdArg0
         {
             42u8 => return 0i32,
             62u8 => return 1i32,
@@ -41,23 +41,23 @@ impl FastData
         return -1i32;
     }
     #[inline(always)]
-    fn fdFunction1<'a>(mut fdVariable0: i64) -> i64
+    fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdVariable0 < 3i64))
+        if ((fdArg0 < 3i64))
         {
-            return (fdVariable0 + 1i64);
+            return (fdArg0 + 1i64);
         }
         return -1i64;
     }
     #[inline(always)]
-    fn fdFunction2<'a>(mut fdVariable0: i64) -> u8
+    fn fdFunction2<'a>(mut fdArg0: i64) -> u8
     {
-        return Self::fdFunction3((fdVariable0 as i32));
+        return Self::fdFunction3((fdArg0 as i32));
     }
     #[inline(always)]
-    fn fdFunction3<'a>(mut fdVariable0: i32) -> u8
+    fn fdFunction3<'a>(mut fdArg0: i32) -> u8
     {
-        match fdVariable0
+        match fdArg0
         {
             0i32 => return 42u8,
             1i32 => return 62u8,

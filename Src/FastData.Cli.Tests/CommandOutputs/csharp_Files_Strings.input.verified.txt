@@ -34,15 +34,15 @@ internal static class FastData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fdFunction0(string? fdVariable0)
+    private static int fdFunction0(string? fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 == "test1"))
+            if ((fdArg0 == "test1"))
             {
                 return 0;
             }
-            if ((fdVariable0 == "test2"))
+            if ((fdArg0 == "test2"))
             {
                 return 1;
             }
@@ -50,31 +50,31 @@ internal static class FastData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static long fdFunction1(long fdVariable0)
+    private static long fdFunction1(long fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 < 1L))
+            if ((fdArg0 < 1L))
             {
-                return (fdVariable0 + 1L);
+                return (fdArg0 + 1L);
             }
             return -1L;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string? fdFunction2(long fdVariable0)
+    private static string? fdFunction2(long fdArg0)
     {
         unchecked
         {
-            return fdFunction3(((int)fdVariable0));
+            return fdFunction3(((int)fdArg0));
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string? fdFunction3(int fdVariable0)
+    private static string? fdFunction3(int fdArg0)
     {
         unchecked
         {
-            if ((fdVariable0 == 0))
+            if ((fdArg0 == 0))
             {
                 return "test1";
             }

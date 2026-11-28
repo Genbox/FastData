@@ -41,33 +41,33 @@ class FastData
     public:
     inline static bool const HasWhitespace = false;
     private:
-    static std::int32_t fdFunction0(std::optional<std::u8string_view> fdVariable0)
+    static std::int32_t fdFunction0(std::optional<std::u8string_view> fdArg0)
     {
-        if ((fdVariable0 == std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}}))
+        if ((fdArg0 == std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}}))
         {
             return static_cast<std::int32_t>(0);
         }
-        if ((fdVariable0 == std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}}))
+        if ((fdArg0 == std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}}))
         {
             return static_cast<std::int32_t>(1);
         }
         return static_cast<std::int32_t>(-1);
     }
-    static std::int64_t fdFunction1(std::int64_t fdVariable0)
+    static std::int64_t fdFunction1(std::int64_t fdArg0)
     {
-        if ((fdVariable0 < 1LL))
+        if ((fdArg0 < 1LL))
         {
-            return (fdVariable0 + 1LL);
+            return (fdArg0 + 1LL);
         }
         return -1LL;
     }
-    static std::optional<std::u8string_view> fdFunction2(std::int64_t fdVariable0)
+    static std::optional<std::u8string_view> fdFunction2(std::int64_t fdArg0)
     {
-        return fdFunction3(static_cast<std::int32_t>(fdVariable0));
+        return fdFunction3(static_cast<std::int32_t>(fdArg0));
     }
-    static std::optional<std::u8string_view> fdFunction3(std::int32_t fdVariable0)
+    static std::optional<std::u8string_view> fdFunction3(std::int32_t fdArg0)
     {
-        if ((fdVariable0 == static_cast<std::int32_t>(0)))
+        if ((fdArg0 == static_cast<std::int32_t>(0)))
         {
             return std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}};
         }
