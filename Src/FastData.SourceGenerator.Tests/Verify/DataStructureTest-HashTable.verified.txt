@@ -124,7 +124,7 @@ internal static class StaticData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint ReadU16(string text, int offset) => Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static uint ReadU16(string text, int offset) => Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint ReadU32(string text, int offset) => Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static uint ReadU32(string text, int offset) => Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
 }

@@ -217,13 +217,13 @@ internal static class LookupTable
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool EqualsAtAsciiIgnoreCase(string text, int offset, string fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
+    internal static bool EqualsAtAsciiIgnoreCase(string text, int offset, string fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint ReadU8(string text, int offset) => Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static uint ReadU8(string text, int offset) => Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint ReadU16(string text, int offset) => Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static uint ReadU16(string text, int offset) => Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint ReadU32(string text, int offset) => Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static uint ReadU32(string text, int offset) => Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong ReadU64(string text, int offset) => Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static ulong ReadU64(string text, int offset) => Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
 }

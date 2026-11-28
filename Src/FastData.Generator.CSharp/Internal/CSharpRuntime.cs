@@ -1,4 +1,3 @@
-using Genbox.FastData.Generator.Operations;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Enums;
 
@@ -6,14 +5,6 @@ namespace Genbox.FastData.Generator.CSharp.Internal;
 
 internal static class CSharpRuntime
 {
-    public static string Call(IrBuiltinOperation operation, string[] arguments) => operation switch
-    {
-        IrBuiltinOperation.MultiplyHigh => $"Math.BigMul({arguments[0]}, {arguments[1]}, out _)",
-        IrBuiltinOperation.PopCount => $"BitOperations.PopCount({arguments[0]})",
-        IrBuiltinOperation.TrailingZeroCount => $"BitOperations.TrailingZeroCount({arguments[0]})",
-        _ => CSharpText.Call(operation, arguments)
-    };
-
     public static string BitCast(IrType sourceType, IrType targetType, string operand)
     {
         string method = (sourceType.Kind, targetType.Kind) switch

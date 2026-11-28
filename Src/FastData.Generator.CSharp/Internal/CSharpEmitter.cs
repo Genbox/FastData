@@ -12,9 +12,36 @@ namespace Genbox.FastData.Generator.CSharp.Internal;
 
 internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new CSharpLiterals(context.Lookup.Records, context.Lookup.Encoding, literal => Reference(context, literal), context.CustomExpression == null ? "" : config.ClassName + "."))
 {
-    private readonly CSharpText _text = new CSharpText(context.Lookup.Encoding);
+    private readonly CSharpText _text = CreateText(config, context);
     private string Declaration => config.ClassType switch { ClassType.Static => "static class", ClassType.Struct => "partial struct", _ => "partial class" };
     private string PublicModifier => config.ClassType == ClassType.Static ? "static " : "";
+
+    private static CSharpText CreateText(CSharpCodeGeneratorConfig config, EmissionContext context)
+    {
+        HashSet<string> reserved = new HashSet<string>(StringComparer.Ordinal) { config.ClassName.TrimStart('@') };
+        foreach (PreparedData data in context.Lookup.Data)
+        {
+            if (data.Exported)
+                reserved.Add(data.Name.TrimStart('@'));
+        }
+
+        foreach (PreparedRecord record in context.Lookup.Records)
+            reserved.Add(record.Name.TrimStart('@'));
+
+        string typeName = config.Namespace is {} ns ? ns + "." + config.ClassName : config.ClassName;
+        string prefix = context.CustomExpression == null ? "" : "global::" + typeName + ".";
+        return new CSharpText(context.Lookup.Encoding, HelperName, prefix);
+
+        string HelperName(string name)
+        {
+            string candidate = name;
+            int suffix = 0;
+            while (reserved.Contains(candidate))
+                candidate = name + "_" + InvariantNumber(suffix++);
+
+            return candidate;
+        }
+    }
 
     private static string? Reference(EmissionContext context, IrLiteral literal)
     {
@@ -241,7 +268,13 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     protected override string IndexAccess(string collection, string index) => $"({collection})[{index}]";
     protected override string FieldAccess(string receiver, IrFieldId field) => $"({receiver}!).{Lookup.FieldName(field)}";
     protected override string NullCheck(string operand, bool isNull) => $"({operand} {(isNull ? "==" : "!=")} null)";
-    protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => CSharpRuntime.Call(operation, arguments);
+    protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => operation switch
+    {
+        IrBuiltinOperation.MultiplyHigh => $"Math.BigMul({arguments[0]}, {arguments[1]}, out _)",
+        IrBuiltinOperation.PopCount => $"BitOperations.PopCount({arguments[0]})",
+        IrBuiltinOperation.TrailingZeroCount => $"BitOperations.TrailingZeroCount({arguments[0]})",
+        _ => _text.Call(operation, arguments)
+    };
 
     protected override string FormatExpression(IrExpression expression, Func<IrExpression, string> render) => expression switch
     {

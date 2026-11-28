@@ -7,8 +7,24 @@ using Genbox.FastData.Library.Ir.Model.Enums;
 namespace Genbox.FastData.Generator.CSharp;
 
 /// <summary>Formats C# text types, literals, comparisons, and runtime operations.</summary>
-public sealed class CSharpText(GeneratorEncoding encoding)
+public sealed class CSharpText
 {
+    private readonly GeneratorEncoding _encoding;
+    private readonly Func<string, string> _helperName;
+    private readonly string _callPrefix;
+
+    /// <summary>Creates text formatting for the selected encoding.</summary>
+    public CSharpText(GeneratorEncoding encoding) : this(encoding, static name => name, "") {}
+
+    internal CSharpText(GeneratorEncoding encoding, Func<string, string> helperName, string callPrefix)
+    {
+        _encoding = encoding;
+        _helperName = helperName;
+        _callPrefix = callPrefix;
+        IsUtf16 = encoding == GeneratorEncoding.Utf16CodeUnits;
+        Type = IsUtf16 ? "string" : "byte[]";
+    }
+
     private static readonly IrBuiltinOperation[] _readOperations =
     [
         IrBuiltinOperation.ReadU8,
@@ -18,10 +34,10 @@ public sealed class CSharpText(GeneratorEncoding encoding)
     ];
 
     /// <summary>Whether text uses UTF-16 code units.</summary>
-    public bool IsUtf16 { get; } = encoding == GeneratorEncoding.Utf16CodeUnits;
+    public bool IsUtf16 { get; }
 
     /// <summary>The C# text type.</summary>
-    public string Type { get; } = encoding == GeneratorEncoding.Utf16CodeUnits ? "string" : "byte[]";
+    public string Type { get; }
 
     private static (string Name, string ReadType, string ResultType) ReadHelper(IrBuiltinOperation operation) => operation switch
     {
@@ -32,13 +48,15 @@ public sealed class CSharpText(GeneratorEncoding encoding)
         _ => throw new NotSupportedException($"Unsupported byte-read builtin '{operation}'.")
     };
 
+    private string HelperCall(string name) => _callPrefix + _helperName(name);
+
     /// <summary>Formats content equality, including null values.</summary>
     public string Equal(string left, string right)
     {
         if (IsUtf16)
             return $"{left} == {right}";
 
-        return $"(ReferenceEquals({left}, {right}) || ({left} is not null && {right} is not null && ({left}).AsSpan().SequenceEqual(({right}).AsSpan())))";
+        return $"{HelperCall("EqualsText")}({left}, {right})";
     }
 
     /// <summary>Formats content equality or ordering in the selected encoding.</summary>
@@ -46,7 +64,7 @@ public sealed class CSharpText(GeneratorEncoding encoding)
     {
         BinaryOperation.Equal => Equal(left, right),
         BinaryOperation.NotEqual => IsUtf16 ? $"{left} != {right}" : "!" + Equal(left, right),
-        _ => $"{(IsUtf16 ? "string.CompareOrdinal" : "CompareText")}({left}, {right}) {CStyleOperators.Symbol(operation)} 0"
+        _ => $"{(IsUtf16 ? "string.CompareOrdinal" : HelperCall("CompareText"))}({left}, {right}) {CStyleOperators.Symbol(operation)} 0"
     };
 
     /// <summary>Formats a string literal in the selected encoding.</summary>
@@ -55,19 +73,19 @@ public sealed class CSharpText(GeneratorEncoding encoding)
         if (IsUtf16)
             return Quote(value, '"', static (text, unit) => text.Append(@"\u").Append(unit.ToString("X4", CultureInfo.InvariantCulture)));
 
-        return $"new byte[] {{ {string.Join(", ", EncodeBytes(value, encoding).Select(InvariantNumber))} }}";
+        return $"new byte[] {{ {string.Join(", ", EncodeBytes(value, _encoding).Select(InvariantNumber))} }}";
     }
 
     /// <summary>Formats a UTF-16 character literal.</summary>
     internal static string Character(uint value) => Quote(((char)value).ToString(), '\'', static (text, unit) => text.Append(@"\u").Append(unit.ToString("X4", CultureInfo.InvariantCulture)));
 
-    internal static string Call(IrBuiltinOperation operation, string[] arguments) => operation switch
+    internal string Call(IrBuiltinOperation operation, string[] arguments) => operation switch
     {
-        IrBuiltinOperation.ReadU8 or IrBuiltinOperation.ReadU16LittleEndian or IrBuiltinOperation.ReadU32LittleEndian or IrBuiltinOperation.ReadU64LittleEndian => $"{ReadHelper(operation).Name}({arguments[0]}, {arguments[1]})",
+        IrBuiltinOperation.ReadU8 or IrBuiltinOperation.ReadU16LittleEndian or IrBuiltinOperation.ReadU32LittleEndian or IrBuiltinOperation.ReadU64LittleEndian => $"{HelperCall(ReadHelper(operation).Name)}({arguments[0]}, {arguments[1]})",
         IrBuiltinOperation.TextUnitAt => $"{arguments[0]}[{arguments[1]}]",
         IrBuiltinOperation.TextLength => $"{arguments[0]}.Length",
         IrBuiltinOperation.TextEqualsAt => $"({arguments[0]}).AsSpan({arguments[1]}).StartsWith(({arguments[2]}).AsSpan())",
-        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => $"EqualsAtAsciiIgnoreCase({arguments[0]}, {arguments[1]}, {arguments[2]})",
+        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => $"{HelperCall("EqualsAtAsciiIgnoreCase")}({arguments[0]}, {arguments[1]}, {arguments[2]})",
         IrBuiltinOperation.TextIsAscii => $"System.Text.Ascii.IsValid({arguments[0]})",
         _ => throw new NotSupportedException($"Builtin '{operation}' has no C# implementation.")
     };
@@ -75,12 +93,15 @@ public sealed class CSharpText(GeneratorEncoding encoding)
     internal IEnumerable<string> Helpers(IrBuiltinOperation required)
     {
         if (!IsUtf16)
-            yield return "private static int CompareText(byte[]? left, byte[]? right) => ReferenceEquals(left, right) ? 0 : left is null ? -1 : right is null ? 1 : left.AsSpan().SequenceCompareTo(right.AsSpan());";
+        {
+            yield return $"internal static bool {_helperName("EqualsText")}(byte[]? left, byte[]? right) => ReferenceEquals(left, right) || (left is not null && right is not null && left.AsSpan().SequenceEqual(right.AsSpan()));";
+            yield return $"internal static int {_helperName("CompareText")}(byte[]? left, byte[]? right) => ReferenceEquals(left, right) ? 0 : left is null ? -1 : right is null ? 1 : left.AsSpan().SequenceCompareTo(right.AsSpan());";
+        }
 
         if (required.HasFlag(IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase))
             yield return $"""
                 [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                private static bool EqualsAtAsciiIgnoreCase({Type} text, int offset, {Type} fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
+                internal static bool {_helperName("EqualsAtAsciiIgnoreCase")}({Type} text, int offset, {Type} fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
                 """;
 
         foreach (IrBuiltinOperation operation in _readOperations)
@@ -100,7 +121,7 @@ public sealed class CSharpText(GeneratorEncoding encoding)
 
         return $"""
                 [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                private static {helper.ResultType} {helper.Name}({Type} text, int offset) => Unsafe.ReadUnaligned<{helper.ReadType}>(ref Unsafe.Add(ref {firstByte}, offset));
+                internal static {helper.ResultType} {_helperName(helper.Name)}({Type} text, int offset) => Unsafe.ReadUnaligned<{helper.ReadType}>(ref Unsafe.Add(ref {firstByte}, offset));
                 """;
     }
 }
