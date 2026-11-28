@@ -54,7 +54,7 @@ Selection uses collision quality to reject poor candidates before comparing hash
 3. if exactly one candidate qualifies, select it without compiling or timing it for comparison. Otherwise, choose the fastest qualifying candidate by repeatedly hashing the encoded key at the middle dataset index, using fitness to break equal-time ties.
 4. if timing is disabled, choose the highest-fitness candidate with the fewest collisions.
 
-If the minimum is zero, only collision-free candidates qualify. Otherwise, the tolerance permits small quality differences in exchange for speed while excluding substantially worse distributions. Rejected candidates are not compiled for timing. Each candidate retains its expression and lazily cached compiled delegate for reuse across simulation, timing and final hash-code generation. Genetic simulation caching keeps only fitness and collision counts for each evaluated genotype. Finalists build and cache their expression and compiled delegate lazily when needed. The mutable shared brute-force scoring evaluator is never cached as a candidate delegate. Compilation caches live with the analysis/search results, rather than in a global cache. Candidate timing measures one hash function on one representative input; it is not the Analyzer's generated lookup benchmark. The analyzer search budgets and stopping conditions are unchanged.
+A zero minimum admits only collision-free candidates. Otherwise, candidates within tolerance qualify. Finalists cache compiled delegates, and genetic search reuses scores for matching simulators and layouts. Timing uses one input per finalist.
 
 ### Cost-model selection
 

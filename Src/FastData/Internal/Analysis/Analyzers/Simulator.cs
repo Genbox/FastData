@@ -10,6 +10,8 @@ internal sealed class Simulator
 {
     private readonly int[] _buckets;
     private readonly int _capacity;
+    // The token identifies scores from these keys without keeping the simulator alive with the candidate.
+    private readonly object _compiledScoreOwner = new object();
 
     internal Simulator(ReadOnlySpan<string> data, GeneratorEncoding encoding, int capacityFactor = 1)
     {
@@ -58,6 +60,14 @@ internal sealed class Simulator
         return collisions;
     }
 
+    internal int CountCollisions(Candidate candidate, HashData.CollisionLayout layout)
+    {
+        if (layout.BaseSize == _capacity && layout.RoundedSize == _capacity && candidate.HasCompiledScoreFrom(_compiledScoreOwner))
+            return candidate.Collisions;
+
+        return layout.Measure(GetHashCodes(candidate)).Collisions;
+    }
+
     /// <summary>Computes the hash code of every key with the candidate's compiled program.</summary>
     internal ulong[] GetHashCodes(Candidate candidate)
     {
@@ -79,6 +89,6 @@ internal sealed class Simulator
     private Candidate Finish(IStringHash stringHash, HashProgram program, Func<HashProgram, double>? extraFitness, int collisions, StringHashFunc? compiled)
     {
         // A scoring evaluator interprets the hash; only a delegate compiled from the program is kept for benchmarking.
-        return new Candidate(stringHash, GetFitness(collisions, extraFitness?.Invoke(program)), collisions, program, compiled);
+        return new Candidate(stringHash, GetFitness(collisions, extraFitness?.Invoke(program)), collisions, program, compiled, compiled == null ? null : _compiledScoreOwner);
     }
 }

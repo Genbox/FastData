@@ -124,7 +124,7 @@ internal static class HashBenchmark
         {
             Candidate candidate = candidates[i];
             if (selectionLayout is {} layout)
-                collisions[i] = layout.Measure(sim.GetHashCodes(candidate)).Collisions;
+                collisions[i] = sim.CountCollisions(candidate, layout);
             else
                 collisions[i] = candidate.Collisions;
 

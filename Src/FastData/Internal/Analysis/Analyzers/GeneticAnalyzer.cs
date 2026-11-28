@@ -21,7 +21,7 @@ namespace Genbox.FastData.Internal.Analysis.Analyzers;
 
 internal sealed partial class GeneticAnalyzer(StringKeyProperties props, GeneticAnalyzerConfig geneticConfig, SegmentGeneratorConfig generatorConfig, Simulator sim, ILogger<GeneticAnalyzer> logger, bool ignoreCase = false) : IStringHashAnalyzer
 {
-    private readonly Dictionary<GeneticSimulationKey, (double Fitness, int Collisions)> _simulationCache = new Dictionary<GeneticSimulationKey, (double Fitness, int Collisions)>();
+    private readonly Dictionary<GeneticSimulationKey, Candidate.Score> _simulationCache = new Dictionary<GeneticSimulationKey, Candidate.Score>();
 
     /*
      This is a genetic algorithm that determines the best configuration from a random population, that via evolution is biased
@@ -123,7 +123,7 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
         foreach (Entity entity in engine.Evolve(data, Simulation, selection, crossOver, mutation, reinsertion, termination, random))
         {
             GeneticSimulationKey key = GetSimulationKey(entity);
-            Candidate candidate = new Candidate(CreateHash(key), entity.Fitness, entity.Tag);
+            Candidate candidate = _simulationCache[key].CreateCandidate();
 
             if (heap.Add(candidate.Fitness, candidate) && logger.IsEnabled(LogLevel.Debug))
                 LogBetterCandidate(logger, candidate.Fitness, candidate.Collisions, HashPrinter.Print(candidate.Program));
@@ -139,22 +139,16 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
     {
         GeneticSimulationKey key = GetSimulationKey(entity);
 
-        if (_simulationCache.TryGetValue(key, out (double Fitness, int Collisions) cached))
+        if (!_simulationCache.TryGetValue(key, out Candidate.Score score))
         {
-            entity.Fitness = cached.Fitness;
-            entity.Tag = cached.Collisions;
-            return;
+            GeneticStringHash spec = CreateHash(key);
+            Candidate candidate = sim.Run(spec, program => FitnessHelper.CalculateFitness(props, spec.Segment, program));
+            score = new Candidate.Score(candidate);
+            _simulationCache.Add(key, score);
         }
 
-        GeneticStringHash spec = CreateHash(key);
-
-        //Run the simulation
-        Candidate candidate = sim.Run(spec, expression => FitnessHelper.CalculateFitness(props, spec.Segment, expression));
-        _simulationCache.Add(key, (candidate.Fitness, candidate.Collisions));
-
-        //Copy over the fitness value
-        entity.Fitness = candidate.Fitness;
-        entity.Tag = candidate.Collisions; //We cache collisions here and pull it out later
+        entity.Fitness = score.Fitness;
+        entity.Tag = score.Collisions;
     }
 
     private GeneticStringHash CreateHash(GeneticSimulationKey key) => new GeneticStringHash(key.Segment,
