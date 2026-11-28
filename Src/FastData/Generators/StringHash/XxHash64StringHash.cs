@@ -68,9 +68,8 @@ internal sealed record XxHash64StringHash : IStringHash
             BuildEightByteLoop(input, offset, remaining, hash, round),
             new IrIfStatement(GreaterOrEqual(remaining, Constant(4)), Block(Assign(hash, Xor(hash, Multiply(IrHashBuilder.GetReadFunc(input, offset, 4, _ignoreCase), Constant(Prime1)))),
                 Assign(hash, Add(Multiply(RotateLeft(hash, 23), Constant(Prime2)), Constant(Prime3))),
-                AddAssign(offset, Constant(4)),
-                SubtractAssign(remaining, Constant(4)))),
-            BuildByteLoop(input, offset, remaining, hash),
+                AddAssign(offset, Constant(4)))),
+            BuildByteLoop(input, offset, length, hash),
             Assign(hash, Xor(hash, ShiftRight(hash, Constant(33)))),
             Assign(hash, Multiply(hash, Constant(Prime2))),
             Assign(hash, Xor(hash, ShiftRight(hash, Constant(29)))),
@@ -114,11 +113,10 @@ internal sealed record XxHash64StringHash : IStringHash
         return new IrLoopStatement(GreaterOrEqual(remaining, Constant(8)), new IrBlock(roundExpressions));
     }
 
-    private IrLoopStatement BuildByteLoop(IrExpression input, IrVariableExpression offset, IrVariableExpression remaining, IrVariableExpression hash) => new IrLoopStatement(Greater(remaining, Constant(0)),
+    private IrLoopStatement BuildByteLoop(IrExpression input, IrVariableExpression offset, IrVariableExpression length, IrVariableExpression hash) => new IrLoopStatement(Less(offset, length),
         Block(Assign(hash, Xor(hash, Multiply(IrHashBuilder.GetReadFunc(input, offset, 1, _ignoreCase), Constant(Prime5)))),
             Assign(hash, Multiply(RotateLeft(hash, 11), Constant(Prime1))),
-            AddAssign(offset, Constant(1)),
-            SubtractAssign(remaining, Constant(1))));
+            AddAssign(offset, Constant(1))));
 
     private static IrStatement[] BuildRound(IrExpression accumulator, IrExpression input, IrVariableExpression result) =>
     [

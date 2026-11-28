@@ -202,6 +202,8 @@ A segment length of `-1` means a full-tail segment: read from the segment offset
 
 Full-tail hashing uses an advanced loop for large inputs. When at least 32 bytes remain, the builder creates four independent 64-bit lanes (`v1` through `v4`). Each loop iteration performs four independent 8-byte reads and mixer updates, then merges the lanes into the main hash. This exposes instruction-level parallelism to the JIT or target compiler because the four lane updates do not depend on each other. After the 32-byte loop, the builder handles remaining 8, 4, 2, and 1 byte tails normally.
 
+Shared IR removes the xxHash64 tail counter when preceding paths advance the offset and decrement the counter equally. The tail then compares the offset with the original length.
+
 Case-insensitive hashes apply ASCII byte folding by OR-ing each read chunk with `0x20` masks. This is intentionally byte-level and must match between generation-time hashing and runtime hashing.
 
 ## Code Generation Boundary
