@@ -19,7 +19,7 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
 
     public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
-        bool storeHash = !_usesIdentityHash || _hashData.TableSize != keys.Length;
+        bool storeHash = !_usesIdentityHash;
         StructureInfo info = new StructureInfo(StructureCapability.Membership | StructureCapability.KeyValueLookup)
         {
             Dimensions = [("entries", _hashData.TableSize)],
@@ -49,17 +49,17 @@ internal sealed class HashTablePerfectStructure<TKey, TValue> : IStructure<TKey,
         int size = _hashData.TableSize;
         BucketIndex bucketIndex = new BucketIndex(size);
         bool hasEmptySlots = size != keySpan.Length;
-        bool storeHashCode = !_usesIdentityHash || hasEmptySlots;
+        bool storeHashCode = !_usesIdentityHash;
         ulong[] hashCodes = _hashData.HashCodes;
         KeyValuePair<TKey, ulong>[] pairs = new KeyValuePair<TKey, ulong>[size];
         TValue[]? denseValues = hasValues ? new TValue[size] : null;
 
         if (hasEmptySlots)
         {
-            ulong sentinel = GetSentinel(_hashData, hashCodes, keySpan.Length);
+            ulong sentinel = storeHashCode ? GetSentinel(_hashData, hashCodes, keySpan.Length) : 0;
 
-            // Fill with a real key rather than default: the sentinel hash may equal the hash of an absent key
-            // (e.g. 0), but a lookup of the real key always lands on its own occupied slot, so no absent key matches.
+            // The filler matches only real-key queries, which always hash to its occupied slot.
+            // Non-identity lookups can also reject the filler using the sentinel hash.
             KeyValuePair<TKey, ulong> fillEntry = new KeyValuePair<TKey, ulong>(keySpan[0], sentinel);
 
             for (int i = 0; i < size; i++)

@@ -144,7 +144,9 @@ Construction is deterministic and retries bounded seeds when the binary-fuse gra
 * Complexity: O(1)
 * Compressed: No
 
-`HashTablePerfect` is selected when no keys collide after applying the final table modulo. Its entry table length starts at `ceil(n * HashTableCapacityFactor)` and uses the same optional bucket-size optimization and power-of-two rounding as `HashTable`. It emits one entry array indexed directly by `hash % B`, with no bucket array and no collision-chain metadata. If `HashTableCapacityFactor` or modulo rounding creates empty slots, or the key type does not use identity hashing, entries also store a cached hash using the smallest unsigned type that covers all hashes and the empty-slot sentinel.
+`HashTablePerfect` requires collision-free placement at the final capacity. It starts at `ceil(n * HashTableCapacityFactor)` and shares `HashTable` sizing and rounding. Lookup indexes keys and optional values by `hash % B`.
+
+Identity-hashed integer lookups compare the stored key directly. Empty slots hold a real key that hashes to its occupied slot. Other key types cache hashes and reserve an empty-slot sentinel. Type reduction picks the smallest unsigned type that fits.
 
 ## Hyble
 
