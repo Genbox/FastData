@@ -94,7 +94,7 @@ internal static class HashBenchmark
     /// <param name="candidates">The candidates, in the order ties are resolved.</param>
     /// <param name="sim">The simulator that holds the encoded keys.</param>
     /// <param name="collisionTolerancePercent">The maximum percentage increase over the fewest collisions a candidate may have.</param>
-    /// <param name="structureSettings">When given, collisions are counted against the table these settings produce instead of the simulated one. Bucket-size optimization is left out, so every candidate is measured at the same table size.</param>
+    /// <param name="structureSettings">The base and rounded table sizing rules used to count collisions.</param>
     internal static Candidate GetBestCandidateByCost(List<Candidate> candidates, Simulator sim, uint collisionTolerancePercent, StructureSettings? structureSettings)
     {
         if (candidates.Count == 0)
@@ -106,14 +106,17 @@ internal static class HashBenchmark
             totalLength += key.Length;
 
         int averageLength = sim.EncodedData.Length == 0 ? 0 : (int)(totalLength / sim.EncodedData.Length);
+        HashData.CollisionLayout? selectionLayout = structureSettings == null ? null : HashData.GetSelectionLayout(sim.EncodedData.Length, structureSettings);
         int[] collisions = new int[candidates.Count];
         int minCollisions = int.MaxValue;
 
         for (int i = 0; i < collisions.Length; i++)
         {
-            collisions[i] = structureSettings == null
-                ? candidates[i].Collisions
-                : HashData.FromHashCodes(sim.GetHashCodes(candidates[i]), structureSettings.HashTableCapacityFactor, false, structureSettings.RoundModuloToPowerOfTwo, structureSettings.RoundModuloToPowerOfTwoThreshold).CollisionCount;
+            Candidate candidate = candidates[i];
+            if (selectionLayout is {} layout)
+                collisions[i] = layout.Measure(sim.GetHashCodes(candidate)).Collisions;
+            else
+                collisions[i] = candidate.Collisions;
 
             minCollisions = Math.Min(minCollisions, collisions[i]);
         }

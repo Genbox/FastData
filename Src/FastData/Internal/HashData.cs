@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Genbox.FastData.Config;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Misc;
 using JetBrains.Annotations;
@@ -59,9 +60,17 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
     {
         int collisions = -1;
         int tableSize = optimizeHashTableBucketSize ? GetOptimizedBucketTableSize(baseTableSize, hashCodes, out collisions) : baseTableSize;
-        tableSize = GetModuloLength(tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold, hashCodes, collisions, out collisions);
+        int roundedSize = GetModuloLength(tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold);
+        (tableSize, collisions) = new CollisionLayout(tableSize, roundedSize).Measure(hashCodes, collisions);
         bool perfect = collisions == 0;
         return new HashData(hashCodes, capacityFactor, tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold, perfect, collisions, minHashCode, maxHashCode);
+    }
+
+    internal static CollisionLayout GetSelectionLayout(int keyCount, StructureSettings settings)
+    {
+        int baseSize = GetBaseTableSize(keyCount, settings.HashTableCapacityFactor);
+        int roundedSize = GetModuloLength(baseSize, settings.RoundModuloToPowerOfTwo, settings.RoundModuloToPowerOfTwoThreshold);
+        return new CollisionLayout(baseSize, roundedSize);
     }
 
     /// <summary>Round <paramref name="length" /> to the next power of two if within threshold. Does not compare collisions because callers use this for non-bucket dimensions (e.g. bloom filter word count).</summary>
@@ -103,53 +112,6 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
             return length;
 
         return (int)rounded;
-    }
-
-    private static int GetModuloLength(int length, bool roundModuloToPowerOfTwo, float roundingThreshold, ReadOnlySpan<ulong> hashCodes, int knownCollisions, out int collisions)
-    {
-        if (length <= 0)
-            throw new InvalidOperationException("Modulo length must be greater than zero.");
-
-        uint current = (uint)length;
-
-        if (!roundModuloToPowerOfTwo || BitOperations.IsPow2(current))
-        {
-            collisions = knownCollisions >= 0 ? knownCollisions : CountBucketCollisions(hashCodes, length);
-            return length;
-        }
-
-        if (float.IsNaN(roundingThreshold) || float.IsInfinity(roundingThreshold) || roundingThreshold < 0)
-            throw new InvalidOperationException("RoundModuloToPowerOfTwoThreshold must be a finite value greater than or equal to zero.");
-
-        uint rounded = BitOperations.RoundUpToPowerOf2(current);
-
-        if (rounded == 0 || rounded > int.MaxValue)
-        {
-            collisions = knownCollisions >= 0 ? knownCollisions : CountBucketCollisions(hashCodes, length);
-            return length;
-        }
-
-        double overhead = (double)(rounded - current) / rounded;
-
-        if (overhead > roundingThreshold)
-        {
-            collisions = knownCollisions >= 0 ? knownCollisions : CountBucketCollisions(hashCodes, length);
-            return length;
-        }
-
-        int roundedLength = (int)rounded;
-
-        int currentCollisions = knownCollisions >= 0 ? knownCollisions : CountBucketCollisions(hashCodes, length);
-        int roundedCollisions = CountBucketCollisions(hashCodes, roundedLength);
-
-        if (roundedCollisions > currentCollisions)
-        {
-            collisions = currentCollisions;
-            return length;
-        }
-
-        collisions = roundedCollisions;
-        return roundedLength;
     }
 
     internal static int GetOptimizedBucketTableSize(int baseLength, ReadOnlySpan<ulong> hashCodes, out int collisions)
@@ -312,4 +274,18 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
     }
 
     private static int GetWordLength(int length) => (int)(((long)length + 63) >> 6);
+
+    [StructLayout(LayoutKind.Auto)]
+    internal readonly record struct CollisionLayout(int BaseSize, int RoundedSize)
+    {
+        internal (int TableSize, int Collisions) Measure(ReadOnlySpan<ulong> hashCodes, int knownCollisions = -1)
+        {
+            int collisions = knownCollisions >= 0 ? knownCollisions : CountBucketCollisions(hashCodes, BaseSize);
+            if (BaseSize == RoundedSize)
+                return (BaseSize, collisions);
+
+            int roundedCollisions = CountBucketCollisions(hashCodes, RoundedSize);
+            return roundedCollisions <= collisions ? (RoundedSize, roundedCollisions) : (BaseSize, collisions);
+        }
+    }
 }

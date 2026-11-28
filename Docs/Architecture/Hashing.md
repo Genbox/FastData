@@ -61,7 +61,7 @@ Setting `StringAnalyzerConfig.Selection` to `StringHashSelection.CostModel` repl
 
 `HashBenchmark.GetBestCandidateByCost()` works in three steps:
 
-1. count each candidate's collisions. When the caller supplies `StructureSettings` (as `FastDataGenerator` does), the candidate's real hash codes are placed in a table built from `HashTableCapacityFactor` and the power-of-two rounding settings. Bucket-size optimization is left out so every candidate is measured at the same table size. Without settings, the simulated collision count is used.
+1. use the lower collision count of the base table and any eligible rounded table. Without `StructureSettings`, use the simulated count.
 2. keep the candidates within `CollisionTolerancePercent` of the fewest collisions, exactly as the benchmark selection does.
 3. pick the lowest `HashCost.Estimate()` among them. Ties go to fewer collisions and then to the earlier candidate.
 
