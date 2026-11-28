@@ -36,7 +36,7 @@ internal sealed class IrFunctionOptimizer
         IrBlockSummaries blocks = new IrBlockSummaries(_context);
         IrForwardValues forward = new IrForwardValues(_context, _reducer, blocks, SharingWeight);
         IrLoopInvariants invariants = new IrLoopInvariants(_context, blocks, SharingWeight, Temporary);
-        IrDeadStores dead = new IrDeadStores(_context, _source.Parameters.Count);
+        IrDeadStores dead = new IrDeadStores(_context, blocks, _source.Parameters.Count);
         IrBlock body = _source.Body;
 
         // Each pass can expose work for the others, e.g. a propagated constant folds a branch and a reused value becomes a copy.
