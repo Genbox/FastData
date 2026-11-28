@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Genbox.FastData.Library.Ir.Building;
@@ -15,7 +14,7 @@ using static IrFactory;
 // complement, gathering, factoring, distribution and association without a catalogue of overlapping rules.
 internal static class IrBooleanReduction
 {
-    internal static IrExpression Reduce(IrLogicalExpression expression, IrOptimizationContext context)
+    internal static IrExpression Reduce(IrLogicalExpression expression, IrOptimizationContext context, HashSet<IrExpression> sharedChains)
     {
         bool and = expression.Operation == LogicalOperation.AndAlso;
         IrExpression left = expression.Left;
@@ -29,26 +28,31 @@ internal static class IrBooleanReduction
         if (ReferenceEquals(left, right) && context.Reusable(left))
             return left;
 
-        List<IrExpression> terms = new List<IrExpression>();
-        Flatten(expression, expression.Operation, terms);
-
-        // Associating a uniform short-circuit chain retains operand order even for effectful calls.
-        if (!context.Discardable(expression))
+        bool discardable = context.Discardable(expression);
+        if (discardable)
         {
-            IrExpression ordered = Balance(terms, expression.Operation, 0, terms.Count);
-            return context.Cost.LogicalDepth(ordered) < context.Cost.LogicalDepth(expression) ? ordered : expression;
+            // Factoring is independent of the decision diagram's variable order.
+            IrExpression gathered = Gather(expression);
+            if (!ReferenceEquals(gathered, expression))
+                return gathered;
         }
 
-        // Factoring is independent of the decision diagram's variable order.
-        IrExpression gathered = Gather(expression);
-        if (!ReferenceEquals(gathered, expression))
-            return gathered;
+        IrExpression balanced = expression;
+        List<IrExpression>? terms = Flatten(expression, sharedChains);
+        if (terms != null)
+        {
+            int originalCount = terms.Count;
+            if (discardable)
+                terms = MergeComparisons(terms, and, context.Encoding);
 
-        int originalCount = terms.Count;
-        ReduceRanges(terms, and, context);
-        IrExpression balanced = Balance(terms, expression.Operation, 0, terms.Count);
-        if (terms.Count == originalCount && context.Cost.LogicalDepth(expression) <= context.Cost.LogicalDepth(balanced))
-            balanced = expression;
+            // Associating a uniform short-circuit chain retains operand order even for effectful calls.
+            IrExpression candidate = Balance(terms, expression.Operation, 0, terms.Count);
+            if (terms.Count < originalCount || context.Cost.LogicalDepth(candidate) < context.Cost.LogicalDepth(expression))
+                balanced = candidate;
+        }
+
+        if (!discardable)
+            return balanced;
 
         DecisionDiagram diagram = new DecisionDiagram(context);
         IrExpression minimized = diagram.Minimize(balanced);
@@ -76,17 +80,33 @@ internal static class IrBooleanReduction
         return expression;
     }
 
-    private static void Flatten(IrExpression expression, LogicalOperation operation, List<IrExpression> terms)
+    // A shared logical node denotes repeated evaluation. Keep its compact representation instead of expanding it into terms.
+    internal static List<IrExpression>? Flatten(IrLogicalExpression expression, HashSet<IrExpression> sharedChains)
     {
-        RuntimeHelpers.EnsureSufficientExecutionStack();
+        List<IrExpression> terms = new List<IrExpression>();
+        Stack<IrExpression> pending = new Stack<IrExpression>();
+        HashSet<IrExpression> expanded = new HashSet<IrExpression>(ReferenceEqualityComparer.Instance);
+        pending.Push(expression);
 
-        if (expression is IrLogicalExpression logical && logical.Operation == operation)
+        while (pending.TryPop(out IrExpression? next))
         {
-            Flatten(logical.Left, operation, terms);
-            Flatten(logical.Right, operation, terms);
+            if (next is not IrLogicalExpression logical || logical.Operation != expression.Operation)
+            {
+                terms.Add(next);
+                continue;
+            }
+
+            if (sharedChains.Contains(logical) || !expanded.Add(logical))
+            {
+                sharedChains.Add(expression);
+                return null;
+            }
+
+            pending.Push(logical.Right);
+            pending.Push(logical.Left);
         }
-        else
-            terms.Add(expression);
+
+        return terms;
     }
 
     internal static IrExpression Balance(List<IrExpression> terms, LogicalOperation operation, int start, int count)
@@ -98,73 +118,77 @@ internal static class IrBooleanReduction
         return new IrLogicalExpression(operation, Balance(terms, operation, start, half), Balance(terms, operation, start + half, count - half));
     }
 
-    [SuppressMessage("Usage", "SS057:Collection manipulated during traversal", Justification = "The indexed loop adjusts its position after removing a merged term.")]
-    private static void ReduceRanges(List<IrExpression> terms, bool and, IrOptimizationContext context)
+    private static List<IrExpression> MergeComparisons(List<IrExpression> terms, bool and, IrTextEncoding encoding)
     {
-        for (int i = 0; i < terms.Count; i++)
-        {
-            for (int j = i + 1; j < terms.Count; j++)
-            {
-                IrExpression? merged = MergeComparison(terms[i], terms[j], and, context);
-                if (merged == null)
-                    continue;
+        // Combine comparisons of the same operand pair at the position of the first comparison.
+        List<IrExpression> merged = new List<IrExpression>(terms.Count);
+        Dictionary<(IrExpression Value, IrExpression Bound), int> pairs = new Dictionary<(IrExpression Value, IrExpression Bound), int>();
 
-                terms[i] = merged;
-                terms.RemoveAt(j--);
+        foreach (IrExpression term in terms)
+        {
+            IrBinaryExpression? comparison = OrderedDomainComparison(term);
+            if (comparison == null)
+            {
+                merged.Add(term);
+                continue;
             }
+
+            (IrExpression, IrExpression) key = (comparison.Left, comparison.Right);
+            if (pairs.TryAdd(key, merged.Count))
+            {
+                merged.Add(comparison);
+                continue;
+            }
+
+            int index = pairs[key];
+            IrBinaryExpression previous = (IrBinaryExpression)merged[index];
+            int left = Mask(previous.Operation);
+            int right = Mask(comparison.Operation);
+            int mask = and ? left & right : left | right;
+            if (mask is 0 or 7)
+                return [Bool(!and)];
+
+            if (mask != left)
+                merged[index] = Binary(Operation(mask), previous.Left, previous.Right);
         }
+
+        // Of literal bounds in the same direction, retain only the one that determines the result.
+        List<IrExpression> result = new List<IrExpression>(merged.Count);
+        Dictionary<(IrExpression Value, BinaryOperation Operation), int> bounds = new Dictionary<(IrExpression Value, BinaryOperation Operation), int>();
+
+        foreach (IrExpression term in merged)
+        {
+            if (term is not IrBinaryExpression { Right: IrLiteral limit } comparison || comparison.Left.Type.IsFloatingPoint || comparison.Left.Type.AcceptsNull || comparison.Operation is not (BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual))
+            {
+                result.Add(term);
+                continue;
+            }
+
+            (IrExpression, BinaryOperation) key = (comparison.Left, comparison.Operation);
+            if (bounds.TryAdd(key, result.Count))
+            {
+                result.Add(comparison);
+                continue;
+            }
+
+            int index = bounds[key];
+            IrLiteral previous = (IrLiteral)((IrBinaryExpression)result[index]).Right;
+            bool higher = ((IrBoolLiteral)IrOperations.Binary(BinaryOperation.LessThan, previous, limit, encoding)).Value;
+            bool lowerBound = comparison.Operation is BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual;
+            bool keepHigher = and == lowerBound;
+            if (higher == keepHigher)
+                result[index] = comparison;
+        }
+
+        return result;
     }
 
-    private static IrExpression? MergeComparison(IrExpression left, IrExpression right, bool and, IrOptimizationContext context)
+    private static IrBinaryExpression? OrderedDomainComparison(IrExpression expression)
     {
-        if (left is not IrBinaryExpression a || right is not IrBinaryExpression b
-                                             || a.Left.Type.IsFloatingPoint || a.Left.Type == IrType.String || a.Left.Type.AcceptsNull
-                                             || Mask(a.Operation) == 0 || Mask(b.Operation) == 0)
+        if (expression is not IrBinaryExpression comparison || comparison.Left.Type.IsFloatingPoint || comparison.Left.Type.AcceptsNull || Mask(comparison.Operation) == 0)
             return null;
 
-        IrExpression av = a.Left;
-        IrExpression bv = b.Left;
-        IrExpression ac = a.Right;
-        IrExpression bc = b.Right;
-        BinaryOperation ao = a.Operation;
-        BinaryOperation bo = b.Operation;
-
-        if (av is IrLiteral && ac is not IrLiteral)
-        {
-            (av, ac) = (ac, av);
-            ao = Reverse(ao);
-        }
-
-        if (bv is IrLiteral && bc is not IrLiteral)
-        {
-            (bv, bc) = (bc, bv);
-            bo = Reverse(bo);
-        }
-
-        if (!ReferenceEquals(av, bv))
-            return null;
-
-        if (ReferenceEquals(ac, bc))
-        {
-            int mask = and ? Mask(ao) & Mask(bo) : Mask(ao) | Mask(bo);
-            return mask switch
-            {
-                0 => Bool(false), 7 => Bool(true),
-                1 => Less(av, ac), 2 => Equal(av, ac), 3 => LessOrEqual(av, ac),
-                4 => Greater(av, ac), 5 => NotEqual(av, ac), 6 => GreaterOrEqual(av, ac),
-                _ => null
-            };
-        }
-
-        if (ao == bo && ac is IrLiteral al && bc is IrLiteral bl && al.Type == bl.Type
-            && ao is BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual)
-        {
-            bool smaller = ((IrBoolLiteral)IrOperations.Binary(BinaryOperation.LessThan, al, bl, context.Encoding)).Value;
-            bool lowerBound = ao is BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual;
-            return smaller == and == lowerBound ? right : left;
-        }
-
-        return null;
+        return comparison.Left is IrLiteral && comparison.Right is not IrLiteral ? Binary(Reverse(comparison.Operation), comparison.Right, comparison.Left) : comparison;
     }
 
     private static int Mask(BinaryOperation operation) => operation switch
@@ -172,6 +196,13 @@ internal static class IrBooleanReduction
         BinaryOperation.LessThan => 1, BinaryOperation.Equal => 2, BinaryOperation.LessThanOrEqual => 3,
         BinaryOperation.GreaterThan => 4, BinaryOperation.NotEqual => 5, BinaryOperation.GreaterThanOrEqual => 6,
         _ => 0
+    };
+
+    private static BinaryOperation Operation(int mask) => mask switch
+    {
+        1 => BinaryOperation.LessThan, 2 => BinaryOperation.Equal, 3 => BinaryOperation.LessThanOrEqual,
+        4 => BinaryOperation.GreaterThan, 5 => BinaryOperation.NotEqual, 6 => BinaryOperation.GreaterThanOrEqual,
+        _ => throw new InvalidOperationException("The comparison mask must describe a nonconstant relation.")
     };
 
     internal static BinaryOperation Reverse(BinaryOperation operation) => operation switch

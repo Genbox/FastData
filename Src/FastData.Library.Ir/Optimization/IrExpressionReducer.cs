@@ -15,6 +15,7 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
 {
     // Chains up to this depth keep the per-node reduction, which also finds local De Morgan groupings.
     private const int ChainDepthLimit = 16;
+    private readonly HashSet<IrExpression> _sharedChains = new HashSet<IrExpression>(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<IrExpression, IrExpression> _visited = new Dictionary<IrExpression, IrExpression>(ReferenceEqualityComparer.Instance);
 
     internal IrExpression Visit(IrExpression expression)
@@ -23,8 +24,15 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         if (_visited.TryGetValue(expression, out IrExpression? existing))
             return existing;
 
-        IrExpression current = context.Intern(expression is IrLogicalExpression logical && Unbalanced(logical) ? Chain(logical) : Children(expression));
+        IrExpression current = expression is IrLogicalExpression logical && Unbalanced(logical) ? Chain(logical) : Children(expression);
+        IrExpression result = Finish(current);
+        _visited[expression] = result;
+        return result;
+    }
 
+    private IrExpression Finish(IrExpression expression)
+    {
+        IrExpression current = context.Intern(expression);
         // Revisit children introduced by reductions. The cap also bounds interaction between future passes.
         for (int i = 0; i < 32; i++)
         {
@@ -39,7 +47,6 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
             current = next;
         }
 
-        _visited[expression] = current;
         return current;
     }
 
@@ -69,50 +76,67 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
     // reduced once at logarithmic depth instead of once per prefix with linear recursion.
     private IrExpression Chain(IrLogicalExpression expression)
     {
+        List<IrExpression>? flattened = IrBooleanReduction.Flatten(expression, _sharedChains);
+        if (flattened == null)
+            return SharedChain(expression);
+
         LogicalOperation operation = expression.Operation;
         bool and = operation == LogicalOperation.AndAlso;
-        List<IrExpression> terms = new List<IrExpression>();
-        Stack<IrExpression> pending = new Stack<IrExpression>();
-        pending.Push(expression);
-        bool annihilated = false;
+        List<IrExpression> terms = new List<IrExpression>(flattened.Count);
 
-        while (pending.Count > 0 && !annihilated)
+        foreach (IrExpression next in flattened)
         {
-            IrExpression next = pending.Pop();
-
-            if (next is IrLogicalExpression nested && nested.Operation == operation)
-            {
-                pending.Push(nested.Right);
-                pending.Push(nested.Left);
-                continue;
-            }
-
             IrExpression term = Visit(next);
-
-            if (term is IrLogicalExpression reduced && reduced.Operation == operation)
+            if (term is not IrBoolLiteral literal)
             {
-                pending.Push(reduced.Right);
-                pending.Push(reduced.Left);
+                terms.Add(term);
                 continue;
             }
 
-            if (term is IrBoolLiteral literal)
-            {
-                // Identity terms vanish; operands after an annihilator are never evaluated.
-                if (literal.Value == and)
-                    continue;
+            // Identity terms vanish; operands after an annihilator are never evaluated.
+            if (literal.Value == and)
+                continue;
 
-                annihilated = true;
-
-                // Operands without effects before an annihilator cannot change the result.
-                while (terms.Count > 0 && context.Discardable(terms[^1]))
-                    terms.RemoveAt(terms.Count - 1);
-            }
+            while (terms.Count > 0 && context.Discardable(terms[^1]))
+                terms.RemoveAt(terms.Count - 1);
 
             terms.Add(term);
+            break;
         }
 
         return terms.Count == 0 ? Bool(and) : IrBooleanReduction.Balance(terms, operation, 0, terms.Count);
+    }
+
+    // Reduce the shared chain from its leaves so each node is visited once and repeated evaluations stay compact.
+    private IrExpression SharedChain(IrLogicalExpression root)
+    {
+        Stack<(IrLogicalExpression Node, bool Expanded)> pending = new Stack<(IrLogicalExpression Node, bool Expanded)>();
+        pending.Push((root, false));
+
+        while (pending.TryPop(out (IrLogicalExpression Node, bool Expanded) item))
+        {
+            (IrLogicalExpression node, bool expanded) = item;
+            if (_visited.ContainsKey(node))
+                continue;
+
+            if (expanded)
+            {
+                if (ReferenceEquals(node, root))
+                    break;
+
+                _visited[node] = Finish(Children(node));
+                continue;
+            }
+
+            pending.Push((node, true));
+            if (node.Right is IrLogicalExpression right && right.Operation == root.Operation)
+                pending.Push((right, false));
+
+            if (node.Left is IrLogicalExpression left && left.Operation == root.Operation)
+                pending.Push((left, false));
+        }
+
+        return Children(root);
     }
 
     private IrExpression Children(IrExpression expression) => IrVariableUsage.RewriteChildren(expression, this, static (reducer, child) => reducer.Visit(child));
@@ -145,7 +169,7 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         }
 
         if (expression is IrLogicalExpression logical)
-            return IrBooleanReduction.Reduce(logical, context);
+            return IrBooleanReduction.Reduce(logical, context, _sharedChains);
 
         if (expression is not IrBinaryExpression binary)
             return expression;
