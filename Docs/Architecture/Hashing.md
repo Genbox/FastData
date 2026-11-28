@@ -162,7 +162,7 @@ FastData validates these options more strictly than the gperf CLI. Invalid negat
 
 `ProjectionAnalyzer` splits the search into two independent problems, so it never enumerates the product of read positions and mixers. It is disabled by default and runs beside the other analyzers when `StringAnalyzerConfig.ProjectionAnalyzerConfig` is set.
 
-**Which bytes to read.** Every candidate read is extracted once into a column holding one value per key. The candidates are the widest read (8, 4, 2 or 1 bytes, never narrower than the encoding unit) that fits inside the shortest key, at offsets from the start of the key and, when key lengths vary, from its end. The key length is a column of its own. The analyzer then repeatedly adds the column that splits the still-ambiguous keys the most, until every key is distinct, no column helps, or `MaxReads` is reached. Columns that later picks made redundant are dropped. No hash is evaluated in this step.
+**Which bytes to read.** Use the widest of 1, 2, 4, or 8 bytes that fits the shortest key and covers at least one encoding unit. Variable-length keys also allow end-relative offsets and key length. Pick up to `MaxReads` reads that best split ambiguous keys, then drop redundant columns.
 
 **How to mix them.** The selected values are folded into one 64-bit value with the first combine that keeps distinct tuples distinct: `rotl(hash, r) ^ value` for a fixed list of rotations (`r = 0` is a plain xor), then `(hash * K) ^ value`. The result goes through a ladder of finalizers, cheapest first:
 

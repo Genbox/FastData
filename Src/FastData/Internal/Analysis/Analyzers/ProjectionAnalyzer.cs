@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Generators.StringHash;
 using Genbox.FastData.Internal.Abstracts;
@@ -9,7 +10,7 @@ using Genbox.FastData.Internal.Misc;
 namespace Genbox.FastData.Internal.Analysis.Analyzers;
 
 /// <summary>Finds a hash in two independent steps: first the fewest fixed reads whose values tell the keys apart, then the cheapest mixing of those values that spreads them over the table.</summary>
-/// <remarks>Each read is extracted once into a column of values, so the search runs over plain arrays and compiles nothing. Only the returned candidates are built as IR, and their compiled hash codes must equal the values the search computed.</remarks>
+/// <remarks>Scores reads against unresolved keys. Builds IR for finalists and verifies their compiled hashes against the search.</remarks>
 internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAnalyzerConfig config, Simulator sim, bool ignoreCase = false) : IStringHashAnalyzer
 {
     private const int MaxMultiplyCombines = 4;
@@ -34,9 +35,9 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
     public IEnumerable<Candidate> GetCandidates(ReadOnlySpan<string> data)
     {
         byte[][] keys = sim.EncodedData;
-        List<Column> columns = BuildColumns(keys);
+        List<ProjectionRead?> reads = GetCandidateReads();
 
-        if (columns.Count == 0)
+        if (reads.Count == 0)
         {
             if (config.IncludeWholeInput)
                 return [CreateWholeInputCandidate()];
@@ -45,33 +46,34 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         }
 
         // Columns come back in the order they were picked, so every prefix is the best selection of its size the search found.
-        List<Column> greedy = SelectColumns(columns, keys.Length);
-        List<Column> complete = Prune(greedy, keys.Length);
+        Grouping grouping = new Grouping(keys.Length);
+        List<(Column Column, int Distinct)> picks = SelectColumns(reads, keys, grouping);
+        List<Column> greedy = picks.ConvertAll(static pick => pick.Column);
+        int distinct = picks[^1].Distinct;
+        List<Column> complete = Prune(greedy, distinct, grouping);
         ulong[] scratch = new ulong[keys.Length];
         ulong[] combined = new ulong[keys.Length];
         List<Candidate> candidates = new List<Candidate>(8);
 
         // The complete selection goes first, so it wins ties wherever candidate order decides.
-        AddCandidates(complete, candidates, combined, scratch);
+        AddCandidates(complete, distinct, candidates, combined, scratch);
 
         // A table that cannot be perfect anyway can be served just as well by fewer reads, so the shorter selections compete too.
         for (int count = greedy.Count - 1; count >= 1; count--)
         {
-            List<Column> prefix = greedy.GetRange(0, count);
-
-            if (!SameColumns(prefix, complete))
-                AddCandidates(prefix, candidates, combined, scratch);
+            greedy.RemoveAt(count);
+            AddCandidates(greedy, picks[count - 1].Distinct, candidates, combined, scratch);
         }
 
         // The fixed reads left some keys looking identical, so every byte has to take part.
-        if (config.IncludeWholeInput && CountDistinct(complete, keys.Length) < keys.Length)
+        if (config.IncludeWholeInput && distinct < keys.Length)
         {
             List<Column>? cover = BuildCover(keys);
 
             if (cover == null)
                 candidates.Add(CreateWholeInputCandidate());
             else
-                AddCandidates(cover, candidates, combined, scratch);
+                AddCandidates(cover, grouping.CountDistinct(cover), candidates, combined, scratch);
         }
 
         return candidates;
@@ -106,7 +108,7 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
             cover.Add(CreateColumn(keys, new ProjectionRead(Alignment.Right, i * size, size)));
 
         if (minLength != maxLength)
-            cover.Add(CreateLengthColumn(keys));
+            cover.Add(CreateColumn(keys, null));
 
         return cover;
     }
@@ -128,17 +130,7 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         return size;
     }
 
-    private static Column CreateLengthColumn(byte[][] keys)
-    {
-        ulong[] lengths = new ulong[keys.Length];
-
-        for (int i = 0; i < keys.Length; i++)
-            lengths[i] = (ulong)keys[i].Length;
-
-        return new Column(null, lengths);
-    }
-
-    private void AddCandidates(List<Column> selected, List<Candidate> candidates, ulong[] combined, ulong[] scratch)
+    private void AddCandidates(List<Column> selected, int distinct, List<Candidate> candidates, ulong[] combined, ulong[] scratch)
     {
         // The hash folds the reads first and the length last.
         List<ProjectionRead> reads = new List<ProjectionRead>(selected.Count);
@@ -160,7 +152,7 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         if (lengthColumn != null)
             values.Add(lengthColumn.Values);
 
-        (ProjectionCombine combine, ulong combineParameter) = SelectCombine(values, CountDistinct(selected, combined.Length), combined, scratch);
+        (ProjectionCombine combine, ulong combineParameter) = SelectCombine(values, distinct, combined, scratch);
 
         int readBytes = 0;
 
@@ -178,38 +170,19 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         }
     }
 
-    private static bool SameColumns(List<Column> left, List<Column> right)
-    {
-        if (left.Count != right.Count)
-            return false;
-
-        foreach (Column column in left)
-        {
-            bool found = false;
-
-            foreach (Column other in right)
-                found |= ReferenceEquals(column, other);
-
-            if (!found)
-                return false;
-        }
-
-        return true;
-    }
-
-    private List<Column> BuildColumns(byte[][] keys)
+    private List<ProjectionRead?> GetCandidateReads()
     {
         int minLength = props.LengthData.MinByteLength;
         bool lengthsVary = minLength != props.LengthData.MaxByteLength;
         int unitSize = sim.UnitSize;
-        List<Column> columns = new List<Column>();
+        List<ProjectionRead?> reads = new List<ProjectionRead?>();
 
         // The length is listed first: it costs no memory access, so it wins ties against a read.
         if (config.IncludeLength && lengthsVary)
-            columns.Add(CreateLengthColumn(keys));
+            reads.Add(null);
 
         if (config.MaxReads == 0 || minLength < unitSize)
-            return columns;
+            return reads;
 
         int size = GetReadSize(minLength);
         int last = minLength - size;
@@ -222,44 +195,46 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         offsets.Add(last);
 
         foreach (int offset in offsets)
-            columns.Add(CreateColumn(keys, new ProjectionRead(Alignment.Left, offset, size)));
+            reads.Add(new ProjectionRead(Alignment.Left, offset, size));
 
         // With equal lengths a right-aligned read is the same read as a left-aligned one.
         if (lengthsVary)
         {
             foreach (int offset in offsets)
-                columns.Add(CreateColumn(keys, new ProjectionRead(Alignment.Right, offset, size)));
+                reads.Add(new ProjectionRead(Alignment.Right, offset, size));
         }
 
-        return columns;
+        return reads;
     }
 
-    private Column CreateColumn(byte[][] keys, ProjectionRead read)
+    private Column CreateColumn(byte[][] keys, ProjectionRead? read)
     {
         ulong[] values = new ulong[keys.Length];
 
         for (int i = 0; i < keys.Length; i++)
-            values[i] = ProjectionStringHash.ReadValue(keys[i], keys[i].Length, read, ignoreCase);
+            values[i] = ReadColumnValue(keys[i], read);
 
         return new Column(read, values);
     }
 
-    /// <summary>Greedily adds the column that splits the still-ambiguous keys the most. The result is in pick order.</summary>
-    private List<Column> SelectColumns(List<Column> columns, int count)
+    private ulong ReadColumnValue(byte[] key, ProjectionRead? read) => read is ProjectionRead fixedRead ? ProjectionStringHash.ReadValue(key, key.Length, fixedRead, ignoreCase) : (ulong)key.Length;
+
+    /// <summary>Selects columns that distinguish ambiguous keys and tracks distinct tuples.</summary>
+    private List<(Column Column, int Distinct)> SelectColumns(List<ProjectionRead?> candidates, byte[][] keys, Grouping grouping)
     {
-        int[] groups = new int[count];
+        int count = keys.Length;
         int[] unresolved = new int[count];
         int unresolvedCount = count > 1 ? count : 0;
         int groupCount = 1;
+        int distinct = 1;
 
         for (int i = 0; i < count; i++)
             unresolved[i] = i;
 
-        List<Column> selected = new List<Column>();
+        List<(Column Column, int Distinct)> selected = new List<(Column, int)>();
         HashSet<(int, ulong)> seen = new HashSet<(int, ulong)>();
-        Dictionary<(int, ulong), int> ids = new Dictionary<(int, ulong), int>();
         List<int> sizes = new List<int>();
-        bool[] used = new bool[columns.Count];
+        bool[] used = new bool[candidates.Count];
         int reads = 0;
 
         while (unresolvedCount > 0)
@@ -267,11 +242,11 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
             int bestIndex = -1;
             int bestCount = groupCount;
 
-            for (int c = 0; c < columns.Count; c++)
+            for (int c = 0; c < candidates.Count; c++)
             {
-                Column column = columns[c];
+                ProjectionRead? read = candidates[c];
 
-                if (used[c] || (column.Read != null && reads >= config.MaxReads))
+                if (used[c] || (read != null && reads >= config.MaxReads))
                     continue;
 
                 seen.Clear();
@@ -279,43 +254,46 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
                 for (int i = 0; i < unresolvedCount; i++)
                 {
                     int index = unresolved[i];
-                    seen.Add((groups[index], column.Values[index]));
+                    seen.Add((grouping[index], ReadColumnValue(keys[index], read)));
                 }
 
-                if (seen.Count > bestCount)
-                {
-                    bestIndex = c;
-                    bestCount = seen.Count;
-                }
+                if (seen.Count <= bestCount)
+                    continue;
+
+                bestIndex = c;
+                bestCount = seen.Count;
+
+                // Later candidates can only tie once each unresolved key has its own group.
+                if (bestCount == unresolvedCount)
+                    break;
             }
 
             // No remaining column separates any of the ambiguous keys.
             if (bestIndex == -1)
                 break;
 
-            Column best = columns[bestIndex];
-            used[bestIndex] = true;
-            selected.Add(best);
+            Column best = CreateColumn(keys, candidates[bestIndex]);
+            distinct += bestCount - groupCount;
+            selected.Add((best, distinct));
 
+            if (bestCount == unresolvedCount)
+                break;
+
+            used[bestIndex] = true;
             if (best.Read != null)
                 reads++;
 
-            ids.Clear();
+            grouping.StartColumn();
             sizes.Clear();
 
             for (int i = 0; i < unresolvedCount; i++)
             {
                 int index = unresolved[i];
-                (int, ulong) key = (groups[index], best.Values[index]);
+                int id = grouping.Refine(index, best.Values[index]);
 
-                if (!ids.TryGetValue(key, out int id))
-                {
-                    id = ids.Count;
-                    ids.Add(key, id);
+                if (id == sizes.Count)
                     sizes.Add(0);
-                }
 
-                groups[index] = id;
                 sizes[id]++;
             }
 
@@ -326,7 +304,7 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
             {
                 int index = unresolved[i];
 
-                if (sizes[groups[index]] > 1)
+                if (sizes[grouping[index]] > 1)
                     unresolved[remaining++] = index;
             }
 
@@ -341,57 +319,29 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         }
 
         if (selected.Count == 0)
-            selected.Add(columns[0]);
+            selected.Add((CreateColumn(keys, candidates[0]), distinct));
 
         return selected;
     }
 
     /// <summary>Drops columns that later picks made redundant.</summary>
-    private static List<Column> Prune(List<Column> greedy, int count)
+    private static List<Column> Prune(List<Column> greedy, int distinct, Grouping grouping)
     {
-        List<Column> selected = new List<Column>(greedy);
-        int distinct = CountDistinct(selected, count);
+        if (greedy.Count == 1)
+            return greedy;
 
-        for (int i = selected.Count - 1; i >= 0 && selected.Count > 1; i--)
+        List<Column> selected = new List<Column>(greedy);
+        // The last pick strictly increased the distinct count over its prefix and so cannot be redundant.
+        for (int i = selected.Count - 2; i >= 0; i--)
         {
             Column removed = selected[i];
             selected.RemoveAt(i);
 
-            if (CountDistinct(selected, count) != distinct)
+            if (grouping.CountDistinct(selected) != distinct)
                 selected.Insert(i, removed);
         }
 
         return selected;
-    }
-
-    /// <summary>Counts the distinct value tuples the columns produce over all keys.</summary>
-    private static int CountDistinct(List<Column> columns, int count)
-    {
-        int[] groups = new int[count];
-        Dictionary<(int, ulong), int> ids = new Dictionary<(int, ulong), int>();
-        int distinct = 1;
-
-        foreach (Column column in columns)
-        {
-            ids.Clear();
-
-            for (int i = 0; i < count; i++)
-            {
-                (int, ulong) key = (groups[i], column.Values[i]);
-
-                if (!ids.TryGetValue(key, out int id))
-                {
-                    id = ids.Count;
-                    ids.Add(key, id);
-                }
-
-                groups[i] = id;
-            }
-
-            distinct = ids.Count;
-        }
-
-        return distinct;
     }
 
     /// <summary>Picks the cheapest combine that keeps the distinct value tuples distinct as 64-bit values, and leaves those values in <paramref name="combined" />.</summary>
@@ -535,5 +485,40 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
     {
         internal ProjectionRead? Read { get; } = read;
         internal ulong[] Values { get; } = values;
+    }
+
+    private sealed class Grouping(int count)
+    {
+        private readonly int[] _groups = new int[count];
+        private readonly Dictionary<(int, ulong), int> _ids = new Dictionary<(int, ulong), int>();
+
+        internal int this[int index] => _groups[index];
+
+        internal void StartColumn() => _ids.Clear();
+
+        internal int Refine(int index, ulong value)
+        {
+            ref int id = ref CollectionsMarshal.GetValueRefOrAddDefault(_ids, (_groups[index], value), out bool exists);
+            if (!exists)
+                id = _ids.Count - 1;
+
+            _groups[index] = id;
+            return id;
+        }
+
+        internal int CountDistinct(List<Column> columns)
+        {
+            Array.Clear(_groups);
+
+            foreach (Column column in columns)
+            {
+                StartColumn();
+
+                for (int i = 0; i < _groups.Length; i++)
+                    Refine(i, column.Values[i]);
+            }
+
+            return _ids.Count;
+        }
     }
 }
