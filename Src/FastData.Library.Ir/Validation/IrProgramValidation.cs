@@ -196,6 +196,9 @@ internal sealed class IrProgramValidation(IrProgram program)
                 {
                     ValidateExpression(branch.Condition, assigned, path + ".Condition");
                     Flow trueFlow = ValidateBlock(branch.IfTrue, Copy(assigned), path + ".IfTrue", canBreak);
+                    if (ReferenceEquals(branch.IfTrue, branch.IfFalse))
+                        return trueFlow;
+
                     Flow falseFlow = branch.IfFalse == null ? new Flow(assigned) : ValidateBlock(branch.IfFalse, Copy(assigned), path + ".IfFalse", canBreak);
                     return new Flow(IntersectAssignments(trueFlow.ContinueAssignments, falseFlow.ContinueAssignments), IntersectAssignments(trueFlow.BreakAssignments, falseFlow.BreakAssignments));
                 }
@@ -224,12 +227,17 @@ internal sealed class IrProgramValidation(IrProgram program)
 
         private void ValidateExpression(IrExpression expression, HashSet<int>? assigned, IrDiagnosticPath path)
         {
+            // Assignment facts stay fixed during one expression evaluation. Never
+            // reuse this cache across statements, branches, functions or programs.
+            HashSet<IrExpression> validated = new HashSet<IrExpression>(ReferenceEqualityComparer.Instance);
             Stack<(IrExpression Expression, IrDiagnosticPath Path)> pending = new Stack<(IrExpression, IrDiagnosticPath)>();
             VisitChild(expression, path);
 
             while (pending.Count > 0)
             {
                 (IrExpression current, IrDiagnosticPath currentPath) = pending.Pop();
+                if (!validated.Add(current))
+                    continue;
 
                 switch (current)
                 {
