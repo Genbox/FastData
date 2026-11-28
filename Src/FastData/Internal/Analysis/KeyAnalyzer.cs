@@ -66,7 +66,7 @@ internal static class KeyAnalyzer
         byte NormalizeByte(byte value) => ignoreCase && value >= (byte)'A' && value <= (byte)'Z' ? (byte)(value + ('a' - 'A')) : value;
 
         // We need to create a length map for generators
-        Dictionary<int, int> lengthCounts = new Dictionary<int, int>();
+        Dictionary<int, int> byteLengthCounts = new Dictionary<int, int>();
         int maxKeysPerLength = 0;
 
         // Track encoded byte lengths. All length-dependent logic (segments, delta maps,
@@ -90,8 +90,7 @@ internal static class KeyAnalyzer
 
             minByteLength = Math.Min(minByteLength, bytes.Length);
             maxByteLength = Math.Max(maxByteLength, bytes.Length);
-            int length = encoding == GeneratorEncoding.Utf16CodeUnits ? str.Length : bytes.Length;
-            int count = ++CollectionsMarshal.GetValueRefOrAddDefault(lengthCounts, length, out _);
+            int count = ++CollectionsMarshal.GetValueRefOrAddDefault(byteLengthCounts, bytes.Length, out _);
             maxKeysPerLength = Math.Max(maxKeysPerLength, count);
 
             firstCharMap.Add(ignoreCase ? char.ToLowerInvariant(str[0]) : str[0]);
@@ -122,17 +121,18 @@ internal static class KeyAnalyzer
         int[]? left = null;
         int[]? right = null;
 
-        // Convert lengths to an array and sort it so we can make it into ranges.
-        int[] lengthArr = lengthCounts.Keys.ToArray();
-        Array.Sort(lengthArr);
+        KeyValuePair<int, int>[] histogram = byteLengthCounts.ToArray();
+        Array.Sort(histogram, static (left, right) => left.Key.CompareTo(right.Key));
 
-        DataRanges<int> ranges = new DataRanges<int>(lengthArr.Length);
-        int rangeStart = lengthArr[0];
-        int previous = lengthArr[0];
+        // Hashes use encoded bytes. Lookup ranges use the units exposed by the generator.
+        int bytesPerUnit = encoding == GeneratorEncoding.Utf16CodeUnits ? sizeof(char) : 1;
+        DataRanges<int> ranges = new DataRanges<int>(histogram.Length);
+        int rangeStart = histogram[0].Key / bytesPerUnit;
+        int previous = rangeStart;
 
-        for (int i = 1; i < lengthArr.Length; i++)
+        for (int i = 1; i < histogram.Length; i++)
         {
-            int current = lengthArr[i];
+            int current = histogram[i].Key / bytesPerUnit;
 
             if (current - previous > 1)
             {
@@ -186,7 +186,7 @@ internal static class KeyAnalyzer
             }
         }
 
-        return new StringKeyProperties(new LengthData(lengthCounts.Count, maxKeysPerLength, ranges, minByteLength, maxByteLength), new DeltaData(left, right), new CharacterData(allAscii, charClass, firstCharMap, lastCharMap));
+        return new StringKeyProperties(new LengthData(histogram, maxKeysPerLength, ranges, minByteLength, maxByteLength), new DeltaData(left, right), new CharacterData(allAscii, charClass, firstCharMap, lastCharMap));
     }
 
     private static float CalculateDensity(int keyCount, ulong range) => keyCount / (range + 1.0f);

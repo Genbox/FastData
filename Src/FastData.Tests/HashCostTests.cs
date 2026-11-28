@@ -1,4 +1,5 @@
 using Genbox.FastData.Generators.StringHash;
+using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Analysis.Hashing;
 using Genbox.FastData.Internal.Enums;
 
@@ -11,10 +12,17 @@ public sealed class HashCostTests
     [Fact]
     public void LoopCostGrowsWithInputLength()
     {
-        double shortInput = HashCost.Estimate(DefaultStringHash.ASCIIInstance.GetProgram(), 8);
-        double longInput = HashCost.Estimate(DefaultStringHash.ASCIIInstance.GetProgram(), 64);
+        HashProgram program = DefaultStringHash.ASCIIInstance.GetProgram();
+        double bulk = HashCost.Estimate(program, 4);
+        double oneTailByte = HashCost.Estimate(program, 5);
+        double twoTailBytes = HashCost.Estimate(program, 6);
+        double twoBlocks = HashCost.Estimate(program, 8);
 
-        Assert.True(longInput > shortInput * 4);
+        Assert.True(bulk < oneTailByte);
+        Assert.True(oneTailByte < twoTailBytes);
+        Assert.True(twoTailBytes < twoBlocks);
+        Assert.Equal(oneTailByte - bulk, HashCost.Estimate(program, 9) - twoBlocks);
+        Assert.True(HashCost.Estimate(program, 64) > twoBlocks * 4);
     }
 
     [Fact]

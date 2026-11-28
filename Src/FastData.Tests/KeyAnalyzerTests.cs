@@ -114,6 +114,7 @@ public class KeyAnalyzerTests
         Assert.Equal(minLength * 2, lengthData.MinByteLength); // Utf16CodeUnits: 2 bytes per char
         Assert.Equal(maxLength * 2, lengthData.MaxByteLength);
         Assert.Equal(expectedLengths.Count, CountLengths(lengthData.LengthRanges));
+        Assert.Equal(data.GroupBy(value => value.Length * sizeof(char)).OrderBy(group => group.Key).Select(group => new KeyValuePair<int, int>(group.Key, group.Count())), lengthData.ByteLengthCounts);
 
         foreach (int length in expectedLengths)
             Assert.True(ContainsLength(lengthData.LengthRanges, length));

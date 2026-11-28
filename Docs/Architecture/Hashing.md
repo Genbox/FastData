@@ -66,7 +66,7 @@ Setting `StringAnalyzerConfig.Selection` to `StringHashSelection.CostModel` repl
 2. keep the candidates within `CollisionTolerancePercent` of the fewest collisions, exactly as the benchmark selection does.
 3. rank by estimated cost weighted by encoded key length. Break ties by fewer collisions, then candidate order.
 
-`HashCost` weights reads, simple operations, and branches at 1, lookups at 2, multiplies at 3, and division or modulo at 20. Conversions, literals, and variable reads are free. Length facts resolve checks and counted loops. Unknown loops use the largest constant step, and unknown branches use the costlier path.
+`HashCost` weights reads, simple operations, and branches at 1, lookups at 2, multiplies at 3, and division or modulo at 20. Conversions, literals, and variable reads are free. The sorted byte-length counts from key analysis weight each estimate. Known lengths resolve checks and constant-step loops in both directions. Unknown loops use the largest constant step, and unknown branches use the costlier path.
 
 After selection, `HashData.Create()` computes final hash codes and the final table size using `HashTableCapacityFactor`, optional bucket-size optimization, and optional power-of-two modulo rounding. `HashData.HashCodesPerfect` means there are no collisions after applying the final table modulo, which allows `StringStructures` to choose `HashTablePerfect`.
 
@@ -202,7 +202,7 @@ A segment length of `-1` means a full-tail segment: read from the segment offset
 
 Full-tail hashing uses an advanced loop for large inputs. When at least 32 bytes remain, the builder creates four independent 64-bit lanes (`v1` through `v4`). Each loop iteration performs four independent 8-byte reads and mixer updates, then merges the lanes into the main hash. This exposes instruction-level parallelism to the JIT or target compiler because the four lane updates do not depend on each other. After the 32-byte loop, the builder handles remaining 8, 4, 2, and 1 byte tails normally.
 
-Shared IR removes the xxHash64 tail counter when preceding paths advance the offset and decrement the counter equally. The tail then compares the offset with the original length.
+The xxHash64 byte tail advances the offset up to the original input length. Earlier stages use the remaining byte count to select full stripes, words, and the four-byte chunk.
 
 Case-insensitive hashes apply ASCII byte folding by OR-ing each read chunk with `0x20` masks. This is intentionally byte-level and must match between generation-time hashing and runtime hashing.
 

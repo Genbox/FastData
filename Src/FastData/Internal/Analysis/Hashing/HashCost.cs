@@ -3,6 +3,7 @@ using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Optimization;
 
 namespace Genbox.FastData.Internal.Analysis.Hashing;
 
@@ -107,50 +108,22 @@ internal static class HashCost
         if (KnownCondition(loop.Condition, values) == false)
             return check;
 
-        (int Variable, long Iterations, int Remaining)? extent = CountLoop(loop, values);
+        (int Variable, long Iterations, int Exit)? extent = CountLoop(loop, values);
         int fallbackStep = PrepareLoopBody(loop.Body, values);
         double body = Block(loop.Body, (int?[])values.Clone(), inputLength);
         if (extent is not {} counted)
             return Math.Ceiling(inputLength / (double)fallbackStep) * (check + body);
 
-        values[counted.Variable] = counted.Remaining;
+        values[counted.Variable] = counted.Exit;
         return check + (counted.Iterations * (check + body));
     }
 
-    private static (int Variable, long Iterations, int Remaining)? CountLoop(IrLoopStatement loop, int?[] values)
+    private static (int Variable, long Iterations, int Exit)? CountLoop(IrLoopStatement loop, int?[] values)
     {
-        if (loop.Condition is not IrBinaryExpression { Operation: BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual, Left: IrVariableExpression read, Right: IrI32Literal limit } comparison || values[read.VariableId.Value] is not int initial)
+        if (loop.Condition is not IrBinaryExpression { Left: IrVariableExpression counter } condition || counter.Type != IrType.I32 || values[counter.VariableId.Value] is not int start || KnownI32(condition.Right, values) is not int bound)
             return null;
 
-        // Every iteration must decrement the same variable by a constant step.
-        int step = 0;
-
-        foreach (IrStatement statement in loop.Body.Statements)
-        {
-            if (statement is not IrAssignmentStatement assignment)
-                return null;
-
-            if (assignment.VariableId != read.VariableId)
-                continue;
-
-            if (step != 0 || assignment.Value is not IrBinaryExpression
-                {
-                    Operation: BinaryOperation.Subtract,
-                    Left: IrVariableExpression counter,
-                    Right: IrI32Literal { Value: > 0 } decrement
-                } || counter.VariableId != assignment.VariableId)
-                return null;
-
-            step = decrement.Value;
-        }
-
-        if (step == 0)
-            return null;
-
-        long first = (long)limit.Value + (comparison.Operation == BinaryOperation.GreaterThan ? 1 : 0);
-        long iterations = 1 + ((initial - first) / step);
-        long remaining = initial - (iterations * step);
-        return remaining >= int.MinValue ? (read.VariableId.Value, iterations, (int)remaining) : null;
+        return IrCountedLoopExit.GetExtent(loop.Body, condition, counter.VariableId, start, bound) is {} extent ? (counter.VariableId.Value, extent.Iterations, extent.Exit) : null;
     }
 
     private static bool? KnownCondition(IrExpression expression, int?[] values)

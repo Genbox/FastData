@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Genbox.FastData.Config;
 using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Enums;
@@ -64,7 +63,7 @@ internal static class HashBenchmark
         }
 
         if (cfg.Selection == StringHashSelection.CostModel)
-            return GetBestCandidateByCost(candidates, sim, cfg.CollisionTolerancePercent, structureSettings);
+            return GetBestCandidateByCost(candidates, sim, props.LengthData.ByteLengthCounts, cfg.CollisionTolerancePercent, structureSettings);
 
         if (cfg.BenchmarkIterations == 0)
             return GetBestCandidate(candidates, Array.Empty<byte>(), 0, 0, cfg.CollisionTolerancePercent);
@@ -102,20 +101,13 @@ internal static class HashBenchmark
     /// <summary>Selects the lowest-cost candidate within collision tolerance, weighted by key length.</summary>
     /// <param name="candidates">The candidates, in the order ties are resolved.</param>
     /// <param name="sim">The simulator that holds the encoded keys.</param>
+    /// <param name="byteLengthCounts">The input key counts by ascending encoded byte length.</param>
     /// <param name="collisionTolerancePercent">The maximum percentage increase over the fewest collisions a candidate may have.</param>
     /// <param name="structureSettings">The base and rounded table sizing rules used to count collisions.</param>
-    internal static Candidate GetBestCandidateByCost(List<Candidate> candidates, Simulator sim, uint collisionTolerancePercent, StructureSettings? structureSettings)
+    internal static Candidate GetBestCandidateByCost(List<Candidate> candidates, Simulator sim, ReadOnlySpan<KeyValuePair<int, int>> byteLengthCounts, uint collisionTolerancePercent, StructureSettings? structureSettings)
     {
         if (candidates.Count == 0)
             throw new InvalidOperationException("No string hash candidates were produced.");
-
-        Dictionary<int, int> lengthCounts = new Dictionary<int, int>();
-        foreach (byte[] key in sim.EncodedData)
-            CollectionsMarshal.GetValueRefOrAddDefault(lengthCounts, key.Length, out _)++;
-
-        // Accumulate weighted costs in the same order regardless of key order.
-        KeyValuePair<int, int>[] lengths = lengthCounts.ToArray();
-        Array.Sort(lengths, static (left, right) => left.Key.CompareTo(right.Key));
 
         HashData.CollisionLayout? selectionLayout = structureSettings == null ? null : HashData.GetSelectionLayout(sim.EncodedData.Length, structureSettings);
         int[] collisions = new int[candidates.Count];
@@ -141,7 +133,7 @@ internal static class HashBenchmark
                 continue;
 
             Candidate candidate = candidates[i];
-            candidate.Cost = HashCost.EstimateAverage(candidate.Program, lengths, sim.EncodedData.Length);
+            candidate.Cost = HashCost.EstimateAverage(candidate.Program, byteLengthCounts, sim.EncodedData.Length);
 
             // Within the same cost, prefer fewer collisions, then the earlier candidate.
             if (best == -1 || candidate.Cost < candidates[best].Cost || (candidate.Cost <= candidates[best].Cost && collisions[i] < collisions[best]))
