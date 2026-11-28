@@ -97,6 +97,7 @@ internal static class ContextLowerer
             ValuesMayBeNull = lowering.ValuesMayBeNull,
             InlineRecords = lowering.InlineRecords,
             ClrRecords = lowering.Objects.Records,
+            StringHashFunctionId = lowering.Functions.StringHashFunctionId,
             EmissionFind = emissionFind
         };
     }

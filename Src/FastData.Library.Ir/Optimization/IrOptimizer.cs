@@ -27,7 +27,7 @@ public static class IrOptimizer
         }
 
         IrProgram optimized = changed ? new IrProgram(callables, program.Data, program.Records, program.TextEncoding) : program;
-        return optimized;
+        return options?.FixedLengthHash is {} target ? IrFixedLengthHash.Rewrite(optimized, options, target.Lookup, target.Hash) : optimized;
     }
 
     /// <summary>Optimizes a standalone function. Supply execution facts for any callees.</summary>

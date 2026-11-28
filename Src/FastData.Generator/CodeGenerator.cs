@@ -93,6 +93,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
             ConditionalLookup = conditionalLookup ? (lowered.Lookup.Contract.FindFunctionId, lowered.Lookup.Contract.Values == null) : null,
             BoundedBitmapMasks = optimizeEarlyExits,
             OmitBitmapCoveredGaps = optimizeEarlyExits,
+            FixedLengthHash = lowered.StringHashFunctionId is {} hash ? (lowered.Lookup.Contract.FindFunctionId, hash) : null,
             FunctionEffects = id => raw.ResolveCallable(id) is IrExternalFunction external && IrBuiltins.TryGetOperation(external.Symbol, out _)
                 ? IrFunctionEffects.Pure
                 : IrFunctionEffects.None
@@ -100,7 +101,8 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 
         IrProgram optimized = IrOptimizer.Optimize(raw, options);
         FastDataProgram emissionLookup = FastDataValidator.Validate(optimized, lowered.Lookup.Contract);
-        IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix, trailingZeroCount);
+        IrFunctionId? replacedHash = optimized.Callables.Count > raw.Callables.Count ? options.FixedLengthHash?.Hash : null;
+        IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix, trailingZeroCount, replacedHash);
         (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) =
             FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins, unusedCallables);
         return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, omitUnusedData: frontendLookup);
@@ -141,9 +143,9 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         return null;
     }
 
-    private static HashSet<int>? UnusedCallables(IrProgram program, IrShortAsciiPrefixBuiltins? prefix, IrFunctionId? trailingZeroCount)
+    private static HashSet<int>? UnusedCallables(IrProgram program, IrShortAsciiPrefixBuiltins? prefix, IrFunctionId? trailingZeroCount, IrFunctionId? replacedHash)
     {
-        if (prefix == null && trailingZeroCount == null)
+        if (prefix == null && trailingZeroCount == null && replacedHash == null)
             return null;
 
         // Keep callable IDs in the IR while omitting declarations left unused by a rewrite.
@@ -151,6 +153,9 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 
         if (trailingZeroCount is {} bitmap)
             unused.Add(bitmap.Value);
+
+        if (replacedHash is {} hash)
+            unused.Add(hash.Value);
 
         CallableReferences references = new CallableReferences(unused);
         foreach (IrFunction function in program.Callables.OfType<IrFunction>())

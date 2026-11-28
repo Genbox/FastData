@@ -210,6 +210,8 @@ Case-insensitive hashes apply ASCII byte folding by OR-ing each read chunk with 
 
 `FastDataGenerator` stores the selected `HashProgram` in `StringHashInfo`. `HashProgramImporter` maps its function-local variable IDs and data IDs to the destination program. Byte-array inputs become encoded text, and hash read calls become the existing lookup byte-read builtins. Integer data reduction and the wrapping form of generated offset arithmetic are preserved. Backend preparation resolves names and builtin implementations; the language emitters render the prepared function and storage.
 
+The shared optimizer can specialize an imported hash called once with a constant byte length of at most 32. It keeps the specialized helper when a proven loop exit lets it remove a branch.
+
 Hash structures call this generated `Hash()` method and then apply the structure-specific modulo or multiplier logic. Equality checks remain separate from hashing, so non-perfect hash tables can still resolve collisions by comparing stored keys.
 
 ## Configuration

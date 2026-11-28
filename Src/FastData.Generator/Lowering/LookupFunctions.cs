@@ -9,6 +9,7 @@ namespace Genbox.FastData.Generator.Lowering;
 internal sealed class LookupFunctions(GeneratorConfigBase config, FastDataProgramBuilder builder, List<IrStatement> body)
 {
     private IrVariableId? _hashVariable;
+    public IrFunctionId? StringHashFunctionId { get; private set; }
 
     public IrVariableId GetOrComputeHash()
     {
@@ -38,6 +39,7 @@ internal sealed class LookupFunctions(GeneratorConfigBase config, FastDataProgra
             throw new InvalidOperationException("String hash tables require a hash program.");
 
         IrFunctionId function = new HashProgramImporter(builder).Import(info.Program, config.TypeReductionEnabled);
+        StringHashFunctionId = function;
 
         // Frontend hashes consume bytes, while text lengths count the selected code units.
         IrExpression byteLength = builder.Text.Length(Read(builder.KeyParameterId));
