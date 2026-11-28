@@ -11,6 +11,7 @@ public sealed class IrOptimizerOptions
     internal IrSerialHashReadBuiltins? SerialHashReads { get; init; }
     internal bool XorUnitBitmap { get; init; }
     internal IrShortAsciiPrefixBuiltins? ShortAsciiPrefixBuiltins { get; init; }
+    internal (IrFunctionId Function, bool MembershipOnly)? ConditionalLookup { get; init; }
     internal bool BoundedBitmapMasks { get; init; }
     internal bool OmitBitmapCoveredGaps { get; init; }
 

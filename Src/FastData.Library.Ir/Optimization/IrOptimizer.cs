@@ -22,11 +22,12 @@ public static class IrOptimizer
 
         for (int i = 0; i < callables.Length; i++)
         {
-            callables[i] = program.Callables[i] is IrFunction function ? new IrFunctionOptimizer(context, function).Optimize() : program.Callables[i];
+            callables[i] = program.Callables[i] is IrFunction function ? new IrFunctionOptimizer(context, function).Optimize(denseRankTable: options?.ConditionalLookup?.Function.Value == i) : program.Callables[i];
             changed |= !ReferenceEquals(callables[i], program.Callables[i]);
         }
 
-        return changed ? new IrProgram(callables, program.Data, program.Records, program.TextEncoding) : program;
+        IrProgram optimized = changed ? new IrProgram(callables, program.Data, program.Records, program.TextEncoding) : program;
+        return optimized;
     }
 
     /// <summary>Optimizes a standalone function. Supply execution facts for any callees.</summary>

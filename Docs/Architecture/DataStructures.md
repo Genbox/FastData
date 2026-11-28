@@ -103,6 +103,12 @@ For integral keys up to 32 bits, the emitted search advances the binary-search i
 
 `Conditional` emits language-level conditions or switches. It is the default choice for small datasets because compilers can optimize the emitted branches well. The default item-count limit is conservative because branch-heavy code becomes slower as the set grows.
 
+For 16–256 `int` keys, the shared optimizer can replace the lookup switch with a rank calculation. The key span, after any power-of-two stride normalization, must have at most four positions per key. The rewrite preserves slot order.
+
+The shared optimizer can also compute the enumeration key directly from its slot when 16–256 `int` keys form an arithmetic progression in slot order.
+
+Membership-only maps with at most 64 normalized positions can omit the rank table when earlier guards reject every hole. Normalization and bounds still reject out-of-range keys.
+
 ## ConstMap
 
 * Supports: Numeric and string keys

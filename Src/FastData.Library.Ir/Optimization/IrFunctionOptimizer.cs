@@ -31,7 +31,7 @@ internal sealed class IrFunctionOptimizer
         _locals = source.Locals.ToList();
     }
 
-    internal IrFunction Optimize()
+    internal IrFunction Optimize(bool denseRankTable = false)
     {
         IrBlockSummaries blocks = new IrBlockSummaries(_context);
         IrForwardValues forward = new IrForwardValues(_context, _reducer, blocks, SharingWeight);
@@ -39,6 +39,12 @@ internal sealed class IrFunctionOptimizer
         IrLoopInvariants invariants = new IrLoopInvariants(_context, blocks, SharingWeight, Temporary);
         IrDeadStores dead = new IrDeadStores(_context, blocks, _source.Parameters.Count);
         IrBlock body = _source.Body;
+        if (denseRankTable)
+            body = IrDenseRankTable.Rewrite(body, _context, Temporary);
+
+        if (_context.Options.ConditionalLookup != null)
+            body = IrAffineReturnMap.Rewrite(_source, body);
+
         if (_context.Options.FuseAdjacentReturns)
             body = IrAdjacentReturnFusion.Rewrite(body);
 

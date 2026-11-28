@@ -53,8 +53,9 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
             throw new ArgumentException("Frontend and backend text encodings must match.", nameof(config));
 
         LoweredLookup lowered = ContextLowerer.Lower<TKey, TValue>(config, context, TextEncoding);
+        bool conditionalLookup = context is ConditionalContext<TKey, TValue>;
         bool optimizeBitmapCursor = context is BitSetContext<TValue> { HasOccupancy: true };
-        return Prepare(lowered, config.StructureType, optimizeEarlyExits: config.EarlyExits.Optimize, optimizeBitmapCursor: optimizeBitmapCursor);
+        return Prepare(lowered, config.StructureType, optimizeEarlyExits: config.EarlyExits.Optimize, optimizeBitmapCursor: optimizeBitmapCursor, conditionalLookup: conditionalLookup);
     }
 
     /// <summary>Prepares a validated lookup using the target's text encoding and builtin support.</summary>
@@ -66,7 +67,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         return Prepare(new LoweredLookup(lookup, null, null));
     }
 
-    private PreparedLookup Prepare(LoweredLookup lowered, StructureType? frontendStructure = null, bool optimizeEarlyExits = false, bool optimizeBitmapCursor = false)
+    private PreparedLookup Prepare(LoweredLookup lowered, StructureType? frontendStructure = null, bool optimizeEarlyExits = false, bool optimizeBitmapCursor = false, bool conditionalLookup = false)
     {
         bool frontendLookup = frontendStructure.HasValue;
         IrProgram raw = lowered.Lookup.Program;
@@ -89,6 +90,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
             BitmapTrailingZeroCount = trailingZeroCount,
             XorUnitBitmap = optimizeEarlyExits,
             ShortAsciiPrefixBuiltins = prefix,
+            ConditionalLookup = conditionalLookup ? (lowered.Lookup.Contract.FindFunctionId, lowered.Lookup.Contract.Values == null) : null,
             BoundedBitmapMasks = optimizeEarlyExits,
             OmitBitmapCoveredGaps = optimizeEarlyExits,
             FunctionEffects = id => raw.ResolveCallable(id) is IrExternalFunction external && IrBuiltins.TryGetOperation(external.Symbol, out _)
