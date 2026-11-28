@@ -22,7 +22,7 @@ public static class IrOptimizer
 
         for (int i = 0; i < callables.Length; i++)
         {
-            callables[i] = program.Callables[i] is IrFunction function ? new IrFunctionOptimizer(context, function).Optimize(denseRankTable: options?.ConditionalLookup?.Function.Value == i) : program.Callables[i];
+            callables[i] = program.Callables[i] is IrFunction function ? new IrFunctionOptimizer(context, function).Optimize(denseRankTable: options?.ConditionalLookup?.Function.Value == i, packedStringScan: options?.PackedStringScan?.Find.Value == i) : program.Callables[i];
             changed |= !ReferenceEquals(callables[i], program.Callables[i]);
         }
 

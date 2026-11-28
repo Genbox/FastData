@@ -31,7 +31,7 @@ internal sealed class IrFunctionOptimizer
         _locals = source.Locals.ToList();
     }
 
-    internal IrFunction Optimize(bool denseRankTable = false)
+    internal IrFunction Optimize(bool denseRankTable = false, bool packedStringScan = false)
     {
         IrBlockSummaries blocks = new IrBlockSummaries(_context);
         IrForwardValues forward = new IrForwardValues(_context, _reducer, blocks, SharingWeight);
@@ -66,6 +66,9 @@ internal sealed class IrFunctionOptimizer
 
             body = next;
         }
+
+        if (packedStringScan && _context.Options.PackedStringScan is {} readsForScan)
+            body = IrPackedStringScan.Rewrite(body, _context, blocks, readsForScan, _reducer, Temporary);
 
         body = CompactTemporaries(body);
         if (ReferenceEquals(body, _source.Body) && _locals.Count == _source.Locals.Count)

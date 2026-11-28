@@ -54,6 +54,8 @@ Complexity below is the amortized time for a single query after generated code h
 
 For integral arrays with more than eight keys, the array lowerer emits four key checks per iteration and handles the tail in slot order.
 
+Shared IR packs ordinal UTF-16 scans of 2–64 keys when guards prove a common length of one, two, or four code units. It reads the query once and scans packed words in slot order. Key access and enumeration use the stored strings.
+
 ## BinarySearch
 
 * Supports: Numeric and string keys

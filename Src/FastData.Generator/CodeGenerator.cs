@@ -80,6 +80,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 
         IrShortAsciiPrefixBuiltins? prefix = optimizeEarlyExits ? PreparePrefixBuiltins(raw, ref callables) : null;
         IrFunctionId? trailingZeroCount = optimizeBitmapCursor ? FindOrDeclareBuiltin(raw, IrBuiltinOperation.TrailingZeroCount, ref callables) : null;
+        IrPackedStringScan.Bindings? packedScan = frontendStructure is StructureType.Array or StructureType.KeyLengthBuckets ? PreparePackedScan(raw, lowered, ref callables) : null;
         if (callables != null)
             raw = new IrProgram(callables.ToArray(), raw.Data, raw.Records, raw.TextEncoding);
 
@@ -91,6 +92,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
             XorUnitBitmap = optimizeEarlyExits,
             ShortAsciiPrefixBuiltins = prefix,
             ConditionalLookup = conditionalLookup ? (lowered.Lookup.Contract.FindFunctionId, lowered.Lookup.Contract.Values == null) : null,
+            PackedStringScan = packedScan,
             BoundedBitmapMasks = optimizeEarlyExits && frontendStructure != StructureType.KeyLengthBuckets,
             FixedLengthHash = lowered.StringHashFunctionId is {} hash ? (lowered.Lookup.Contract.FindFunctionId, hash) : null,
             FunctionEffects = id => raw.ResolveCallable(id) is IrExternalFunction external && IrBuiltins.TryGetOperation(external.Symbol, out _)
@@ -101,7 +103,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         IrProgram optimized = IrOptimizer.Optimize(raw, options);
         FastDataProgram emissionLookup = FastDataValidator.Validate(optimized, lowered.Lookup.Contract);
         IrFunctionId? replacedHash = optimized.Callables.Count > raw.Callables.Count ? options.FixedLengthHash?.Hash : null;
-        IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix, trailingZeroCount, replacedHash);
+        IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix, trailingZeroCount, replacedHash, packedScan);
         (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) =
             FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins, unusedCallables);
         return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, omitUnusedData: frontendLookup);
@@ -116,6 +118,17 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         IrFunctionId unitAt = FindOrDeclareBuiltin(program, IrBuiltinOperation.TextUnitAt, ref callables);
         IrFunctionId readU16 = FindOrDeclareBuiltin(program, IrBuiltinOperation.ReadU16LittleEndian, ref callables);
         return new IrShortAsciiPrefixBuiltins(length, unitAt, equalsAt, readU16);
+    }
+
+    private static IrPackedStringScan.Bindings? PreparePackedScan(IrProgram program, LoweredLookup lookup, ref List<IrCallable>? callables)
+    {
+        if (program.TextEncoding != IrTextEncoding.Utf16 || lookup.Lookup.KeyType != IrType.String || lookup.KeyStorage is not {} keys || FindBuiltin(program.Callables, IrBuiltinOperation.TextLength) is not {} length)
+            return null;
+
+        IrFunctionId readU16 = FindOrDeclareBuiltin(program, IrBuiltinOperation.ReadU16LittleEndian, ref callables);
+        IrFunctionId readU32 = FindOrDeclareBuiltin(program, IrBuiltinOperation.ReadU32LittleEndian, ref callables);
+        IrFunctionId readU64 = FindOrDeclareBuiltin(program, IrBuiltinOperation.ReadU64LittleEndian, ref callables);
+        return new IrPackedStringScan.Bindings(lookup.Lookup.Contract.FindFunctionId, keys, length, readU16, readU32, readU64);
     }
 
     private static IrFunctionId FindOrDeclareBuiltin(IrProgram program, IrBuiltinOperation operation, ref List<IrCallable>? callables)
@@ -142,9 +155,9 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         return null;
     }
 
-    private static HashSet<int>? UnusedCallables(IrProgram program, IrShortAsciiPrefixBuiltins? prefix, IrFunctionId? trailingZeroCount, IrFunctionId? replacedHash)
+    private static HashSet<int>? UnusedCallables(IrProgram program, IrShortAsciiPrefixBuiltins? prefix, IrFunctionId? trailingZeroCount, IrFunctionId? replacedHash, IrPackedStringScan.Bindings? packedScan)
     {
-        if (prefix == null && trailingZeroCount == null && replacedHash == null)
+        if (prefix == null && trailingZeroCount == null && replacedHash == null && packedScan == null)
             return null;
 
         // Keep callable IDs in the IR while omitting declarations left unused by a rewrite.
@@ -155,6 +168,13 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 
         if (replacedHash is {} hash)
             unused.Add(hash.Value);
+
+        if (packedScan is {} scan)
+        {
+            unused.Add(scan.ReadU16.Value);
+            unused.Add(scan.ReadU32.Value);
+            unused.Add(scan.ReadU64.Value);
+        }
 
         CallableReferences references = new CallableReferences(unused);
         foreach (IrFunction function in program.Callables.OfType<IrFunction>())

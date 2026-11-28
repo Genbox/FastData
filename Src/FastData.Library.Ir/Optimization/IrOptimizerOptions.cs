@@ -13,6 +13,7 @@ public sealed class IrOptimizerOptions
     internal IrShortAsciiPrefixBuiltins? ShortAsciiPrefixBuiltins { get; init; }
     internal (IrFunctionId Lookup, IrFunctionId Hash)? FixedLengthHash { get; init; }
     internal (IrFunctionId Function, bool MembershipOnly)? ConditionalLookup { get; init; }
+    internal IrPackedStringScan.Bindings? PackedStringScan { get; init; }
     internal bool BoundedBitmapMasks { get; init; }
 
     /// <summary>Describes external functions. Unspecified functions are treated as unknown; defined functions are analyzed from their bodies.</summary>
