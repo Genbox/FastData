@@ -61,12 +61,16 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                       }
                                                       """;
 
+    private string FieldEquality(IrType type, string left, string right) => type.Kind == IrTypeKind.Array || (type == IrType.String && !_text.IsUtf16)
+        ? $"System.Collections.StructuralComparisons.StructuralEqualityComparer.Equals({left}, {right})"
+        : $"EqualityComparer<{Type(type)}>.Default.Equals({left}, {right})";
+
     private string RecordEquality(PreparedRecord record) => $$"""
-                                                              public override bool Equals(object? other) => other is {{record.Name}} item && {{(record.Record.Fields.Count == 0 ? "true" : string.Join(" && ", record.Record.Fields.Select((field, i) => $"EqualityComparer<{Type(field.Type)}>.Default.Equals({record.FieldNames[i]}, item.{record.FieldNames[i]})")))}};
+                                                              public override bool Equals(object? other) => other is {{record.Name}} item && {{(record.Record.Fields.Count == 0 ? "true" : string.Join(" && ", record.Record.Fields.Select((field, i) => FieldEquality(field.Type, "this." + record.FieldNames[i], "item." + record.FieldNames[i]))))}};
                                                               public override int GetHashCode()
                                                               {
                                                                   int hash = 17;
-                                                              {{JoinLines(record.Record.Fields.Select((field, i) => $"hash = unchecked(hash * 31 + EqualityComparer<{Type(field.Type)}>.Default.GetHashCode({record.FieldNames[i]}!));"), 1)}}
+                                                              {{JoinLines(record.Record.Fields.Select((field, i) => $"hash = unchecked(hash * 31 + {(field.Type.Kind == IrTypeKind.Array || (field.Type == IrType.String && !_text.IsUtf16) ? "System.Collections.StructuralComparisons.StructuralEqualityComparer" : $"EqualityComparer<{Type(field.Type)}>.Default")}.GetHashCode(this.{record.FieldNames[i]}!));"), 1)}}
                                                                   return hash;
                                                               }
                                                               """;

@@ -24,13 +24,13 @@ internal static class LookupTable
             this.Count = Count;
             this.Child = Child;
         }
-    public override bool Equals(object? other) => other is Item item && EqualityComparer<string?>.Default.Equals(Name, item.Name) && EqualityComparer<int>.Default.Equals(Count, item.Count) && EqualityComparer<Item?>.Default.Equals(Child, item.Child);
+    public override bool Equals(object? other) => other is Item item && EqualityComparer<string?>.Default.Equals(this.Name, item.Name) && EqualityComparer<int>.Default.Equals(this.Count, item.Count) && EqualityComparer<Item?>.Default.Equals(this.Child, item.Child);
     public override int GetHashCode()
     {
         int hash = 17;
-        hash = unchecked(hash * 31 + EqualityComparer<string?>.Default.GetHashCode(Name!));
-        hash = unchecked(hash * 31 + EqualityComparer<int>.Default.GetHashCode(Count!));
-        hash = unchecked(hash * 31 + EqualityComparer<Item?>.Default.GetHashCode(Child!));
+        hash = unchecked(hash * 31 + EqualityComparer<string?>.Default.GetHashCode(this.Name!));
+        hash = unchecked(hash * 31 + EqualityComparer<int>.Default.GetHashCode(this.Count!));
+        hash = unchecked(hash * 31 + EqualityComparer<Item?>.Default.GetHashCode(this.Child!));
         return hash;
     }
     }

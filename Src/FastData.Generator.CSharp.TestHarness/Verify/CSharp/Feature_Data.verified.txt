@@ -26,14 +26,14 @@ internal static class LookupTable
             this.fdField2 = fdField2;
             this.fdField3 = fdField3;
         }
-    public override bool Equals(object? other) => other is fdRecord0 item && EqualityComparer<int>.Default.Equals(fdField0, item.fdField0) && EqualityComparer<string?>.Default.Equals(fdField1, item.fdField1) && EqualityComparer<double>.Default.Equals(fdField2, item.fdField2) && EqualityComparer<bool>.Default.Equals(fdField3, item.fdField3);
+    public override bool Equals(object? other) => other is fdRecord0 item && EqualityComparer<int>.Default.Equals(this.fdField0, item.fdField0) && EqualityComparer<string?>.Default.Equals(this.fdField1, item.fdField1) && EqualityComparer<double>.Default.Equals(this.fdField2, item.fdField2) && EqualityComparer<bool>.Default.Equals(this.fdField3, item.fdField3);
     public override int GetHashCode()
     {
         int hash = 17;
-        hash = unchecked(hash * 31 + EqualityComparer<int>.Default.GetHashCode(fdField0!));
-        hash = unchecked(hash * 31 + EqualityComparer<string?>.Default.GetHashCode(fdField1!));
-        hash = unchecked(hash * 31 + EqualityComparer<double>.Default.GetHashCode(fdField2!));
-        hash = unchecked(hash * 31 + EqualityComparer<bool>.Default.GetHashCode(fdField3!));
+        hash = unchecked(hash * 31 + EqualityComparer<int>.Default.GetHashCode(this.fdField0!));
+        hash = unchecked(hash * 31 + EqualityComparer<string?>.Default.GetHashCode(this.fdField1!));
+        hash = unchecked(hash * 31 + EqualityComparer<double>.Default.GetHashCode(this.fdField2!));
+        hash = unchecked(hash * 31 + EqualityComparer<bool>.Default.GetHashCode(this.fdField3!));
         return hash;
     }
     }
@@ -47,12 +47,12 @@ internal static class LookupTable
             this.fdField0 = fdField0;
             this.fdField1 = fdField1;
         }
-    public override bool Equals(object? other) => other is fdRecord1 item && EqualityComparer<fdRecord0?>.Default.Equals(fdField0, item.fdField0) && EqualityComparer<ushort>.Default.Equals(fdField1, item.fdField1);
+    public override bool Equals(object? other) => other is fdRecord1 item && EqualityComparer<fdRecord0?>.Default.Equals(this.fdField0, item.fdField0) && EqualityComparer<ushort>.Default.Equals(this.fdField1, item.fdField1);
     public override int GetHashCode()
     {
         int hash = 17;
-        hash = unchecked(hash * 31 + EqualityComparer<fdRecord0?>.Default.GetHashCode(fdField0!));
-        hash = unchecked(hash * 31 + EqualityComparer<ushort>.Default.GetHashCode(fdField1!));
+        hash = unchecked(hash * 31 + EqualityComparer<fdRecord0?>.Default.GetHashCode(this.fdField0!));
+        hash = unchecked(hash * 31 + EqualityComparer<ushort>.Default.GetHashCode(this.fdField1!));
         return hash;
     }
     }

@@ -37,6 +37,13 @@ public sealed class CSharpHarnessBackend : HarnessBackend
     protected override string Wrap(string members, bool benchmark) => $$"""
                                                                         internal static class Harness
                                                                         {
+                                                                        private static bool StructuralEquals<T>(T[]? left, T[]? right, System.Func<T, T, bool> equal)
+                                                                        {
+                                                                            if (System.Object.ReferenceEquals(left, right)) return true;
+                                                                            if (left is null || right is null || left.Length != right.Length) return false;
+                                                                            for (int i = 0; i < left.Length; i++) if (!equal(left[i], right[i])) return false;
+                                                                            return true;
+                                                                        }
                                                                         {{Indent(members)}}
                                                                             public static int Main(string[] args) => {{(benchmark ? "Run(long.Parse(args[0]), long.Parse(args[1]), long.Parse(args[2]))" : "Run()")}};
                                                                         }
@@ -68,11 +75,21 @@ public sealed class CSharpHarnessBackend : HarnessBackend
         };
     }
 
-    protected override string ValueEquals(SourceEmitter emitter, IrType type, string left, string right)
+    protected override string ValueEquals(SourceEmitter emitter, IrType type, string left, string right) => ContentEquals(emitter, type, left, right, 0);
+
+    private string ContentEquals(SourceEmitter emitter, IrType type, string left, string right, int depth)
     {
         ArgumentNullException.ThrowIfNull(type);
         if (type.IsFloatingPoint)
             return $"({FloatingBits(type, left)} == {FloatingBits(type, right)})";
+
+        if (type.Kind == IrTypeKind.Array || (type == IrType.String && emitter.Type(type).StartsWith("byte[]", StringComparison.Ordinal)))
+        {
+            string a = "a" + depth;
+            string b = "b" + depth;
+            string element = type.Kind == IrTypeKind.Array ? ContentEquals(emitter, type.ElementType!, a, b, depth + 1) : $"{a} == {b}";
+            return $"StructuralEquals({left}, {right}, ({a}, {b}) => {element})";
+        }
 
         return type.Kind == IrTypeKind.Record ? $"object.Equals({left}, {right})" : base.ValueEquals(emitter, type, left, right);
     }
@@ -90,19 +107,14 @@ public sealed class CSharpHarnessBackend : HarnessBackend
         if (keyed)
         {
             string valueType = emitter.Type(lookup.ValueType!);
-            string equals = lookup.ValueType == IrType.String ? new CSharpText(emitter.Lookup.Encoding).Equal("value", "expected") : "value == expected";
-            if (lookup.ValueType!.Kind == IrTypeKind.Record)
-                equals = "object.Equals(value, expected)";
-
-            if (lookup.ValueType.IsFloatingPoint)
-                equals = ValueEquals(emitter, lookup.ValueType, "value", "expected");
+            string equals = ValueEquals(emitter, lookup.ValueType!, "value", "expected");
 
             writer.Line($"""
                          private static bool Matches({keyType} key, {valueType} expected) =>
                              LookupTable.TryLookup(key, out {valueType} value) && {equals};
                          """);
 
-            if (lookup.ValueType.IsFloatingPoint)
+            if (lookup.ValueType!.IsFloatingPoint)
                 writer.Line($"private static bool MatchesBits({keyType} key, {(lookup.ValueType == IrType.F32 ? "uint" : "ulong")} expected) => LookupTable.TryLookup(key, out {valueType} value) && {FloatingBits(lookup.ValueType, "value")} == expected;");
         }
 
