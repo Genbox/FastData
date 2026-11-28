@@ -27,7 +27,12 @@ public sealed class IrObjectConverter(IrProgramBuilder? program, IReadOnlyDictio
             return IrClrConverter.FromClrType(Enum.GetUnderlyingType(type));
 
         if (type.IsArray)
+        {
+            if (!type.IsSZArray)
+                throw new NotSupportedException("Only one-dimensional, zero-based CLR arrays can be captured.");
+
             return IrType.ArrayOf(TypeOf(type.GetElementType()!));
+        }
 
         if (type.IsPrimitive || type == typeof(string))
             return IrClrConverter.FromClrType(type);
@@ -68,10 +73,23 @@ public sealed class IrObjectConverter(IrProgramBuilder? program, IReadOnlyDictio
         if (ir.Kind == IrTypeKind.Array)
         {
             Array array = (Array)value;
+            if (array.Rank != 1 || array.GetLowerBound(0) != 0)
+                throw new NotSupportedException("Only one-dimensional, zero-based CLR arrays can be captured.");
+
+            Type elementType = type.GetElementType()!;
+            if (elementType.IsEnum)
+            {
+                Type underlying = Enum.GetUnderlyingType(elementType);
+                Array converted = Array.CreateInstance(underlying, array.Length);
+                for (int i = 0; i < array.Length; i++)
+                    converted.SetValue(Convert.ChangeType(array.GetValue(i), underlying, CultureInfo.InvariantCulture), i);
+
+                return IrClrConverter.FromValue(converted, ir, encoding);
+            }
+
             if (ir.ElementType!.Kind != IrTypeKind.Record && ir.ElementType.Kind != IrTypeKind.Array)
                 return IrClrConverter.FromValue(array, ir, encoding);
 
-            Type elementType = type.GetElementType()!;
             return new IrArrayLiteral(ir.ElementType, array.Cast<object?>().Select(item => Capture(item, elementType, encoding, depth + 1)).ToArray());
         }
 

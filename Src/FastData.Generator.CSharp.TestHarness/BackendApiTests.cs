@@ -52,4 +52,16 @@ public class BackendApiTests
         Assert.True((bool)type.GetMethod("TryLookup")!.Invoke(null, arguments)!);
         Assert.Equal(50, arguments[1]);
     }
+
+    [Fact]
+    public void ArrayBackedEnumValuesKeepTheirUnderlyingValues()
+    {
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
+        string source = FastDataGenerator.GenerateKeyed(new[] { 2, 5 }, new[] { DayOfWeek.Monday, DayOfWeek.Friday },
+            new NumericDataConfig { StructureTypeOverride = StructureType.Array }, generator).Source;
+        Type type = CompilationHelper.GetAssembly(source, true).GetType("Lookup")!;
+        object?[] arguments = [5, null];
+        Assert.True((bool)type.GetMethod("TryLookup")!.Invoke(null, arguments)!);
+        Assert.Equal((int)DayOfWeek.Friday, arguments[1]);
+    }
 }
