@@ -36,7 +36,8 @@ internal static class HashBenchmark
 
         if (cfg.ProjectionAnalyzerConfig != null)
         {
-            ProjectionAnalyzer pa = new ProjectionAnalyzer(props, cfg.ProjectionAnalyzerConfig, sim, ignoreCase);
+            HashData.CollisionLayout? layout = cfg.Selection == StringHashSelection.CostModel && structureSettings != null ? HashData.GetSelectionLayout(data.Length, structureSettings) : null;
+            ProjectionAnalyzer pa = new ProjectionAnalyzer(props, cfg.ProjectionAnalyzerConfig, sim, ignoreCase, layout);
             if (pa.IsAppropriate())
                 candidates.AddRange(pa.GetCandidates(data));
         }

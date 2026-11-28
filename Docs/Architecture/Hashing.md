@@ -164,7 +164,7 @@ FastData validates these options more strictly than the gperf CLI. Invalid negat
 
 **Which bytes to read.** Use the widest of 1, 2, 4, or 8 bytes that fits the shortest key and covers at least one encoding unit. Variable-length keys also allow end-relative offsets and key length. Pick up to `MaxReads` reads that best split ambiguous keys, then drop redundant columns.
 
-**How to mix them.** The selected values are folded into one 64-bit value with the first combine that keeps distinct tuples distinct: `rotl(hash, r) ^ value` for a fixed list of rotations (`r = 0` is a plain xor), then `(hash * K) ^ value`. The result goes through a ladder of finalizers, cheapest first:
+**How to mix them.** Try XOR with rotations, then XOR with multiplication. With a cost-model layout, score alternate combines with and without a cheap XOR shift. Run the full finalizer search for the original and best bare alternate.
 
 * none.
 * `hash ^ (hash >> s)`.
@@ -172,7 +172,7 @@ FastData validates these options more strictly than the gperf CLI. Invalid negat
 * `hash ^= hash >> 32; hash *= K; hash ^= hash >> 32`.
 * the 64-bit Murmur3 finalizer.
 
-Each rung with a constant tries its values in a fixed order (up to `MaxMultipliers` multipliers from a SplitMix64 sequence), and a rung becomes a candidate only when it has fewer simulated collisions than every cheaper rung. The ladder stops at zero collisions. All of this runs over the columns as plain array loops; nothing is compiled during the search.
+Try finalizers by estimated cost until reaching the collision floor for the tuples and bucket layout. Keep improvements over cheaper choices and build IR only for finalists.
 
 A table that cannot be perfect is often served just as well by fewer reads, so each shorter prefix of the pick order is mixed and returned as well. The selector decides between them.
 
@@ -188,7 +188,6 @@ The fallback candidates are returned next to the best-effort ones, and the selec
 Limits:
 
 * fixed reads are confined to the shortest key, so a dataset with one very short key leaves little to read and goes straight to the looped fallback. There are no guarded reads beyond the minimum length.
-* simulated collisions use the same bucket count as the other analyzers, not the final table size.
 
 ## IR Hash Builder
 

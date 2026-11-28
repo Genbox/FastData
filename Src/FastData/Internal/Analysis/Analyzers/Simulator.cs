@@ -11,6 +11,7 @@ internal sealed class Simulator
     private readonly int _capacity;
     // The token identifies scores from these keys without keeping the simulator alive with the candidate.
     private readonly object _compiledScoreOwner = new object();
+    private Dictionary<(Candidate Candidate, HashData.CollisionLayout Layout), int>? _collisionCounts;
 
     internal Simulator(ReadOnlySpan<string> data, GeneratorEncoding encoding, int capacityFactor = 1)
     {
@@ -48,6 +49,12 @@ internal sealed class Simulator
 
     internal Candidate RunBatch(IStringHash stringHash, int collisions, Func<HashProgram, double>? extraFitness = null) => Finish(stringHash, stringHash.GetProgram(), extraFitness, collisions, null);
 
+    internal void RememberCollisions(Candidate candidate, HashData.CollisionLayout layout, int collisions)
+    {
+        _collisionCounts ??= new Dictionary<(Candidate, HashData.CollisionLayout), int>();
+        _collisionCounts[(candidate, layout)] = collisions;
+    }
+
     internal int CountCollisions(IHashEvaluator evaluator) => evaluator.CountCollisions(EncodedData, _buckets);
 
     /// <summary>Counts bucket collisions for hash codes that were computed outside the simulator, in key order.</summary>
@@ -55,6 +62,9 @@ internal sealed class Simulator
 
     internal int CountCollisions(Candidate candidate, HashData.CollisionLayout layout)
     {
+        if (_collisionCounts?.TryGetValue((candidate, layout), out int collisions) == true)
+            return collisions;
+
         if (layout.BaseSize == _capacity && layout.RoundedSize == _capacity && candidate.HasCompiledScoreFrom(_compiledScoreOwner))
             return candidate.Collisions;
 
