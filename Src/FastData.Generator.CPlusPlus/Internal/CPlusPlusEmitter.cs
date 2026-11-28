@@ -71,7 +71,7 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
                                            };
                                            """, $"std::span{{{data.Name}Storage}}"),
             IrRecordLiteral record => ($"inline static const {_recordPrefix + Lookup.Records[record.RecordId.Value].Name} {data.Name}Storage = {Initializer(record)};", $"&{data.Name}Storage"),
-            _ => ("", Initializer(data.Value))
+            _ => ("", Initializer(data))
         };
 
         string declaration = $"inline static {Type(data.Type)} const {data.Name} = {initializer};";

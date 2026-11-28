@@ -16,6 +16,8 @@ Batch scoring retains the concrete evaluator through the key loop. Full-tail, fi
 
 The context and core configuration are lowered into a portable `FastDataProgram`. Its contract describes membership, values, enumeration, direct storage, and exported constants. Preparation resolves builtin implementations and gives records, fields, data, and functions stable target names. C#, C++20, and Rust emitters render that prepared contract.
 
+Storage preparation visits shared expressions once and names text longer than 4,096 UTF-16 units. Private backing keeps embedded copies independent.
+
 Core owns structure selection, hashes, early exits, storage facts, and source-value nullability. Public CLR properties become named IR model records. Internal storage records are separate from user models, allowing C# to emit hash entries as inline structs. Renderers own syntax, configured public API shape, literals, and target-specific operations.
 
 There are no template-based language backends. See [CreatingGenerators.md](../Development/CreatingGenerators.md) for backend authoring and [IR migration](../Development/IrMigration.md) for consumer and harness commands.

@@ -1,4 +1,5 @@
 using Genbox.FastData.Generator.Preparation;
+using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Generator.Prepared;
@@ -7,17 +8,19 @@ namespace Genbox.FastData.Generator.Prepared;
 public sealed class PreparedEmissionPlan
 {
     private readonly Dictionary<IrLiteral, string> _references;
+    private readonly Dictionary<IrStringLiteral, string> _textReferences;
 
-    internal PreparedEmissionPlan(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions, Dictionary<IrLiteral, string> references)
+    internal PreparedEmissionPlan(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions, Dictionary<IrLiteral, string> references, Dictionary<IrStringLiteral, string> textReferences)
     {
         Data = data;
         Functions = functions;
         _references = references;
+        _textReferences = textReferences;
     }
 
     public IReadOnlyList<PreparedData> Data { get; }
     public IReadOnlyList<PreparedFunction> Functions { get; }
-    public string? Reference(IrLiteral literal) => _references.TryGetValue(literal, out string? name) ? name : null;
+    public string? Reference(IrLiteral literal) => literal is IrStringLiteral text ? _textReferences.GetValueOrDefault(text) : _references.GetValueOrDefault(literal);
 
     public static PreparedEmissionPlan Create(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions) => DataPreparation.Build(data, functions);
 }

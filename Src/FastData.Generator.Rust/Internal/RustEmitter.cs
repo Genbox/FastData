@@ -8,7 +8,7 @@ using static Genbox.FastData.Generator.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.Rust.Internal;
 
-internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new RustLiterals(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_", literal => context.Plan.Reference(literal) is {} name ? "Self::" + name : null))
+internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new RustLiterals(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_", literal => context.Plan.Reference(literal) is {} name ? "Self::" + ExportName(name) : null))
 {
     private readonly RustText _text = new RustText(context.Lookup.Encoding);
     private readonly RustTypes _types = new RustTypes(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_");
@@ -89,7 +89,7 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
                     """;
         }
 
-        return $"{declaration} = {Initializer(data.Value)};";
+        return $"{declaration} = {Initializer(data)};";
     }
 
     protected override string Parameter(string name, IrType type) => $"mut {name}: {_types.Type(type, "'a")}";

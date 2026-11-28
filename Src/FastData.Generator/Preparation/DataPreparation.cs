@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Generator.Prepared;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -5,11 +6,15 @@ using Genbox.FastData.Library.Ir.Visiting;
 
 namespace Genbox.FastData.Generator.Preparation;
 
-/// <summary>Names aggregate literals and orders their storage before the declarations that use them.</summary>
+/// <summary>Names aggregate and large text literals and orders their declarations by dependency.</summary>
 internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements) : IrWalker
 {
+    private const int InlineTextLimit = 4096;
     private readonly List<PreparedData> _declarations = [];
     private readonly Dictionary<IrLiteral, string> _names = new Dictionary<IrLiteral, string>();
+    private readonly Dictionary<IrStringLiteral, string> _textReferences = new Dictionary<IrStringLiteral, string>(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<IrExpression> _visited = new HashSet<IrExpression>(ReferenceEqualityComparer.Instance);
+    private List<PreparedData>? _textStorage;
     private int _next;
 
     private void Add(PreparedData data)
@@ -41,12 +46,50 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
         foreach (PreparedFunction function in functions)
             preparation.Visit(function.Function);
 
-        return new PreparedEmissionPlan(preparation._declarations, functions, preparation._names);
+        // Embedded text owns private storage. Otherwise the first named declaration owns the payload.
+        foreach (PreparedData declaration in data)
+        {
+            if (declaration.Value is IrStringLiteral { Value.Length: > InlineTextLimit } text)
+                preparation.BindText(text, declaration.Name);
+        }
+
+        // An embedded use can be discovered after an explicit declaration of the same text.
+        if (preparation._textStorage is {} textStorage)
+            preparation._declarations.InsertRange(0, textStorage);
+
+        return new PreparedEmissionPlan(preparation._declarations, functions, preparation._names, preparation._textReferences);
+    }
+
+    public override void Visit(IrExpression expression)
+    {
+        if (expression is IrVariableExpression or IrDataExpression or (IrLiteral and not (IrArrayLiteralBase or IrRecordLiteral or IrStringLiteral { Value.Length: > InlineTextLimit })) || !_visited.Add(expression))
+            return;
+
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+        base.Visit(expression);
     }
 
     public override void VisitLiteral(IrLiteral literal)
     {
-        if (literal is IrArrayLiteralBase or IrRecordLiteral && !_names.ContainsKey(literal))
+        if (literal is IrStringLiteral { Value.Length: > InlineTextLimit } text)
+            BindText(text);
+        else if (literal is IrArrayLiteralBase or IrRecordLiteral && !_names.ContainsKey(literal))
             Add(new PreparedData(PreparedNames.Name("fdLiteral", _next++), literal));
+    }
+
+    private void BindText(IrStringLiteral text, string? declarationName = null)
+    {
+        if (_textReferences.ContainsKey(text))
+            return;
+
+        if (!_names.TryGetValue(text, out string? name))
+        {
+            name = declarationName ?? PreparedNames.Name("fdLiteral", _next++);
+            _names.Add(text, name);
+            if (declarationName == null)
+                (_textStorage ??= []).Add(new PreparedData(name, text));
+        }
+
+        _textReferences.Add(text, name);
     }
 }

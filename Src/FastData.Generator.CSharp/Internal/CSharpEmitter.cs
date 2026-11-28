@@ -1,3 +1,4 @@
+using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Emission;
 using Genbox.FastData.Generator.Operations;
 using Genbox.FastData.Generator.Prepared;
@@ -9,11 +10,18 @@ using static Genbox.FastData.Generator.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.CSharp.Internal;
 
-internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new CSharpLiterals(context.Lookup.Records, context.Lookup.Encoding, context.Plan.Reference, context.CustomExpression == null ? "" : config.ClassName + "."))
+internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new CSharpLiterals(context.Lookup.Records, context.Lookup.Encoding, literal => Reference(context, literal), context.CustomExpression == null ? "" : config.ClassName + "."))
 {
     private readonly CSharpText _text = new CSharpText(context.Lookup.Encoding);
     private string Declaration => config.ClassType switch { ClassType.Static => "static class", ClassType.Struct => "partial struct", _ => "partial class" };
     private string PublicModifier => config.ClassType == ClassType.Static ? "static " : "";
+
+    private static string? Reference(EmissionContext context, IrLiteral literal)
+    {
+        string? name = context.Plan.Reference(literal);
+        // Each inline byte string previously produced a fresh array. Keep the private backing array isolated.
+        return name != null && literal is IrStringLiteral && context.Lookup.Encoding != GeneratorEncoding.Utf16CodeUnits ? $"((byte[]){name}.Clone())" : name;
+    }
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new CSharpEmitter(config, context);
 
@@ -135,7 +143,8 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     protected override string Data(PreparedData data)
     {
         string visibility = data.Exported ? "public" : "private";
-        string modifier = data.Exported && CSharpLiterals.IsConstant(data.Value, Lookup.Encoding) ? "const" : "static readonly";
+        bool canUseConstant = data.Exported || (data.Value is IrStringLiteral && LiteralReference(data.Value) == data.Name);
+        string modifier = canUseConstant && CSharpLiterals.IsConstant(data.Value, Lookup.Encoding) ? "const" : "static readonly";
         string declaration = $"{visibility} {modifier} {Type(data.Type)} {data.Name}";
 
         if (data.Value is IrArrayLiteralBase { Count: > 8 } array)
@@ -148,7 +157,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                      """;
         }
 
-        return $"{declaration} = {Initializer(data.Value)};";
+        return $"{declaration} = {Initializer(data)};";
     }
 
     protected override string Local(string name, IrType type) => $"{Type(type)} {name} = default!;";

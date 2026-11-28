@@ -25,7 +25,11 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
 
     public string Type(IrType type) => literals.Type(type);
     public string Literal(IrLiteral literal) => literals.Literal(literal);
+    protected string? LiteralReference(IrLiteral literal) => Plan.Reference(literal);
     protected string Initializer(IrLiteral literal) => literals.Initializer(literal);
+
+    // Explicit declarations with an extracted text value initialize from its backing declaration.
+    protected string Initializer(PreparedData data) => data.Value is IrStringLiteral && LiteralReference(data.Value) is {} name && name != data.Name ? Literal(data.Value) : Initializer(data.Value);
 
     /// <summary>Renders data storage in dependency order at the requested indentation.</summary>
     public string DataDeclarations(int indent = 0) => JoinLines(RenderDataDeclarations(Plan.Data), indent);
