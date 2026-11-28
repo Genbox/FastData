@@ -7,6 +7,7 @@ public sealed class IrOptimizerOptions
 {
     internal bool FuseAdjacentReturns { get; init; }
     internal bool RotateBitmapIndexes { get; init; }
+    internal IrFunctionId? BitmapTrailingZeroCount { get; init; }
     internal IrSerialHashReadBuiltins? SerialHashReads { get; init; }
     internal bool XorUnitBitmap { get; init; }
     internal IrShortAsciiPrefixBuiltins? ShortAsciiPrefixBuiltins { get; init; }

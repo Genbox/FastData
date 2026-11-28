@@ -8,6 +8,7 @@ using Genbox.FastData.Generator.Prepared;
 using Genbox.FastData.Generator.Validation;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -52,7 +53,8 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
             throw new ArgumentException("Frontend and backend text encodings must match.", nameof(config));
 
         LoweredLookup lowered = ContextLowerer.Lower<TKey, TValue>(config, context, TextEncoding);
-        return Prepare(lowered, config.StructureType.ToString(), frontendLookup: true, optimizeEarlyExits: config.EarlyExits.Optimize);
+        bool optimizeBitmapCursor = context is BitSetContext<TValue> { HasOccupancy: true };
+        return Prepare(lowered, config.StructureType, optimizeEarlyExits: config.EarlyExits.Optimize, optimizeBitmapCursor: optimizeBitmapCursor);
     }
 
     /// <summary>Prepares a validated lookup using the target's text encoding and builtin support.</summary>
@@ -61,11 +63,12 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         if (lookup.Program.TextEncoding != TextEncoding)
             throw new ArgumentException("Program and backend text encodings must match.", nameof(lookup));
 
-        return Prepare(new LoweredLookup(lookup, null, null), "Custom");
+        return Prepare(new LoweredLookup(lookup, null, null));
     }
 
-    private PreparedLookup Prepare(LoweredLookup lowered, string structureName, bool frontendLookup = false, bool optimizeEarlyExits = false)
+    private PreparedLookup Prepare(LoweredLookup lowered, StructureType? frontendStructure = null, bool optimizeEarlyExits = false, bool optimizeBitmapCursor = false)
     {
+        bool frontendLookup = frontendStructure.HasValue;
         IrProgram raw = lowered.Lookup.Program;
         List<IrCallable>? callables = null;
         if (lowered.EmissionFind is {} find)
@@ -75,6 +78,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         }
 
         IrShortAsciiPrefixBuiltins? prefix = optimizeEarlyExits ? PreparePrefixBuiltins(raw, ref callables) : null;
+        IrFunctionId? trailingZeroCount = optimizeBitmapCursor ? FindOrDeclareBuiltin(raw, IrBuiltinOperation.TrailingZeroCount, ref callables) : null;
         if (callables != null)
             raw = new IrProgram(callables.ToArray(), raw.Data, raw.Records, raw.TextEncoding);
 
@@ -82,6 +86,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         {
             FuseAdjacentReturns = optimizeEarlyExits,
             RotateBitmapIndexes = frontendLookup && lowered.Lookup.KeyType == IrType.String,
+            BitmapTrailingZeroCount = trailingZeroCount,
             XorUnitBitmap = optimizeEarlyExits,
             ShortAsciiPrefixBuiltins = prefix,
             BoundedBitmapMasks = optimizeEarlyExits,
@@ -93,10 +98,10 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 
         IrProgram optimized = IrOptimizer.Optimize(raw, options);
         FastDataProgram emissionLookup = FastDataValidator.Validate(optimized, lowered.Lookup.Contract);
-        IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix);
+        IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix, trailingZeroCount);
         (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) =
             FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins, unusedCallables);
-        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, structureName, Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, omitUnusedData: frontendLookup);
+        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, omitUnusedData: frontendLookup);
     }
 
     private static IrShortAsciiPrefixBuiltins? PreparePrefixBuiltins(IrProgram program, ref List<IrCallable>? callables)
@@ -134,13 +139,16 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         return null;
     }
 
-    private static HashSet<int>? UnusedCallables(IrProgram program, IrShortAsciiPrefixBuiltins? prefix)
+    private static HashSet<int>? UnusedCallables(IrProgram program, IrShortAsciiPrefixBuiltins? prefix, IrFunctionId? trailingZeroCount)
     {
-        if (prefix == null)
+        if (prefix == null && trailingZeroCount == null)
             return null;
 
         // Keep callable IDs in the IR while omitting declarations left unused by a rewrite.
         HashSet<int> unused = prefix is {} builtins ? [builtins.Length.Value, builtins.UnitAt.Value, builtins.EqualsAt.Value, builtins.ReadU16.Value] : [];
+
+        if (trailingZeroCount is {} bitmap)
+            unused.Add(bitmap.Value);
 
         CallableReferences references = new CallableReferences(unused);
         foreach (IrFunction function in program.Callables.OfType<IrFunction>())

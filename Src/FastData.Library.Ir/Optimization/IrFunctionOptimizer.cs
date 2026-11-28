@@ -42,6 +42,9 @@ internal sealed class IrFunctionOptimizer
         if (_context.Options.FuseAdjacentReturns)
             body = IrAdjacentReturnFusion.Rewrite(body);
 
+        if (_context.Options.BitmapTrailingZeroCount is {} trailingZeroCount)
+            body = IrBitmapCursor.Rewrite(body, _context, trailingZeroCount, Temporary);
+
         if (_context.Options.SerialHashReads is {} reads)
             body = IrSerialHashLoop.Rewrite(body, reads, Temporary);
 

@@ -120,6 +120,23 @@ public class StructureLoweringTests
     }
 
     [Theory]
+    [InlineData(63, 0)]
+    [InlineData(64, 1)]
+    public void BitSetOccupancyUsesAnArrayWhenTheRangeSpansMultipleWords(int offset, int arrayCount)
+    {
+        int[] keys = [-32, -32 + offset];
+        PreparingGenerator generator = new PreparingGenerator();
+        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BitSet }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        Assert.Equal(arrayCount, lookup.Program.Data.Count(static data => data.Name == "bitset"));
+        Assert.Equal(new IrI32Literal(0), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[0])));
+        Assert.Equal(new IrI32Literal(offset), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[1])));
+        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[1] - 1)));
+    }
+
+    [Theory]
     [InlineData(2f)]
     [InlineData(1.5f)]
     public void SparsePerfectHashTableRejectsAbsentKeyMatchingEmptySlotFiller(float factor)

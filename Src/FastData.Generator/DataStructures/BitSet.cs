@@ -15,13 +15,24 @@ internal static class BitSet<TKey, TValue>
         NumericGeneratorConfig numeric = (NumericGeneratorConfig)lowering.Config;
         TKey min = (TKey)numeric.Constants.MinValue;
         ulong span = unchecked(ToUnsigned((TKey)numeric.Constants.MaxValue) - ToUnsigned(min));
-        IrDataId? bits = context.HasOccupancy ? lowering.Builder.Program.AddData("bitset", IrClrConverter.FromValue(context.BitSet)) : null;
+        bool singleWord = context.BitSet.Length == 1;
+        IrExpression? bits = null;
+        if (context.HasOccupancy)
+        {
+            IrLiteral words = IrClrConverter.FromValue(context.BitSet);
+            bits = singleWord ? words : Read(lowering.Builder.Program.AddData("bitset", words));
+        }
+
         lowering.AddValues(context.Values, !context.HasOccupancy);
 
-        IrExpression BitIsSet(IrExpression bit) => NotEqual(Binary(BinaryOperation.And, Index(Read(bits.Value),
-                    Convert(IrType.I32, Binary(BinaryOperation.ShiftRight, bit, I32(6)))),
-                Binary(BinaryOperation.ShiftLeft, U64(1), Convert(IrType.I32, Binary(BinaryOperation.And, bit, U64(63))))),
-            U64(0));
+        IrExpression BitIsSet(IrExpression bit)
+        {
+            IrExpression withinWord = And(bit, U64(63));
+            // A one-word array covers the low six bits. Encode that bound even for raw cursor calls.
+            IrExpression wordIndex = Int(ShiftRight(singleWord ? withinWord : bit, I32(6)));
+            IrExpression word = Index(bits!, wordIndex);
+            return NotEqual(And(word, ShiftLeft(U64(1), Int(withinWord))), U64(0));
+        }
 
         // Positions are key offsets from the minimum key.
         IrFunctionId next = lowering.Enumeration.AddNext((long)span, bits == null ? null : p => BitIsSet(Convert(IrType.U64, p)));

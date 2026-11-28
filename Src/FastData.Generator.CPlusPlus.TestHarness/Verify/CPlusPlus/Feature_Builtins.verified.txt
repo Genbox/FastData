@@ -229,24 +229,9 @@ class LookupTable
     {
         return fdFunction19(fdVariable0);
     }
-    static std::int32_t fdFunction21(std::uint64_t fdVariable0)
-    {
-        std::int32_t fdVariable1{};
-        if ((fdVariable0 == 0ULL))
-        {
-            return static_cast<std::int32_t>(64);
-        }
-        fdVariable1 = static_cast<std::int32_t>(0);
-        while (((fdVariable0 & 1ULL) == 0ULL))
-        {
-            fdVariable0 = (fdVariable0 >> static_cast<std::int32_t>(1));
-            fdVariable1 = (fdVariable1 + static_cast<std::int32_t>(1));
-        }
-        return fdVariable1;
-    }
     static std::int32_t fdFunction22(std::uint64_t fdVariable0)
     {
-        return fdFunction21(fdVariable0);
+        return static_cast<std::int32_t>(std::countr_zero<std::uint64_t>(fdVariable0));
     }
     static bool fdFunction23(std::optional<std::u8string_view> fdVariable0, std::int32_t fdVariable1, std::optional<std::u8string_view> fdVariable2)
     {

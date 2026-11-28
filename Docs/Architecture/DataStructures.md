@@ -83,7 +83,7 @@ For integral keys up to 32 bits, the emitted search advances the binary-search i
 * Complexity: O(1)
 * Compressed: Yes: `64 * ceil(R / 64)` bits, where `R = (max - min) + 1`
 
-`BitSet` maps a key to a bit position inside the observed numeric range. With values, the generated table also stores a dense value array indexed by numeric offset, but value memory is not included in the formula above. Consecutive key/value datasets omit the occupancy bitmap and use embedded range bounds.
+`BitSet` maps keys to positions in the observed range. Shared IR folds one-word occupancy loads to a mask. Keyed tables store values by numeric offset, outside the space estimate above. Consecutive keyed ranges omit occupancy storage. A bounded sparse cursor uses trailing-zero counts to scan whole words, with density limits of one quarter for one word and one eighth for multiple words.
 
 ## BloomFilter
 

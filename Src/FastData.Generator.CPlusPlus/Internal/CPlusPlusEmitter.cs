@@ -167,7 +167,11 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
     protected override string IndexAccess(string collection, string index) => $"(*({collection}))[{index}]";
     protected override string FieldAccess(string receiver, IrFieldId field) => $"({receiver})->{Lookup.FieldName(field)}";
     protected override string NullCheck(string operand, bool isNull) => $"({(isNull ? "!" : "")}static_cast<bool>({operand}))";
-    protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => _text.Call(operation, arguments);
+    protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => operation switch
+    {
+        IrBuiltinOperation.TrailingZeroCount => $"static_cast<std::int32_t>(std::countr_zero<std::uint64_t>({arguments[0]}))",
+        _ => _text.Call(operation, arguments)
+    };
 
     protected override string FormatExpression(IrExpression expression, Func<IrExpression, string> render) => expression switch
     {

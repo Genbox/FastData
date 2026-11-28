@@ -7,7 +7,7 @@ namespace Genbox.FastData.Generator.CPlusPlus;
 
 public sealed class CPlusPlusCodeGenerator(CodeGeneratorConfig config) : CodeGenerator(config)
 {
-    public override IrBuiltinOperation SupportedBuiltins => IrBuiltins.Required;
+    public override IrBuiltinOperation SupportedBuiltins => IrBuiltins.Required | IrBuiltinOperation.TrailingZeroCount;
 
     protected override SourceEmitter CreateEmitter(PreparedLookup lookup) => new CPlusPlusEmitter(Config, new EmissionContext(lookup));
 }
