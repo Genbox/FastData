@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.ExceptionServices;
-using System.Security.Cryptography;
 using System.Text;
 using Genbox.FastData.SourceGenerator.Attributes;
 using JetBrains.Annotations;
@@ -64,7 +63,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
                 throw new InvalidOperationException("Unknown object type: " + item.GetType().Name);
 
             string source = WorkerClient.Generate(combinedCfg.Request, spc.CancellationToken);
-            spc.AddSource(combinedCfg.Request.ClassName + ".g.cs", SourceText.From(source, Encoding.UTF8));
+            spc.AddSource("FastData-" + combinedCfg.IncrementalKey + ".g.cs", SourceText.From(source, Encoding.UTF8));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -125,7 +124,9 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
 
         string name = nameValue!;
 
-        if (!names.Add(name))
+        string? requestedNamespace = (string?)ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.Namespace)).Value.Value;
+        string identity = string.Join(".", (requestedNamespace ?? "").Split('.').Select(part => part.TrimStart('@'))) + "." + name.TrimStart('@');
+        if (!names.Add(identity))
             return CreateConfigurationDiagnostic(location, $"The name '{name}' is duplicated elsewhere");
 
         ImmutableArray<TypedConstant> keys = ad.ConstructorArguments[1].Values;
@@ -190,7 +191,6 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
         object? capabilityArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.RequiredCapability)).Value.Value;
         bool ignoreCase = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.IgnoreCase)).Value.Value is true;
         object? levelArg = ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.AnalysisLevel)).Value.Value;
-
         int structure = structureArg == null ? 0 : Convert.ToInt32(structureArg, CultureInfo.InvariantCulture);
 
         if (structure == (int)StructureType.BloomFilter)
@@ -212,7 +212,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             Keys = keysArr,
             Values = valueArr,
             ClassName = name,
-            Namespace = (string?)ad.NamedArguments.FirstOrDefault(x => x.Key == nameof(FastDataAttribute<int>.Namespace)).Value.Value,
+            Namespace = requestedNamespace,
             StructureType = structure,
             RequiredCapability = capabilityArg == null ? 0 : Convert.ToInt32(capabilityArg, CultureInfo.InvariantCulture),
             IgnoreCase = ignoreCase,
@@ -221,7 +221,7 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
             ClassType = classTypeArg == null ? (int)ClassType.Static : Convert.ToInt32(classTypeArg, CultureInfo.InvariantCulture)
         };
 
-        return new CombinedConfig(request, GetIncrementalKey(ad));
+        return new CombinedConfig(request);
     }
 
     /// <summary>Maps supported attribute key and value types to their runtime types.</summary>
@@ -244,44 +244,6 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
     };
 
     private static Diagnostic CreateConfigurationDiagnostic(Location? location, string message) => Diagnostic.Create(ConfigurationError, location, message);
-
-    private static string GetIncrementalKey(AttributeData attribute)
-    {
-        StringBuilder builder = new StringBuilder();
-        builder.Append(attribute.AttributeClass?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
-
-        foreach (TypedConstant argument in attribute.ConstructorArguments)
-            AppendTypedConstant(builder, argument);
-
-        foreach (KeyValuePair<string, TypedConstant> argument in attribute.NamedArguments.OrderBy(static x => x.Key, StringComparer.Ordinal))
-        {
-            builder.Append('|').Append(argument.Key);
-            AppendTypedConstant(builder, argument.Value);
-        }
-
-        byte[] payload = Encoding.UTF8.GetBytes(builder.ToString());
-
-        using SHA256 sha256 = SHA256.Create();
-        return Convert.ToBase64String(sha256.ComputeHash(payload));
-    }
-
-    private static void AppendTypedConstant(StringBuilder builder, TypedConstant constant)
-    {
-        builder.Append('|').Append(constant.Type?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
-
-        if (constant.Kind == TypedConstantKind.Array)
-        {
-            builder.Append('[').Append(constant.Values.Length);
-            foreach (TypedConstant item in constant.Values)
-                AppendTypedConstant(builder, item);
-
-            builder.Append(']');
-            return;
-        }
-
-        string value = Convert.ToString(constant.Value, CultureInfo.InvariantCulture) ?? "<null>";
-        builder.Append(':').Append(value.Length).Append(':').Append(value);
-    }
 
     private static bool AreEqualSymbols(ISymbol a, ISymbol? b)
     {

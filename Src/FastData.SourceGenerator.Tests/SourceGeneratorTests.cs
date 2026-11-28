@@ -2,11 +2,69 @@ using System.Globalization;
 using Genbox.FastData.Library.Testing.Helpers;
 using Genbox.FastData.SourceGenerator.Attributes;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Genbox.FastData.SourceGenerator.Tests;
 
 public class SourceGeneratorTests
 {
+    [Theory]
+    [InlineData("Catalog", "A", "Catalog", "B")]
+    [InlineData("Catalog", "A", "catalog", "A")]
+    [InlineData("@class", "A", "Catalog", "A")]
+    public void QualifiedIdentifiersProduceDistinctUsableTypes(string first, string firstNamespace, string second, string secondNamespace)
+    {
+        string input = $$"""
+                         using Genbox.FastData.SourceGenerator.Attributes;
+                         [assembly: FastData<int>("{{first}}", [1], Namespace = "{{firstNamespace}}")]
+                         [assembly: FastData<int>("{{second}}", [2], Namespace = "{{secondNamespace}}")]
+                         public static class Consumer
+                         {
+                             public static bool Read() => {{firstNamespace}}.{{first}}.Contains(1) && {{secondNamespace}}.{{second}}.Contains(2);
+                         }
+                         """;
+        string source = SourceGenHelper.RunSourceGenerator<FastDataSourceGenerator>(input, true, out Diagnostic[] compiler, out Diagnostic[] generator);
+        Assert.Empty(generator);
+        Assert.DoesNotContain(compiler, diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.Contains("class " + first, source, StringComparison.Ordinal);
+        Assert.Contains("class " + second, source, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IncrementalGenerationPreservesAttributeCodeUnits(bool characterValues)
+    {
+        string[] values = characterValues
+            ? ["\ud800", "\ud801", "\udc00", "\udc01", "\ufffd", "\ud800"]
+            : ["\ud800", "\ud801", "\udc00", "\udc01", "\ufffd", "\ud83d\ude00", "a\0b", "\ud800"];
+        string Source(string value)
+        {
+            string escaped = string.Concat(value.Select(character => "\\u" + ((int)character).ToString("X4", CultureInfo.InvariantCulture)));
+            string literal = characterValues ? "'" + escaped + "'" : "\"" + escaped + "\"";
+            return $$"""
+                     using Genbox.FastData.SourceGenerator.Attributes;
+                     [assembly: FastDataKeyValue<int, {{(characterValues ? "char" : "string")}}>("IncrementalLookup", [1], [{{literal}}], StructureType = StructureType.Array)]
+                     """;
+        }
+
+        CSharpCompilation compilation = CompilationHelper.CreateCompilation(Source(values[0]), false, typeof(FastDataSourceGenerator));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new FastDataSourceGenerator());
+        foreach (string value in values)
+        {
+            compilation = compilation.ReplaceSyntaxTree(Assert.Single(compilation.SyntaxTrees), CSharpSyntaxTree.ParseText(Source(value), cancellationToken: TestContext.Current.CancellationToken));
+            driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out System.Collections.Immutable.ImmutableArray<Diagnostic> diagnostics,
+                TestContext.Current.CancellationToken);
+            Assert.Empty(diagnostics);
+            Assert.DoesNotContain(output.GetDiagnostics(TestContext.Current.CancellationToken), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+            string source = Assert.Single(Assert.Single(driver.GetRunResult().Results).GeneratedSources).SourceText.ToString();
+            Type type = CompilationHelper.GetAssembly(source, false).GetType("IncrementalLookup")!;
+            object?[] arguments = [1, null];
+            Assert.True((bool)type.GetMethod("TryLookup")!.Invoke(null, arguments)!);
+            Assert.Equal(characterValues ? (object)value[0] : value, arguments[1]);
+        }
+    }
+
     // C# attributes are limited constants of the types included in .NET runtime.
     // For details, see https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/attributes#2224-attribute-parameter-types
 
@@ -43,17 +101,20 @@ public class SourceGeneratorTests
         Assert.Contains("StaticData", output, StringComparison.Ordinal); //It must contain the name we gave it
 
         //Compile the output to code and test
-        Func<string, bool> contains = CompilationHelper.GetDelegate<Func<string, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains"), false);
+        Func<string?, bool> contains = CompilationHelper.GetDelegate<Func<string?, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains"), false);
         Assert.True(contains("item1")); //It must return true for the 3 items we gave
         Assert.True(contains("item2"));
         Assert.True(contains("item3"));
         Assert.False(contains("dontexist"));
+        Assert.False(contains(null));
 
         TryLookupDelegate tryLookup = CompilationHelper.GetDelegate<TryLookupDelegate>(output, t => t[0], m => m.Single(x => x.Name == "TryLookup"), false);
         Assert.True(tryLookup("item1", out int value) && value == 1);
         Assert.True(tryLookup("item2", out value) && value == 2);
         Assert.True(tryLookup("item3", out value) && value == 3);
         Assert.False(tryLookup("dontexist", out value));
+        Assert.Equal(0, value);
+        Assert.False(tryLookup(null, out value));
         Assert.Equal(0, value);
     }
 
@@ -179,5 +240,5 @@ public class SourceGeneratorTests
         return output;
     }
 
-    private delegate bool TryLookupDelegate(string key, out int value);
+    private delegate bool TryLookupDelegate(string? key, out int value);
 }

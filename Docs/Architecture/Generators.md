@@ -26,7 +26,7 @@ There are no template-based language backends. See [CreatingGenerators.md](../De
 
 Generation, analyzer and language-generator configurations are immutable records. Use initializers for new configurations and `with` expressions to derive configurations from existing ones. `StructureType.Auto` selects a structure automatically. Advanced settings are typed properties, for example `new StructureSettings { HashTableCapacityFactor = 2f }`. Nested analyzer configurations share immutable defaults.
 
-FastData attributes request exact lookups and report a configuration diagnostic for a forced Bloom filter; approximate membership requires `DataConfig.AllowApproximation` in the runtime generation API.
+Source-generator incremental keys hash the serialized worker request, including the exact UTF-16 code units of attribute strings and characters. A semantic edit to those constants invalidates the cached generated source. FastData attributes request exact lookups and report a configuration diagnostic for a forced Bloom filter; approximate membership requires `DataConfig.AllowApproximation` in the runtime generation API.
 
 ## Reusable generation analysis
 
