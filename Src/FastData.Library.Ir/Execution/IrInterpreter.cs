@@ -14,13 +14,18 @@ namespace Genbox.FastData.Library.Ir.Execution;
 public sealed class IrInterpreter
 {
     private readonly IrExternalHandler? _externals;
+    private readonly IrExternalSlotHandler? _externalSlots;
     private readonly IrProgram _program;
 
     /// <summary>Creates an interpreter; <paramref name="externals" /> executes calls to external functions.</summary>
-    public IrInterpreter(IrProgram program, IrExternalHandler? externals = null)
+    public IrInterpreter(IrProgram program, IrExternalHandler? externals = null) : this(program, externals, null) { }
+
+    /// <summary>Creates an interpreter with a slot-aware external handler, which takes precedence over the declaration-only handler.</summary>
+    public IrInterpreter(IrProgram program, IrExternalHandler? externals, IrExternalSlotHandler? externalSlots)
     {
         _program = program;
         _externals = externals;
+        _externalSlots = externalSlots;
     }
 
     /// <summary>Calls a function with one value per parameter and returns its value.</summary>
@@ -163,6 +168,9 @@ public sealed class IrInterpreter
             return Call(function, arguments);
 
         IrExternalFunction external = (IrExternalFunction)callable;
+        if (_externalSlots != null)
+            return _externalSlots(call.FunctionId, external, arguments);
+
         IrExternalHandler handler = _externals ?? throw new IrExecutionException($"No handler executes external function '{external.Symbol}'.");
         return handler(external, arguments);
     }
