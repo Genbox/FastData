@@ -125,6 +125,13 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
                 writer.Close();
                 i += dispatch.Cases.Count - 1;
             }
+            else if (block.Statements[i] is IrLoopStatement { Condition: IrBoolLiteral { Value: true } } loop)
+            {
+                writer.Line("loop");
+                writer.Open();
+                WriteStatements(writer, loop.Body, variables, expression);
+                writer.Close();
+            }
             else
                 WriteStatement(writer, block.Statements[i], variables, expression);
         }
