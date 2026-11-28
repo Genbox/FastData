@@ -20,17 +20,13 @@ class LookupTable
         std::optional<std::u8string_view> fdField1;
         double fdField2;
         bool fdField3;
-        friend bool operator==(const fdRecord0& left, const fdRecord0& right) {
-            return (left.fdField0 == right.fdField0) && (left.fdField1 == right.fdField1) && (left.fdField2 == right.fdField2) && (left.fdField3 == right.fdField3);
-        }
+        friend bool operator==(const ::LookupTable::fdRecord0& left, const ::LookupTable::fdRecord0& right);
     };
     struct fdRecord1
     {
-        const fdRecord0* fdField0;
+        const ::LookupTable::fdRecord0* fdField0;
         std::uint16_t fdField1;
-        friend bool operator==(const fdRecord1& left, const fdRecord1& right) {
-            return ((!left.fdField0 || !right.fdField0) ? left.fdField0 == right.fdField0 : *left.fdField0 == *right.fdField0) && (left.fdField1 == right.fdField1);
-        }
+        friend bool operator==(const ::LookupTable::fdRecord1& left, const ::LookupTable::fdRecord1& right);
     };
     private:
     inline static const std::array<std::int8_t, 3> fdData0Storage =
@@ -93,24 +89,24 @@ class LookupTable
         std::optional<std::u8string_view>{std::u8string_view{u8"\x61\x6C\x70\x68\x61", 5}}, std::optional<std::u8string_view>{}, std::optional<std::u8string_view>{std::u8string_view{u8"", 0}}, std::optional<std::u8string_view>{std::u8string_view{u8"\xF0\x9F\x98\x80", 4}}
     };
     inline static std::optional<std::span<std::optional<std::u8string_view> const>> const fdData11 = std::span{fdData11Storage};
-    inline static const fdRecord0 fdLiteral1Storage = { static_cast<std::int32_t>(7), std::optional<std::u8string_view>{std::u8string_view{u8"\x73\x65\x76\x65\x6E", 5}}, std::bit_cast<double>(4602678819172646912ULL), true };
-    inline static const fdRecord0* const fdLiteral1 = &fdLiteral1Storage;
-    inline static const fdRecord1 fdLiteral0Storage = { fdLiteral1, static_cast<std::uint16_t>(3) };
-    inline static const fdRecord1* const fdLiteral0 = &fdLiteral0Storage;
-    inline static const fdRecord1 fdLiteral2Storage = { nullptr, static_cast<std::uint16_t>(65535) };
-    inline static const fdRecord1* const fdLiteral2 = &fdLiteral2Storage;
-    inline static const fdRecord0 fdLiteral4Storage = { static_cast<std::int32_t>(-1), std::optional<std::u8string_view>{}, std::bit_cast<double>(9223372036854775808ULL), false };
-    inline static const fdRecord0* const fdLiteral4 = &fdLiteral4Storage;
-    inline static const fdRecord1 fdLiteral3Storage = { fdLiteral4, static_cast<std::uint16_t>(0) };
-    inline static const fdRecord1* const fdLiteral3 = &fdLiteral3Storage;
-    inline static const std::array<const fdRecord1*, 4> fdData12Storage =
+    inline static const ::LookupTable::fdRecord0 fdLiteral1Storage = { static_cast<std::int32_t>(7), std::optional<std::u8string_view>{std::u8string_view{u8"\x73\x65\x76\x65\x6E", 5}}, std::bit_cast<double>(4602678819172646912ULL), true };
+    inline static const ::LookupTable::fdRecord0* const fdLiteral1 = &fdLiteral1Storage;
+    inline static const ::LookupTable::fdRecord1 fdLiteral0Storage = { fdLiteral1, static_cast<std::uint16_t>(3) };
+    inline static const ::LookupTable::fdRecord1* const fdLiteral0 = &fdLiteral0Storage;
+    inline static const ::LookupTable::fdRecord1 fdLiteral2Storage = { nullptr, static_cast<std::uint16_t>(65535) };
+    inline static const ::LookupTable::fdRecord1* const fdLiteral2 = &fdLiteral2Storage;
+    inline static const ::LookupTable::fdRecord0 fdLiteral4Storage = { static_cast<std::int32_t>(-1), std::optional<std::u8string_view>{}, std::bit_cast<double>(9223372036854775808ULL), false };
+    inline static const ::LookupTable::fdRecord0* const fdLiteral4 = &fdLiteral4Storage;
+    inline static const ::LookupTable::fdRecord1 fdLiteral3Storage = { fdLiteral4, static_cast<std::uint16_t>(0) };
+    inline static const ::LookupTable::fdRecord1* const fdLiteral3 = &fdLiteral3Storage;
+    inline static const std::array<const ::LookupTable::fdRecord1*, 4> fdData12Storage =
     {
         fdLiteral0,
         nullptr,
         fdLiteral2,
         fdLiteral3
     };
-    inline static std::optional<std::span<const fdRecord1* const>> const fdData12 = std::span{fdData12Storage};
+    inline static std::optional<std::span<const ::LookupTable::fdRecord1* const>> const fdData12 = std::span{fdData12Storage};
     static std::int32_t fdFunction0(std::int32_t fdVariable0)
     {
         if ((fdVariable0 == static_cast<std::int32_t>(0)))
@@ -358,3 +354,5 @@ class LookupTable
     public:
     static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
 };
+inline bool operator==(const ::LookupTable::fdRecord0& left, const ::LookupTable::fdRecord0& right) { return (left.fdField0 == right.fdField0) && (left.fdField1 == right.fdField1) && (left.fdField2 == right.fdField2) && (left.fdField3 == right.fdField3); }
+inline bool operator==(const ::LookupTable::fdRecord1& left, const ::LookupTable::fdRecord1& right) { return ((!left.fdField0 || !right.fdField0) ? left.fdField0 == right.fdField0 : *left.fdField0 == *right.fdField0) && (left.fdField1 == right.fdField1); }

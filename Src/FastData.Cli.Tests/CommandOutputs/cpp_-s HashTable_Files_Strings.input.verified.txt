@@ -20,21 +20,19 @@ class FastData
         std::optional<std::u8string_view> fdField0;
         std::int8_t fdField1;
         std::uint64_t fdField2;
-        friend bool operator==(const fdRecord0& left, const fdRecord0& right) {
-            return (left.fdField0 == right.fdField0) && (left.fdField1 == right.fdField1) && (left.fdField2 == right.fdField2);
-        }
+        friend bool operator==(const ::FastData::fdRecord0& left, const ::FastData::fdRecord0& right);
     };
     private:
-    inline static const fdRecord0 fdLiteral0Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}}, static_cast<std::int8_t>(-1), 17837601492779536344ULL };
-    inline static const fdRecord0* const fdLiteral0 = &fdLiteral0Storage;
-    inline static const fdRecord0 fdLiteral1Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}}, static_cast<std::int8_t>(-1), 17837601488081284521ULL };
-    inline static const fdRecord0* const fdLiteral1 = &fdLiteral1Storage;
-    inline static const std::array<const fdRecord0*, 2> fdData0Storage =
+    inline static const ::FastData::fdRecord0 fdLiteral0Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}}, static_cast<std::int8_t>(-1), 17837601492779536344ULL };
+    inline static const ::FastData::fdRecord0* const fdLiteral0 = &fdLiteral0Storage;
+    inline static const ::FastData::fdRecord0 fdLiteral1Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}}, static_cast<std::int8_t>(-1), 17837601488081284521ULL };
+    inline static const ::FastData::fdRecord0* const fdLiteral1 = &fdLiteral1Storage;
+    inline static const std::array<const ::FastData::fdRecord0*, 2> fdData0Storage =
     {
         fdLiteral0,
         fdLiteral1
     };
-    inline static std::optional<std::span<const fdRecord0* const>> const fdData0 = std::span{fdData0Storage};
+    inline static std::optional<std::span<const ::FastData::fdRecord0* const>> const fdData0 = std::span{fdData0Storage};
     inline static const std::array<std::uint8_t, 2> fdData1Storage =
     {
         static_cast<std::uint8_t>(1), static_cast<std::uint8_t>(2)
@@ -149,6 +147,7 @@ class FastData
     };
     static KeysRange Keys() { return {}; }
 };
+inline bool operator==(const ::FastData::fdRecord0& left, const ::FastData::fdRecord0& right) { return (left.fdField0 == right.fdField0) && (left.fdField1 == right.fdField1) && (left.fdField2 == right.fdField2); }
 ,
   Item2: 
 }

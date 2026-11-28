@@ -8,9 +8,10 @@ using static Genbox.FastData.Generator.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.CPlusPlus.Internal;
 
-internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new CPlusPlusLiterals(context.Lookup.Records, context.Lookup.Encoding, context.Plan.Reference, context.CustomExpression == null ? "" : config.ClassName + "::"))
+internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new CPlusPlusLiterals(context.Lookup.Records, context.Lookup.Encoding, context.Plan.Reference, "::" + config.ClassName + "::"))
 {
-    private readonly string _recordPrefix = context.CustomExpression == null ? "" : config.ClassName + "::";
+    private readonly string _recordPrefix = "::" + config.ClassName + "::";
+
     private readonly CPlusPlusText _text = new CPlusPlusText(context.Lookup.Encoding);
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new CPlusPlusEmitter(config, context);
@@ -38,26 +39,37 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
                                                     public:
                                                 {{Indent(PublicApi())}}
                                                 };
+                                                {{JoinLines(Lookup.Records.Select(RecordEquality))}}
                                                 """;
 
-    private string Record(PreparedRecord record)
-    {
-        string FieldEqual(IrField field, int index)
-        {
-            string left = "left." + record.FieldNames[index];
-            string right = "right." + record.FieldNames[index];
-            return field.Type.Kind == IrTypeKind.Record ? $"((!{left} || !{right}) ? {left} == {right} : *{left} == *{right})" : $"({left} == {right})";
-        }
+    private string Record(PreparedRecord record) => $$"""
+                                                      struct {{record.Name}}
+                                                      {
+                                                      {{JoinLines(record.Record.Fields.Select((field, i) => $"{Type(field.Type)} {record.FieldNames[i]};"), 1)}}
+                                                          friend bool operator==(const ::{{config.ClassName}}::{{record.Name}}& left, const ::{{config.ClassName}}::{{record.Name}}& right);
+                                                      };
+                                                      """;
 
-        return $$"""
-                 struct {{record.Name}}
-                 {
-                 {{JoinLines(record.Record.Fields.Select((field, i) => $"{Type(field.Type)} {record.FieldNames[i]};"), 1)}}
-                     friend bool operator==(const {{record.Name}}& left, const {{record.Name}}& right) {
-                         return {{(record.Record.Fields.Count == 0 ? "true" : string.Join(" && ", record.Record.Fields.Select(FieldEqual)))}};
-                     }
-                 };
-                 """;
+    private string RecordEquality(PreparedRecord record)
+    {
+        string name = "::" + config.ClassName + "::" + record.Name;
+        string body = record.Record.Fields.Count == 0 ? "true" : string.Join(" && ", record.Record.Fields.Select((field, i) => Equal(field.Type, "left." + record.FieldNames[i], "right." + record.FieldNames[i], 0)));
+        return $"inline bool operator==(const {name}& left, const {name}& right) {{ return {body}; }}";
+    }
+
+    private string Equal(IrType type, string left, string right, int depth)
+    {
+        if (type.Kind == IrTypeKind.Record)
+            return $"((!{left} || !{right}) ? {left} == {right} : *{left} == *{right})";
+
+        if (type.Kind == IrTypeKind.Array || (type == IrType.String && Lookup.Encoding == Genbox.FastData.Enums.GeneratorEncoding.AsciiBytes))
+        {
+            string a = "a" + depth;
+            string b = "b" + depth;
+            string element = type.Kind == IrTypeKind.Array ? Equal(type.ElementType!, a, b, depth + 1) : $"{a} == {b}";
+            return $"((!{left} || !{right}) ? bool({left}) == bool({right}) : std::equal(({left})->begin(), ({left})->end(), ({right})->begin(), ({right})->end(), [](const auto& {a}, const auto& {b}) {{ return {element}; }}))";
+        }
+        return $"({left} == {right})";
     }
 
     protected override string Data(PreparedData data)

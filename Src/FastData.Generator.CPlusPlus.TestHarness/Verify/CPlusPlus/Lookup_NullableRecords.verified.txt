@@ -17,10 +17,8 @@ class LookupTable
     {
         std::optional<std::u8string_view> Name;
         std::int32_t Count;
-        const Item* Child;
-        friend bool operator==(const Item& left, const Item& right) {
-            return (left.Name == right.Name) && (left.Count == right.Count) && ((!left.Child || !right.Child) ? left.Child == right.Child : *left.Child == *right.Child);
-        }
+        const ::LookupTable::Item* Child;
+        friend bool operator==(const ::LookupTable::Item& left, const ::LookupTable::Item& right);
     };
     private:
     inline static const std::array<std::int32_t, 3> fdData0Storage =
@@ -28,19 +26,19 @@ class LookupTable
         static_cast<std::int32_t>(3), static_cast<std::int32_t>(7), static_cast<std::int32_t>(11)
     };
     inline static std::optional<std::span<std::int32_t const>> const fdData0 = std::span{fdData0Storage};
-    inline static const Item fdLiteral0Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x66\x69\x72\x73\x74", 5}}, static_cast<std::int32_t>(1), nullptr };
-    inline static const Item* const fdLiteral0 = &fdLiteral0Storage;
-    inline static const Item fdLiteral2Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"", 0}}, static_cast<std::int32_t>(0), nullptr };
-    inline static const Item* const fdLiteral2 = &fdLiteral2Storage;
-    inline static const Item fdLiteral1Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x6C\x61\x73\x74", 4}}, static_cast<std::int32_t>(0), fdLiteral2 };
-    inline static const Item* const fdLiteral1 = &fdLiteral1Storage;
-    inline static const std::array<const Item*, 3> fdData1Storage =
+    inline static const ::LookupTable::Item fdLiteral0Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x66\x69\x72\x73\x74", 5}}, static_cast<std::int32_t>(1), nullptr };
+    inline static const ::LookupTable::Item* const fdLiteral0 = &fdLiteral0Storage;
+    inline static const ::LookupTable::Item fdLiteral2Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"", 0}}, static_cast<std::int32_t>(0), nullptr };
+    inline static const ::LookupTable::Item* const fdLiteral2 = &fdLiteral2Storage;
+    inline static const ::LookupTable::Item fdLiteral1Storage = { std::optional<std::u8string_view>{std::u8string_view{u8"\x6C\x61\x73\x74", 4}}, static_cast<std::int32_t>(0), fdLiteral2 };
+    inline static const ::LookupTable::Item* const fdLiteral1 = &fdLiteral1Storage;
+    inline static const std::array<const ::LookupTable::Item*, 3> fdData1Storage =
     {
         nullptr,
         fdLiteral0,
         fdLiteral1
     };
-    inline static std::optional<std::span<const Item* const>> const fdData1 = std::span{fdData1Storage};
+    inline static std::optional<std::span<const ::LookupTable::Item* const>> const fdData1 = std::span{fdData1Storage};
     public:
     inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
     private:
@@ -76,13 +74,13 @@ class LookupTable
     {
         return (*(fdData0))[static_cast<std::int32_t>(fdVariable0)];
     }
-    static const Item* fdFunction3(std::int64_t fdVariable0)
+    static const ::LookupTable::Item* fdFunction3(std::int64_t fdVariable0)
     {
         return (*(fdData1))[static_cast<std::int32_t>(fdVariable0)];
     }
     public:
     static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
-    static bool TryLookup(std::int32_t key, const Item*& value)
+    static bool TryLookup(std::int32_t key, const ::LookupTable::Item*& value)
     {
         auto slot = fdFunction0(key);
         if ((slot >= static_cast<std::int32_t>(0)))
@@ -124,3 +122,4 @@ class LookupTable
     };
     static ValuesRange Values() { return {}; }
 };
+inline bool operator==(const ::LookupTable::Item& left, const ::LookupTable::Item& right) { return (left.Name == right.Name) && (left.Count == right.Count) && ((!left.Child || !right.Child) ? left.Child == right.Child : *left.Child == *right.Child); }
