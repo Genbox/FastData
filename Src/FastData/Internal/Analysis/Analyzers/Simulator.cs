@@ -35,12 +35,11 @@ internal sealed class Simulator
         return Finish(stringHash, program, extraFitness, collisions, evaluate == null ? function : null);
     }
 
-    internal Candidate RunBatch(IStringHash stringHash, IHashEvaluator evaluator, Func<HashProgram, double>? extraFitness = null)
-    {
-        HashProgram program = stringHash.GetProgram();
-        int collisions = evaluator.CountCollisions(EncodedData, _buckets);
-        return Finish(stringHash, program, extraFitness, collisions, null);
-    }
+    internal Candidate RunBatch(IStringHash stringHash, IHashEvaluator evaluator, Func<HashProgram, double>? extraFitness = null) => RunBatch(stringHash, CountCollisions(evaluator), extraFitness);
+
+    internal Candidate RunBatch(IStringHash stringHash, int collisions, Func<HashProgram, double>? extraFitness = null) => Finish(stringHash, stringHash.GetProgram(), extraFitness, collisions, null);
+
+    internal int CountCollisions(IHashEvaluator evaluator) => evaluator.CountCollisions(EncodedData, _buckets);
 
     /// <summary>Counts bucket collisions for hash codes that were computed outside the simulator, in key order.</summary>
     internal int CountCollisions(ReadOnlySpan<ulong> hashCodes)
@@ -71,14 +70,15 @@ internal sealed class Simulator
         return hashCodes;
     }
 
-    private Candidate Finish(IStringHash stringHash, HashProgram program, Func<HashProgram, double>? extraFitness, int collisions, StringHashFunc? compiled)
+    internal double GetFitness(int collisions, double? extraFitness)
     {
         double fitness = (_capacity - collisions) / (double)_capacity;
+        return extraFitness is double extra ? (fitness + extra) * 0.5 : fitness;
+    }
 
-        if (extraFitness != null)
-            fitness = (fitness + extraFitness(program)) * 0.5;
-
+    private Candidate Finish(IStringHash stringHash, HashProgram program, Func<HashProgram, double>? extraFitness, int collisions, StringHashFunc? compiled)
+    {
         // A scoring evaluator interprets the hash; only a delegate compiled from the program is kept for benchmarking.
-        return new Candidate(stringHash, fitness, collisions, program, compiled);
+        return new Candidate(stringHash, GetFitness(collisions, extraFitness?.Invoke(program)), collisions, program, compiled);
     }
 }

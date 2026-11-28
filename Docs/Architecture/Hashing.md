@@ -45,7 +45,7 @@ This matching is important: the core pipeline hashes the input keys at generatio
 
 Each analyzer returns one or more `Candidate` objects. A candidate contains the `IStringHash`, a fitness score, a collision count, and optionally a benchmark time.
 
-`Simulator` evaluates a candidate by inserting every encoded key into a bucket array without doing equality checks. Brute-force scoring uses a shared segment evaluator with lazily compiled mixer and avalanche operators, reused across segment combinations. It still builds each candidate IR function for the same fitness calculation, but compiles complete hashes only for shortlisted speed measurements and final generation. For other analyzers, the simulator continues compiling candidate IR functions as before. The brute-force candidate order, stopping conditions and full `MaxAttempts` budget are unchanged. A second item landing in an occupied bucket counts as a collision. Fitness starts as `(capacity - collisions) / capacity`, where capacity is the simulated bucket count. Brute-force and genetic candidates also add an extra fitness term from `FitnessHelper` that favors shorter byte segments and smaller expressions.
+`Simulator` counts bucket collisions. Fitness starts at `(capacity - collisions) / capacity`. Brute-force and genetic search favor short segments and small expressions. Brute-force reuses compiled mixers and finalizers and builds full IR only for perfect or potentially shortlisted hashes.
 
 Selection uses collision quality to reject poor candidates before comparing hash-evaluation speed:
 

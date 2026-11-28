@@ -15,6 +15,9 @@ internal sealed class HashBuildContext(params IrVariable[] parameters)
     private readonly IrVariable[] _parameters = parameters;
     private List<IrData>? _data;
 
+    // A returning hash needs a function, its parameters, a block, a return and a value.
+    internal static int MinimumStringHashNodeCount => _stringParameters.Length + 4;
+
     internal static HashBuildContext ForStringHash() => new HashBuildContext(_stringParameters);
 
     internal IrVariableExpression Parameter(int index) => new IrVariableExpression(new IrVariableId(index, _parameters[index].Type));

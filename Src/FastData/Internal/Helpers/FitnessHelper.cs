@@ -6,7 +6,9 @@ namespace Genbox.FastData.Internal.Helpers;
 
 internal static class FitnessHelper
 {
-    internal static double CalculateFitness(StringKeyProperties props, ArraySegment segment, HashProgram program)
+    internal static double CalculateFitness(StringKeyProperties props, ArraySegment segment, HashProgram program) => CalculateFitness(props, segment, program.NodeCount);
+
+    internal static double CalculateFitness(StringKeyProperties props, ArraySegment segment, int nodeCount)
     {
         //The length of segment is a factor
         int minLen = props.LengthData.MinByteLength;
@@ -30,8 +32,7 @@ internal static class FitnessHelper
             segFit = segLen == 1 ? 1.0 : 0.0;
 
         //The number of operations is a factor
-        int count = program.NodeCount;
-        double countFit = 1.0 / count;
+        double countFit = 1.0 / nodeCount;
 
         return (segFit + countFit) / 2.0;
     }

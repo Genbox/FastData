@@ -10,6 +10,8 @@ internal sealed class MinHeap<T>(int capacity)
 
     public bool HasMaxFitness => Math.Abs(_best - 1) < double.Epsilon;
 
+    internal bool CanAccept(double key) => _count < _capacity || key > _items[0].Item1;
+
     public IEnumerable<(double, T)> Items
     {
         get
@@ -23,28 +25,25 @@ internal sealed class MinHeap<T>(int capacity)
     /// <returns><see langword="true" /> if <paramref name="key" /> exceeds every score added so far; otherwise, <see langword="false" />.</returns>
     public bool Add(double key, T value)
     {
+        if (!CanAccept(key))
+            return false;
+
         if (_count < _capacity)
         {
             _items[_count] = (key, value);
             MoveUp(_count);
             _count++;
-
-            if (key > _best)
-            {
-                _best = key;
-                return true;
-            }
         }
-        else if (key > _items[0].Item1)
+        else
         {
             _items[0] = (key, value);
             MoveDown(0);
+        }
 
-            if (key > _best)
-            {
-                _best = key;
-                return true;
-            }
+        if (key > _best)
+        {
+            _best = key;
+            return true;
         }
 
         return false;

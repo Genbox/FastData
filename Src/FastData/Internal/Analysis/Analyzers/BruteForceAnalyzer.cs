@@ -27,7 +27,7 @@ internal sealed partial class BruteForceAnalyzer(StringKeyProperties props, Brut
     public IEnumerable<Candidate> GetCandidates(ReadOnlySpan<string> data)
     {
         MinHeap<Candidate> heap = new MinHeap<Candidate>(config.MaxReturned);
-        ArraySegment[] segments = SegmentManager.Generate(props, generatorConfig).ToArray();
+        (ArraySegment Segment, double MaxExtraFitness)[] segments = SegmentManager.Generate(props, generatorConfig).Select(segment => (segment, FitnessHelper.CalculateFitness(props, segment, HashBuildContext.MinimumStringHashNodeCount))).ToArray();
         Candidate? bestPerfect = null;
 
         Avalanche[] avalanches = GetAvalanches().ToArray();
@@ -48,21 +48,24 @@ internal sealed partial class BruteForceAnalyzer(StringKeyProperties props, Brut
 
                 Func<ArraySegment, IHashEvaluator> evaluatorFactory = BruteForceHashEvaluator.CreateFactory(mixer, avalanche, ignoreCase);
 
-                foreach (ArraySegment segment in segments)
+                foreach ((ArraySegment segment, double maxExtraFitness) in segments)
                 {
-                    BruteForceStringHash spec = new BruteForceStringHash(segment, mixer, avalanche, sim.UnitSize) { IgnoreCase = ignoreCase };
-                    Candidate current = sim.RunBatch(spec, evaluatorFactory(segment), expression => FitnessHelper.CalculateFitness(props, spec.Segment, expression));
+                    int collisions = sim.CountCollisions(evaluatorFactory(segment));
+                    if (collisions == 0 || heap.CanAccept(sim.GetFitness(collisions, maxExtraFitness)))
+                    {
+                        BruteForceStringHash spec = new BruteForceStringHash(segment, mixer, avalanche, sim.UnitSize) { IgnoreCase = ignoreCase };
+                        Candidate current = sim.RunBatch(spec, collisions, program => FitnessHelper.CalculateFitness(props, segment, program));
 
-                    // A perfect candidate can score lower than a simple non-perfect one, so keep it outside the heap too.
-                    if (current.Collisions == 0 && (bestPerfect == null || current.Fitness > bestPerfect.Fitness))
-                        bestPerfect = current;
+                        // A perfect candidate can score lower than a simple non-perfect one, so keep it outside the heap too.
+                        if (collisions == 0)
+                            bestPerfect = current;
 
-                    if (heap.Add(current.Fitness, current) && logger.IsEnabled(LogLevel.Debug))
-                        LogBetterCandidate(logger, current.Fitness, current.Collisions, HashPrinter.Print(mixer), HashPrinter.Print(avalanche));
+                        if (heap.Add(current.Fitness, current) && logger.IsEnabled(LogLevel.Debug))
+                            LogBetterCandidate(logger, current.Fitness, current.Collisions, HashPrinter.Print(mixer), HashPrinter.Print(avalanche));
+                    }
 
                     attempts++;
-
-                    if (current.Collisions == 0 || heap.HasMaxFitness || attempts >= config.MaxAttempts)
+                    if (collisions == 0 || heap.HasMaxFitness || attempts >= config.MaxAttempts)
                         return GetResults(heap, bestPerfect);
                 }
             }
