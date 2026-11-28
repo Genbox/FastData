@@ -173,12 +173,7 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         foreach ((ProjectionFinalizer finalizer, ulong parameter, ulong[] hashCodes) in SelectFinalizers(combined, scratch))
         {
             ProjectionStringHash hash = new ProjectionStringHash(readArray, lengthColumn != null, combine, combineParameter, finalizer, parameter, ignoreCase, sim.UnitSize);
-            Candidate candidate = sim.Run(hash, program => FitnessHelper.CalculateFitness(props, segment, program));
-
-            // The search evaluated the hash over columns. The emitted IR is the source of truth, so it has to agree for every key.
-            if (!sim.GetHashCodes(candidate).AsSpan().SequenceEqual(hashCodes))
-                throw new InvalidOperationException("The projection hash program does not produce the hash codes the search computed.");
-
+            Candidate candidate = sim.RunVerified(hash, hashCodes, program => FitnessHelper.CalculateFitness(props, segment, program));
             candidates.Add(candidate);
         }
     }

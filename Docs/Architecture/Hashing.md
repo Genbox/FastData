@@ -176,7 +176,7 @@ Each rung with a constant tries its values in a fixed order (up to `MaxMultiplie
 
 A table that cannot be perfect is often served just as well by fewer reads, so each shorter prefix of the pick order is mixed and returned as well. The selector decides between them.
 
-The generated hash is `ProjectionStringHash`. Its reads are unconditional, so it adds a minimum-length mandatory early exit that covers the furthest byte it reads. The static `ReadValue`, `Combine` and `Finish` functions on that class define the semantics the search uses, and `GetProgram()` emits the same operations as IR. For every returned candidate the analyzer compiles the IR, hashes all keys and throws if any hash code differs from what the search computed.
+`ProjectionStringHash` guards its unconditional reads by length. Finalist verification compares compiled results with the search hashes while counting collisions.
 
 **Whole-input fallback.** When the selected reads leave some keys looking identical and `IncludeWholeInput` is set (the default), the analyzer adds a hash in which every byte takes part. It has two forms:
 

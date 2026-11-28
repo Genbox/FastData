@@ -2,7 +2,6 @@ using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.Helpers;
 using Genbox.FastData.Generators.StringHash.Framework;
 using Genbox.FastData.Internal.Abstracts;
-using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Internal.Analysis.Analyzers;
 
@@ -37,6 +36,14 @@ internal sealed class Simulator
         return Finish(stringHash, program, extraFitness, collisions, evaluate == null ? function : null);
     }
 
+    internal Candidate RunVerified(IStringHash stringHash, ReadOnlySpan<ulong> expected, Func<HashProgram, double>? extraFitness = null)
+    {
+        HashProgram program = stringHash.GetProgram();
+        StringHashFunc function = program.Compile();
+        int collisions = HashScoring.CountVerified(EncodedData, _buckets, function, expected);
+        return Finish(stringHash, program, extraFitness, collisions, function);
+    }
+
     internal Candidate RunBatch(IStringHash stringHash, IHashEvaluator evaluator, Func<HashProgram, double>? extraFitness = null) => RunBatch(stringHash, CountCollisions(evaluator), extraFitness);
 
     internal Candidate RunBatch(IStringHash stringHash, int collisions, Func<HashProgram, double>? extraFitness = null) => Finish(stringHash, stringHash.GetProgram(), extraFitness, collisions, null);
@@ -44,21 +51,7 @@ internal sealed class Simulator
     internal int CountCollisions(IHashEvaluator evaluator) => evaluator.CountCollisions(EncodedData, _buckets);
 
     /// <summary>Counts bucket collisions for hash codes that were computed outside the simulator, in key order.</summary>
-    internal int CountCollisions(ReadOnlySpan<ulong> hashCodes)
-    {
-        BucketIndex bucketIndex = new BucketIndex(_buckets.Length);
-        int collisions = 0;
-
-        foreach (ulong hashCode in hashCodes)
-        {
-            ref int bucket = ref _buckets[bucketIndex.Get(hashCode)];
-            collisions += bucket;
-            bucket = 1;
-        }
-
-        Array.Clear(_buckets);
-        return collisions;
-    }
+    internal int CountCollisions(ReadOnlySpan<ulong> hashCodes) => HashScoring.Count(hashCodes, _buckets);
 
     internal int CountCollisions(Candidate candidate, HashData.CollisionLayout layout)
     {
