@@ -8,14 +8,14 @@ namespace Genbox.FastData.Generator.CSharp.TestHarness;
 public class BackendApiTests
 {
     [Theory]
-    [InlineData(ClassType.Static, ClassVisibility.Public, BranchType.Switch)]
-    [InlineData(ClassType.Instance, ClassVisibility.Public, BranchType.If)]
-    [InlineData(ClassType.Struct, ClassVisibility.Internal, BranchType.Switch)]
-    public void GeneratedApiSupportsConfiguredDeclaration(ClassType shape, ClassVisibility visibility, BranchType branch)
+    [InlineData(ClassType.Static, ClassVisibility.Public)]
+    [InlineData(ClassType.Instance, ClassVisibility.Public)]
+    [InlineData(ClassType.Struct, ClassVisibility.Internal)]
+    public void GeneratedApiSupportsConfiguredDeclaration(ClassType shape, ClassVisibility visibility)
     {
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup")
         {
-            Namespace = "Generated", ClassType = shape, ClassVisibility = visibility, ConditionalBranchType = branch
+            Namespace = "Generated", ClassType = shape, ClassVisibility = visibility
         });
 
         string source = FastDataGenerator.GenerateKeyed(new[] { 2, 5, 9 }, new[] { 20, 50, 90 },

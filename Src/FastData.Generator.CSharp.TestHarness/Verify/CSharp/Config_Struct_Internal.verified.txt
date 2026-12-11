@@ -54,17 +54,11 @@ internal partial struct LookupTable
     {
         unchecked
         {
-            if ((fdArg0 == 3))
+            switch (fdArg0)
             {
-                return 0;
-            }
-            if ((fdArg0 == 7))
-            {
-                return 1;
-            }
-            if ((fdArg0 == 11))
-            {
-                return 2;
+                case 3: return 0;
+                case 7: return 1;
+                case 11: return 2;
             }
             return -1;
         }

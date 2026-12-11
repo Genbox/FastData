@@ -18,7 +18,4 @@ public sealed record CSharpCodeGeneratorConfig : CodeGeneratorConfig
 
     /// <summary>Gets the generated API shape.</summary>
     public ClassType ClassType { get; init; } = ClassType.Static;
-
-    /// <summary>Gets the conditional rendering policy.</summary>
-    public BranchType ConditionalBranchType { get; init; } = BranchType.Switch;
 }

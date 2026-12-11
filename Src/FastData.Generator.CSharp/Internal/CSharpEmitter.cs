@@ -249,7 +249,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
         {
             dispatch.Visit(block, i);
 
-            if (config.ConditionalBranchType == BranchType.If || dispatch.VariableName is not {} name || (dispatch.Type == IrType.String && !_text.IsUtf16))
+            if (dispatch.VariableName is not {} name || (dispatch.Type == IrType.String && !_text.IsUtf16))
             {
                 WriteStatement(writer, block.Statements[i], variables, expression);
                 continue;
