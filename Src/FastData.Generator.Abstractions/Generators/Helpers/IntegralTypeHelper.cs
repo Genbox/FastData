@@ -9,11 +9,6 @@ public static class IntegralTypeHelper
                                               || type == typeof(int)
                                               || type == typeof(long);
 
-    internal static bool IsUnsigned(Type type) => type == typeof(byte)
-                                                  || type == typeof(ushort)
-                                                  || type == typeof(uint)
-                                                  || type == typeof(ulong);
-
     /// <summary>Converts a boxed signed integer to Int64.</summary>
     public static long GetSignedValue(object value) => value switch
     {
