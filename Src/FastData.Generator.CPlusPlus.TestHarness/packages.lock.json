@@ -331,6 +331,7 @@
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastGenetics": "[0.0.0-alpha.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )"
         }
       },
@@ -394,6 +395,15 @@
         "contentHash": "XN8FKxVv8Mjmwu104/Hl9lM61pLY675s70gzwSj8KR5pwblo8HfWLcCuinh9kYsqujBkMH4HVRCEcRuU6al4BQ==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.1"
+        }
+      },
+      "Genbox.FastGenetics": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.0-alpha.0, )",
+        "resolved": "0.0.0-alpha.0",
+        "contentHash": "zImztlXOIjxJXSsM8J5LX7OAheQVBmgCEp+q6KSuHCYOg1Ieb7Qbg+2NAtH8JPEl3z/PcmzypK4/BqQrQ31NtA==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.13"
         }
       },
       "Microsoft.Bcl.AsyncInterfaces": {

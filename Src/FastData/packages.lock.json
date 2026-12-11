@@ -17,6 +17,15 @@
         "resolved": "6.9.3",
         "contentHash": "1CUGgFdyECDKgi5HaUBhdv6k+VG9Iy4OCforGfHyar3xQXAJypZkzymgKtWj/4SPd6nSG0Qi7NH71qHrDSZLaA=="
       },
+      "Genbox.FastGenetics": {
+        "type": "Direct",
+        "requested": "[0.0.0-alpha.0, )",
+        "resolved": "0.0.0-alpha.0",
+        "contentHash": "zImztlXOIjxJXSsM8J5LX7OAheQVBmgCEp+q6KSuHCYOg1Ieb7Qbg+2NAtH8JPEl3z/PcmzypK4/BqQrQ31NtA==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.13"
+        }
+      },
       "IDisposableAnalyzers": {
         "type": "Direct",
         "requested": "[4.0.8, )",

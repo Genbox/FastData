@@ -265,6 +265,7 @@
         "type": "Project",
         "dependencies": {
           "Genbox.FastData.Generator.Abstractions": "[1.0.0, )",
+          "Genbox.FastGenetics": "[0.0.0-alpha.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.13, )"
         }
       },
@@ -322,6 +323,15 @@
       },
       "Genbox.FastData.Library.Ir": {
         "type": "Project"
+      },
+      "Genbox.FastGenetics": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.0-alpha.0, )",
+        "resolved": "0.0.0-alpha.0",
+        "contentHash": "zImztlXOIjxJXSsM8J5LX7OAheQVBmgCEp+q6KSuHCYOg1Ieb7Qbg+2NAtH8JPEl3z/PcmzypK4/BqQrQ31NtA==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.13"
+        }
       },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "CentralTransitive",

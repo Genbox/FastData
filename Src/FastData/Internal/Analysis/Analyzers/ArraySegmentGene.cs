@@ -1,8 +1,8 @@
-using Genbox.FastData.Internal.Abstracts;
-using Genbox.FastData.Internal.Analysis.Analyzers.Genetic.Engine.Abstracts;
 using Genbox.FastData.Internal.Misc;
+using Genbox.FastGenetics.Abstracts;
+using Genbox.FastGenetics.Engine.Abstracts;
 
-namespace Genbox.FastData.Internal.Analysis.Analyzers.Genetic;
+namespace Genbox.FastData.Internal.Analysis.Analyzers;
 
 internal sealed class ArraySegmentGene(string name, ArraySegment[] segments) : Gene<ArraySegment>(name, segments[0])
 {

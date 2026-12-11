@@ -118,7 +118,7 @@ This analyzer is useful when a small byte slice and a simple mixer can already d
 
 ## Genetic Analyzer
 
-`GeneticAnalyzer` searches the same broad design space without exhaustively enumerating it. It uses a generic genetic engine with genes for:
+`GeneticAnalyzer` searches the same broad design space without exhaustively enumerating it. It runs the genetic engine from the separate [FastGenetics](https://github.com/Genbox/FastGenetics) library (`Genbox.FastGenetics` package) with genes for:
 
 * selected byte segment.
 * mixer random seed.
@@ -130,7 +130,7 @@ Segments come from `SegmentManager`, which combines `BruteForceGenerator`, `Edge
 
 The generated hash is `GeneticStringHash`. Its mixer and avalanche are built from deterministic `Random` instances seeded by the genes. The available operations include add, subtract, multiply, xor, Murmur-derived multiply constants, rotates, xor-shifts, and square mixing.
 
-The engine currently uses tournament selection, one-point crossover, uniform mutation, elite reinsertion, and max-generation termination. The public knobs are `PopulationSize`, `MaxGenerations`, `ShuffleParents`, and `RandomSeed`.
+The engine uses tournament selection, one-point crossover, uniform mutation, elite reinsertion, and max-generation termination. The public knobs are `PopulationSize`, `MaxGenerations`, `ShuffleParents`, and `RandomSeed`.
 
 This analyzer is useful when the best segment and operation mix is not obvious from local exhaustive search.
 
