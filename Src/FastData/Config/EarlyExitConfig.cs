@@ -53,18 +53,6 @@ public sealed record EarlyExitConfig
     /// <param name="structureType">The structure type.</param>
     public EarlyExitConfig WithoutStructure(StructureType structureType) => this with { DisabledStructures = new HashSet<StructureType>(DisabledStructures) { structureType } };
 
-    /// <summary>Returns a configuration with an additional limit for a specific early-exit type.</summary>
-    /// <param name="type">The early-exit type.</param>
-    /// <param name="limit">The limit to apply when the early exit is considered.</param>
-    public EarlyExitConfig WithLimit(Type type, ILimit limit)
-    {
-        Dictionary<Type, List<ILimit>> limits = new Dictionary<Type, List<ILimit>>(Limits);
-        List<ILimit> list = Limits.TryGetValue(type, out List<ILimit>? existing) ? new List<ILimit>(existing) : new List<ILimit>();
-        list.Add(limit);
-        limits[type] = list;
-        return this with { Limits = limits };
-    }
-
     internal bool CheckDensityLimits(Type earlyExitType, float density)
     {
         foreach (ValueDensityMinMaxLimit limit in GetLimitsOfType<ValueDensityMinMaxLimit>(earlyExitType))
