@@ -1,11 +1,10 @@
-using Genbox.FastData.Internal.Abstracts;
 using JetBrains.Annotations;
 
 namespace Genbox.FastData.Config.Analysis;
 
 /// <summary>Configures string-hash analysis that first selects the reads that distinguish the keys and then searches for the cheapest way to mix them.</summary>
 [PublicAPI]
-public sealed record ProjectionAnalyzerConfig : IAnalyzerConfig
+public sealed record ProjectionAnalyzerConfig
 {
     /// <summary>Gets the default configuration.</summary>
     public static ProjectionAnalyzerConfig Default { get; } = new ProjectionAnalyzerConfig();

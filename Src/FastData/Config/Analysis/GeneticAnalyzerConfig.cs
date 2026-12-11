@@ -1,11 +1,10 @@
-using Genbox.FastData.Internal.Abstracts;
 using JetBrains.Annotations;
 
 namespace Genbox.FastData.Config.Analysis;
 
 /// <summary>Configures genetic search for string-hash candidates.</summary>
 [PublicAPI]
-public sealed record GeneticAnalyzerConfig : IAnalyzerConfig
+public sealed record GeneticAnalyzerConfig
 {
     /// <summary>Gets the default configuration.</summary>
     public static GeneticAnalyzerConfig Default { get; } = new GeneticAnalyzerConfig();

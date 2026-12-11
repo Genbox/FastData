@@ -1,11 +1,10 @@
-using Genbox.FastData.Internal.Abstracts;
 using JetBrains.Annotations;
 
 namespace Genbox.FastData.Config.Analysis;
 
 /// <summary>Configures exhaustive search for string-hash candidates.</summary>
 [PublicAPI]
-public sealed record BruteForceAnalyzerConfig : IAnalyzerConfig
+public sealed record BruteForceAnalyzerConfig
 {
     /// <summary>Gets the default configuration.</summary>
     public static BruteForceAnalyzerConfig Default { get; } = new BruteForceAnalyzerConfig();

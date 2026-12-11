@@ -1,11 +1,10 @@
-using Genbox.FastData.Internal.Abstracts;
 using JetBrains.Annotations;
 
 namespace Genbox.FastData.Config.Analysis;
 
 /// <summary>Configures string-hash analysis based on selected positions and key length.</summary>
 [PublicAPI]
-public sealed record PositionLengthAnalyzerConfig : IAnalyzerConfig
+public sealed record PositionLengthAnalyzerConfig
 {
     /// <summary>Gets the default configuration.</summary>
     public static PositionLengthAnalyzerConfig Default { get; } = new PositionLengthAnalyzerConfig();
