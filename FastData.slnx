@@ -100,11 +100,9 @@
     <Folder Name="/_Imports/Managed/Project/">
         <File Path="Imports/Analyzers.props"/>
         <File Path="Imports/Benchmarks.props"/>
-        <File Path="Imports/Console.props"/>
         <File Path="Imports/Examples.props"/>
         <File Path="Imports/Library.props"/>
         <File Path="Imports/Tests.props"/>
-        <File Path="Imports/Web.props"/>
     </Folder>
     <Folder Name="/_Items/">
         <File Path=".editorconfig"/>

@@ -12,7 +12,6 @@
 - Examples: `Src/FastData.Examples` and `Src/FastData.SourceGenerator.Examples`.
 - Shared test utilities: `Src/FastData.Library.Testing`.
 - Test harnesses: `Src/FastData.Generator.*.TestHarness` (one xUnit project per language) built on `Src/FastData.Generator.Harness`.
-- Console/demo apps live under `Src/*Console` and `Src/*Demo`.
 - Docs live under `Docs/`.
 - Build/publish scripts live under `Scripts/`.
 - Local machine overrides live under `Locals/` (do not commit secrets).

@@ -41,8 +41,6 @@ Files under `Src/` and `Imports/` provide shared template behavior. Add a same-n
 | `Imports/Tests.props`          | `Locals/Tests.props`              |
 | `Imports/Benchmarks.props`     | `Locals/Benchmarks.props`         |
 | `Imports/Examples.props`       | `Locals/Examples.props`           |
-| `Imports/Console.props`        | `Locals/Console.props`            |
-| `Imports/Web.props`            | `Locals/Web.props`                |
 | `Imports/Analyzers.props`      | `Locals/Analyzers.props`          |
 
 Local files are imported after their corresponding shared declarations. `Locals/Directory.Build.props` remains before project-type props so `IncludeBaseProject`, `IncludeInternalsVisibleTo`, and `IncludeAnalyzers` can control the items those files add.
@@ -55,7 +53,6 @@ Project suffixes select project-type configuration. Preserve the exact casing be
 
 - Name test projects `<BaseProject>.Tests`. This imports `Imports/Tests.props`, configures xUnit with Microsoft Testing Platform, and references `<BaseProject>` when `IncludeBaseProject` is enabled.
 - Name benchmark projects `<BaseProject>.Benchmarks`. This imports `Imports/Benchmarks.props`, configures BenchmarkDotNet, and references `<BaseProject>` when `IncludeBaseProject` is enabled.
-- Name ASP.NET Core projects `<BaseProject>.Web`. This imports `Imports/Web.props` and applies the ASP.NET-specific analyzer package.
 
 The suffix is functional, not descriptive only. A different suffix does not receive the corresponding shared configuration or automatic base-project reference.
 
