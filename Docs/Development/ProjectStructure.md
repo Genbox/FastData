@@ -19,7 +19,7 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Library.Encoding`: Independent integer codecs and ZigZag transforms. Encoding tests and benchmarks consume this library directly.
 * `Src/FastData.Generator.Abstractions`: Generator interfaces, configurations, contexts, hash and early-exit IR contracts, and shared numeric representation helpers. It references `FastData.Library.Ir` for direct generation; both the core and IR generators consume it. `PgmSegment` lives alongside the context entry models in `Generators.Contexts.Misc`.
 * `Src/FastData.Generator`: Structure-context and built-in early-exit lowering, integer storage selection, backend preparation, and shared IR source emission.
-* `Src/FastData.Generator.CSharp`, `Src/FastData.Generator.CPlusPlus`, and `Src/FastData.Generator.Rust`: The only language backends, targeting .NET 10 C#, C++20, and Rust 2021 respectively.
+* `Src/FastData.Generator.CSharp`, `Src/FastData.Generator.CPlusPlus`, `Src/FastData.Generator.Rust`, and `Src/FastData.Generator.Python`: The only language backends, targeting .NET 10 C#, C++20, Rust 2021, and Python 3.10 (optionally compiled with Cython) respectively.
 * `Src/FastData.Generator.Harness`: Shared harness base: IR feature programs, the native case catalog, Docker management, the abstract snapshot and native tests, and the benchmark controller.
 * `Src/FastData.Generator.*.TestHarness`: One xUnit project per language. Each links `Misc/TestHarness/Program.cs`, so it runs its tests under `dotnet test` and its benchmarks with `dotnet run -- benchmark`.
 * `Src/FastData.SourceGenerator`: .NET Standard 2.0 Roslyn incremental frontend; reads attributes and invokes the embedded worker.

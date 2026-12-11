@@ -48,7 +48,11 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
         SourceWriter writer = new SourceWriter();
 
         for (int i = 0; i < definition.Locals.Count; i++)
-            writer.Line(Local(function.VariableNames[definition.Parameters.Count + i], definition.Locals[i].Type));
+        {
+            string local = Local(function.VariableNames[definition.Parameters.Count + i], definition.Locals[i].Type);
+            if (local.Length != 0)
+                writer.Line(local);
+        }
 
         WriteStatements(writer, definition.Body, function.VariableNames, BindExpressions(function));
         return Function(function.Name, definition.ReturnType, parameters, writer.ToString());

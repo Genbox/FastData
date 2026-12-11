@@ -79,6 +79,7 @@ Invoke-DotNet pack $Root/Src/FastData.Library.Ir/FastData.Library.Ir.csproj -c $
 Invoke-DotNet pack $Root/Src/FastData.Generator/FastData.Generator.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.CPlusPlus/FastData.Generator.CPlusPlus.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 Invoke-DotNet pack $Root/Src/FastData.Generator.Rust/FastData.Generator.Rust.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
+Invoke-DotNet pack $Root/Src/FastData.Generator.Python/FastData.Generator.Python.csproj -c $Config --no-build @PackCommonProperties -o $PublishDir
 
 $Packages = @(Get-ChildItem -LiteralPath $PublishDir -Filter "*.nupkg" -File)
 $SymbolPackages = @(Get-ChildItem -LiteralPath $PublishDir -Filter "*.snupkg" -File)

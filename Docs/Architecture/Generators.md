@@ -14,7 +14,7 @@ Batch scoring retains the concrete evaluator through the key loop. Full-tail, fi
 
 ## IR generation
 
-The context and core configuration are lowered into a portable `FastDataProgram`. Its contract describes membership, values, enumeration, direct storage, and exported constants. Preparation resolves builtin implementations and gives records, fields, data, and functions stable target names. C#, C++20, and Rust emitters render that prepared contract. Function parameters use `fdArg0` and locals use `fdVar0`, each numbered from zero.
+The context and core configuration are lowered into a portable `FastDataProgram`. Its contract describes membership, values, enumeration, direct storage, and exported constants. Preparation resolves builtin implementations and gives records, fields, data, and functions stable target names. C#, C++20, Rust, and Python emitters render that prepared contract. Function parameters use `fdArg0` and locals use `fdVar0`, each numbered from zero.
 
 Storage preparation visits shared expressions once and names text longer than 4,096 UTF-16 units. Private backing keeps embedded copies independent.
 

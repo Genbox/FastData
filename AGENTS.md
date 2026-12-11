@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 - `Src/` holds all production code.
 - Core library: `Src/FastData`.
-- Generators: `Src/FastData.Generator*` (CSharp, CPlusPlus, Rust).
+- Generators: `Src/FastData.Generator*` (CSharp, CPlusPlus, Rust, Python).
 - CLI: `Src/FastData.Cli`.
 - Logic shared by the CLI, source generator, and PowerShell module: `Src/FastData.Frontend`.
 - Source generator: `Src/FastData.SourceGenerator` and attributes in `Src/FastData.SourceGenerator.Attributes`.
@@ -37,6 +37,7 @@
   - `Src/FastData.Generator.CSharp.TestHarness/FastData.Generator.CSharp.TestHarness.csproj`
   - `Src/FastData.Generator.Rust.TestHarness/FastData.Generator.Rust.TestHarness.csproj`
   - `Src/FastData.Generator.CPlusPlus.TestHarness/FastData.Generator.CPlusPlus.TestHarness.csproj`
+  - `Src/FastData.Generator.Python.TestHarness/FastData.Generator.Python.TestHarness.csproj`
 - Run a single test class:
   - `dotnet test --project Src/FastData.Tests/FastData.Tests.csproj -c Debug --filter-class "Namespace.ClassName"`
 - Run a single test method:

@@ -1,0 +1,113 @@
+﻿# Generated from the FastData portable IR.
+# Structure: Custom
+
+from builtins import OverflowError as _fd_OverflowError, all as _fd_all, float as _fd_float, hasattr as _fd_hasattr, len as _fd_len, staticmethod as _fd_staticmethod
+from struct import Struct as _fd_Struct, error as _fd_struct_error
+
+_fd_f32_struct = _fd_Struct('<f')
+_fd_f64_struct = _fd_Struct('<d')
+_fd_u32_struct = _fd_Struct('<I')
+_fd_u64_struct = _fd_Struct('<Q')
+_fd_read16 = _fd_Struct('<H').unpack_from
+_fd_read32 = _fd_u32_struct.unpack_from
+_fd_read64 = _fd_u64_struct.unpack_from
+_fd_inf = _fd_float('inf')
+_fd_negative_zero = _fd_float('-0.0')
+
+class _fd_nan32(_fd_float):
+    pass
+
+def _fd_f32(bits):
+    value = _fd_f32_struct.unpack(_fd_u32_struct.pack(bits))[0]
+    if value != value:
+        value = _fd_nan32(value)
+        value.bits = bits
+    return value
+
+def _fd_bits32(value):
+    if value != value and _fd_hasattr(value, 'bits'):
+        return value.bits
+    return _fd_u32_struct.unpack(_fd_f32_struct.pack(value))[0]
+
+def _fd_round32(value):
+    if value != value:
+        return value
+    try:
+        return _fd_f32_struct.unpack(_fd_f32_struct.pack(value))[0]
+    except (_fd_OverflowError, _fd_struct_error):
+        return _fd_inf if value > 0 else -_fd_inf
+
+def _fd_f64(bits):
+    return _fd_f64_struct.unpack(_fd_u64_struct.pack(bits))[0]
+
+def _fd_bits64(value):
+    return _fd_u64_struct.unpack(_fd_f64_struct.pack(value))[0]
+
+def _fd_tzcnt(value):
+    return (value & -value).bit_length() - 1 if value else 64
+
+def _fd_equals_at(text, offset, fragment):
+    return text[offset:offset + _fd_len(fragment)] == fragment
+
+def _fd_equals_at_ignore_case(text, offset, fragment):
+    return fragment.isascii() and text[offset:offset + _fd_len(fragment)].lower() == fragment.lower()
+
+
+
+def _fd_LookupTable_fdFunction0(fdArg0):
+    if (fdArg0 == 0):
+        if ((((_fd_LookupTable_fdFunction1(-1) == 0) and (_fd_LookupTable_fdFunction1(0) == 0)) and ((_fd_LookupTable_fdFunction1(1) == 1) and (_fd_LookupTable_fdFunction1(4) == 4))) and (_fd_LookupTable_fdFunction1(20) == 16)):
+            return 0
+        return -1
+    if (fdArg0 == 1):
+        if (((_fd_LookupTable_fdFunction2(-5) == -1) and (_fd_LookupTable_fdFunction2(0) == 0)) and ((_fd_LookupTable_fdFunction2(5) == 1) and (_fd_LookupTable_fdFunction2(500) == 2))):
+            return 1
+        return -1
+    if (fdArg0 == 2):
+        if ((_fd_LookupTable_fdFunction3(10, 3) == 3) and (_fd_LookupTable_fdFunction3(2, 5) == -1)):
+            return 2
+        return -1
+    if (fdArg0 == 3):
+        if ((_fd_LookupTable_fdFunction4(-3) == 3) and (_fd_LookupTable_fdFunction4(4) == 4)):
+            return 3
+        return -1
+    return -1
+def _fd_LookupTable_fdFunction1(fdArg0):
+    fdVar0 = 0
+    fdVar1 = 0
+    while (fdVar0 < fdArg0):
+        fdVar0 = (fdVar0 + 1)
+        if ((fdVar0 & 1) == 0):
+            continue
+        fdVar1 = (fdVar1 + fdVar0)
+        if (fdVar1 > 10):
+            break
+    return fdVar1
+def _fd_LookupTable_fdFunction2(fdArg0):
+    if (fdArg0 < 0):
+        return -1
+    elif (fdArg0 == 0):
+        return 0
+    else:
+        if (fdArg0 > 100):
+            return 2
+        return 1
+def _fd_LookupTable_fdFunction3(fdArg0, fdArg1):
+    fdVar0 = 1
+    while (fdVar0 <= fdArg0):
+        if (((fdVar0 & 0xFFFFFFFF) % fdArg1) == 0):
+            return fdVar0
+        fdVar0 = (fdVar0 + 1)
+    return -1
+def _fd_LookupTable_fdFunction4(fdArg0):
+    if (fdArg0 > 0):
+        fdVar0 = fdArg0
+    else:
+        fdVar0 = (0 - fdArg0)
+    return fdVar0
+
+class LookupTable:
+
+    @_fd_staticmethod
+    def contains(key):
+        return (_fd_LookupTable_fdFunction0(key) >= 0)

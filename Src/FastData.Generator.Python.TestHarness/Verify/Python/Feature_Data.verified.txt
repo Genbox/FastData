@@ -1,0 +1,201 @@
+﻿# Generated from the FastData portable IR.
+# Structure: Custom
+
+from builtins import OverflowError as _fd_OverflowError, all as _fd_all, float as _fd_float, hasattr as _fd_hasattr, len as _fd_len, staticmethod as _fd_staticmethod
+from struct import Struct as _fd_Struct, error as _fd_struct_error
+
+_fd_f32_struct = _fd_Struct('<f')
+_fd_f64_struct = _fd_Struct('<d')
+_fd_u32_struct = _fd_Struct('<I')
+_fd_u64_struct = _fd_Struct('<Q')
+_fd_read16 = _fd_Struct('<H').unpack_from
+_fd_read32 = _fd_u32_struct.unpack_from
+_fd_read64 = _fd_u64_struct.unpack_from
+_fd_inf = _fd_float('inf')
+_fd_negative_zero = _fd_float('-0.0')
+
+class _fd_nan32(_fd_float):
+    pass
+
+def _fd_f32(bits):
+    value = _fd_f32_struct.unpack(_fd_u32_struct.pack(bits))[0]
+    if value != value:
+        value = _fd_nan32(value)
+        value.bits = bits
+    return value
+
+def _fd_bits32(value):
+    if value != value and _fd_hasattr(value, 'bits'):
+        return value.bits
+    return _fd_u32_struct.unpack(_fd_f32_struct.pack(value))[0]
+
+def _fd_round32(value):
+    if value != value:
+        return value
+    try:
+        return _fd_f32_struct.unpack(_fd_f32_struct.pack(value))[0]
+    except (_fd_OverflowError, _fd_struct_error):
+        return _fd_inf if value > 0 else -_fd_inf
+
+def _fd_f64(bits):
+    return _fd_f64_struct.unpack(_fd_u64_struct.pack(bits))[0]
+
+def _fd_bits64(value):
+    return _fd_u64_struct.unpack(_fd_f64_struct.pack(value))[0]
+
+def _fd_tzcnt(value):
+    return (value & -value).bit_length() - 1 if value else 64
+
+def _fd_equals_at(text, offset, fragment):
+    return text[offset:offset + _fd_len(fragment)] == fragment
+
+def _fd_equals_at_ignore_case(text, offset, fragment):
+    return fragment.isascii() and text[offset:offset + _fd_len(fragment)].lower() == fragment.lower()
+
+_fd_LookupTable_fdData0 = (-128, -1, 127)
+_fd_LookupTable_fdData1 = (0, 127, 255)
+_fd_LookupTable_fdData2 = (-32768, -1, 32767)
+_fd_LookupTable_fdData3 = (0, 32768, 65535)
+_fd_LookupTable_fdData4 = (-2147483648, -1, 2147483647)
+_fd_LookupTable_fdData5 = (0, 2147483648, 4294967295)
+_fd_LookupTable_fdData6 = (-9223372036854775808, -1, 9223372036854775807)
+_fd_LookupTable_fdData7 = (0, 9223372036854775808, 18446744073709551615)
+_fd_LookupTable_fdData8 = (_fd_negative_zero, _fd_f32(0x7FC00042), -_fd_inf, 1.401298464324817E-45)
+_fd_LookupTable_fdData9 = (_fd_negative_zero, _fd_f64(0x7FF8000000000042), -_fd_inf, 5E-324)
+_fd_LookupTable_fdData10 = (True, False, True)
+_fd_LookupTable_fdData11 = (b'alpha', None, b'', b'\xf0\x9f\x98\x80')
+_fd_LookupTable_fdLiteral1 = (7, b'seven', 0.5, True)
+_fd_LookupTable_fdLiteral0 = (_fd_LookupTable_fdLiteral1, 3)
+_fd_LookupTable_fdLiteral2 = (None, 65535)
+_fd_LookupTable_fdLiteral4 = (-1, None, _fd_negative_zero, False)
+_fd_LookupTable_fdLiteral3 = (_fd_LookupTable_fdLiteral4, 0)
+_fd_LookupTable_fdData12 = (_fd_LookupTable_fdLiteral0, None, _fd_LookupTable_fdLiteral2, _fd_LookupTable_fdLiteral3)
+
+def _fd_LookupTable_fdFunction0(fdArg0):
+    if (fdArg0 == 0):
+        if (((_fd_LookupTable_fdFunction1(0) == -128) and (_fd_LookupTable_fdFunction1(1) == -1)) and (_fd_LookupTable_fdFunction1(2) == 127)):
+            return 0
+        return -1
+    if (fdArg0 == 1):
+        if (((_fd_LookupTable_fdFunction2(0) == 0) and (_fd_LookupTable_fdFunction2(1) == 127)) and (_fd_LookupTable_fdFunction2(2) == 255)):
+            return 1
+        return -1
+    if (fdArg0 == 2):
+        if (((_fd_LookupTable_fdFunction3(0) == -32768) and (_fd_LookupTable_fdFunction3(1) == -1)) and (_fd_LookupTable_fdFunction3(2) == 32767)):
+            return 2
+        return -1
+    if (fdArg0 == 3):
+        if (((_fd_LookupTable_fdFunction4(0) == 0) and (_fd_LookupTable_fdFunction4(1) == 32768)) and (_fd_LookupTable_fdFunction4(2) == 65535)):
+            return 3
+        return -1
+    if (fdArg0 == 4):
+        if (((_fd_LookupTable_fdFunction5(0) == -2147483648) and (_fd_LookupTable_fdFunction5(1) == -1)) and (_fd_LookupTable_fdFunction5(2) == 2147483647)):
+            return 4
+        return -1
+    if (fdArg0 == 5):
+        if (((_fd_LookupTable_fdFunction6(0) == 0) and (_fd_LookupTable_fdFunction6(1) == 2147483648)) and (_fd_LookupTable_fdFunction6(2) == 4294967295)):
+            return 5
+        return -1
+    if (fdArg0 == 6):
+        if (((_fd_LookupTable_fdFunction7(0) == -9223372036854775808) and (_fd_LookupTable_fdFunction7(1) == -1)) and (_fd_LookupTable_fdFunction7(2) == 9223372036854775807)):
+            return 6
+        return -1
+    if (fdArg0 == 7):
+        if (((_fd_LookupTable_fdFunction8(0) == 0) and (_fd_LookupTable_fdFunction8(1) == 9223372036854775808)) and (_fd_LookupTable_fdFunction8(2) == 18446744073709551615)):
+            return 7
+        return -1
+    if (fdArg0 == 8):
+        if (((_fd_bits32(_fd_LookupTable_fdFunction9(0)) == 2147483648) and (_fd_bits32(_fd_LookupTable_fdFunction9(1)) == 2143289410)) and ((_fd_bits32(_fd_LookupTable_fdFunction9(2)) == 4286578688) and (_fd_bits32(_fd_LookupTable_fdFunction9(3)) == 1))):
+            return 8
+        return -1
+    if (fdArg0 == 9):
+        if (((_fd_bits64(_fd_LookupTable_fdFunction10(0)) == 9223372036854775808) and (_fd_bits64(_fd_LookupTable_fdFunction10(1)) == 9221120237041090626)) and ((_fd_bits64(_fd_LookupTable_fdFunction10(2)) == 18442240474082181120) and (_fd_bits64(_fd_LookupTable_fdFunction10(3)) == 1))):
+            return 9
+        return -1
+    if (fdArg0 == 10):
+        if ((_fd_LookupTable_fdFunction11(0) and (_fd_LookupTable_fdFunction11(1) == False)) and _fd_LookupTable_fdFunction11(2)):
+            return 10
+        return -1
+    if (fdArg0 == 11):
+        if (((_fd_LookupTable_fdFunction12(0) == b'alpha') and (_fd_LookupTable_fdFunction12(2) == b'')) and (_fd_LookupTable_fdFunction12(3) == b'\xf0\x9f\x98\x80')):
+            return 11
+        return -1
+    if (fdArg0 == 12):
+        if (((_fd_LookupTable_fdFunction13(0) == False) and _fd_LookupTable_fdFunction13(1)) and ((_fd_LookupTable_fdFunction13(2) == False) and (_fd_LookupTable_fdFunction13(3) == False))):
+            return 12
+        return -1
+    if (fdArg0 == 13):
+        if (((_fd_LookupTable_fdFunction14(0) == False) and _fd_LookupTable_fdFunction14(1)) and ((_fd_LookupTable_fdFunction14(2) == False) and (_fd_LookupTable_fdFunction14(3) == False))):
+            return 13
+        return -1
+    if (fdArg0 == 14):
+        if (((_fd_LookupTable_fdFunction15(0) == 3) and (_fd_LookupTable_fdFunction15(2) == 65535)) and (_fd_LookupTable_fdFunction15(3) == 0)):
+            return 14
+        return -1
+    if (fdArg0 == 15):
+        if (((_fd_LookupTable_fdFunction16(0) == False) and _fd_LookupTable_fdFunction16(2)) and (_fd_LookupTable_fdFunction16(3) == False)):
+            return 15
+        return -1
+    if (fdArg0 == 16):
+        if ((_fd_LookupTable_fdFunction17(0) == 7) and (_fd_LookupTable_fdFunction17(3) == -1)):
+            return 16
+        return -1
+    if (fdArg0 == 17):
+        if ((_fd_LookupTable_fdFunction18(0) == False) and _fd_LookupTable_fdFunction18(3)):
+            return 17
+        return -1
+    if (fdArg0 == 18):
+        if ((_fd_bits64(_fd_LookupTable_fdFunction19(0)) == 4602678819172646912) and (_fd_bits64(_fd_LookupTable_fdFunction19(3)) == 9223372036854775808)):
+            return 18
+        return -1
+    if (fdArg0 == 19):
+        if (_fd_LookupTable_fdFunction20(0) and (_fd_LookupTable_fdFunction20(3) == False)):
+            return 19
+        return -1
+    return -1
+def _fd_LookupTable_fdFunction1(fdArg0):
+    return _fd_LookupTable_fdData0[fdArg0]
+def _fd_LookupTable_fdFunction2(fdArg0):
+    return _fd_LookupTable_fdData1[fdArg0]
+def _fd_LookupTable_fdFunction3(fdArg0):
+    return _fd_LookupTable_fdData2[fdArg0]
+def _fd_LookupTable_fdFunction4(fdArg0):
+    return _fd_LookupTable_fdData3[fdArg0]
+def _fd_LookupTable_fdFunction5(fdArg0):
+    return _fd_LookupTable_fdData4[fdArg0]
+def _fd_LookupTable_fdFunction6(fdArg0):
+    return _fd_LookupTable_fdData5[fdArg0]
+def _fd_LookupTable_fdFunction7(fdArg0):
+    return _fd_LookupTable_fdData6[fdArg0]
+def _fd_LookupTable_fdFunction8(fdArg0):
+    return _fd_LookupTable_fdData7[fdArg0]
+def _fd_LookupTable_fdFunction9(fdArg0):
+    return _fd_LookupTable_fdData8[fdArg0]
+def _fd_LookupTable_fdFunction10(fdArg0):
+    return _fd_LookupTable_fdData9[fdArg0]
+def _fd_LookupTable_fdFunction11(fdArg0):
+    return _fd_LookupTable_fdData10[fdArg0]
+def _fd_LookupTable_fdFunction12(fdArg0):
+    return _fd_LookupTable_fdData11[fdArg0]
+def _fd_LookupTable_fdFunction13(fdArg0):
+    return (_fd_LookupTable_fdData11[fdArg0] is None)
+def _fd_LookupTable_fdFunction14(fdArg0):
+    return (_fd_LookupTable_fdData12[fdArg0] is None)
+def _fd_LookupTable_fdFunction15(fdArg0):
+    return _fd_LookupTable_fdData12[fdArg0][1]
+def _fd_LookupTable_fdFunction16(fdArg0):
+    return (_fd_LookupTable_fdData12[fdArg0][0] is None)
+def _fd_LookupTable_fdFunction17(fdArg0):
+    return _fd_LookupTable_fdData12[fdArg0][0][0]
+def _fd_LookupTable_fdFunction18(fdArg0):
+    return (_fd_LookupTable_fdData12[fdArg0][0][1] is None)
+def _fd_LookupTable_fdFunction19(fdArg0):
+    return _fd_LookupTable_fdData12[fdArg0][0][2]
+def _fd_LookupTable_fdFunction20(fdArg0):
+    return _fd_LookupTable_fdData12[fdArg0][0][3]
+
+class LookupTable:
+
+    @_fd_staticmethod
+    def contains(key):
+        return (_fd_LookupTable_fdFunction0(key) >= 0)

@@ -10,7 +10,7 @@ All language generation uses the portable IR. Core analysis and context generato
 4. Preparation names records/data/functions, selects builtin implementations, and preserves source facts such as value nullability and public model fields.
 5. A backend derived from `CodeGenerator` creates an `SourceEmitter`. The emitter renders prepared declarations and public APIs without selecting a different lookup algorithm or inventing capabilities.
 
-Use `CSharpCodeGenerator`, `CPlusPlusCodeGenerator`, or `RustCodeGenerator`. C# accepts `CSharpCodeGeneratorConfig`, including namespace, public/internal visibility, static/instance/struct shape, and conditional branch policy. C++ and Rust accept `CodeGeneratorConfig`.
+Use `CSharpCodeGenerator`, `CPlusPlusCodeGenerator`, `RustCodeGenerator`, or `PythonCodeGenerator`. C# accepts `CSharpCodeGeneratorConfig`, including namespace, public/internal visibility, static/instance/struct shape, and conditional branch policy. C++, Rust, and Python accept `CodeGeneratorConfig`; Python also takes a `PythonVariant`. The CLI, source generator, and PowerShell module do not expose Python yet.
 
 Custom CLR values are captured from public readable properties into named IR records, including nested records and null references. Internal entry records are marked separately for inline value storage; the C# backend emits them as structs. Value nullability comes from core source-value metadata, excluding padded storage slots.
 
@@ -19,6 +19,10 @@ Custom CLR values are captured from public readable properties into named IR rec
 Generated C# requires .NET 10 and a current C# compiler. Generator libraries also target .NET 10. The Roslyn entry point and its attribute assembly retain .NET Standard 2.0 for compiler-host compatibility; generation runs in a bundled .NET 10 worker. The build machine must have the .NET 10 runtime available through `DOTNET_HOST_PATH` or `dotnet` on PATH. The worker is embedded in the analyzer package, extracted once into a content-addressed temporary directory, and reused by later requests. Cancellation stops the worker. PowerShell requires version 7.6 or newer. C++ output requires C++20. Rust output targets edition 2021 and uses the standard library.
 
 For Rust, `ITEM_COUNT` is `usize`; public metadata constants use upper snake case. Keys are exposed as plain references through iterators and slices. Non-null reference values use `Option<&T>` for lookup success; datasets containing null values retain an inner `Option` to distinguish a found null from a missing key. Model types and fields are public.
+
+Python output requires Python 3.10 or newer and only the standard library. A module defines one class per table with static `contains`, `try_lookup`, `keys`, `values`, and the available slices; `try_lookup` returns `(True, value)` or `(False, None)`, so a stored `None` stays distinct from a missing key. Byte encodings store text as `bytes`, and UTF-16 as tuples of code units; keys must be passed in the same form. Integers keep fixed-width semantics through explicit masks. Single-precision keys are rounded to 32 bits, and single-precision NaN payloads survive through a `float` subclass carrying the bits. Private module members are prefixed with `_fd_` and the class name, so several tables can share one module.
+
+`PythonVariant.Cython` emits the same source with a Cython directive header, so `cythonize -i lookup.py` compiles it unchanged.
 
 ## Verification
 
@@ -38,7 +42,7 @@ dotnet test --project Src/FastData.Generator.Rust.TestHarness -c Debug -- --filt
 Every harness inherits these tests:
 
 * **Feature program snapshots.** Hand-written IR programs in `Features/FeaturePrograms.cs` exercise literals, arithmetic, comparisons, logic, conversions, control flow, data, calls, and builtins. Each backend's output is snapshotted with Verify under `Verify/<Backend>/Feature_*.verified.txt` in its harness project. The programs are built with the backend's own encoding and native builtins, so a snapshot also shows which builtins fall back to IR.
-* **Lookup snapshots.** A few small lookups generated through the full pipeline snapshot each emitter's public API (`Lookup_*.verified.txt`). The C# harness also snapshots its declaration options (`Config_*.verified.txt`).
+* **Lookup snapshots.** A few small lookups generated through the full pipeline snapshot each emitter's public API (`Lookup_*.verified.txt`). The C# harness also snapshots its declaration options, and the Python harness its Cython variant and text encodings (`Config_*.verified.txt`).
 * **Coverage.** `FeatureProgramsCoverEveryIrConstruct` fails when an IR node, operation, conversion, type, character kind, or builtin is not used by any feature program, so adding one to the IR requires extending the programs.
 * **Native tests.** Every shared vector, early-exit dataset, feature case, and feature program is compiled and run in the backend's pinned Docker image, checking membership, values, enumeration, and slices whenever core promises them. These tests carry the `Requires=Docker` trait and fail rather than skip when Docker is unavailable. Feature programs are self-checking: the generated program compares each function's results with the IR interpreter's.
 

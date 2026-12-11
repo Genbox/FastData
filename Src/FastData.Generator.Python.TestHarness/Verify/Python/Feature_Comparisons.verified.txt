@@ -1,0 +1,544 @@
+﻿# Generated from the FastData portable IR.
+# Structure: Custom
+
+from builtins import OverflowError as _fd_OverflowError, all as _fd_all, float as _fd_float, hasattr as _fd_hasattr, len as _fd_len, staticmethod as _fd_staticmethod
+from struct import Struct as _fd_Struct, error as _fd_struct_error
+
+_fd_f32_struct = _fd_Struct('<f')
+_fd_f64_struct = _fd_Struct('<d')
+_fd_u32_struct = _fd_Struct('<I')
+_fd_u64_struct = _fd_Struct('<Q')
+_fd_read16 = _fd_Struct('<H').unpack_from
+_fd_read32 = _fd_u32_struct.unpack_from
+_fd_read64 = _fd_u64_struct.unpack_from
+_fd_inf = _fd_float('inf')
+_fd_negative_zero = _fd_float('-0.0')
+
+class _fd_nan32(_fd_float):
+    pass
+
+def _fd_f32(bits):
+    value = _fd_f32_struct.unpack(_fd_u32_struct.pack(bits))[0]
+    if value != value:
+        value = _fd_nan32(value)
+        value.bits = bits
+    return value
+
+def _fd_bits32(value):
+    if value != value and _fd_hasattr(value, 'bits'):
+        return value.bits
+    return _fd_u32_struct.unpack(_fd_f32_struct.pack(value))[0]
+
+def _fd_round32(value):
+    if value != value:
+        return value
+    try:
+        return _fd_f32_struct.unpack(_fd_f32_struct.pack(value))[0]
+    except (_fd_OverflowError, _fd_struct_error):
+        return _fd_inf if value > 0 else -_fd_inf
+
+def _fd_f64(bits):
+    return _fd_f64_struct.unpack(_fd_u64_struct.pack(bits))[0]
+
+def _fd_bits64(value):
+    return _fd_u64_struct.unpack(_fd_f64_struct.pack(value))[0]
+
+def _fd_tzcnt(value):
+    return (value & -value).bit_length() - 1 if value else 64
+
+def _fd_equals_at(text, offset, fragment):
+    return text[offset:offset + _fd_len(fragment)] == fragment
+
+def _fd_equals_at_ignore_case(text, offset, fragment):
+    return fragment.isascii() and text[offset:offset + _fd_len(fragment)].lower() == fragment.lower()
+
+
+
+def _fd_LookupTable_fdFunction0(fdArg0):
+    if (fdArg0 == 0):
+        if ((((_fd_LookupTable_fdFunction1(1, 3) or _fd_LookupTable_fdFunction1(3, 1)) == False) and _fd_LookupTable_fdFunction1(1, 1)) and (_fd_LookupTable_fdFunction1(-1, 1) == False)):
+            return 0
+        return -1
+    if (fdArg0 == 1):
+        if ((_fd_LookupTable_fdFunction2(1, 3) and _fd_LookupTable_fdFunction2(3, 1)) and ((_fd_LookupTable_fdFunction2(1, 1) == False) and _fd_LookupTable_fdFunction2(-1, 1))):
+            return 1
+        return -1
+    if (fdArg0 == 2):
+        if ((_fd_LookupTable_fdFunction3(1, 3) and (_fd_LookupTable_fdFunction3(3, 1) == False)) and ((_fd_LookupTable_fdFunction3(1, 1) == False) and _fd_LookupTable_fdFunction3(-1, 1))):
+            return 2
+        return -1
+    if (fdArg0 == 3):
+        if ((_fd_LookupTable_fdFunction4(1, 3) and (_fd_LookupTable_fdFunction4(3, 1) == False)) and (_fd_LookupTable_fdFunction4(1, 1) and _fd_LookupTable_fdFunction4(-1, 1))):
+            return 3
+        return -1
+    if (fdArg0 == 4):
+        if (((_fd_LookupTable_fdFunction5(1, 3) == False) and _fd_LookupTable_fdFunction5(3, 1)) and ((_fd_LookupTable_fdFunction5(1, 1) or _fd_LookupTable_fdFunction5(-1, 1)) == False)):
+            return 4
+        return -1
+    if (fdArg0 == 5):
+        if (((_fd_LookupTable_fdFunction6(1, 3) == False) and _fd_LookupTable_fdFunction6(3, 1)) and (_fd_LookupTable_fdFunction6(1, 1) and (_fd_LookupTable_fdFunction6(-1, 1) == False))):
+            return 5
+        return -1
+    if (fdArg0 == 6):
+        if ((((_fd_LookupTable_fdFunction7(1, 3) or _fd_LookupTable_fdFunction7(3, 1)) == False) and _fd_LookupTable_fdFunction7(1, 1)) and (_fd_LookupTable_fdFunction7(255, 1) == False)):
+            return 6
+        return -1
+    if (fdArg0 == 7):
+        if ((_fd_LookupTable_fdFunction8(1, 3) and _fd_LookupTable_fdFunction8(3, 1)) and ((_fd_LookupTable_fdFunction8(1, 1) == False) and _fd_LookupTable_fdFunction8(255, 1))):
+            return 7
+        return -1
+    if (fdArg0 == 8):
+        if ((_fd_LookupTable_fdFunction9(1, 3) and (_fd_LookupTable_fdFunction9(3, 1) == False)) and ((_fd_LookupTable_fdFunction9(1, 1) or _fd_LookupTable_fdFunction9(255, 1)) == False)):
+            return 8
+        return -1
+    if (fdArg0 == 9):
+        if ((_fd_LookupTable_fdFunction10(1, 3) and (_fd_LookupTable_fdFunction10(3, 1) == False)) and (_fd_LookupTable_fdFunction10(1, 1) and (_fd_LookupTable_fdFunction10(255, 1) == False))):
+            return 9
+        return -1
+    if (fdArg0 == 10):
+        if (((_fd_LookupTable_fdFunction11(1, 3) == False) and _fd_LookupTable_fdFunction11(3, 1)) and ((_fd_LookupTable_fdFunction11(1, 1) == False) and _fd_LookupTable_fdFunction11(255, 1))):
+            return 10
+        return -1
+    if (fdArg0 == 11):
+        if (((_fd_LookupTable_fdFunction12(1, 3) == False) and _fd_LookupTable_fdFunction12(3, 1)) and (_fd_LookupTable_fdFunction12(1, 1) and _fd_LookupTable_fdFunction12(255, 1))):
+            return 11
+        return -1
+    if (fdArg0 == 12):
+        if ((((_fd_LookupTable_fdFunction13(1, 3) or _fd_LookupTable_fdFunction13(3, 1)) == False) and _fd_LookupTable_fdFunction13(1, 1)) and (_fd_LookupTable_fdFunction13(-1, 1) == False)):
+            return 12
+        return -1
+    if (fdArg0 == 13):
+        if ((_fd_LookupTable_fdFunction14(1, 3) and _fd_LookupTable_fdFunction14(3, 1)) and ((_fd_LookupTable_fdFunction14(1, 1) == False) and _fd_LookupTable_fdFunction14(-1, 1))):
+            return 13
+        return -1
+    if (fdArg0 == 14):
+        if ((_fd_LookupTable_fdFunction15(1, 3) and (_fd_LookupTable_fdFunction15(3, 1) == False)) and ((_fd_LookupTable_fdFunction15(1, 1) == False) and _fd_LookupTable_fdFunction15(-1, 1))):
+            return 14
+        return -1
+    if (fdArg0 == 15):
+        if ((_fd_LookupTable_fdFunction16(1, 3) and (_fd_LookupTable_fdFunction16(3, 1) == False)) and (_fd_LookupTable_fdFunction16(1, 1) and _fd_LookupTable_fdFunction16(-1, 1))):
+            return 15
+        return -1
+    if (fdArg0 == 16):
+        if (((_fd_LookupTable_fdFunction17(1, 3) == False) and _fd_LookupTable_fdFunction17(3, 1)) and ((_fd_LookupTable_fdFunction17(1, 1) or _fd_LookupTable_fdFunction17(-1, 1)) == False)):
+            return 16
+        return -1
+    if (fdArg0 == 17):
+        if (((_fd_LookupTable_fdFunction18(1, 3) == False) and _fd_LookupTable_fdFunction18(3, 1)) and (_fd_LookupTable_fdFunction18(1, 1) and (_fd_LookupTable_fdFunction18(-1, 1) == False))):
+            return 17
+        return -1
+    if (fdArg0 == 18):
+        if ((((_fd_LookupTable_fdFunction19(1, 3) or _fd_LookupTable_fdFunction19(3, 1)) == False) and _fd_LookupTable_fdFunction19(1, 1)) and (_fd_LookupTable_fdFunction19(65535, 1) == False)):
+            return 18
+        return -1
+    if (fdArg0 == 19):
+        if ((_fd_LookupTable_fdFunction20(1, 3) and _fd_LookupTable_fdFunction20(3, 1)) and ((_fd_LookupTable_fdFunction20(1, 1) == False) and _fd_LookupTable_fdFunction20(65535, 1))):
+            return 19
+        return -1
+    if (fdArg0 == 20):
+        if ((_fd_LookupTable_fdFunction21(1, 3) and (_fd_LookupTable_fdFunction21(3, 1) == False)) and ((_fd_LookupTable_fdFunction21(1, 1) or _fd_LookupTable_fdFunction21(65535, 1)) == False)):
+            return 20
+        return -1
+    if (fdArg0 == 21):
+        if ((_fd_LookupTable_fdFunction22(1, 3) and (_fd_LookupTable_fdFunction22(3, 1) == False)) and (_fd_LookupTable_fdFunction22(1, 1) and (_fd_LookupTable_fdFunction22(65535, 1) == False))):
+            return 21
+        return -1
+    if (fdArg0 == 22):
+        if (((_fd_LookupTable_fdFunction23(1, 3) == False) and _fd_LookupTable_fdFunction23(3, 1)) and ((_fd_LookupTable_fdFunction23(1, 1) == False) and _fd_LookupTable_fdFunction23(65535, 1))):
+            return 22
+        return -1
+    if (fdArg0 == 23):
+        if (((_fd_LookupTable_fdFunction24(1, 3) == False) and _fd_LookupTable_fdFunction24(3, 1)) and (_fd_LookupTable_fdFunction24(1, 1) and _fd_LookupTable_fdFunction24(65535, 1))):
+            return 23
+        return -1
+    if (fdArg0 == 24):
+        if ((((_fd_LookupTable_fdFunction25(1, 3) or _fd_LookupTable_fdFunction25(3, 1)) == False) and _fd_LookupTable_fdFunction25(1, 1)) and (_fd_LookupTable_fdFunction25(-1, 1) == False)):
+            return 24
+        return -1
+    if (fdArg0 == 25):
+        if ((_fd_LookupTable_fdFunction26(1, 3) and _fd_LookupTable_fdFunction26(3, 1)) and ((_fd_LookupTable_fdFunction26(1, 1) == False) and _fd_LookupTable_fdFunction26(-1, 1))):
+            return 25
+        return -1
+    if (fdArg0 == 26):
+        if ((_fd_LookupTable_fdFunction27(1, 3) and (_fd_LookupTable_fdFunction27(3, 1) == False)) and ((_fd_LookupTable_fdFunction27(1, 1) == False) and _fd_LookupTable_fdFunction27(-1, 1))):
+            return 26
+        return -1
+    if (fdArg0 == 27):
+        if ((_fd_LookupTable_fdFunction28(1, 3) and (_fd_LookupTable_fdFunction28(3, 1) == False)) and (_fd_LookupTable_fdFunction28(1, 1) and _fd_LookupTable_fdFunction28(-1, 1))):
+            return 27
+        return -1
+    if (fdArg0 == 28):
+        if (((_fd_LookupTable_fdFunction29(1, 3) == False) and _fd_LookupTable_fdFunction29(3, 1)) and ((_fd_LookupTable_fdFunction29(1, 1) or _fd_LookupTable_fdFunction29(-1, 1)) == False)):
+            return 28
+        return -1
+    if (fdArg0 == 29):
+        if (((_fd_LookupTable_fdFunction30(1, 3) == False) and _fd_LookupTable_fdFunction30(3, 1)) and (_fd_LookupTable_fdFunction30(1, 1) and (_fd_LookupTable_fdFunction30(-1, 1) == False))):
+            return 29
+        return -1
+    if (fdArg0 == 30):
+        if ((((_fd_LookupTable_fdFunction31(1, 3) or _fd_LookupTable_fdFunction31(3, 1)) == False) and _fd_LookupTable_fdFunction31(1, 1)) and (_fd_LookupTable_fdFunction31(4294967295, 1) == False)):
+            return 30
+        return -1
+    if (fdArg0 == 31):
+        if ((_fd_LookupTable_fdFunction32(1, 3) and _fd_LookupTable_fdFunction32(3, 1)) and ((_fd_LookupTable_fdFunction32(1, 1) == False) and _fd_LookupTable_fdFunction32(4294967295, 1))):
+            return 31
+        return -1
+    if (fdArg0 == 32):
+        if ((_fd_LookupTable_fdFunction33(1, 3) and (_fd_LookupTable_fdFunction33(3, 1) == False)) and ((_fd_LookupTable_fdFunction33(1, 1) or _fd_LookupTable_fdFunction33(4294967295, 1)) == False)):
+            return 32
+        return -1
+    if (fdArg0 == 33):
+        if ((_fd_LookupTable_fdFunction34(1, 3) and (_fd_LookupTable_fdFunction34(3, 1) == False)) and (_fd_LookupTable_fdFunction34(1, 1) and (_fd_LookupTable_fdFunction34(4294967295, 1) == False))):
+            return 33
+        return -1
+    if (fdArg0 == 34):
+        if (((_fd_LookupTable_fdFunction35(1, 3) == False) and _fd_LookupTable_fdFunction35(3, 1)) and ((_fd_LookupTable_fdFunction35(1, 1) == False) and _fd_LookupTable_fdFunction35(4294967295, 1))):
+            return 34
+        return -1
+    if (fdArg0 == 35):
+        if (((_fd_LookupTable_fdFunction36(1, 3) == False) and _fd_LookupTable_fdFunction36(3, 1)) and (_fd_LookupTable_fdFunction36(1, 1) and _fd_LookupTable_fdFunction36(4294967295, 1))):
+            return 35
+        return -1
+    if (fdArg0 == 36):
+        if ((((_fd_LookupTable_fdFunction37(1, 3) or _fd_LookupTable_fdFunction37(3, 1)) == False) and _fd_LookupTable_fdFunction37(1, 1)) and (_fd_LookupTable_fdFunction37(-1, 1) == False)):
+            return 36
+        return -1
+    if (fdArg0 == 37):
+        if ((_fd_LookupTable_fdFunction38(1, 3) and _fd_LookupTable_fdFunction38(3, 1)) and ((_fd_LookupTable_fdFunction38(1, 1) == False) and _fd_LookupTable_fdFunction38(-1, 1))):
+            return 37
+        return -1
+    if (fdArg0 == 38):
+        if ((_fd_LookupTable_fdFunction39(1, 3) and (_fd_LookupTable_fdFunction39(3, 1) == False)) and ((_fd_LookupTable_fdFunction39(1, 1) == False) and _fd_LookupTable_fdFunction39(-1, 1))):
+            return 38
+        return -1
+    if (fdArg0 == 39):
+        if ((_fd_LookupTable_fdFunction40(1, 3) and (_fd_LookupTable_fdFunction40(3, 1) == False)) and (_fd_LookupTable_fdFunction40(1, 1) and _fd_LookupTable_fdFunction40(-1, 1))):
+            return 39
+        return -1
+    if (fdArg0 == 40):
+        if (((_fd_LookupTable_fdFunction41(1, 3) == False) and _fd_LookupTable_fdFunction41(3, 1)) and ((_fd_LookupTable_fdFunction41(1, 1) or _fd_LookupTable_fdFunction41(-1, 1)) == False)):
+            return 40
+        return -1
+    if (fdArg0 == 41):
+        if (((_fd_LookupTable_fdFunction42(1, 3) == False) and _fd_LookupTable_fdFunction42(3, 1)) and (_fd_LookupTable_fdFunction42(1, 1) and (_fd_LookupTable_fdFunction42(-1, 1) == False))):
+            return 41
+        return -1
+    if (fdArg0 == 42):
+        if ((((_fd_LookupTable_fdFunction43(1, 3) or _fd_LookupTable_fdFunction43(3, 1)) == False) and _fd_LookupTable_fdFunction43(1, 1)) and (_fd_LookupTable_fdFunction43(18446744073709551615, 1) == False)):
+            return 42
+        return -1
+    if (fdArg0 == 43):
+        if ((_fd_LookupTable_fdFunction44(1, 3) and _fd_LookupTable_fdFunction44(3, 1)) and ((_fd_LookupTable_fdFunction44(1, 1) == False) and _fd_LookupTable_fdFunction44(18446744073709551615, 1))):
+            return 43
+        return -1
+    if (fdArg0 == 44):
+        if ((_fd_LookupTable_fdFunction45(1, 3) and (_fd_LookupTable_fdFunction45(3, 1) == False)) and ((_fd_LookupTable_fdFunction45(1, 1) or _fd_LookupTable_fdFunction45(18446744073709551615, 1)) == False)):
+            return 44
+        return -1
+    if (fdArg0 == 45):
+        if ((_fd_LookupTable_fdFunction46(1, 3) and (_fd_LookupTable_fdFunction46(3, 1) == False)) and (_fd_LookupTable_fdFunction46(1, 1) and (_fd_LookupTable_fdFunction46(18446744073709551615, 1) == False))):
+            return 45
+        return -1
+    if (fdArg0 == 46):
+        if (((_fd_LookupTable_fdFunction47(1, 3) == False) and _fd_LookupTable_fdFunction47(3, 1)) and ((_fd_LookupTable_fdFunction47(1, 1) == False) and _fd_LookupTable_fdFunction47(18446744073709551615, 1))):
+            return 46
+        return -1
+    if (fdArg0 == 47):
+        if (((_fd_LookupTable_fdFunction48(1, 3) == False) and _fd_LookupTable_fdFunction48(3, 1)) and (_fd_LookupTable_fdFunction48(1, 1) and _fd_LookupTable_fdFunction48(18446744073709551615, 1))):
+            return 47
+        return -1
+    if (fdArg0 == 48):
+        if ((((_fd_LookupTable_fdFunction49(1.5, 2.5) or _fd_LookupTable_fdFunction49(2.5, 1.5)) == False) and _fd_LookupTable_fdFunction49(1.5, 1.5)) and ((_fd_LookupTable_fdFunction49(_fd_f32(0x7FC00000), _fd_f32(0x7FC00000)) == False) and _fd_LookupTable_fdFunction49(_fd_negative_zero, 0.0))):
+            return 48
+        return -1
+    if (fdArg0 == 49):
+        if (((_fd_LookupTable_fdFunction50(1.5, 2.5) and _fd_LookupTable_fdFunction50(2.5, 1.5)) and ((_fd_LookupTable_fdFunction50(1.5, 1.5) == False) and _fd_LookupTable_fdFunction50(_fd_f32(0x7FC00000), _fd_f32(0x7FC00000)))) and (_fd_LookupTable_fdFunction50(_fd_negative_zero, 0.0) == False)):
+            return 49
+        return -1
+    if (fdArg0 == 50):
+        if ((_fd_LookupTable_fdFunction51(1.5, 2.5) and (_fd_LookupTable_fdFunction51(2.5, 1.5) == False)) and (((_fd_LookupTable_fdFunction51(1.5, 1.5) or _fd_LookupTable_fdFunction51(_fd_f32(0x7FC00000), _fd_f32(0x7FC00000))) or _fd_LookupTable_fdFunction51(_fd_negative_zero, 0.0)) == False)):
+            return 50
+        return -1
+    if (fdArg0 == 51):
+        if (((_fd_LookupTable_fdFunction52(1.5, 2.5) and (_fd_LookupTable_fdFunction52(2.5, 1.5) == False)) and (_fd_LookupTable_fdFunction52(1.5, 1.5) and (_fd_LookupTable_fdFunction52(_fd_f32(0x7FC00000), _fd_f32(0x7FC00000)) == False))) and _fd_LookupTable_fdFunction52(_fd_negative_zero, 0.0)):
+            return 51
+        return -1
+    if (fdArg0 == 52):
+        if (((_fd_LookupTable_fdFunction53(1.5, 2.5) == False) and _fd_LookupTable_fdFunction53(2.5, 1.5)) and (((_fd_LookupTable_fdFunction53(1.5, 1.5) or _fd_LookupTable_fdFunction53(_fd_f32(0x7FC00000), _fd_f32(0x7FC00000))) or _fd_LookupTable_fdFunction53(_fd_negative_zero, 0.0)) == False)):
+            return 52
+        return -1
+    if (fdArg0 == 53):
+        if ((((_fd_LookupTable_fdFunction54(1.5, 2.5) == False) and _fd_LookupTable_fdFunction54(2.5, 1.5)) and (_fd_LookupTable_fdFunction54(1.5, 1.5) and (_fd_LookupTable_fdFunction54(_fd_f32(0x7FC00000), _fd_f32(0x7FC00000)) == False))) and _fd_LookupTable_fdFunction54(_fd_negative_zero, 0.0)):
+            return 53
+        return -1
+    if (fdArg0 == 54):
+        if ((((_fd_LookupTable_fdFunction55(1.5, 2.5) or _fd_LookupTable_fdFunction55(2.5, 1.5)) == False) and _fd_LookupTable_fdFunction55(1.5, 1.5)) and ((_fd_LookupTable_fdFunction55(_fd_f64(0x7FF8000000000000), _fd_f64(0x7FF8000000000000)) == False) and _fd_LookupTable_fdFunction55(_fd_negative_zero, 0.0))):
+            return 54
+        return -1
+    if (fdArg0 == 55):
+        if (((_fd_LookupTable_fdFunction56(1.5, 2.5) and _fd_LookupTable_fdFunction56(2.5, 1.5)) and ((_fd_LookupTable_fdFunction56(1.5, 1.5) == False) and _fd_LookupTable_fdFunction56(_fd_f64(0x7FF8000000000000), _fd_f64(0x7FF8000000000000)))) and (_fd_LookupTable_fdFunction56(_fd_negative_zero, 0.0) == False)):
+            return 55
+        return -1
+    if (fdArg0 == 56):
+        if ((_fd_LookupTable_fdFunction57(1.5, 2.5) and (_fd_LookupTable_fdFunction57(2.5, 1.5) == False)) and (((_fd_LookupTable_fdFunction57(1.5, 1.5) or _fd_LookupTable_fdFunction57(_fd_f64(0x7FF8000000000000), _fd_f64(0x7FF8000000000000))) or _fd_LookupTable_fdFunction57(_fd_negative_zero, 0.0)) == False)):
+            return 56
+        return -1
+    if (fdArg0 == 57):
+        if (((_fd_LookupTable_fdFunction58(1.5, 2.5) and (_fd_LookupTable_fdFunction58(2.5, 1.5) == False)) and (_fd_LookupTable_fdFunction58(1.5, 1.5) and (_fd_LookupTable_fdFunction58(_fd_f64(0x7FF8000000000000), _fd_f64(0x7FF8000000000000)) == False))) and _fd_LookupTable_fdFunction58(_fd_negative_zero, 0.0)):
+            return 57
+        return -1
+    if (fdArg0 == 58):
+        if (((_fd_LookupTable_fdFunction59(1.5, 2.5) == False) and _fd_LookupTable_fdFunction59(2.5, 1.5)) and (((_fd_LookupTable_fdFunction59(1.5, 1.5) or _fd_LookupTable_fdFunction59(_fd_f64(0x7FF8000000000000), _fd_f64(0x7FF8000000000000))) or _fd_LookupTable_fdFunction59(_fd_negative_zero, 0.0)) == False)):
+            return 58
+        return -1
+    if (fdArg0 == 59):
+        if ((((_fd_LookupTable_fdFunction60(1.5, 2.5) == False) and _fd_LookupTable_fdFunction60(2.5, 1.5)) and (_fd_LookupTable_fdFunction60(1.5, 1.5) and (_fd_LookupTable_fdFunction60(_fd_f64(0x7FF8000000000000), _fd_f64(0x7FF8000000000000)) == False))) and _fd_LookupTable_fdFunction60(_fd_negative_zero, 0.0)):
+            return 59
+        return -1
+    if (fdArg0 == 60):
+        if (((_fd_LookupTable_fdFunction61(97, 98) or _fd_LookupTable_fdFunction61(98, 97)) == False) and _fd_LookupTable_fdFunction61(97, 97)):
+            return 60
+        return -1
+    if (fdArg0 == 61):
+        if ((_fd_LookupTable_fdFunction62(97, 98) and _fd_LookupTable_fdFunction62(98, 97)) and (_fd_LookupTable_fdFunction62(97, 97) == False)):
+            return 61
+        return -1
+    if (fdArg0 == 62):
+        if ((_fd_LookupTable_fdFunction63(97, 98) and (_fd_LookupTable_fdFunction63(98, 97) == False)) and (_fd_LookupTable_fdFunction63(97, 97) == False)):
+            return 62
+        return -1
+    if (fdArg0 == 63):
+        if ((_fd_LookupTable_fdFunction64(97, 98) and (_fd_LookupTable_fdFunction64(98, 97) == False)) and _fd_LookupTable_fdFunction64(97, 97)):
+            return 63
+        return -1
+    if (fdArg0 == 64):
+        if (((_fd_LookupTable_fdFunction65(97, 98) == False) and _fd_LookupTable_fdFunction65(98, 97)) and (_fd_LookupTable_fdFunction65(97, 97) == False)):
+            return 64
+        return -1
+    if (fdArg0 == 65):
+        if (((_fd_LookupTable_fdFunction66(97, 98) == False) and _fd_LookupTable_fdFunction66(98, 97)) and _fd_LookupTable_fdFunction66(97, 97)):
+            return 65
+        return -1
+    if (fdArg0 == 66):
+        if (((_fd_LookupTable_fdFunction67(97, 57344) or _fd_LookupTable_fdFunction67(57344, 97)) == False) and _fd_LookupTable_fdFunction67(97, 97)):
+            return 66
+        return -1
+    if (fdArg0 == 67):
+        if ((_fd_LookupTable_fdFunction68(97, 57344) and _fd_LookupTable_fdFunction68(57344, 97)) and (_fd_LookupTable_fdFunction68(97, 97) == False)):
+            return 67
+        return -1
+    if (fdArg0 == 68):
+        if ((_fd_LookupTable_fdFunction69(97, 57344) and (_fd_LookupTable_fdFunction69(57344, 97) == False)) and (_fd_LookupTable_fdFunction69(97, 97) == False)):
+            return 68
+        return -1
+    if (fdArg0 == 69):
+        if ((_fd_LookupTable_fdFunction70(97, 57344) and (_fd_LookupTable_fdFunction70(57344, 97) == False)) and _fd_LookupTable_fdFunction70(97, 97)):
+            return 69
+        return -1
+    if (fdArg0 == 70):
+        if (((_fd_LookupTable_fdFunction71(97, 57344) == False) and _fd_LookupTable_fdFunction71(57344, 97)) and (_fd_LookupTable_fdFunction71(97, 97) == False)):
+            return 70
+        return -1
+    if (fdArg0 == 71):
+        if (((_fd_LookupTable_fdFunction72(97, 57344) == False) and _fd_LookupTable_fdFunction72(57344, 97)) and _fd_LookupTable_fdFunction72(97, 97)):
+            return 71
+        return -1
+    if (fdArg0 == 72):
+        if ((((_fd_LookupTable_fdFunction73(b'apple', b'banana') or _fd_LookupTable_fdFunction73(b'banana', b'apple')) == False) and _fd_LookupTable_fdFunction73(b'same', b'same')) and ((_fd_LookupTable_fdFunction73(b'\xee\x80\x80', b'\xf0\x9f\x98\x80') or _fd_LookupTable_fdFunction73(b'', b'a')) == False)):
+            return 72
+        return -1
+    if (fdArg0 == 73):
+        if (((_fd_LookupTable_fdFunction74(b'apple', b'banana') and _fd_LookupTable_fdFunction74(b'banana', b'apple')) and ((_fd_LookupTable_fdFunction74(b'same', b'same') == False) and _fd_LookupTable_fdFunction74(b'\xee\x80\x80', b'\xf0\x9f\x98\x80'))) and _fd_LookupTable_fdFunction74(b'', b'a')):
+            return 73
+        return -1
+    if (fdArg0 == 74):
+        if (((_fd_LookupTable_fdFunction75(b'apple', b'banana') and (_fd_LookupTable_fdFunction75(b'banana', b'apple') == False)) and ((_fd_LookupTable_fdFunction75(b'same', b'same') == False) and _fd_LookupTable_fdFunction75(b'\xee\x80\x80', b'\xf0\x9f\x98\x80'))) and _fd_LookupTable_fdFunction75(b'', b'a')):
+            return 74
+        return -1
+    if (fdArg0 == 75):
+        if (((_fd_LookupTable_fdFunction76(b'apple', b'banana') and (_fd_LookupTable_fdFunction76(b'banana', b'apple') == False)) and (_fd_LookupTable_fdFunction76(b'same', b'same') and _fd_LookupTable_fdFunction76(b'\xee\x80\x80', b'\xf0\x9f\x98\x80'))) and _fd_LookupTable_fdFunction76(b'', b'a')):
+            return 75
+        return -1
+    if (fdArg0 == 76):
+        if ((((_fd_LookupTable_fdFunction77(b'apple', b'banana') == False) and _fd_LookupTable_fdFunction77(b'banana', b'apple')) and ((_fd_LookupTable_fdFunction77(b'same', b'same') == False) and (_fd_LookupTable_fdFunction77(b'\xee\x80\x80', b'\xf0\x9f\x98\x80') == False))) and (_fd_LookupTable_fdFunction77(b'', b'a') == False)):
+            return 76
+        return -1
+    if (fdArg0 == 77):
+        if ((((_fd_LookupTable_fdFunction78(b'apple', b'banana') == False) and _fd_LookupTable_fdFunction78(b'banana', b'apple')) and (_fd_LookupTable_fdFunction78(b'same', b'same') and (_fd_LookupTable_fdFunction78(b'\xee\x80\x80', b'\xf0\x9f\x98\x80') == False))) and (_fd_LookupTable_fdFunction78(b'', b'a') == False)):
+            return 77
+        return -1
+    if (fdArg0 == 78):
+        if ((_fd_LookupTable_fdFunction79(True, False) == False) and _fd_LookupTable_fdFunction79(True, True)):
+            return 78
+        return -1
+    if (fdArg0 == 79):
+        if (_fd_LookupTable_fdFunction80(True, False) and (_fd_LookupTable_fdFunction80(True, True) == False)):
+            return 79
+        return -1
+    return -1
+def _fd_LookupTable_fdFunction1(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction2(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction3(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction4(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction5(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction6(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction7(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction8(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction9(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction10(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction11(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction12(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction13(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction14(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction15(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction16(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction17(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction18(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction19(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction20(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction21(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction22(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction23(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction24(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction25(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction26(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction27(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction28(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction29(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction30(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction31(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction32(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction33(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction34(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction35(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction36(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction37(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction38(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction39(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction40(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction41(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction42(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction43(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction44(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction45(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction46(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction47(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction48(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction49(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction50(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction51(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction52(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction53(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction54(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction55(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction56(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction57(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction58(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction59(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction60(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction61(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction62(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction63(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction64(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction65(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction66(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction67(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction68(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction69(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction70(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction71(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction72(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction73(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction74(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+def _fd_LookupTable_fdFunction75(fdArg0, fdArg1):
+    return (fdArg0 < fdArg1)
+def _fd_LookupTable_fdFunction76(fdArg0, fdArg1):
+    return (fdArg0 <= fdArg1)
+def _fd_LookupTable_fdFunction77(fdArg0, fdArg1):
+    return (fdArg0 > fdArg1)
+def _fd_LookupTable_fdFunction78(fdArg0, fdArg1):
+    return (fdArg0 >= fdArg1)
+def _fd_LookupTable_fdFunction79(fdArg0, fdArg1):
+    return (fdArg0 == fdArg1)
+def _fd_LookupTable_fdFunction80(fdArg0, fdArg1):
+    return (fdArg0 != fdArg1)
+
+class LookupTable:
+
+    @_fd_staticmethod
+    def contains(key):
+        return (_fd_LookupTable_fdFunction0(key) >= 0)
