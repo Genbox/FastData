@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:distribution="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Distribution"
+             xmlns:stats="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Statistics"
+             xmlns:controls="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+             x:Class="Genbox.FastData.Analyzer.UI.Features.Distribution.DistributionTab" x:DataType="distribution:DistributionTabViewModel">
+  <ScrollViewer x:Name="distributionScroll" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="28,24,28,32" Spacing="20">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="pageTitle" Text="Distribution"/>
+      </StackPanel>
+      <Border Classes="kpiStrip">
+        <ItemsControl ItemsSource="{Binding Display.Stats}" Margin="0,0,-1,-1">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ResponsiveGrid MinimumItemWidth="150" MaximumColumns="5"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate x:DataType="stats:SummaryStatViewModel"><controls:StatCard Label="{Binding Name}" DisplayValue="{Binding Value}" Detail="{Binding Detail}" ValueToolTip="{Binding EffectiveValueToolTip}"/></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+      <controls:ChartPanel Title="{Binding Display.Title}" Description="{Binding Display.Subtitle}" Chart="{Binding DistributionChart}" ChartHeight="300" PointCommand="{Binding SelectBucketCommand}">
+        <controls:ChartPanel.HeaderContent>
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Border Classes="controlGroup" IsVisible="{Binding CanConfigureBuckets}">
+              <StackPanel>
+                <TextBlock Classes="groupLabel" Text="Buckets"/>
+                <ToggleButton Theme="{StaticResource AnalyzerSegmentToggle}" Content="Auto" IsChecked="{Binding UseAutomaticBucketCount}" IsEnabled="{Binding CanEditAnalysisSettings}" ToolTip.Tip="Pick the bucket count automatically" AutomationProperties.Name="Automatic bucket count"/>
+                <NumericUpDown Classes="compact" Value="{Binding BucketCountInput}" IsEnabled="{Binding CanEditBucketCount}" Minimum="1" Maximum="{x:Static distribution:DistributionTabViewModel.MaxDistributionBucketCount}" Increment="1" FormatString="F0" Width="96" AutomationProperties.Name="Bucket count"/>
+                <controls:BusySpinner Width="16" Height="16" Margin="4,0" IsVisible="{Binding IsRefreshingDistribution}"/>
+              </StackPanel>
+            </Border>
+            <Border Classes="controlGroup">
+              <StackPanel>
+                <TextBlock Classes="groupLabel" Text="Values"/>
+                <ListBox Classes="segmented" SelectedIndex="{Binding ValueModeIndex}" SelectionMode="Single,AlwaysSelected" IsEnabled="{Binding CanEditAnalysisSettings}" AutomationProperties.Name="Distribution values">
+                  <ListBoxItem Content="Count"/>
+                  <ListBoxItem Content="Percent"/>
+                </ListBox>
+              </StackPanel>
+            </Border>
+            <Border Classes="controlGroup">
+              <StackPanel>
+                <TextBlock Classes="groupLabel" Text="Scale"/>
+                <ListBox Classes="segmented" SelectedIndex="{Binding ScaleModeIndex}" SelectionMode="Single,AlwaysSelected" IsEnabled="{Binding CanEditAnalysisSettings}" AutomationProperties.Name="Distribution scale">
+                  <ListBoxItem Content="Linear"/>
+                  <ListBoxItem Content="Log"/>
+                </ListBox>
+              </StackPanel>
+            </Border>
+          </WrapPanel>
+        </controls:ChartPanel.HeaderContent>
+        <controls:ChartPanel.Tools>
+          <StackPanel>
+            <TextBlock Classes="validation" Text="{Binding Error.Detail}" IsVisible="{Binding HasError}" Margin="0,0,0,12"/>
+          </StackPanel>
+        </controls:ChartPanel.Tools>
+        <controls:ChartPanel.Footer>
+          <Border Classes="insetPanel" IsVisible="{Binding SelectedBucket, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.LiveSetting="Polite">
+            <WrapPanel ItemSpacing="24" LineSpacing="6">
+              <TextBlock FontWeight="SemiBold" Text="{Binding SelectedBucket.Bucket, StringFormat='Bucket {0}', FallbackValue='', Mode=OneWay}"/>
+              <TextBlock Classes="mono" Text="{Binding SelectedBucket.Range, FallbackValue=''}" ToolTip.Tip="{Binding SelectedBucket.EffectiveRangeToolTip, FallbackValue=''}" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+              <TextBlock Foreground="{DynamicResource AnalyzerMutedTextBrush}">
+                <Run Text="Keys "/><Run Text="{Binding SelectedBucket.Count, FallbackValue=''}" FontFamily="{StaticResource AnalyzerMonospaceFont}" Foreground="{DynamicResource AnalyzerTextBrush}"/>
+              </TextBlock>
+              <TextBlock Foreground="{DynamicResource AnalyzerMutedTextBrush}">
+                <Run Text="Share "/><Run Text="{Binding SelectedBucket.Percent, FallbackValue=''}" FontFamily="{StaticResource AnalyzerMonospaceFont}" Foreground="{DynamicResource AnalyzerTextBrush}"/>
+              </TextBlock>
+              <TextBlock Classes="stepHint" Text="Select a bar to inspect another bucket." VerticalAlignment="Center"/>
+            </WrapPanel>
+          </Border>
+        </controls:ChartPanel.Footer>
+      </controls:ChartPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

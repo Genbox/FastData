@@ -1,0 +1,50 @@
+<presentation:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:presentation="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:Genbox.FastData.Analyzer.UI.Shell"
+        x:Class="Genbox.FastData.Analyzer.UI.Shell.AboutWindow"
+        x:DataType="shell:AboutViewModel"
+        Title="About FastData Analyzer" Icon="/Assets/fastdata.ico"
+        Width="520" SizeToContent="Height" CanResize="False"
+        Background="{DynamicResource AnalyzerSurfaceBrush}" WindowStartupLocation="CenterOwner">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource AnalyzerChromeBackgroundBrush}" BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,1,0,0" Padding="28,14">
+      <Button Classes="accent" Content="Close" Command="{Binding CloseCommand}" HorizontalAlignment="Right" MinWidth="90" HorizontalContentAlignment="Center" IsDefault="True" IsCancel="True"/>
+    </Border>
+    <StackPanel Margin="28,28,28,20" Spacing="16">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <Image Source="/Assets/fastdata.png" Width="56" Height="56" VerticalAlignment="Top"/>
+        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+          <TextBlock Text="{x:Static shell:AboutViewModel.Product}" FontSize="19" FontWeight="SemiBold"/>
+          <SelectableTextBlock Classes="mono" Text="{x:Static shell:AboutViewModel.VersionText}" FontSize="12" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+        </StackPanel>
+      </Grid>
+      <TextBlock Text="{x:Static shell:AboutViewModel.Description}" TextWrapping="Wrap" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+      <StackPanel Spacing="2">
+        <TextBlock Text="{x:Static shell:AboutViewModel.Copyright}" Classes="stepHint"/>
+        <TextBlock Text="{x:Static shell:AboutViewModel.License}" Classes="stepHint"/>
+        <TextBlock Text="{x:Static shell:AboutViewModel.RuntimeText}" Classes="stepHint mono" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+      <StackPanel Spacing="6">
+        <TextBlock Classes="navHeading" Text="THIRD-PARTY NOTICES"/>
+        <Border Classes="analysisPanel" Padding="0">
+          <ItemsControl ItemsSource="{Binding Notices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="shell:ThirdPartyNotice">
+                <Border BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,0,0,1" Padding="14,8">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontWeight="Medium"/>
+                      <TextBlock Classes="stepHint" Text="{Binding Kind}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="stepHint mono" Text="{Binding License}" VerticalAlignment="Center"/>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </DockPanel>
+</presentation:DialogWindow>

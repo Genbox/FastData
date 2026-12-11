@@ -1,0 +1,16 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Genbox.FastData.Analyzer.UI.App"
+             RequestedThemeVariant="Default">
+
+    <Application.Styles>
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#0078D4" RegionColor="#F4F6F9"/>
+                <ColorPaletteResources x:Key="Dark" Accent="#4CC9F0" RegionColor="#0D1015"/>
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"/>
+        <StyleInclude Source="avares://FastData.Analyzer.UI/Styles/AnalyzerTheme.axaml"/>
+    </Application.Styles>
+</Application>

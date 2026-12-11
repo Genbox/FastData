@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:segments="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Segments"
+             xmlns:controls="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+             xmlns:stats="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Statistics"
+             x:Class="Genbox.FastData.Analyzer.UI.Features.Segments.SegmentsTab" x:DataType="segments:SegmentsTabViewModel">
+  <Grid>
+    <controls:EmptyState IsVisible="{Binding !HasSegmentAnalysis}" Margin="24" Title="No segments" Message="{Binding SegmentsUnavailableMessage}"/>
+    <ScrollViewer x:Name="segmentsScroll" IsVisible="{Binding HasSegmentAnalysis}" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="28,24,28,32" Spacing="20">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="pageTitle" Text="Segments"/>
+        </StackPanel>
+        <Border Classes="kpiStrip">
+          <ItemsControl ItemsSource="{Binding SegmentSummaryCardsView}" Margin="0,0,-1,-1">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ResponsiveGrid MinimumItemWidth="150" MaximumColumns="5"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="stats:SummaryStatViewModel"><controls:StatCard Label="{Binding Name}" DisplayValue="{Binding Value}" Detail="{Binding Detail}" ValueToolTip="{Binding EffectiveValueToolTip}"/></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+        <controls:ChartPanel Title="Segment models" Chart="{Binding SegmentsChart}" ChartHeight="300">
+          <controls:ChartPanel.HeaderContent>
+            <Border Classes="controlGroup" IsVisible="{Binding CanMergeSegments}">
+              <StackPanel>
+                <TextBlock Classes="groupLabel" Text="Merge threshold"/>
+                <NumericUpDown Classes="compact" Value="{Binding MergeThresholdInput}" IsEnabled="{Binding CanEditAnalysisSettings}" Minimum="0" Maximum="1" Increment="0.05" FormatString="F2" Width="104" AutomationProperties.Name="Merge threshold"/>
+              </StackPanel>
+            </Border>
+          </controls:ChartPanel.HeaderContent>
+          <controls:ChartPanel.Tools>
+            <StackPanel Spacing="4" Margin="0,0,0,12" IsVisible="{Binding HasError}">
+              <TextBlock Classes="validation" Text="{Binding Error.Detail}"/>
+            </StackPanel>
+          </controls:ChartPanel.Tools>
+        </controls:ChartPanel>
+        <Border Classes="analysisPanel" Padding="0">
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <StackPanel MinWidth="680">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="16,10,16,4">
+                <TextBlock Classes="stepHint" Text="{Binding SegmentRowsCount}" VerticalAlignment="Center"/>
+              </Grid>
+              <Border BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,0,0,1" Padding="16,4,16,8">
+                <Grid ColumnDefinitions="56,2*,1.2*,90,1.4*,70" ColumnSpacing="16">
+                  <Button x:Name="regionSortHeader" Theme="{StaticResource AnalyzerSortHeaderButton}" Content="{Binding RegionSort}" Command="{Binding RegionSort.SortCommand}" AutomationProperties.Name="{Binding RegionSort.AutomationName}"/>
+                  <TextBlock Grid.Column="1" Classes="tableHeader" Text="Value range" VerticalAlignment="Center"/><TextBlock Grid.Column="2" Classes="tableHeader" Text="Model" VerticalAlignment="Center"/>
+                  <Button Grid.Column="3" Theme="{StaticResource AnalyzerSortHeaderButton}" HorizontalAlignment="Right" Content="{Binding KeysSort}" Command="{Binding KeysSort.SortCommand}" AutomationProperties.Name="{Binding KeysSort.AutomationName}"/>
+                  <Button Grid.Column="4" Theme="{StaticResource AnalyzerSortHeaderButton}" Content="{Binding AverageFitSort}" Command="{Binding AverageFitSort.SortCommand}" AutomationProperties.Name="{Binding AverageFitSort.AutomationName}"/>
+                  <Button x:Name="minimumFitSortHeader" Grid.Column="5" Theme="{StaticResource AnalyzerSortHeaderButton}" HorizontalAlignment="Right" Content="{Binding MinimumFitSort}" Command="{Binding MinimumFitSort.SortCommand}" AutomationProperties.Name="{Binding MinimumFitSort.AutomationName}"/>
+                </Grid>
+              </Border>
+              <ListBox x:Name="segmentList" Classes="dataTable" ItemsSource="{Binding SegmentRowsView}" SelectedItem="{Binding SelectedSegment}" AutoScrollToSelectedItem="False" MaxHeight="360" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Merged segments">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="segments:MergedSegmentViewModel">
+                    <Grid ColumnDefinitions="56,2*,1.2*,90,1.4*,70" ColumnSpacing="16">
+                      <TextBlock Classes="mono" Text="{Binding Index, StringFormat='S{0}', Mode=OneWay}" FontWeight="Medium" VerticalAlignment="Center"/>
+                      <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Values}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" ToolTip.Tip="{Binding EffectiveValuesToolTip}"/>
+                      <Border Grid.Column="2" Classes="chip" Background="{Binding ModelBackground}" HorizontalAlignment="Left"><TextBlock Text="{Binding Model}" Foreground="{DynamicResource AnalyzerTextBrush}" TextWrapping="Wrap"/></Border>
+                      <TextBlock Grid.Column="3" Classes="mono" Text="{Binding ValueCount}" FontSize="13" TextAlignment="Right" VerticalAlignment="Center"/>
+                      <Grid Grid.Column="4" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <ProgressBar Classes="meter" Minimum="0" Maximum="1" Value="{Binding AverageConfidenceValue}"/>
+                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding AverageConfidence}" FontSize="13" VerticalAlignment="Center"/>
+                      </Grid>
+                      <TextBlock Grid.Column="5" Classes="mono" Classes.weakFit="{Binding IsWeakFit}" Text="{Binding MinimumConfidence}" FontSize="13" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.Styles>
+                  <Style Selector="TextBlock.weakFit"><Setter Property="Foreground" Value="{DynamicResource AnalyzerAttentionForegroundBrush}"/></Style>
+                </ListBox.Styles>
+              </ListBox>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+        <Border Classes="analysisPanel" IsVisible="{Binding SelectedSegment, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ContentControl Content="{Binding SelectedSegment}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="segments:MergedSegmentViewModel">
+                <WrapPanel ItemSpacing="32" LineSpacing="16">
+                  <StackPanel Spacing="4" MinWidth="240" MaxWidth="420">
+                    <TextBlock Classes="stepHint" Text="Selected region"/>
+                    <TextBlock FontSize="20" FontWeight="SemiBold">
+                      <Run Text="{Binding Index, StringFormat='Segment S{0}', Mode=OneWay}"/>
+                      <Run Text=" · "/>
+                      <Run Text="{Binding Model}"/>
+                    </TextBlock>
+                    <SelectableTextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}" Margin="0,2,0,0"/>
+                  </StackPanel>
+                  <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="24" RowSpacing="8" MinWidth="300">
+                    <TextBlock Classes="fieldLabel" FontSize="13" Text="Value range"/><SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding Values}" TextAlignment="Right"/>
+                    <TextBlock Grid.Row="1" Classes="fieldLabel" FontSize="13" Text="Index range"/><SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding Range}" TextAlignment="Right"/>
+                    <TextBlock Grid.Row="2" Classes="fieldLabel" FontSize="13" Text="Keys"/><SelectableTextBlock Grid.Row="2" Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding ValueCount}" TextAlignment="Right"/>
+                    <TextBlock Grid.Row="3" Classes="fieldLabel" FontSize="13" Text="Raw segments merged"/><SelectableTextBlock Grid.Row="3" Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding SegmentCount}" TextAlignment="Right"/>
+                    <TextBlock Grid.Row="4" Classes="fieldLabel" FontSize="13" Text="Average fit"/><SelectableTextBlock Grid.Row="4" Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding AverageConfidence}" TextAlignment="Right"/>
+                    <TextBlock Grid.Row="5" Classes="fieldLabel" FontSize="13" Text="Minimum fit"/><SelectableTextBlock Grid.Row="5" Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding MinimumConfidence}" TextAlignment="Right"/>
+                  </Grid>
+                </WrapPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

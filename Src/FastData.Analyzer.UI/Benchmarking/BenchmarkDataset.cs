@@ -1,0 +1,82 @@
+using Genbox.FastData.Config;
+using Genbox.FastData.Enums;
+
+namespace Genbox.FastData.Analyzer.UI.Benchmarking;
+
+/// <summary>Sorted unique keys retained by the Analyzer for generation and workload preparation.</summary>
+/// <remarks>The benchmark service serializes all generation, so the analysis cache needs no lock.</remarks>
+internal sealed record BenchmarkDataset(TypeCode DataType, Array Keys)
+{
+    // Mirrors the structures implemented by the core string and numeric structure factories.
+    private static readonly StructureType[] StringCandidates =
+    [
+        StructureType.Array, StructureType.BinarySearch, StructureType.BloomFilter, StructureType.Conditional, StructureType.ConstMap, StructureType.HashTable,
+        StructureType.HashTableCompact, StructureType.HashTablePerfect, StructureType.Hyble, StructureType.KeyLength, StructureType.KeyLengthBuckets, StructureType.SingleValue
+    ];
+
+    private static readonly StructureType[] NumericCandidates =
+    [
+        StructureType.Array, StructureType.BinarySearch, StructureType.BinarySearchInterpolation, StructureType.BitSet, StructureType.BloomFilter, StructureType.Conditional,
+        StructureType.ConstMap, StructureType.EliasFano, StructureType.HashTable, StructureType.HashTableCompact, StructureType.HashTablePerfect, StructureType.Hyble,
+        StructureType.Pgm, StructureType.Range, StructureType.RrrBitVector, StructureType.SingleValue
+    ];
+
+    private readonly Dictionary<(GeneratorEncoding Encoding, bool AllowApproximation), GenerationInfo> _analysis = new Dictionary<(GeneratorEncoding Encoding, bool AllowApproximation), GenerationInfo>();
+    internal Dictionary<StructureType, GeneratedFastDataSource> Programs { get; } = new Dictionary<StructureType, GeneratedFastDataSource>();
+
+    internal IReadOnlyList<StructureType> CandidateStructures => DataType == TypeCode.String ? StringCandidates : NumericCandidates;
+
+    internal BenchmarkPlanResult Plan(StructureType structure)
+    {
+        if (Programs.TryGetValue(structure, out GeneratedFastDataSource? generated))
+            return generated.Plan with { RequestedStructureId = structure };
+
+        GenerationInfo info;
+
+        try
+        {
+            info = Analyze(structure);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BenchmarkPlanResult.Inapplicable(structure, exception.Message);
+        }
+
+        return BenchmarkPlanResult.Create(structure, info, true);
+    }
+
+    internal GenerationInfo Analyze(StructureType structure, GeneratorEncoding encoding = GeneratorEncoding.Utf16CodeUnits)
+    {
+        // Approximate structures must be allowed explicitly, but allowing them would also let automatic selection choose one.
+        bool allowApproximation = structure == StructureType.BloomFilter;
+
+        if (!_analysis.TryGetValue((encoding, allowApproximation), out GenerationInfo? info))
+        {
+            info = AnalyzeKeys(encoding, allowApproximation);
+            _analysis.Add((encoding, allowApproximation), info);
+        }
+
+        return FastDataGenerator.Analyze(info, structure);
+    }
+
+    private GenerationInfo AnalyzeKeys(GeneratorEncoding encoding, bool allowApproximation)
+    {
+        NumericDataConfig numeric = new NumericDataConfig { StructureTypeOverride = StructureType.Array, AllowApproximation = allowApproximation };
+
+        return DataType switch
+        {
+            TypeCode.String => FastDataGenerator.Analyze(((string[])Keys).AsMemory(), new StringDataConfig { StructureTypeOverride = StructureType.Array, AllowApproximation = allowApproximation }, encoding),
+            TypeCode.SByte => FastDataGenerator.Analyze((sbyte[])Keys, numeric),
+            TypeCode.Byte => FastDataGenerator.Analyze((byte[])Keys, numeric),
+            TypeCode.Int16 => FastDataGenerator.Analyze((short[])Keys, numeric),
+            TypeCode.UInt16 => FastDataGenerator.Analyze((ushort[])Keys, numeric),
+            TypeCode.Int32 => FastDataGenerator.Analyze((int[])Keys, numeric),
+            TypeCode.UInt32 => FastDataGenerator.Analyze((uint[])Keys, numeric),
+            TypeCode.Int64 => FastDataGenerator.Analyze((long[])Keys, numeric),
+            TypeCode.UInt64 => FastDataGenerator.Analyze((ulong[])Keys, numeric),
+            TypeCode.Single => FastDataGenerator.Analyze((float[])Keys, numeric),
+            TypeCode.Double => FastDataGenerator.Analyze((double[])Keys, numeric),
+            _ => throw new NotSupportedException($"{DataType} is not a supported analyzer key type.")
+        };
+    }
+}

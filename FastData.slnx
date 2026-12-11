@@ -47,6 +47,10 @@
         <Project Path="Src/FastData.Library.TestData/FastData.Library.TestData.csproj"/>
         <Project Path="Src/FastData.Library.Testing/FastData.Library.Testing.csproj"/>
     </Folder>
+    <Folder Name="/Tools/">
+        <Project Path="Src/FastData.Analyzer.UI/FastData.Analyzer.UI.csproj"/>
+        <Project Path="Src/FastData.Analyzer.UI.Tests/FastData.Analyzer.UI.Tests.csproj"/>
+    </Folder>
     <Folder Name="/Samples/">
         <Project Path="Src/FastData.Visualizer/FastData.Visualizer.csproj"/>
         <Project Path="Src/FastData.Examples/FastData.Examples.csproj"/>

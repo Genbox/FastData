@@ -1,0 +1,74 @@
+<presentation:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:presentation="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:settings="clr-namespace:Genbox.FastData.Analyzer.UI.Settings"
+        x:Class="Genbox.FastData.Analyzer.UI.Settings.SettingsWindow"
+        x:DataType="settings:SettingsViewModel"
+        Title="Settings" Icon="/Assets/fastdata.ico"
+        Width="560" Height="700" MinWidth="500" MinHeight="260"
+        Background="{DynamicResource AnalyzerSurfaceBrush}" WindowStartupLocation="CenterOwner">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource AnalyzerChromeBackgroundBrush}" BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,1,0,0" Padding="28,14">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Button Content="Restore defaults" Command="{Binding RestoreDefaultsCommand}" HorizontalAlignment="Left"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Content="Cancel" Command="{Binding CloseCommand}" IsCancel="True"/>
+          <Button x:Name="saveButton" Classes="accent" Content="Save" Command="{Binding SaveCommand}" MinWidth="90" HorizontalContentAlignment="Center" IsDefault="True"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ScrollViewer x:Name="settingsScroll" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="28,24,28,24" Spacing="20">
+        <TextBlock Text="Settings" FontSize="19" FontWeight="SemiBold"/>
+
+        <StackPanel Spacing="12">
+          <TextBlock Classes="navHeading" Text="ANALYSIS"/>
+          <Grid ColumnDefinitions="*,190" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="6">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Segment size" FontSize="13"/>
+              <CheckBox Content="Recommended for each file" IsChecked="{Binding UseRecommendedSegmentSize}" FontSize="12"/>
+            </StackPanel>
+            <NumericUpDown Grid.Column="1" x:Name="segmentSize" Value="{Binding SegmentSizeInput}" IsEnabled="{Binding CanEditSegmentSize}" Minimum="{x:Static settings:SettingsViewModel.MinimumSegmentSize}" Maximum="{x:Static settings:SettingsViewModel.MaximumSegmentSize}" Increment="256" FormatString="F0" VerticalAlignment="Top" AutomationProperties.Name="Default segment size"/>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="stepHint" Text="Used when a file is scanned. A single file can still be changed in the Analyze file dialog." TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+            <TextBlock Grid.Row="2" Text="Merge threshold" FontSize="13" VerticalAlignment="Center"/>
+            <NumericUpDown Grid.Row="2" Grid.Column="1" x:Name="mergeThreshold" Value="{Binding MergeThresholdInput}" Minimum="0" Maximum="1" Increment="0.05" FormatString="F2" AutomationProperties.Name="Default merge threshold"/>
+            <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Classes="stepHint" Text="Adjacent integer segments at least this similar are merged into one region." TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+            <StackPanel Grid.Row="4" Spacing="2">
+              <TextBlock Text="Histogram buckets" FontSize="13"/>
+              <CheckBox Content="Automatic" IsChecked="{Binding UseAutomaticBucketCount}" FontSize="12"/>
+            </StackPanel>
+            <NumericUpDown Grid.Row="4" Grid.Column="1" x:Name="bucketCount" Value="{Binding BucketCountInput}" IsEnabled="{Binding CanEditBucketCount}" Minimum="1" Maximum="{x:Static settings:SettingsViewModel.MaximumBucketCount}" Increment="1" FormatString="F0" VerticalAlignment="Top" AutomationProperties.Name="Default histogram bucket count"/>
+            <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Classes="stepHint" Text="Automatic picks the count from the number of unique values." TextWrapping="Wrap"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="12">
+          <TextBlock Classes="navHeading" Text="DISPLAY"/>
+          <Grid ColumnDefinitions="*,190" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="6">
+            <TextBlock Text="Bit display order" FontSize="13" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" x:Name="bitOrder" SelectedIndex="{Binding SelectedBitOrderIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Bit display order">
+              <ComboBoxItem Content="MSB first"/>
+              <ComboBoxItem Content="LSB first"/>
+            </ComboBox>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="stepHint" Text="Most-significant (MSB) or least-significant (LSB) bit first in the bit map and bit-position charts." TextWrapping="Wrap"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="12">
+          <TextBlock Classes="navHeading" Text="BENCHMARKS"/>
+          <Grid ColumnDefinitions="*,190" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="6">
+            <TextBlock Text="Samples per benchmark" FontSize="13" VerticalAlignment="Center"/>
+            <NumericUpDown Grid.Column="1" x:Name="sampleCount" Value="{Binding SampleCountInput}" Minimum="1" Maximum="{x:Static settings:SettingsViewModel.MaximumSampleCount}" Increment="1" FormatString="F0" AutomationProperties.Name="Default benchmark samples"/>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="stepHint" Text="Timed measurements per structure. More samples take longer but vary less." TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+            <TextBlock Grid.Row="2" Text="Timeout per benchmark (seconds)" FontSize="13" VerticalAlignment="Center"/>
+            <NumericUpDown Grid.Row="2" Grid.Column="1" x:Name="timeoutSeconds" Value="{Binding TimeoutSecondsInput}" Minimum="1" Maximum="{x:Static settings:SettingsViewModel.MaximumTimeoutSeconds}" Increment="10" FormatString="F0" AutomationProperties.Name="Benchmark timeout in seconds"/>
+            <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Classes="stepHint" Text="Includes compiling, validating and timing one structure. Slower benchmarks are stopped and shown as failed." TextWrapping="Wrap"/>
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</presentation:DialogWindow>

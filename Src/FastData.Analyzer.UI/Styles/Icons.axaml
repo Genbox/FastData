@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Line icons on a 24-unit grid, drawn with StrokeIcon. -->
+  <StreamGeometry x:Key="AnalyzerIconSummary">M4.5,3 L8.5,3 C9.33,3 10,3.67 10,4.5 L10,8.5 C10,9.33 9.33,10 8.5,10 L4.5,10 C3.67,10 3,9.33 3,8.5 L3,4.5 C3,3.67 3.67,3 4.5,3 Z M15.5,3 L19.5,3 C20.33,3 21,3.67 21,4.5 L21,8.5 C21,9.33 20.33,10 19.5,10 L15.5,10 C14.67,10 14,9.33 14,8.5 L14,4.5 C14,3.67 14.67,3 15.5,3 Z M4.5,14 L8.5,14 C9.33,14 10,14.67 10,15.5 L10,19.5 C10,20.33 9.33,21 8.5,21 L4.5,21 C3.67,21 3,20.33 3,19.5 L3,15.5 C3,14.67 3.67,14 4.5,14 Z M15.5,14 L19.5,14 C20.33,14 21,14.67 21,15.5 L21,19.5 C21,20.33 20.33,21 19.5,21 L15.5,21 C14.67,21 14,20.33 14,19.5 L14,15.5 C14,14.67 14.67,14 15.5,14 Z</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconSegments">M3,17 L9,11 L13,15 L21,7 M3,21 L21,21</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconDistribution">M4,20 L4,10 M9,20 L9,4 M14,20 L14,13 M19,20 L19,9</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconBits">M4,5 L6,5 C6.55,5 7,5.45 7,6 L7,18 C7,18.55 6.55,19 6,19 L4,19 C3.45,19 3,18.55 3,18 L3,6 C3,5.45 3.45,5 4,5 Z M11,5 L13,5 C13.55,5 14,5.45 14,6 L14,18 C14,18.55 13.55,19 13,19 L11,19 C10.45,19 10,18.55 10,18 L10,6 C10,5.45 10.45,5 11,5 Z M19,5 L19,19</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconRecommendations">M12,5 A7,7 0 1 1 11.99,5 Z M12,12 L15,9</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconFile">M14,3 L6,3 C4.9,3 4,3.9 4,5 L4,19 C4,20.1 4.9,21 6,21 L18,21 C19.1,21 20,20.1 20,19 L20,9 Z M14,3 L14,9 L20,9</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconFileUpload">M14,3 L6,3 C4.9,3 4,3.9 4,5 L4,19 C4,20.1 4.9,21 6,21 L18,21 C19.1,21 20,20.1 20,19 L20,9 Z M14,3 L14,9 L20,9 M12,12 L12,18 M9,15 L12,12 L15,15</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconClose">M6,6 L18,18 M18,6 L6,18</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconPlay">M7,4 L20,12 L7,20 Z</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconCode">M8 6 L2 12 L8 18 M16 6 L22 12 L16 18</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconBolt">M13,2 L4,14 L11,14 L10,22 L19,10 L12,10 Z</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconSidebar">M5,4 L19,4 C20.1,4 21,4.9 21,6 L21,18 C21,19.1 20.1,20 19,20 L5,20 C3.9,20 3,19.1 3,18 L3,6 C3,4.9 3.9,4 5,4 Z M9,4 L9,20 M16,10 L14,12 L16,14</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconSun">M12,8 A4,4 0 1 1 11.99,8 Z M12,2 L12,4 M12,20 L12,22 M4.9,4.9 L6.3,6.3 M17.7,17.7 L19.1,19.1 M2,12 L4,12 M20,12 L22,12 M4.9,19.1 L6.3,17.7 M17.7,6.3 L19.1,4.9</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconMonitor">M4,4 L20,4 C21.1,4 22,4.9 22,6 L22,15 C22,16.1 21.1,17 20,17 L4,17 C2.9,17 2,16.1 2,15 L2,6 C2,4.9 2.9,4 4,4 Z M8,21 L16,21 M12,17 L12,21</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconSettings">M12.22,2 h-0.44 a2,2 0 0 0 -2,2 v0.18 a2,2 0 0 1 -1,1.73 l-0.43,0.25 a2,2 0 0 1 -2,0 l-0.15,-0.08 a2,2 0 0 0 -2.73,0.73 l-0.22,0.38 a2,2 0 0 0 0.73,2.73 l0.15,0.1 a2,2 0 0 1 1,1.72 v0.51 a2,2 0 0 1 -1,1.74 l-0.15,0.09 a2,2 0 0 0 -0.73,2.73 l0.22,0.38 a2,2 0 0 0 2.73,0.73 l0.15,-0.08 a2,2 0 0 1 2,0 l0.43,0.25 a2,2 0 0 1 1,1.73 V20 a2,2 0 0 0 2,2 h0.44 a2,2 0 0 0 2,-2 v-0.18 a2,2 0 0 1 1,-1.73 l0.43,-0.25 a2,2 0 0 1 2,0 l0.15,0.08 a2,2 0 0 0 2.73,-0.73 l0.22,-0.39 a2,2 0 0 0 -0.73,-2.73 l-0.15,-0.08 a2,2 0 0 1 -1,-1.74 v-0.5 a2,2 0 0 1 1,-1.74 l0.15,-0.09 a2,2 0 0 0 0.73,-2.73 l-0.22,-0.38 a2,2 0 0 0 -2.73,-0.73 l-0.15,0.08 a2,2 0 0 1 -2,0 l-0.43,-0.25 a2,2 0 0 1 -1,-1.73 V4 a2,2 0 0 0 -2,-2 Z M15,12 a3,3 0 1 1 -6,0 a3,3 0 0 1 6,0 Z</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconReset">M3,12 A9,9 0 1 0 5.64,5.64 M3,4 L3,9 L8,9</StreamGeometry>
+  <StreamGeometry x:Key="AnalyzerIconMoon">M21,12.8 A9,9 0 1 1 11.2,3 A7,7 0 0 0 21,12.8 Z</StreamGeometry>
+</ResourceDictionary>

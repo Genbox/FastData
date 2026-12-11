@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.TestData" />
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Analyzer.UI" />
   </ItemGroup>
 
 </Project>

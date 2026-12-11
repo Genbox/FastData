@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:summary="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Summary"
+             xmlns:controls="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+             xmlns:stats="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Statistics"
+             x:Class="Genbox.FastData.Analyzer.UI.Features.Summary.SummaryTab" x:DataType="summary:SummaryTabViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="StatGroup" x:DataType="stats:SummaryStatGroupViewModel">
+      <Border Classes="analysisPanel" Margin="0,0,20,20" Padding="16,14,16,6">
+        <StackPanel>
+          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}" Margin="0,0,0,6"/>
+          <ItemsControl ItemsSource="{Binding Stats}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="stats:SummaryStatViewModel">
+                <Border BorderBrush="{DynamicResource AnalyzerRowDividerBrush}" BorderThickness="0,1,0,0" MinHeight="34" Padding="0,4">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBlock Classes="fieldLabel" Text="{Binding Name}" FontSize="13" TextWrapping="Wrap"/>
+                    <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Value}" FontSize="13" VerticalAlignment="Center" TextAlignment="Right" ToolTip.Tip="{Binding EffectiveValueToolTip}"/>
+                    <Button Grid.Column="2" Classes="helpBadge" Content="?" IsVisible="{Binding HasHelpText}" ToolTip.Tip="{Binding HelpText}" AutomationProperties.Name="{Binding Name, StringFormat='Explain {0}', Mode=OneWay}"/>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="28,24,28,32" Spacing="20" Container.Name="summaryPage" Container.Sizing="Width">
+      <StackPanel.Styles>
+        <Style Selector="Border.glanceCard"><Setter Property="Grid.Column" Value="1"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Width" Value="300"/><Setter Property="Margin" Value="20,0,0,0"/></Style>
+        <ContainerQuery Name="summaryPage" Query="max-width:820">
+          <Style Selector="Border.glanceCard"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.ColumnSpan" Value="2"/><Setter Property="Width" Value="NaN"/><Setter Property="Margin" Value="0,20,0,0"/></Style>
+        </ContainerQuery>
+      </StackPanel.Styles>
+      <TextBlock Classes="pageTitle" Text="Summary"/>
+      <Border Classes="kpiStrip">
+        <ItemsControl ItemsSource="{Binding Display.Cards}" Margin="0,0,-1,-1">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ResponsiveGrid MinimumItemWidth="200" MaximumColumns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="stats:SummaryCardViewModel">
+              <Border Classes="analysisStatCard" Padding="18,16">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="fieldLabel" Text="{Binding Name}" FontSize="12"/>
+                  <SelectableTextBlock Classes="analysisStatValue" Text="{Binding Value}" ToolTip.Tip="{Binding ValueToolTip}"/>
+                  <TextBlock Classes="stepHint" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" ToolTip.Tip="{Binding DetailToolTip}"/>
+                  <ProgressBar Classes="meter" Classes.attention="{Binding IsAttentionShare}" Minimum="0" Maximum="1" Value="{Binding ShareValue}" Margin="0,6,0,0" IsVisible="{Binding HasShare}"/>
+                  <StackPanel Spacing="4" Margin="0,4,0,0" IsVisible="{Binding HasMarkers}">
+                    <controls:RangeStrip PrimaryPosition="{Binding PrimaryMarker}" SecondaryPosition="{Binding SecondaryMarker}"
+                                         TrackBrush="{DynamicResource AnalyzerTrackBrush}" MarkerBrush="{DynamicResource AnalyzerAccentBrush}" Background="{DynamicResource AnalyzerSurfaceBrush}"
+                                         ToolTip.Tip="{Binding MarkerToolTip}" AutomationProperties.Name="{Binding MarkerToolTip}"/>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                      <TextBlock Classes="mono" Text="{Binding RangeStart}" FontSize="11" Foreground="{DynamicResource AnalyzerMutedTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="90" ToolTip.Tip="{Binding RangeStartToolTip}"/>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <Ellipse Width="8" Height="8" Fill="{DynamicResource AnalyzerAccentBrush}" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding PrimaryLabel}" FontSize="11" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasSecondaryMarker}">
+                          <Ellipse Width="8" Height="8" Stroke="{DynamicResource AnalyzerAccentBrush}" StrokeThickness="1.5" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding SecondaryLabel}" FontSize="11" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/>
+                        </StackPanel>
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Classes="mono" Text="{Binding RangeEnd}" FontSize="11" Foreground="{DynamicResource AnalyzerMutedTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="90" ToolTip.Tip="{Binding RangeEndToolTip}"/>
+                    </Grid>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <controls:ChartPanel Title="{Binding Display.ChartTitle}" Description="{Binding Display.ChartSubtitle}" Chart="{Binding SummaryChart}" ChartHeight="260"/>
+        <Border Classes="analysisPanel glanceCard" IsVisible="{Binding HasGlance}">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="panelTitle" Text="At a glance" MinHeight="32" LineHeight="32"/>
+            <ItemsControl ItemsSource="{Binding Display.Glance}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="stats:SummaryStatViewModel">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,4">
+                    <TextBlock Classes="fieldLabel" Text="{Binding Name}" FontSize="13"/>
+                    <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Value}" FontSize="13" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding EffectiveValueToolTip}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding Display.HasConfidence}">
+              <TextBlock Classes="fieldLabel" Text="Fit confidence" FontSize="13"/>
+              <ProgressBar Grid.Column="1" Classes="meter" Minimum="0" Maximum="1" Value="{Binding Display.ConfidenceRatio}" HorizontalAlignment="Right" Width="80"/>
+              <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Display.ConfidenceText}" FontSize="13" VerticalAlignment="Center"/>
+            </Grid>
+            <TextBlock Text="{Binding DefaultStructureReason}" IsVisible="{Binding HasDefaultStructureReason}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}" Margin="0,4,0,0"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <ItemsControl ItemsSource="{Binding Display.PrimaryGroups}" ItemTemplate="{StaticResource StatGroup}" Margin="0,0,-20,-20">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ResponsiveGrid MinimumItemWidth="240" MaximumColumns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      </ItemsControl>
+      <Expander Classes="panel" Header="Detailed statistics">
+        <ItemsControl ItemsSource="{Binding Display.DetailedGroups}" ItemTemplate="{StaticResource StatGroup}" Margin="0,8,-20,-20">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ResponsiveGrid MinimumItemWidth="260" MaximumColumns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

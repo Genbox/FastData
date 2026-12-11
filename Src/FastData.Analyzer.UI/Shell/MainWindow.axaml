@@ -1,0 +1,215 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:shell="clr-namespace:Genbox.FastData.Analyzer.UI.Shell"
+        xmlns:summary1="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Summary"
+        xmlns:segments1="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Segments"
+        xmlns:controls1="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+        xmlns:distribution1="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Distribution"
+        xmlns:bits1="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Bits"
+        xmlns:recommendations1="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Recommendations"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+        x:Class="Genbox.FastData.Analyzer.UI.Shell.MainWindow"
+        x:DataType="shell:MainWindowViewModel"
+        Icon="/Assets/fastdata.ico"
+         Title="FastData Analyzer"
+         Width="1200"
+         Height="800"
+         MinWidth="640"
+         MinHeight="520"
+         Background="{DynamicResource AnalyzerWindowBackgroundBrush}">
+
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenAnalyzeFileDialogCommand}"/>
+        <KeyBinding Gesture="Ctrl+D1" Command="{Binding ShowViewCommand}"><KeyBinding.CommandParameter><x:Int32>0</x:Int32></KeyBinding.CommandParameter></KeyBinding>
+        <KeyBinding Gesture="Ctrl+D2" Command="{Binding ShowViewCommand}"><KeyBinding.CommandParameter><x:Int32>1</x:Int32></KeyBinding.CommandParameter></KeyBinding>
+        <KeyBinding Gesture="Ctrl+D3" Command="{Binding ShowViewCommand}"><KeyBinding.CommandParameter><x:Int32>2</x:Int32></KeyBinding.CommandParameter></KeyBinding>
+        <KeyBinding Gesture="Ctrl+D4" Command="{Binding ShowViewCommand}"><KeyBinding.CommandParameter><x:Int32>3</x:Int32></KeyBinding.CommandParameter></KeyBinding>
+        <KeyBinding Gesture="Ctrl+D5" Command="{Binding ShowViewCommand}"><KeyBinding.CommandParameter><x:Int32>4</x:Int32></KeyBinding.CommandParameter></KeyBinding>
+    </Window.KeyBindings>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Grid.Row="0" Classes="topBar" IsVisible="{Binding HasAnalysisResult}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="brandMark">
+                        <controls1:StrokeIcon Data="{StaticResource AnalyzerIconBolt}" Width="16" Height="16" StrokeThickness="2.4" Stroke="{DynamicResource AnalyzerAccentForegroundBrush}" HorizontalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="FastData Analyzer" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding !IsCompactLayout}"/>
+                </StackPanel>
+
+                <WrapPanel Grid.Column="1" ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
+                    <Border Classes="datasetChip" ToolTip.Tip="{Binding PublishedAnalysis.FilePath}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls1:StrokeIcon Data="{StaticResource AnalyzerIconFile}" Width="15" Height="15" Stroke="{DynamicResource AnalyzerMutedTextBrush}"/>
+                            <SelectableTextBlock Classes="mono" Text="{Binding PublishedAnalysis.FileName}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="320"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="chip"><TextBlock Classes="mono" Text="{Binding PublishedAnalysis.DataTypeText}"/></Border>
+                    <TextBlock Classes="mono" Text="{Binding PublishedAnalysis.Details}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}" VerticalAlignment="Center"/>
+                    <Border x:Name="sampledChip" Classes="chip attention" IsVisible="{Binding IsSampledResult}" ToolTip.Tip="Results describe an evenly spaced sample. They are replaced when the full analysis finishes.">
+                        <TextBlock Text="{Binding PublishedAnalysis.SampleText}"/>
+                    </Border>
+                    <Border Classes="chip attention" IsVisible="{Binding IsShowingPreviousResult}" ToolTip.Tip="Analyze to apply the pending file or settings.">
+                        <TextBlock Text="Showing previous result"/>
+                    </Border>
+                </WrapPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="iconButton" Command="{Binding CycleThemeCommand}" ToolTip.Tip="{Binding ThemeButtonText}" AutomationProperties.Name="{Binding ThemeButtonText}">
+                        <Panel>
+                            <controls1:StrokeIcon Data="{StaticResource AnalyzerIconMonitor}" IsVisible="{Binding IsSystemTheme}"/>
+                            <controls1:StrokeIcon Data="{StaticResource AnalyzerIconMoon}" IsVisible="{Binding IsDarkTheme}"/>
+                            <controls1:StrokeIcon Data="{StaticResource AnalyzerIconSun}" IsVisible="{Binding IsLightTheme}"/>
+                        </Panel>
+                    </Button>
+                    <Button x:Name="settingsButton" Classes="iconButton" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="Settings" AutomationProperties.Name="Settings">
+                        <controls1:StrokeIcon Data="{StaticResource AnalyzerIconSettings}"/>
+                    </Button>
+                    <Button Classes="accent" Command="{Binding OpenAnalyzeFileDialogCommand}" ToolTip.Tip="Open a dataset (Ctrl+O)" AutomationProperties.Name="Analyze file" AutomationProperties.AcceleratorKey="Ctrl+O">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Analyze file…" VerticalAlignment="Center"/>
+                            <TextBlock Classes="mono" Text="Ctrl+O" FontSize="11" Opacity="0.75" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <shell:ShellNavigation Grid.Row="1" Classes.navCollapsed="{Binding IsNavCollapsed}" SelectedIndex="{Binding SelectedTabIndex}" IsVisible="{Binding HasAnalysisResult}" AutomationProperties.Name="Analysis views">
+            <shell:ShellNavigation.PaneHeader>
+                <Grid ColumnDefinitions="*,Auto" MinHeight="36">
+                    <TextBlock Classes="navHeading" Text="ANALYSIS" IsVisible="{Binding !IsNavCollapsed}" Margin="12,0,0,0"/>
+                    <Button Grid.Column="1" Classes="iconButton navToggle" Classes.flipped="{Binding IsNavCollapsed}" Command="{Binding ToggleNavCommand}" ToolTip.Tip="{Binding NavToggleText}" AutomationProperties.Name="{Binding NavToggleText}">
+                        <controls1:StrokeIcon Data="{StaticResource AnalyzerIconSidebar}" RenderTransformOrigin="50%,50%"/>
+                    </Button>
+                </Grid>
+            </shell:ShellNavigation.PaneHeader>
+            <TabItem ToolTip.Tip="Summary (Ctrl+1)" AutomationProperties.Name="Summary" AutomationProperties.AcceleratorKey="Ctrl+1">
+                <TabItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <controls1:StrokeIcon Classes="navIcon" Data="{StaticResource AnalyzerIconSummary}"/>
+                        <TextBlock Grid.Column="1" Text="Summary" IsVisible="{Binding !IsNavCollapsed}" VerticalAlignment="Center"/>
+                    </Grid>
+                </TabItem.Header>
+                <summary1:SummaryTab DataContext="{Binding SummaryTab}"/>
+            </TabItem>
+            <TabItem ToolTip.Tip="Segments (Ctrl+2)" AutomationProperties.Name="Segments" AutomationProperties.AcceleratorKey="Ctrl+2" IsVisible="{Binding IsSegmentsTabVisible}">
+                <TabItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <controls1:StrokeIcon Classes="navIcon" Data="{StaticResource AnalyzerIconSegments}"/>
+                        <TextBlock Grid.Column="1" Text="Segments" IsVisible="{Binding !IsNavCollapsed}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" Classes="navBadge" Text="{Binding SegmentsTab.NavBadge}" IsVisible="{Binding !IsNavCollapsed}"/>
+                    </Grid>
+                </TabItem.Header>
+                <segments1:SegmentsTab DataContext="{Binding SegmentsTab}"/>
+            </TabItem>
+            <TabItem ToolTip.Tip="Distribution (Ctrl+3)" AutomationProperties.Name="Distribution" AutomationProperties.AcceleratorKey="Ctrl+3">
+                <TabItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <controls1:StrokeIcon Classes="navIcon" Data="{StaticResource AnalyzerIconDistribution}"/>
+                        <TextBlock Grid.Column="1" Text="Distribution" IsVisible="{Binding !IsNavCollapsed}" VerticalAlignment="Center"/>
+                    </Grid>
+                </TabItem.Header>
+                <distribution1:DistributionTab DataContext="{Binding DistributionTab}"/>
+            </TabItem>
+            <TabItem ToolTip.Tip="Bits (Ctrl+4)" AutomationProperties.Name="Bits" AutomationProperties.AcceleratorKey="Ctrl+4" IsVisible="{Binding IsBitsTabVisible}">
+                <TabItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <controls1:StrokeIcon Classes="navIcon" Data="{StaticResource AnalyzerIconBits}"/>
+                        <TextBlock Grid.Column="1" Text="Bits" IsVisible="{Binding !IsNavCollapsed}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" Classes="navBadge" Text="{Binding BitsTab.NavBadge}" IsVisible="{Binding !IsNavCollapsed}"/>
+                    </Grid>
+                </TabItem.Header>
+                <bits1:BitsTab DataContext="{Binding BitsTab}"/>
+            </TabItem>
+            <TabItem ToolTip.Tip="Recommendations (Ctrl+5)" AutomationProperties.Name="Recommendations" AutomationProperties.AcceleratorKey="Ctrl+5">
+                <TabItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <controls1:StrokeIcon Classes="navIcon" Data="{StaticResource AnalyzerIconRecommendations}"/>
+                        <TextBlock Grid.Column="1" Text="Recommendations" IsVisible="{Binding !IsNavCollapsed}" VerticalAlignment="Center"/>
+                        <Panel Grid.Column="2" IsVisible="{Binding !IsNavCollapsed}"><Border Classes="chip attention" Padding="6,1" CornerRadius="10" IsVisible="{Binding RecommendationsTab.HasRecommendations}"><TextBlock Classes="mono" Text="{Binding RecommendationsTab.NavBadge}" FontSize="11"/></Border></Panel>
+                    </Grid>
+                </TabItem.Header>
+                <recommendations1:RecommendationsTab DataContext="{Binding RecommendationsTab}"/>
+            </TabItem>
+        </shell:ShellNavigation>
+
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding ShowNoData}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="24" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center" Width="560">
+                <controls1:EmptyState MinWidth="560" Icon="{StaticResource AnalyzerIconFileUpload}" Title="Analyze a dataset" Message="Open a text file with one value per line to explore its structure and distribution.">
+                    <controls1:EmptyState.Actions>
+                        <Button Classes="accent" Command="{Binding OpenAnalyzeFileDialogCommand}" ToolTip.Tip="Open a dataset (Ctrl+O)" AutomationProperties.Name="Analyze file" AutomationProperties.AcceleratorKey="Ctrl+O">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="Analyze file…" VerticalAlignment="Center"/>
+                                <TextBlock Classes="mono" Text="Ctrl+O" FontSize="11" Opacity="0.75" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </controls1:EmptyState.Actions>
+                </controls1:EmptyState>
+                <Border Classes="analysisPanel" Padding="8,12" IsVisible="{Binding HasRecentFiles}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="navHeading" Text="RECENT FILES" Margin="12,0,0,4"/>
+                        <ItemsControl ItemsSource="{Binding RecentFiles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="shell:RecentFileViewModel">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Button Classes="recentFile" Command="{Binding OpenCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding FilePath}" AutomationProperties.Name="{Binding FileName, StringFormat='Analyze {0}', Mode=OneWay}">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                <controls1:StrokeIcon Data="{StaticResource AnalyzerIconFile}" Width="16" Height="16" Stroke="{DynamicResource AnalyzerMutedTextBrush}"/>
+                                                <StackPanel Grid.Column="1" Spacing="1">
+                                                    <TextBlock Classes="mono" Text="{Binding FileName}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Classes="stepHint" Text="{Binding Directory}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                        <Button Grid.Column="1" Classes="iconButton" BorderThickness="0" Command="{Binding RemoveCommand}" CommandParameter="{Binding}" ToolTip.Tip="Remove from recent files" AutomationProperties.Name="{Binding FileName, StringFormat='Remove {0} from recent files', Mode=OneWay}">
+                                            <controls1:StrokeIcon Data="{StaticResource AnalyzerIconClose}" Width="14" Height="14"/>
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Classes="statusBar">
+            <Grid RowDefinitions="Auto,Auto">
+                <ProgressBar IsIndeterminate="{Binding !Status.HasProgress}" Minimum="0" Maximum="1" Value="{Binding Status.ProgressValue}" Height="2" MinHeight="2" Margin="0,-6,0,4" IsVisible="{Binding Status.IsBusy}"/>
+                <DockPanel Grid.Row="1">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="chartAction" Content="Details" IsVisible="{Binding Status.HasDetails}" MinHeight="24" Padding="8,2">
+                            <Button.Flyout>
+                                <Flyout Placement="TopEdgeAlignedRight">
+                                    <TextBox Text="{Binding Status.Detail, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Width="480" MaxHeight="240" AutomationProperties.Name="Status details"/>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button Classes="chartAction" Content="Cancel" Command="{Binding CancelActiveWorkCommand}" IsVisible="{Binding Status.IsBusy}" MinHeight="24" Padding="8,2"/>
+                        <Button Classes="chartAction" Content="About" Command="{Binding ShowAboutCommand}" MinHeight="24" Padding="8,2" ToolTip.Tip="Version and licenses"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding ShortcutHint}" Foreground="{DynamicResource AnalyzerMutedTextBrush}" VerticalAlignment="Center" Margin="20,0,12,0" IsVisible="{Binding !IsCompactLayout}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="20" VerticalAlignment="Center" ClipToBounds="True">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Classes="statusDot" IsVisible="{Binding IsStatusOk}"/>
+                        <Border Classes="statusDot" Background="{DynamicResource AnalyzerAttentionForegroundBrush}" IsVisible="{Binding Status.HasDetails}"/>
+                        <TextBlock Text="{Binding Status.Message}" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
+                    <TextBlock Classes="mono" Text="{Binding SegmentSizeText}" Foreground="{DynamicResource AnalyzerMutedTextBrush}" VerticalAlignment="Center" IsVisible="{Binding HasSegmentSettings}"/>
+                    <TextBlock Classes="mono" Text="{Binding MergeThresholdText}" Foreground="{DynamicResource AnalyzerMutedTextBrush}" VerticalAlignment="Center" IsVisible="{Binding HasMergeThreshold}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <Border x:Name="dropOverlay" Grid.Row="0" Grid.RowSpan="3" Classes="dropOverlay" IsVisible="False" IsHitTestVisible="False">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+                <controls1:StrokeIcon Data="{StaticResource AnalyzerIconFileUpload}" Width="36" Height="36" Stroke="{DynamicResource AnalyzerAccentBrush}" HorizontalAlignment="Center"/>
+                <TextBlock Text="Drop to analyze" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

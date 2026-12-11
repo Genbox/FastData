@@ -1,0 +1,350 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+                    xmlns:charts="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Charts"
+                    xmlns:shell="clr-namespace:Genbox.FastData.Analyzer.UI.Shell"
+                    xmlns:tables="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Tables">
+  <!-- Control themes: re-templated Fluent controls, button and row variants, and the default themes of the analyzer's own controls.
+       Theme setters rank below styles, so class styles in AnalyzerTheme.axaml still adjust these controls. -->
+
+  <!-- Default button: Fluent's theme with the analyzer's size and type. Colors come from the Button* and AccentButton* tokens. -->
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="14,8"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <!-- Fluent has no resource for this: a disabled accent button fades as a whole. -->
+    <Style Selector="^.accent:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Opacity" Value="0.5"/>
+    </Style>
+  </ControlTheme>
+
+  <!-- Table column header that sorts by its column; the content is a SortColumnViewModel -->
+  <ControlTheme x:Key="AnalyzerSortHeaderButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="0,2"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="ContentTemplate">
+      <DataTemplate x:DataType="tables:SortColumnViewModel">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="{Binding Name}"/>
+          <TextBlock Text="{Binding Glyph}" FontWeight="SemiBold" Foreground="{DynamicResource AnalyzerAccentBrush}"/>
+        </StackPanel>
+      </DataTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource AnalyzerTextBrush}"/>
+    </Style>
+    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+  </ControlTheme>
+
+  <!-- Chart header Reset: an icon button, greyed out until the chart is zoomed or panned. Themes cannot style content, so its icon rules are Button.chartReset styles. -->
+  <ControlTheme x:Key="AnalyzerChartResetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Width" Value="32"/>
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerSubtleTextBrush}"/>
+    <Style Selector="^:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerDividerBrush}"/>
+    </Style>
+  </ControlTheme>
+
+  <!-- Bit map cell. Its state class (variable, alwaysSet, alwaysClear, unused) picks the fill, which hover only dims. -->
+  <ControlTheme x:Key="AnalyzerBitCellButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="MinHeight" Value="40"/>
+    <Setter Property="Height" Value="40"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Margin" Value="1.5"/>
+    <Setter Property="CornerRadius" Value="5"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="FontFamily" Value="{DynamicResource AnalyzerMonospaceFont}"/>
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerBitValueForegroundBrush}"/>
+    <Style Selector="^.variable">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerBitVariableBrush}"/>
+    </Style>
+    <Style Selector="^.alwaysSet">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerBitSetBrush}"/>
+    </Style>
+    <Style Selector="^.alwaysClear">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerBitClearBrush}"/>
+    </Style>
+    <Style Selector="^.unused">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerBitUnusedBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AnalyzerBitUnusedForegroundBrush}"/>
+    </Style>
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{Binding $parent[Button].Background}"/>
+      <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}"/>
+      <Setter Property="Opacity" Value="0.85"/>
+    </Style>
+    <Style Selector="^.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerTextBrush}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+    </Style>
+  </ControlTheme>
+
+  <!-- Data table row: one ListBoxItem per row with a divider below (see ListBox.dataTable) -->
+  <ControlTheme x:Key="AnalyzerDataTableRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+    <Setter Property="Padding" Value="16,8"/>
+    <Setter Property="MinHeight" Value="44"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerRowDividerBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerHoverBrush}"/>
+    </Style>
+    <Style Selector="^:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerSelectedRowBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerAccentBrush}"/>
+      <Setter Property="BorderThickness" Value="3,0,0,0"/>
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Foreground" Value="{DynamicResource AnalyzerTextBrush}"/>
+    </Style>
+  </ControlTheme>
+
+  <!-- Segmented control item: one option of a horizontal ListBox (see ListBox.segmented) -->
+  <ControlTheme x:Key="AnalyzerSegmentedListBoxItem" TargetType="ListBoxItem">
+    <Setter Property="MinHeight" Value="30"/>
+    <Setter Property="Padding" Value="12,0"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="FocusAdorner" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_SegmentBorder" CornerRadius="6" Background="Transparent" Padding="{TemplateBinding Padding}" MinHeight="{TemplateBinding MinHeight}">
+          <ContentPresenter Name="PART_SegmentContent" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#PART_SegmentBorder">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerHoverBrush}"/>
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Foreground" Value="{DynamicResource AnalyzerTextBrush}"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+    </Style>
+    <Style Selector="^:selected /template/ Border#PART_SegmentBorder">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerSegmentedSelectedBrush}"/>
+    </Style>
+    <Style Selector="^:focus-visible /template/ Border#PART_SegmentBorder">
+      <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerAccentBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+  </ControlTheme>
+
+  <!-- A toggle that sits inside a control group next to segmented options -->
+  <ControlTheme x:Key="AnalyzerSegmentToggle" TargetType="ToggleButton">
+    <Setter Property="MinHeight" Value="26"/>
+    <Setter Property="Padding" Value="10,0"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <!-- A transparent border keeps the focus outline from shifting the layout. -->
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_SegmentBorder" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" MinHeight="{TemplateBinding MinHeight}">
+          <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerHoverBrush}"/>
+    </Style>
+    <Style Selector="^:checked">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerSegmentedSelectedBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AnalyzerTextBrush}"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+    </Style>
+    <Style Selector="^:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerAccentBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5"/>
+    </Style>
+  </ControlTheme>
+
+  <!-- Side navigation entry -->
+  <ControlTheme x:Key="AnalyzerNavTabItem" TargetType="TabItem">
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerSubtleTextBrush}"/>
+    <Setter Property="MinHeight" Value="40"/>
+    <Setter Property="Padding" Value="12,0"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_NavItem" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}" MinHeight="{TemplateBinding MinHeight}">
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center" HorizontalContentAlignment="Stretch"/>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#PART_NavItem">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerHoverBrush}"/>
+    </Style>
+    <Style Selector="^:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource AnalyzerTextBrush}"/>
+    </Style>
+    <Style Selector="^:selected /template/ Border#PART_NavItem">
+      <Setter Property="Background" Value="{DynamicResource AnalyzerSelectedBrush}"/>
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Foreground" Value="{DynamicResource AnalyzerNavSelectedForegroundBrush}"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+    </Style>
+    <Style Selector="^:focus-visible /template/ Border#PART_NavItem">
+      <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerAccentBrush}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+    </Style>
+  </ControlTheme>
+
+  <!-- Side navigation: a tab strip laid out as a vertical rail with a header above the entries -->
+  <ControlTheme x:Key="{x:Type shell:ShellNavigation}" TargetType="shell:ShellNavigation">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="ItemContainerTheme" Value="{StaticResource AnalyzerNavTabItem}"/>
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate><StackPanel Spacing="2"/></ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Name="PART_NavRail" Background="{DynamicResource AnalyzerNavBackgroundBrush}" BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,0,1,0" Padding="12,12" Width="236">
+            <DockPanel>
+              <ContentPresenter DockPanel.Dock="Top" Content="{TemplateBinding PaneHeader}" Margin="0,0,0,8"/>
+              <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"/>
+            </DockPanel>
+          </Border>
+          <ContentPresenter Name="PART_SelectedContentHost" Grid.Column="1"
+                            Content="{TemplateBinding SelectedContent}"
+                            ContentTemplate="{TemplateBinding SelectedContentTemplate}"/>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.navCollapsed /template/ Border#PART_NavRail">
+      <Setter Property="Width" Value="68"/>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type controls:ChartPanel}" TargetType="controls:ChartPanel">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Classes="analysisPanel">
+          <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+            <controls:ChartHeaderLayout MinHeight="32" Margin="0,0,0,12">
+              <TextBlock Classes="panelTitle" Text="{TemplateBinding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+                <ContentPresenter Content="{TemplateBinding HeaderContent}" VerticalAlignment="Center" IsVisible="{Binding HeaderContent, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                <Button Name="PART_ResetButton" Classes="chartReset" Theme="{StaticResource AnalyzerChartResetButton}" Command="{Binding Chart.ResetCommand, RelativeSource={RelativeSource TemplatedParent}}" ToolTip.Tip="Reset zoom" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource TemplatedParent}, StringFormat='Reset {0} zoom', Mode=OneWay}">
+                  <controls:StrokeIcon Data="{DynamicResource AnalyzerIconReset}"/>
+                </Button>
+              </WrapPanel>
+            </controls:ChartHeaderLayout>
+            <ContentPresenter Grid.Row="1" Content="{TemplateBinding Tools}"/>
+            <Panel Grid.Row="2" MinHeight="{TemplateBinding ChartHeight}" Background="{DynamicResource AnalyzerSurfaceBrush}">
+              <ContentControl Name="PART_ChartHost" Content="{TemplateBinding ChartContent}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ContentControl.ContentTemplate>
+                  <DataTemplate x:DataType="controls:ChartPanel">
+                    <controls:SynchronizedCartesianChart Name="PART_Chart" MinHeight="{Binding ChartHeight}"
+                        Series="{Binding Chart.Series}" XAxes="{Binding Chart.XAxes}" YAxes="{Binding Chart.YAxes}" Sections="{Binding Chart.Sections}"
+                        ZoomMode="{Binding ZoomMode}" LegendPosition="Hidden" TooltipPosition="Hidden"
+                        AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Description}"/>
+                  </DataTemplate>
+                </ContentControl.ContentTemplate>
+              </ContentControl>
+              <Canvas IsHitTestVisible="False">
+                <Border Name="PART_ToolTip" Classes="chartToolTip" IsVisible="False" MaxWidth="{Binding #PART_ChartHost.Bounds.Width}">
+                  <StackPanel Spacing="6">
+                    <TextBlock Name="PART_ToolTipTitle" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <ItemsControl Name="PART_ToolTipRows">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="charts:ChartToolTipRow">
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" MinWidth="170">
+                            <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Value}" FontSize="12.5" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </Canvas>
+            </Panel>
+            <Expander Grid.Row="3" Header="Chart data" Margin="0,8,0,0"
+                      IsVisible="{Binding Chart.HasDataItems, RelativeSource={RelativeSource TemplatedParent}}"
+                      AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource TemplatedParent}, StringFormat='Chart data: {0}', Mode=OneWay}">
+              <ListBox Name="PART_DataList" MaxHeight="240" ItemsSource="{Binding Chart.DataItems, RelativeSource={RelativeSource TemplatedParent}}"
+                       AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource TemplatedParent}, StringFormat='Data points: {0}', Mode=OneWay}"
+                       AutomationProperties.HelpText="Use arrow keys to read points. Press Enter or Space to select a point in interactive charts.">
+                <ListBox.Styles>
+                  <Style Selector="ListBoxItem" x:DataType="charts:ChartDataItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+                  </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="charts:ChartDataItem">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding Details}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Expander>
+            <ContentPresenter Grid.Row="4" Margin="0,12,0,0" Content="{TemplateBinding Footer}" IsVisible="{Binding Footer, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type controls:StatCard}" TargetType="controls:StatCard">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Classes="analysisStatCard" Margin="0">
+          <StackPanel Classes="analysisStatContent">
+            <TextBlock Classes="fieldLabel" Text="{TemplateBinding Label}" TextWrapping="Wrap"/>
+            <SelectableTextBlock Classes="analysisStatValue" Text="{TemplateBinding DisplayValue}" ToolTip.Tip="{TemplateBinding ValueToolTip}"/>
+            <TextBlock Classes="fieldLabel analysisStatDetail" Text="{TemplateBinding Detail}" ToolTip.Tip="{TemplateBinding Detail}"/>
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type controls:EmptyState}" TargetType="controls:EmptyState">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Classes="emptyState" CornerRadius="{DynamicResource AnalyzerPanelCornerRadius}" BorderThickness="1">
+          <StackPanel Margin="32" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+            <Border Width="56" Height="56" CornerRadius="12" Background="{DynamicResource AnalyzerChipBackgroundBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" IsVisible="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <controls:StrokeIcon Data="{TemplateBinding Icon}" Width="26" Height="26" Stroke="{DynamicResource AnalyzerAccentBrush}" HorizontalAlignment="Center"/>
+            </Border>
+            <TextBlock Text="{TemplateBinding Title}" FontSize="20" FontWeight="SemiBold" TextAlignment="Center"/>
+            <TextBlock Classes="fieldLabel" Text="{TemplateBinding Message}" TextWrapping="Wrap" TextAlignment="Center"/>
+            <ContentPresenter Content="{TemplateBinding Actions}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

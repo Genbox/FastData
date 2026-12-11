@@ -1,0 +1,48 @@
+<presentation:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:presentation="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:recommendations="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Recommendations"
+        xmlns:editor="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+        xmlns:controls="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+        x:Class="Genbox.FastData.Analyzer.UI.Features.Recommendations.GeneratedCodeWindow"
+        x:DataType="recommendations:GeneratedCodeViewModel"
+        Title="{Binding Title}" Icon="/Assets/fastdata.ico"
+        Width="900" Height="680" MinWidth="520" MinHeight="360"
+        Background="{DynamicResource AnalyzerSurfaceBrush}" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Grid Margin="24,20,24,12" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Generated code" FontSize="19" FontWeight="SemiBold"/>
+      </StackPanel>
+      <ListBox Grid.Column="1" Classes="segmented" ItemsSource="{x:Static recommendations:GeneratedCodeViewModel.Languages}" SelectedItem="{Binding SelectedLanguage}" SelectionMode="Single,AlwaysSelected" AutomationProperties.Name="Generated language">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="recommendations:GeneratedLanguageOption"><TextBlock Text="{Binding Name}"/></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+    <Border Grid.Row="1" Margin="24,0" CornerRadius="{StaticResource AnalyzerPanelCornerRadius}" BorderThickness="1" BorderBrush="{DynamicResource AnalyzerDividerBrush}" Background="{DynamicResource AnalyzerWindowBackgroundBrush}" ClipToBounds="True">
+      <Panel>
+        <editor:TextEditor x:Name="sourceText" IsReadOnly="True" ShowLineNumbers="True" WordWrap="False"
+                 FontFamily="{StaticResource AnalyzerMonospaceFont}" FontSize="12.5" Background="Transparent"
+                 HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                 IsVisible="{Binding HasSource}" AutomationProperties.Name="Generated source code"/>
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" IsVisible="{Binding IsLoading}">
+          <controls:BusySpinner x:Name="generationSpinner" Width="28" Height="28" HorizontalAlignment="Center"/>
+          <TextBlock Classes="stepHint" Text="Generating…" HorizontalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock Classes="validation" Text="{Binding Error}" IsVisible="{Binding HasError}" Margin="20" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center"/>
+      </Panel>
+    </Border>
+    <Border Grid.Row="2" Margin="0,16,0,0" Background="{DynamicResource AnalyzerChromeBackgroundBrush}" BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,1,0,0" Padding="24,14">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <Panel VerticalAlignment="Center">
+          <TextBlock Classes="stepHint mono" Text="{Binding LineCountText}" IsVisible="{Binding !HasFileError}"/>
+          <TextBlock Classes="validation" Text="{Binding FileError}" IsVisible="{Binding HasFileError}" FontSize="12" AutomationProperties.LiveSetting="Assertive"/>
+        </Panel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button x:Name="copyButton" Content="{Binding CopyText}" Click="OnCopy" IsEnabled="{Binding HasSource}"/>
+          <Button Content="Save…" Click="OnSave" IsEnabled="{Binding HasSource}"/>
+          <Button Classes="accent" Content="Close" Command="{Binding CloseCommand}" MinWidth="90" HorizontalContentAlignment="Center" IsCancel="True"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</presentation:DialogWindow>

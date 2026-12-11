@@ -1,0 +1,121 @@
+<presentation:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:presentation="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:analyzeFile="clr-namespace:Genbox.FastData.Analyzer.UI.Features.AnalyzeFile"
+        xmlns:enums="using:Genbox.FastData.Library.Import.Enums"
+        xmlns:controls="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+        x:Class="Genbox.FastData.Analyzer.UI.Features.AnalyzeFile.AnalyzeFileWindow"
+        x:DataType="analyzeFile:AnalyzeFileViewModel"
+        Title="Analyze file" Icon="/Assets/fastdata.ico"
+        Width="720" Height="680" MinWidth="480" MinHeight="420"
+        ShowInTaskbar="False" CanMinimize="False" CanMaximize="False"
+        Background="{DynamicResource AnalyzerSurfaceBrush}" WindowStartupLocation="CenterOwner"
+        DragDrop.AllowDrop="True">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Grid Margin="24,20,16,0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Analyze a dataset" FontSize="19" FontWeight="SemiBold"/>
+      </StackPanel>
+      <Button Grid.Column="1" Classes="iconButton" BorderThickness="0" VerticalAlignment="Top" Command="{Binding CloseCommand}" ToolTip.Tip="Close" AutomationProperties.Name="Close">
+        <controls:StrokeIcon Data="{StaticResource AnalyzerIconClose}" Width="16" Height="16"/>
+      </Button>
+    </Grid>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,18" Spacing="16">
+        <StackPanel Spacing="8">
+          <Panel>
+            <Rectangle RadiusX="10" RadiusY="10" Fill="{DynamicResource AnalyzerSurfaceInsetBrush}" Stroke="{DynamicResource AnalyzerHelpBorderBrush}" StrokeThickness="1" StrokeDashArray="4,3"/>
+            <Grid Margin="16,14" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource AnalyzerChipBackgroundBrush}">
+                <controls:StrokeIcon Data="{StaticResource AnalyzerIconFile}" Width="20" Height="20" Stroke="{DynamicResource AnalyzerAccentBrush}" HorizontalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <SelectableTextBlock Classes="mono" Text="{Binding DataSource}" ToolTip.Tip="{Binding SelectedFilePath}" TextWrapping="Wrap" FontWeight="Medium"/>
+                <TextBlock Classes="stepHint mono" Text="{Binding SelectedFileDetails}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedFileDetails}"/>
+              </StackPanel>
+              <Button Grid.Column="2" Content="Change…" Command="{Binding SelectFileCommand}" VerticalAlignment="Center"/>
+            </Grid>
+          </Panel>
+          <TextBlock Classes="stepHint" Text="or drop a file anywhere in this window" HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <Border CornerRadius="{StaticResource AnalyzerPanelCornerRadius}" BorderThickness="1" BorderBrush="{DynamicResource AnalyzerDividerBrush}" Background="{DynamicResource AnalyzerDividerBrush}" ClipToBounds="True" IsVisible="{Binding HasSelectedFile}">
+          <UniformGrid Columns="4">
+            <UniformGrid.Styles>
+              <Style Selector="UniformGrid > Border"><Setter Property="Background" Value="{DynamicResource AnalyzerSurfaceInsetBrush}"/><Setter Property="Padding" Value="14,12"/><Setter Property="Margin" Value="0,0,1,0"/></Style>
+            </UniformGrid.Styles>
+            <Border><StackPanel Spacing="4"><TextBlock Classes="stepHint" Text="Detected type"/><TextBlock Classes="mono" Text="{Binding DetectedDataTypeText}" FontSize="16" Foreground="{DynamicResource AnalyzerChipForegroundBrush}"/></StackPanel></Border>
+            <Border><StackPanel Spacing="4"><TextBlock Classes="stepHint" Text="Encoding"/><TextBlock Classes="mono" Text="{Binding DetectedEncodingText}" FontSize="16"/></StackPanel></Border>
+            <Border><StackPanel Spacing="4"><TextBlock Classes="stepHint" Text="Lines"/><TextBlock Classes="mono" Text="{Binding PhysicalLineCountText}" FontSize="16"/></StackPanel></Border>
+            <Border Margin="0"><StackPanel Spacing="4"><TextBlock Classes="stepHint" Text="Values"/><TextBlock Classes="mono" Text="{Binding ValueCountText}" FontSize="16"/></StackPanel></Border>
+          </UniformGrid>
+        </Border>
+
+        <Border CornerRadius="{StaticResource AnalyzerPanelCornerRadius}" BorderThickness="1" BorderBrush="{DynamicResource AnalyzerDividerBrush}" ClipToBounds="True" IsVisible="{Binding HasPreview}">
+          <StackPanel>
+            <Border Background="{DynamicResource AnalyzerSurfaceInsetBrush}" BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,0,0,1" Padding="14,8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="stepHint" Text="Preview"/>
+                <TextBlock Grid.Column="1" Classes="stepHint" Text="{Binding PreviewCaption}"/>
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding PreviewLines}" Background="{DynamicResource AnalyzerWindowBackgroundBrush}" Padding="0,8">
+              <ItemsControl.Styles>
+                <Style Selector="TextBlock.previewText">
+                  <Setter Property="Foreground" Value="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+                </Style>
+                <Style Selector="TextBlock.previewText.skipped">
+                  <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+                  <Setter Property="Opacity" Value="0.7"/>
+                </Style>
+              </ItemsControl.Styles>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="analyzeFile:FilePreviewLine">
+                  <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16" Margin="14,0">
+                    <TextBlock Classes="mono" Text="{Binding Number}" FontSize="12.5" LineHeight="22" TextAlignment="Right" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/>
+                    <TextBlock Grid.Column="1" Classes="mono previewText" Classes.skipped="{Binding IsSkipped}" Text="{Binding Text}" FontSize="12.5" LineHeight="22" TextTrimming="CharacterEllipsis"/>
+                    <!-- The bundled font has no italic face; the synthesized slant leans past the measured width, so the label must not clip. -->
+                    <TextBlock Grid.Column="2" Text="{Binding SkippedText}" IsVisible="{Binding IsSkipped}" FontSize="11" FontStyle="Italic" ClipToBounds="False" VerticalAlignment="Center" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Data type" FontSize="13" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+            <ComboBox ItemsSource="{Binding DataTypeOptions}" SelectedItem="{Binding SelectedDataType}" IsEnabled="{Binding CanSelectDataType}" HorizontalAlignment="Stretch" AutomationProperties.Name="Data type override">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="enums:StorageType">
+                  <TextBlock Text="{Binding Converter={x:Static analyzeFile:AnalyzeFileConverters.DataTypeName}}"/>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="stepHint" Text="{Binding EffectiveDataTypeText, StringFormat='Effective type: {0}. Auto uses the detected type.', Mode=OneWay}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding SupportsSegments}">
+            <TextBlock Text="Segment size" FontSize="13" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+            <NumericUpDown Value="{Binding SegmentSizeInput}" IsEnabled="{Binding CanEditAnalysisSettings}" Minimum="{x:Static analyzeFile:AnalyzeFileViewModel.MinimumSegmentSize}" Maximum="{x:Static analyzeFile:AnalyzeFileViewModel.MaximumSegmentSize}" Increment="1" FormatString="F0" AutomationProperties.Name="Segment size"/>
+            <TextBlock Classes="stepHint" Text="{Binding SegmentSizeRecommendation}"/>
+          </StackPanel>
+        </Grid>
+        <TextBox Text="{Binding DetailedSummary, Mode=OneWay}" IsVisible="{Binding HasDetailedSummary}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" AutomationProperties.Name="Analysis details"/>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="2" Background="{DynamicResource AnalyzerChromeBackgroundBrush}" BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,1,0,0" Padding="24,14">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Border Classes="statusDot" IsVisible="{Binding HasSuccessfulAnalysis}"/>
+          <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Content="Close" Command="{Binding CloseCommand}" IsCancel="True"/>
+          <Button Content="Cancel operation" Command="{Binding CancelAnalyzeCommand}" IsVisible="{Binding IsBusy}"/>
+          <Button Classes="accent" Content="Analyze" Command="{Binding AnalyzeCommand}" MinWidth="110" HorizontalContentAlignment="Center"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</presentation:DialogWindow>

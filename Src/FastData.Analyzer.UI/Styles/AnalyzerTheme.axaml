@@ -1,0 +1,379 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+        xmlns:controls1="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+        xmlns:shell="clr-namespace:Genbox.FastData.Analyzer.UI.Shell">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FastData.Analyzer.UI/Styles/Tokens.axaml"/>
+        <ResourceInclude Source="avares://FastData.Analyzer.UI/Styles/Icons.axaml"/>
+        <ResourceInclude Source="avares://FastData.Analyzer.UI/Styles/ControlThemes.axaml"/>
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- Base typography and surfaces -->
+  <Style Selector="Window">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerTextBrush}"/>
+    <Setter Property="FontFamily" Value="{StaticResource AnalyzerUiFont}"/>
+  </Style>
+  <Style Selector="TextBlock.pageTitle">
+    <Setter Property="FontSize" Value="22"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.panelTitle">
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.navHeading">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="LetterSpacing" Value="0.8"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBlock.mono, SelectableTextBlock.mono">
+    <Setter Property="FontFamily" Value="{StaticResource AnalyzerMonospaceFont}"/>
+  </Style>
+  <Style Selector="TextBlock.fieldLabel">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBlock.tableHeader">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style Selector="TextBlock.stepHint">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.validation">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerValidationBrush}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="Border.chartToolTip">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerControlBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="12,10"/>
+    <Setter Property="BoxShadow" Value="0 4 16 0 #33000000"/>
+  </Style>
+  <Style Selector="Border.analysisPanel">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerDividerBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{StaticResource AnalyzerPanelCornerRadius}"/>
+    <Setter Property="Padding" Value="18,16"/>
+  </Style>
+  <Style Selector="Border.insetPanel">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSurfaceInsetBrush}"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="12,10"/>
+  </Style>
+  <Style Selector="Border.chip">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerChipBackgroundBrush}"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="8,3"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.chip > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerChipForegroundBrush}"/>
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style Selector="Border.chip.attention">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerAttentionBackgroundBrush}"/>
+  </Style>
+  <Style Selector="Border.chip.attention > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerAttentionForegroundBrush}"/>
+  </Style>
+  <Style Selector="Border.chip.neutral">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerNeutralChipBrush}"/>
+  </Style>
+  <Style Selector="Border.chip.neutral > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+  </Style>
+  <Style Selector="Border.statusDot">
+    <Setter Property="Width" Value="8"/>
+    <Setter Property="Height" Value="8"/>
+    <Setter Property="CornerRadius" Value="4"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSuccessBrush}"/>
+  </Style>
+
+  <!-- Stat cards -->
+  <Style Selector="Border.analysisStatCard">
+    <Setter Property="MinHeight" Value="64"/>
+    <Setter Property="Padding" Value="16,14"/>
+    <Setter Property="CornerRadius" Value="{StaticResource AnalyzerPanelCornerRadius}"/>
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerDividerBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style Selector="controls1|StatCard">
+    <Setter Property="MinHeight" Value="64"/>
+    <Setter Property="Margin" Value="0,0,10,10"/>
+  </Style>
+  <Style Selector="StackPanel.analysisStatContent">
+    <Setter Property="Spacing" Value="6"/>
+  </Style>
+  <Style Selector="StackPanel.analysisStatContent > TextBlock.fieldLabel">
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style Selector="SelectableTextBlock.analysisStatValue">
+    <Setter Property="FontFamily" Value="{StaticResource AnalyzerMonospaceFont}"/>
+    <Setter Property="FontSize" Value="20"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.analysisStatDetail">
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="Border.emptyState">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerBorderBrush}"/>
+  </Style>
+
+  <!-- Buttons: the default theme and the sort-header, chart-reset and bit-cell themes are in ControlThemes.axaml; these classes only adjust size and color. -->
+  <Style Selector="Button.chartAction">
+    <Setter Property="Padding" Value="10,4"/>
+    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerSubtleTextBrush}"/>
+  </Style>
+  <Style Selector="Button.iconButton">
+    <Setter Property="Width" Value="36"/>
+    <Setter Property="Height" Value="36"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+  </Style>
+  <Style Selector="Button.navToggle">
+    <Setter Property="BorderThickness" Value="0"/>
+  </Style>
+  <Style Selector="Button.navToggle.flipped controls1|StrokeIcon">
+    <Setter Property="RenderTransform" Value="scale(-1,1)"/>
+  </Style>
+  <Style Selector="Button.helpBadge">
+    <Setter Property="Width" Value="20"/>
+    <Setter Property="Height" Value="20"/>
+    <Setter Property="MinWidth" Value="20"/>
+    <Setter Property="MinHeight" Value="20"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerHelpBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.helpBadge:focus-visible">
+    <Setter Property="ToolTip.IsOpen" Value="True"/>
+  </Style>
+
+  <!-- Joined KPI strip: cards share 1px dividers inside one rounded frame -->
+  <Style Selector="Border.kpiStrip">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerDividerBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{StaticResource AnalyzerPanelCornerRadius}"/>
+    <Setter Property="ClipToBounds" Value="True"/>
+  </Style>
+  <Style Selector="Border.kpiStrip controls1|StatCard">
+    <Setter Property="Margin" Value="0"/>
+  </Style>
+  <Style Selector="Border.kpiStrip Border.analysisStatCard, Border.kpiStrip controls1|StatCard /template/ Border.analysisStatCard">
+    <Setter Property="CornerRadius" Value="0"/>
+    <Setter Property="BorderThickness" Value="0,0,1,1"/>
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+
+  <!-- Chart header Reset icon; the button itself is AnalyzerChartResetButton -->
+  <Style Selector="Button.chartReset controls1|StrokeIcon">
+    <Setter Property="Width" Value="16"/>
+    <Setter Property="Height" Value="16"/>
+    <Setter Property="Stroke" Value="{DynamicResource AnalyzerSubtleTextBrush}"/>
+  </Style>
+  <Style Selector="Button.chartReset:disabled controls1|StrokeIcon">
+    <Setter Property="Opacity" Value="0.4"/>
+  </Style>
+
+  <!-- Recent file rows on the start screen -->
+  <Style Selector="Button.recentFile">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+  </Style>
+
+  <!-- Segmented control: a horizontal ListBox with one selected option -->
+  <Style Selector="ListBox.segmented">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSegmentedBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="9"/>
+    <Setter Property="Padding" Value="3"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2"/></ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="ItemContainerTheme" Value="{StaticResource AnalyzerSegmentedListBoxItem}"/>
+  </Style>
+
+  <!-- Labelled control group: every chart and toolbar control is one 32px group holding 26px segments, toggles (AnalyzerSegmentToggle) or number boxes -->
+  <Style Selector="Border.controlGroup">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSegmentedBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="2"/>
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.controlGroup > StackPanel">
+    <Setter Property="Orientation" Value="Horizontal"/>
+    <Setter Property="Spacing" Value="2"/>
+  </Style>
+  <Style Selector="Border.controlGroup ListBox.segmented">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+  </Style>
+  <Style Selector="Border.controlGroup ListBox.segmented > ListBoxItem">
+    <Setter Property="MinHeight" Value="26"/>
+    <Setter Property="Padding" Value="10,0"/>
+  </Style>
+  <Style Selector="TextBlock.groupLabel">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Margin" Value="8,0,6,0"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="NumericUpDown.compact">
+    <Setter Property="Height" Value="26"/>
+    <Setter Property="MinHeight" Value="26"/>
+    <Setter Property="FontFamily" Value="{StaticResource AnalyzerMonospaceFont}"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="NumericUpDown.compact /template/ ButtonSpinner#PART_Spinner">
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Height" Value="26"/>
+    <Setter Property="CornerRadius" Value="6"/>
+  </Style>
+  <Style Selector="NumericUpDown.compact /template/ TextBox#PART_TextBox">
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Padding" Value="8,0"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="NumericUpDown.compact /template/ ButtonSpinner /template/ RepeatButton">
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="Width" Value="22"/>
+    <Setter Property="Padding" Value="0"/>
+  </Style>
+
+  <!-- Data tables built from ListBox rows -->
+  <Style Selector="ListBox.dataTable">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="ItemContainerTheme" Value="{StaticResource AnalyzerDataTableRow}"/>
+  </Style>
+
+  <!-- Expanders as panels -->
+  <Style Selector="Expander">
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="CornerRadius" Value="8"/>
+  </Style>
+  <Style Selector="Expander.panel">
+    <Setter Property="CornerRadius" Value="{StaticResource AnalyzerPanelCornerRadius}"/>
+  </Style>
+
+  <!-- Shell -->
+  <Style Selector="Border.topBar">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerChromeBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerDividerBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="Padding" Value="20,10"/>
+  </Style>
+  <Style Selector="Border.statusBar">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerChromeBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerDividerBrush}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    <Setter Property="Padding" Value="20,6"/>
+    <Setter Property="MinHeight" Value="30"/>
+  </Style>
+  <Style Selector="Border.statusBar TextBlock">
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style Selector="Border.brandMark">
+    <Setter Property="Width" Value="28"/>
+    <Setter Property="Height" Value="28"/>
+    <Setter Property="CornerRadius" Value="7"/>
+    <Setter Property="Background" Value="{DynamicResource AnalyzerAccentBrush}"/>
+  </Style>
+  <Style Selector="Border.dropOverlay">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerWindowBackgroundBrush}"/>
+    <Setter Property="Opacity" Value="0.94"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerAccentBrush}"/>
+    <Setter Property="BorderThickness" Value="2"/>
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="Margin" Value="12"/>
+  </Style>
+
+  <Style Selector="Border.datasetChip">
+    <Setter Property="Background" Value="{DynamicResource AnalyzerSurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AnalyzerBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="12,6"/>
+  </Style>
+
+  <!-- Side navigation: templates and entry states live in the ShellNavigation and AnalyzerNavTabItem control themes -->
+  <Style Selector="shell|ShellNavigation.navCollapsed > TabItem">
+    <Setter Property="Padding" Value="13,0"/>
+  </Style>
+  <!-- Content pages are logical children of the selected tab, so only the nav icons themselves are recolored. -->
+  <Style Selector="shell|ShellNavigation > TabItem:selected controls1|StrokeIcon.navIcon">
+    <Setter Property="Stroke" Value="{DynamicResource AnalyzerAccentBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.navBadge">
+    <Setter Property="FontFamily" Value="{StaticResource AnalyzerMonospaceFont}"/>
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerMutedTextBrush}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+
+  <Style Selector="lvc|CartesianChart">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="controls1|BusySpinner">
+    <Setter Property="IndicatorBrush" Value="{DynamicResource AnalyzerAccentBrush}"/>
+  </Style>
+  <Style Selector="ProgressBar.meter">
+    <Setter Property="MinWidth" Value="40"/>
+    <Setter Property="Height" Value="4"/>
+    <Setter Property="MinHeight" Value="4"/>
+    <Setter Property="CornerRadius" Value="2"/>
+    <Setter Property="Background" Value="{DynamicResource AnalyzerTrackBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerAccentBrush}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <!-- Avalonia has no selector specificity: this must follow ProgressBar.meter to override its foreground. -->
+  <Style Selector="ProgressBar.meter.attention">
+    <Setter Property="Foreground" Value="{DynamicResource AnalyzerAttentionForegroundBrush}"/>
+  </Style>
+</Styles>

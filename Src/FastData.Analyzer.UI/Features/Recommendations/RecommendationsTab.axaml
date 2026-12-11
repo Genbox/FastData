@@ -1,0 +1,311 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:recommendations="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Recommendations"
+             xmlns:statistics="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Statistics"
+             xmlns:controls="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+             x:Class="Genbox.FastData.Analyzer.UI.Features.Recommendations.RecommendationsTab" x:DataType="recommendations:RecommendationsTabViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="RecommendationDetails" x:DataType="recommendations:RecommendationRowViewModel">
+            <StackPanel Spacing="16">
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="stepHint" Text="{Binding StructureDetail}" IsVisible="{Binding HasStructureDetail}"/>
+                    <TextBlock Text="{Binding StructureName}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </StackPanel>
+                <WrapPanel ItemSpacing="6" LineSpacing="6">
+                    <Border Classes="chip neutral" IsVisible="{Binding !IsSupported}">
+                        <TextBlock Text="Not supported"/>
+                    </Border>
+                    <Border Classes="chip neutral" IsVisible="{Binding IsPromising}">
+                        <TextBlock Text="Promising"/>
+                    </Border>
+                    <Border Classes="chip" IsVisible="{Binding IsApproximate}" ToolTip.Tip="{Binding ApproximationWarning}" BorderBrush="{DynamicResource AnalyzerValidationBrush}" BorderThickness="1">
+                        <TextBlock Text="Approximate" Foreground="{DynamicResource AnalyzerValidationBrush}"/>
+                    </Border>
+                    <Border Classes="chip attention" IsVisible="{Binding IsFastest}">
+                        <TextBlock Text="Fastest measured"/>
+                    </Border>
+                    <Border Classes="chip attention" IsVisible="{Binding IsSmallest}">
+                        <TextBlock Text="Smallest"/>
+                    </Border>
+                    <Border Classes="chip attention" IsVisible="{Binding IsParetoOptimal}">
+                        <TextBlock Text="Measured Pareto"/>
+                    </Border>
+                </WrapPanel>
+                <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+                <StackPanel Spacing="16" IsVisible="{Binding IsSupported}">
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                        <Border Classes="insetPanel">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="stepHint" Text="Logical data"/><SelectableTextBlock Classes="mono" Text="{Binding PlanDetails.GeneratedSizeText}" FontSize="15"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Classes="insetPanel">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="stepHint" Text="Time / query"/><SelectableTextBlock Classes="mono" Text="{Binding MeasurementDetails.CorrectedTimingText}" FontSize="15"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Row="1" Classes="insetPanel">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="stepHint" Text="Queries"/><SelectableTextBlock Classes="mono" Text="{Binding MeasurementDetails.QueryCountText}" FontSize="15"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="1" Classes="insetPanel">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="stepHint" Text="Hit ratio"/><SelectableTextBlock Classes="mono" Text="{Binding MeasurementDetails.WorkloadHitRatioText}" FontSize="15"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Button x:Name="viewCodeButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Command="{Binding ViewGeneratedCodeCommand}" CommandParameter="{Binding}"
+                            ToolTip.Tip="Show the C#, C++ or Rust code FastData generates for this structure">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:StrokeIcon Data="{StaticResource AnalyzerIconCode}" DesignSize="24" StrokeThickness="1.5"/>
+                            <TextBlock Text="View generated code" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <StackPanel IsVisible="{Binding MeasurementDetails.HasUnavailableOrError}" Spacing="4">
+                        <TextBlock Text="{Binding MeasurementDetails.BenchmarkError}" Classes="validation" FontSize="13" IsVisible="{Binding MeasurementDetails.HasBenchmarkError}"/>
+                        <TextBlock Text="{Binding MeasurementDetails.BenchmarkUnavailableText}" TextWrapping="Wrap" FontSize="13" IsVisible="{Binding MeasurementDetails.HasBenchmarkUnavailable}"/>
+                    </StackPanel>
+                    <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Text="Memory usage breakdown"/><TextBlock Grid.Column="1" Classes="mono" Text="{Binding PlanDetails.GeneratedSizeText}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Expander.Header>
+                        <StackPanel Margin="0,8" Spacing="8">
+                            <TextBlock Text="{Binding PlanDetails.MemoryCaveat}" Classes="stepHint"/>
+                            <ItemsControl ItemsSource="{Binding PlanDetails.MemoryComponents}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="recommendations:RecommendationMemoryComponentViewModel">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,4" ColumnSpacing="8">
+                                            <StackPanel>
+                                                <SelectableTextBlock Text="{Binding Name}" FontSize="13"/><TextBlock Text="{Binding Detail}" Classes="stepHint"/>
+                                            </StackPanel>
+                                            <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Bytes}" FontSize="13"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Expander>
+                    <Expander x:Name="earlyExitDetails" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Text="Early exits"/><TextBlock Grid.Column="1" Classes="mono" Text="{Binding EarlyExitCountText}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Expander.Header>
+                        <StackPanel Margin="0,8" Spacing="6">
+                            <TextBlock Text="Instructions" HorizontalAlignment="Right" Classes="stepHint" IsVisible="{Binding PlanDetails.HasEarlyExits}" ToolTip.Tip="Static expression operations in each early-exit condition, excluding shared setup. Calls count once. This is not a CPU instruction count."/>
+                            <ItemsControl ItemsSource="{Binding PlanDetails.EarlyExits}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="recommendations:RecommendationEarlyExitViewModel">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,6">
+                                            <SelectableTextBlock Classes="mono" Text="{Binding Name}" TextWrapping="Wrap" FontSize="13"/>
+                                            <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding InstructionsText}" FontSize="13"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="No early exits were generated." Classes="stepHint" IsVisible="{Binding !PlanDetails.HasEarlyExits}"/>
+                        </StackPanel>
+                    </Expander>
+                    <Expander x:Name="hashDetails" Header="Hash function" HorizontalAlignment="Stretch">
+                        <StackPanel Margin="0,8" Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8" IsVisible="{Binding PlanDetails.HasHashFunction}">
+                                <TextBlock Text="Hash" FontSize="13" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding PlanDetails.HashName}" FontSize="13"/>
+                                <TextBlock Grid.Row="1" Text="Instructions" FontSize="13" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}" ToolTip.Tip="Static operation count supplied by FastData: counted from hash expressions or fixed for default numeric hashes. This is not a CPU instruction count."/>
+                                <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Text="{Binding PlanDetails.HashInstructionCountText}" FontSize="13"/>
+                            </Grid>
+                            <TextBlock Text="This structure does not use a hash function for lookups." TextWrapping="Wrap" Classes="stepHint" IsVisible="{Binding !PlanDetails.HasHashFunction}"/>
+                        </StackPanel>
+                    </Expander>
+                    <Expander IsVisible="{Binding MeasurementDetails.HasTiming}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Text="Timing statistics"/><TextBlock Grid.Column="1" Classes="mono" Text="{Binding MeasurementDetails.SampleCountText, StringFormat='{}{0} samples', Mode=OneWay}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Expander.Header>
+                        <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding MeasurementDetails.TimingGroups}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="16"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="statistics:SummaryStatGroupViewModel">
+                                    <StackPanel Spacing="8">
+                                        <Border BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,6">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding Stats}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="6"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="statistics:SummaryStatViewModel">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                        <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}" ToolTip.Tip="{Binding HelpText}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                        <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Value}" FontSize="13" TextAlignment="Right" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Expander>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ScrollViewer x:Name="recommendationsScroll" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="28,24,28,32" Spacing="20" Container.Name="recommendationsPage" Container.Sizing="Width">
+            <StackPanel.Styles>
+                <Style Selector="Border.detailPanel">
+                    <Setter Property="Grid.Column" Value="1"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Width" Value="400"/><Setter Property="Margin" Value="20,0,0,0"/>
+                </Style>
+                <ContainerQuery Name="recommendationsPage" Query="max-width:1000">
+                    <Style Selector="Border.detailPanel">
+                        <Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Width" Value="NaN"/><Setter Property="Margin" Value="0,20,0,0"/>
+                    </Style>
+                </ContainerQuery>
+                <Style Selector="ProgressBar.meter.neutral">
+                    <Setter Property="Foreground" Value="{DynamicResource AnalyzerHelpBorderBrush}"/>
+                </Style>
+            </StackPanel.Styles>
+            <!-- The toolbar moves below the title when both do not fit, so it stays reachable at narrow widths. -->
+            <controls:ChartHeaderLayout Spacing="16">
+                <StackPanel Spacing="4" VerticalAlignment="Bottom">
+                    <TextBlock Classes="pageTitle" Text="Recommendations"/>
+                </StackPanel>
+                <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+                    <Border Classes="controlGroup">
+                        <StackPanel>
+                            <TextBlock Classes="groupLabel" Text="Workload"/>
+                            <ListBox Classes="segmented" ItemsSource="{x:Static recommendations:RecommendationsTabViewModel.WorkloadOptions}" SelectedItem="{Binding SelectedWorkload}" SelectionMode="Single,AlwaysSelected" IsEnabled="{Binding !IsBenchmarking}" AutomationProperties.Name="Recommendation benchmark workload">
+                                <ListBox.Styles>
+                                    <Style Selector="ListBoxItem" x:DataType="recommendations:RecommendationWorkloadOption">
+                                        <Setter Property="ToolTip.Tip" Value="{Binding Description}"/>
+                                    </Style>
+                                </ListBox.Styles>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="recommendations:RecommendationWorkloadOption">
+                                        <TextBlock Text="{Binding Name}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="controlGroup">
+                        <StackPanel>
+                            <TextBlock Classes="groupLabel" Text="Samples"/>
+                            <NumericUpDown x:Name="benchmarkSampleCount" Classes="compact" Value="{Binding SampleCount, Mode=TwoWay}" Minimum="1" Maximum="1000" Increment="1" FormatString="F0" Width="96" IsEnabled="{Binding !IsBenchmarking}" AutomationProperties.Name="Benchmark samples" ToolTip.Tip="Number of timed measurements for lookup and hash benchmarks. More samples take longer."/>
+                        </StackPanel>
+                    </Border>
+                    <Button Classes="accent" Command="{Binding BenchmarkAllCommand}" MinHeight="32" Padding="14,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Data="{StaticResource AnalyzerIconPlay}" Width="12" Height="12" Stretch="Uniform" Fill="{DynamicResource AnalyzerAccentForegroundBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Benchmark all" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Content="Cancel" Command="{Binding CancelBenchmarkCommand}" IsVisible="{Binding IsBenchmarking}" MinHeight="32" Padding="14,0"/>
+                </WrapPanel>
+            </controls:ChartHeaderLayout>
+            <TextBlock Text="{Binding PlanningMessage}" IsVisible="{Binding !HasRecommendations}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding HasRecommendations}">
+                <StackPanel Spacing="20">
+                    <Border Classes="analysisPanel" Padding="0">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <StackPanel MinWidth="720">
+                                <Border BorderBrush="{DynamicResource AnalyzerDividerBrush}" BorderThickness="0,0,0,1" Padding="16,4,16,8">
+                                    <Grid ColumnDefinitions="2*,*,1.2*,90,96" ColumnSpacing="16">
+                                        <Button x:Name="structureSortHeader" Theme="{StaticResource AnalyzerSortHeaderButton}" Content="{Binding StructureSort}" Command="{Binding StructureSort.SortCommand}" AutomationProperties.Name="{Binding StructureSort.AutomationName}"/>
+                                        <Button Grid.Column="1" Theme="{StaticResource AnalyzerSortHeaderButton}" Content="{Binding SizeSort}" Command="{Binding SizeSort.SortCommand}" AutomationProperties.Name="{Binding SizeSort.AutomationName}"/>
+                                        <Button x:Name="timeSortHeader" Grid.Column="2" Theme="{StaticResource AnalyzerSortHeaderButton}" Content="{Binding TimeSort}" Command="{Binding TimeSort.SortCommand}" AutomationProperties.Name="{Binding TimeSort.AutomationName}"/>
+                                        <Button Grid.Column="3" Theme="{StaticResource AnalyzerSortHeaderButton}" Content="{Binding EfficiencySort}" Command="{Binding EfficiencySort.SortCommand}" ToolTip.Tip="{x:Static recommendations:RecommendationRowViewModel.EfficiencyDescription}" AutomationProperties.Name="{Binding EfficiencySort.AutomationName}"/>
+                                        <TextBlock Grid.Column="4" Classes="tableHeader" Text="Measure" TextAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                                <ListBox x:Name="recommendationList" Classes="dataTable" ItemsSource="{Binding RecommendationsView}" SelectedItem="{Binding SelectedRecommendation, Mode=TwoWay}" MaxHeight="520" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Lookup structure comparison">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="recommendations:RecommendationRowViewModel">
+                                            <Grid ColumnDefinitions="2*,*,1.2*,90,96" ColumnSpacing="16">
+                                                <WrapPanel ItemSpacing="8" LineSpacing="4" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding StructureName}" TextWrapping="Wrap" FontWeight="Medium" VerticalAlignment="Center"/>
+                                                    <Border Classes="chip" IsVisible="{Binding IsDefault}" ToolTip.Tip="The structure FastData selects for this dataset with its default settings.">
+                                                        <TextBlock Text="FastData default"/>
+                                                    </Border>
+                                                    <Border Classes="chip neutral" IsVisible="{Binding !IsSupported}">
+                                                        <TextBlock Text="Not supported"/>
+                                                    </Border>
+                                                    <Border Classes="chip neutral" IsVisible="{Binding IsPromising}">
+                                                        <TextBlock Text="Promising"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                                    <TextBlock Classes="mono" Text="{Binding MemoryDisplayText}" FontSize="13" TextWrapping="Wrap"/>
+                                                    <ProgressBar Classes="meter neutral" Minimum="0" Maximum="1" Value="{Binding SizeBar}" IsVisible="{Binding IsSupported}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
+                                                    <TextBlock Classes="mono" Text="{Binding TimingDisplayText}" FontSize="13" TextWrapping="Wrap"/>
+                                                    <ProgressBar Classes="meter" Minimum="0" Maximum="1" Value="{Binding TimeBar}" IsVisible="{Binding IsSupported}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="3" Classes="mono" Text="{Binding EfficiencyText}" VerticalAlignment="Center" ToolTip.Tip="{x:Static recommendations:RecommendationRowViewModel.EfficiencyDescription}"/>
+                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding IsSupported}">
+                                                    <controls:BusySpinner Width="16" Height="16" IsVisible="{Binding IsBenchmarking}"/>
+                                                    <Button Classes="chartAction" Content="{Binding MeasurementDetails.BenchmarkActionText}" Command="{Binding RunBenchmarkCommand}" CommandParameter="{Binding}" ToolTip.Tip="Run a new measurement for this workload" AutomationProperties.Name="{Binding StructureName, StringFormat='Benchmark {0}', Mode=OneWay}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <controls:ChartPanel Title="Logical data vs. speed" Chart="{Binding TradeoffChart}" ChartHeight="240" IsVisible="{Binding HasTradeoffData}">
+                        <controls:ChartPanel.HeaderContent>
+                            <Border Classes="controlGroup">
+                                <StackPanel>
+                                    <TextBlock Classes="groupLabel" Text="Time"/>
+                                    <ListBox x:Name="tradeoffScale" Classes="segmented" SelectedIndex="{Binding TradeoffScaleIndex}" SelectionMode="Single,AlwaysSelected" AutomationProperties.Name="Time axis scale">
+                                        <ListBoxItem Content="Linear"/>
+                                        <ListBoxItem Content="Log"/>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+                        </controls:ChartPanel.HeaderContent>
+                        <controls:ChartPanel.Footer>
+                            <WrapPanel ItemSpacing="18" LineSpacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="No measured structure uses less memory and is at least as fast, or is faster and uses no more memory.">
+                                    <Ellipse Width="12" Height="12" Fill="{DynamicResource AnalyzerChartValueBrush}" Stroke="{DynamicResource AnalyzerChartValueBrush}" StrokeThickness="2" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Pareto-optimal" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="12" Height="12" Stroke="{DynamicResource AnalyzerChartLabelBrush}" StrokeThickness="2" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Other measured structures" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Line StartPoint="0,0" EndPoint="24,0" Width="24" Stroke="{DynamicResource AnalyzerChartEntropyBrush}" StrokeThickness="1.5" StrokeDashArray="4,3" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Pareto frontier" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </WrapPanel>
+                        </controls:ChartPanel.Footer>
+                    </controls:ChartPanel>
+                    <Border Classes="analysisPanel" IsVisible="{Binding !HasTradeoffData}">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="panelTitle" Text="Logical data vs. speed"/>
+                            <TextBlock Classes="stepHint" Text="Benchmark structures to compare logical lookup-data bytes with speed. Estimates exclude code and runtime overhead."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <Border Classes="analysisPanel detailPanel" VerticalAlignment="Top">
+                    <ContentControl Content="{Binding SelectedRecommendation}" ContentTemplate="{StaticResource RecommendationDetails}"/>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

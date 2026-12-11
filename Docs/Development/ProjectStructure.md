@@ -13,6 +13,8 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Cli`: Command-line frontend for file-based generation.
 * `Src/FastData.Frontend`: Logic shared by the CLI, source generator, and PowerShell module: `AnalysisLevel` and its analysis presets, and `FrontendGenerator`, which generates from arrays whose element types are only known at runtime. It dispatches without reflection over a closed set: keys can be any integer type, `char`, `float`, `double`, or `string`; values can also be `bool`. Enums and other types are rejected.
 * `Src/FastData.Frontend.Tests`: Coverage for the frontend dispatch and analysis presets.
+* `Src/FastData.Analyzer.UI`: Avalonia desktop app that imports a data file, shows its analysis, and plans, generates, and benchmarks candidate structures. It joins Import and Analysis itself; candidate support comes from attempting `FastDataGenerator.Analyze`, and benchmarks time the generated `Contains` through `FastData.Library.Benchmarking`.
+* `Src/FastData.Analyzer.UI.Tests`: View-model, projection, benchmarking, and headless shell coverage for the Analyzer UI.
 * `Src/FastData.Library.Benchmarking`: In-process C# compilation and membership measurement, scheduled through a single-consumer queue.
 * `Src/FastData.Library.Ir`: Typed portable intermediate representation, validation, generic optimization, and interpreter.
 * `Src/FastData.Library.Testing`: Test vectors, test data, and Roslyn compilation helpers shared by the core, generator, and source generator tests and benchmarks.

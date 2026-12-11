@@ -1,0 +1,141 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Colors, fonts and metrics. Theme-dependent brushes live in the theme dictionaries; the Fluent keys restyle Fluent's own controls.
+       Chart brushes (AnalyzerChart*Brush) are generated from AnalyzerChartPalette at startup by ChartPaletteResources. -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="AnalyzerWindowBackgroundBrush" Color="#F4F6F9"/>
+      <SolidColorBrush x:Key="AnalyzerChromeBackgroundBrush" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="AnalyzerNavBackgroundBrush" Color="#EAEEF3"/>
+      <SolidColorBrush x:Key="AnalyzerSurfaceBrush" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="AnalyzerSurfaceInsetBrush" Color="#F3F5F8"/>
+      <SolidColorBrush x:Key="AnalyzerHoverBrush" Color="#E3E8EF"/>
+      <SolidColorBrush x:Key="AnalyzerSelectedBrush" Color="#CCE2F8"/>
+      <SolidColorBrush x:Key="AnalyzerNavSelectedForegroundBrush" Color="#004E8C"/>
+      <SolidColorBrush x:Key="AnalyzerSelectedRowBrush" Color="#E8F2FC"/>
+      <SolidColorBrush x:Key="AnalyzerBorderBrush" Color="#C4CBD5"/>
+      <SolidColorBrush x:Key="AnalyzerControlBorderBrush" Color="#B3BBC7"/>
+      <SolidColorBrush x:Key="AnalyzerDividerBrush" Color="#CED4DD"/>
+      <SolidColorBrush x:Key="AnalyzerRowDividerBrush" Color="#DEE3EA"/>
+      <SolidColorBrush x:Key="AnalyzerTrackBrush" Color="#E5E9EF"/>
+      <SolidColorBrush x:Key="AnalyzerTextBrush" Color="#111827"/>
+      <SolidColorBrush x:Key="AnalyzerSecondaryTextBrush" Color="#374151"/>
+      <SolidColorBrush x:Key="AnalyzerSubtleTextBrush" Color="#4B5563"/>
+      <SolidColorBrush x:Key="AnalyzerMutedTextBrush" Color="#566072"/>
+      <SolidColorBrush x:Key="AnalyzerValidationBrush" Color="#B42318"/>
+      <SolidColorBrush x:Key="AnalyzerAccentBrush" Color="#0078D4"/>
+      <SolidColorBrush x:Key="AnalyzerAccentHoverBrush" Color="#106EBE"/>
+      <SolidColorBrush x:Key="AnalyzerAccentForegroundBrush" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="AnalyzerChipBackgroundBrush" Color="#DCEBFA"/>
+      <SolidColorBrush x:Key="AnalyzerChipForegroundBrush" Color="#075E8C"/>
+      <SolidColorBrush x:Key="AnalyzerAttentionBackgroundBrush" Color="#FCEBCF"/>
+      <SolidColorBrush x:Key="AnalyzerAttentionForegroundBrush" Color="#8A4B00"/>
+      <SolidColorBrush x:Key="AnalyzerSuccessBrush" Color="#2F8F72"/>
+      <SolidColorBrush x:Key="AnalyzerSegmentedBackgroundBrush" Color="#F1F3F6"/>
+      <SolidColorBrush x:Key="AnalyzerSegmentedSelectedBrush" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="AnalyzerHelpBorderBrush" Color="#7A8492"/>
+      <SolidColorBrush x:Key="AnalyzerBitUnusedBrush" Color="#E3E7ED"/>
+      <SolidColorBrush x:Key="AnalyzerBitUnusedForegroundBrush" Color="#4B5563"/>
+      <SolidColorBrush x:Key="AnalyzerHeatmapEmptyBrush" Color="#E5E9EF"/>
+      <SolidColorBrush x:Key="AnalyzerHeatmapFillBrush" Color="#0078D4"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#F7F8FA"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#EEF1F5"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#E3E8EF"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#CED4DD"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#B3BBC7"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="#B3BBC7"/>
+      <SolidColorBrush x:Key="ExpanderContentBackground" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#CED4DD"/>
+      <SolidColorBrush x:Key="AnalyzerNeutralChipBrush" Color="#E5E9EF"/>
+      <!-- Fluent's Button theme reads its states from these keys. -->
+      <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="AnalyzerHoverBrush"/>
+      <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="AnalyzerBorderBrush"/>
+      <StaticResource x:Key="ButtonBorderBrush" ResourceKey="AnalyzerControlBorderBrush"/>
+      <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="AnalyzerControlBorderBrush"/>
+      <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="AnalyzerControlBorderBrush"/>
+      <StaticResource x:Key="ButtonForeground" ResourceKey="AnalyzerTextBrush"/>
+      <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AnalyzerTextBrush"/>
+      <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AnalyzerTextBrush"/>
+      <StaticResource x:Key="AccentButtonBackground" ResourceKey="AnalyzerAccentBrush"/>
+      <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AnalyzerAccentHoverBrush"/>
+      <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AnalyzerAccentBrush"/>
+      <StaticResource x:Key="AccentButtonForeground" ResourceKey="AnalyzerAccentForegroundBrush"/>
+      <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="AnalyzerAccentForegroundBrush"/>
+      <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="AnalyzerAccentForegroundBrush"/>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="AnalyzerWindowBackgroundBrush" Color="#0D1015"/>
+      <SolidColorBrush x:Key="AnalyzerChromeBackgroundBrush" Color="#0A0C10"/>
+      <SolidColorBrush x:Key="AnalyzerNavBackgroundBrush" Color="#0B0E12"/>
+      <SolidColorBrush x:Key="AnalyzerSurfaceBrush" Color="#141921"/>
+      <SolidColorBrush x:Key="AnalyzerSurfaceInsetBrush" Color="#1A202A"/>
+      <SolidColorBrush x:Key="AnalyzerHoverBrush" Color="#171C25"/>
+      <SolidColorBrush x:Key="AnalyzerSelectedBrush" Color="#16303A"/>
+      <SolidColorBrush x:Key="AnalyzerNavSelectedForegroundBrush" Color="#E7EBF0"/>
+      <SolidColorBrush x:Key="AnalyzerSelectedRowBrush" Color="#172630"/>
+      <SolidColorBrush x:Key="AnalyzerBorderBrush" Color="#252C37"/>
+      <SolidColorBrush x:Key="AnalyzerControlBorderBrush" Color="#2D3542"/>
+      <SolidColorBrush x:Key="AnalyzerDividerBrush" Color="#1F252F"/>
+      <SolidColorBrush x:Key="AnalyzerRowDividerBrush" Color="#1C222B"/>
+      <SolidColorBrush x:Key="AnalyzerTrackBrush" Color="#222934"/>
+      <SolidColorBrush x:Key="AnalyzerTextBrush" Color="#E7EBF0"/>
+      <SolidColorBrush x:Key="AnalyzerSecondaryTextBrush" Color="#C9D1DC"/>
+      <SolidColorBrush x:Key="AnalyzerSubtleTextBrush" Color="#AEB9C7"/>
+      <SolidColorBrush x:Key="AnalyzerMutedTextBrush" Color="#93A0B1"/>
+      <SolidColorBrush x:Key="AnalyzerValidationBrush" Color="#FFFF8A80"/>
+      <SolidColorBrush x:Key="AnalyzerAccentBrush" Color="#4CC9F0"/>
+      <SolidColorBrush x:Key="AnalyzerAccentHoverBrush" Color="#7AD6F4"/>
+      <SolidColorBrush x:Key="AnalyzerAccentForegroundBrush" Color="#000000"/>
+      <SolidColorBrush x:Key="AnalyzerChipBackgroundBrush" Color="#13303B"/>
+      <SolidColorBrush x:Key="AnalyzerChipForegroundBrush" Color="#9BE3F8"/>
+      <SolidColorBrush x:Key="AnalyzerAttentionBackgroundBrush" Color="#3A2A10"/>
+      <SolidColorBrush x:Key="AnalyzerAttentionForegroundBrush" Color="#F5C677"/>
+      <SolidColorBrush x:Key="AnalyzerSuccessBrush" Color="#43AA8B"/>
+      <SolidColorBrush x:Key="AnalyzerSegmentedBackgroundBrush" Color="#0F1318"/>
+      <SolidColorBrush x:Key="AnalyzerSegmentedSelectedBrush" Color="#232A36"/>
+      <SolidColorBrush x:Key="AnalyzerHelpBorderBrush" Color="#66717F"/>
+      <SolidColorBrush x:Key="AnalyzerBitUnusedBrush" Color="#1D232D"/>
+      <SolidColorBrush x:Key="AnalyzerBitUnusedForegroundBrush" Color="#93A0B1"/>
+      <SolidColorBrush x:Key="AnalyzerHeatmapEmptyBrush" Color="#1B202B"/>
+      <SolidColorBrush x:Key="AnalyzerHeatmapFillBrush" Color="#4CC9F0"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#1A202A"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#1E2530"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#232A36"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#252C37"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#2D3542"/>
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="#2D3542"/>
+      <SolidColorBrush x:Key="ExpanderContentBackground" Color="#141921"/>
+      <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#252C37"/>
+      <SolidColorBrush x:Key="AnalyzerNeutralChipBrush" Color="#232A36"/>
+      <!-- Fluent's Button theme reads its states from these keys. -->
+      <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="AnalyzerHoverBrush"/>
+      <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="AnalyzerBorderBrush"/>
+      <StaticResource x:Key="ButtonBorderBrush" ResourceKey="AnalyzerControlBorderBrush"/>
+      <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="AnalyzerControlBorderBrush"/>
+      <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="AnalyzerControlBorderBrush"/>
+      <StaticResource x:Key="ButtonForeground" ResourceKey="AnalyzerTextBrush"/>
+      <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AnalyzerTextBrush"/>
+      <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AnalyzerTextBrush"/>
+      <StaticResource x:Key="AccentButtonBackground" ResourceKey="AnalyzerAccentBrush"/>
+      <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AnalyzerAccentHoverBrush"/>
+      <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AnalyzerAccentBrush"/>
+      <StaticResource x:Key="AccentButtonForeground" ResourceKey="AnalyzerAccentForegroundBrush"/>
+      <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="AnalyzerAccentForegroundBrush"/>
+      <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="AnalyzerAccentForegroundBrush"/>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+  <SolidColorBrush x:Key="ButtonBackground" Color="Transparent"/>
+  <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="Transparent"/>
+  <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="Transparent"/>
+  <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="Transparent"/>
+  <SolidColorBrush x:Key="AccentButtonBorderBrushDisabled" Color="Transparent"/>
+  <SolidColorBrush x:Key="AnalyzerBitVariableBrush" Color="#FF4CC9F0"/>
+  <SolidColorBrush x:Key="AnalyzerBitSetBrush" Color="#FF43AA8B"/>
+  <SolidColorBrush x:Key="AnalyzerBitClearBrush" Color="#FF9B5DE5"/>
+  <SolidColorBrush x:Key="AnalyzerBitValueForegroundBrush" Color="#08111A"/>
+  <FontFamily x:Key="AnalyzerUiFont">avares://FastData.Analyzer.UI/Assets/Fonts#IBM Plex Sans</FontFamily>
+  <FontFamily x:Key="AnalyzerMonospaceFont">avares://FastData.Analyzer.UI/Assets/Fonts#JetBrains Mono, Cascadia Mono, SFMono-Regular, Menlo, Noto Sans Mono, DejaVu Sans Mono, Liberation Mono, Courier New</FontFamily>
+  <!-- Fluent controls, popups and tooltips read their font from this key. -->
+  <FontFamily x:Key="ContentControlThemeFontFamily">avares://FastData.Analyzer.UI/Assets/Fonts#IBM Plex Sans</FontFamily>
+  <CornerRadius x:Key="AnalyzerPanelCornerRadius">10</CornerRadius>
+</ResourceDictionary>

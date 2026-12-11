@@ -1,0 +1,158 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bits="clr-namespace:Genbox.FastData.Analyzer.UI.Features.Bits"
+             xmlns:controls="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Controls"
+             xmlns:stats="clr-namespace:Genbox.FastData.Analyzer.UI.Presentation.Statistics"
+             x:Class="Genbox.FastData.Analyzer.UI.Features.Bits.BitsTab" x:DataType="bits:BitsTabViewModel">
+  <ScrollViewer x:Name="bitsScroll" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="28,24,28,32" Spacing="20" Container.Name="bitCharts" Container.Sizing="Width">
+      <StackPanel.Styles>
+        <Style Selector="UniformGrid.bitChartsDashboard"><Setter Property="Columns" Value="2"/></Style>
+        <Style Selector="Border.heatmapSide"><Setter Property="Grid.Column" Value="1"/><Setter Property="Grid.Row" Value="0"/><Setter Property="Width" Value="240"/><Setter Property="Margin" Value="24,0,0,0"/></Style>
+        <ContainerQuery Name="bitCharts" Query="max-width:760">
+          <Style Selector="UniformGrid.bitChartsDashboard"><Setter Property="Columns" Value="1"/></Style>
+          <Style Selector="Border.heatmapSide"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.Row" Value="1"/><Setter Property="Width" Value="NaN"/><Setter Property="Margin" Value="0,16,0,0"/></Style>
+        </ContainerQuery>
+      </StackPanel.Styles>
+      <StackPanel Spacing="4">
+        <TextBlock Classes="pageTitle" Text="Bits"/>
+      </StackPanel>
+      <Border Classes="analysisPanel">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <TextBlock VerticalAlignment="Center">
+              <Run Text="Bit map" FontSize="15" FontWeight="SemiBold"/>
+              <Run Text="{Binding BitOrderDescription, StringFormat=' · {0}'}" FontSize="13" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/>
+            </TextBlock>
+            <WrapPanel Grid.Column="1" ItemSpacing="16" LineSpacing="6" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource AnalyzerBitVariableBrush}"/><TextBlock Text="Variable" FontSize="12" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/><TextBlock Classes="mono" Text="{Binding VariableCount}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource AnalyzerBitSetBrush}"/><TextBlock Text="Always set" FontSize="12" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/><TextBlock Classes="mono" Text="{Binding AlwaysSetCount}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource AnalyzerBitClearBrush}"/><TextBlock Text="Always clear" FontSize="12" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/><TextBlock Classes="mono" Text="{Binding AlwaysClearCount}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource AnalyzerBitUnusedBrush}" BorderBrush="{DynamicResource AnalyzerHelpBorderBrush}" BorderThickness="1"/><TextBlock Text="Unused" FontSize="12" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/><TextBlock Classes="mono" Text="{Binding UnusedCount}" FontSize="12" Foreground="{DynamicResource AnalyzerMutedTextBrush}"/></StackPanel>
+            </WrapPanel>
+          </Grid>
+          <ItemsControl x:Name="bitMap" ItemsSource="{Binding BitBytes}" Margin="0,0,-10,0" Focusable="True" KeyDown="OnBitMapKeyDown" AutomationProperties.Name="Bit map. Use the arrow keys to move between bits.">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ResponsiveGrid MinimumItemWidth="210" MaximumColumns="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="bits:BitByteGroupViewModel">
+                <StackPanel Spacing="4" Margin="0,0,10,8">
+                  <ItemsControl ItemsSource="{Binding Bits}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="bits:BitCellViewModel">
+                        <Button Theme="{StaticResource AnalyzerBitCellButton}"
+                                Classes.variable="{Binding Status.IsVariable}" Classes.alwaysSet="{Binding Status.IsAlwaysSet}"
+                                Classes.alwaysClear="{Binding Status.IsAlwaysClear}" Classes.unused="{Binding Status.IsUnused}"
+                                Classes.selected="{Binding IsSelected}"
+                                Content="{Binding Status.Bit}" Command="{Binding SelectCommand}" CommandParameter="{Binding}" Focusable="False"
+                                ToolTip.Tip="{Binding Status.Detail}" AutomationProperties.Name="{Binding Status.Detail}"/>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="mono" Text="{Binding Label}" FontSize="11" Foreground="{DynamicResource AnalyzerMutedTextBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="insetPanel" IsVisible="{Binding SelectedBit, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.LiveSetting="Polite">
+            <WrapPanel ItemSpacing="24" LineSpacing="6">
+              <TextBlock FontWeight="SemiBold" Text="{Binding SelectedBit.Title, FallbackValue=''}"/>
+              <TextBlock Text="{Binding SelectedBit.Status, FallbackValue=''}" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+              <TextBlock Foreground="{DynamicResource AnalyzerMutedTextBrush}">
+                <Run Text="Set in "/><Run Text="{Binding SelectedBit.SetShare, FallbackValue=''}" FontFamily="{StaticResource AnalyzerMonospaceFont}" Foreground="{DynamicResource AnalyzerTextBrush}"/><Run Text=" of keys"/>
+              </TextBlock>
+              <TextBlock Foreground="{DynamicResource AnalyzerMutedTextBrush}">
+                <Run Text="Entropy "/><Run Text="{Binding SelectedBit.Entropy, FallbackValue=''}" FontFamily="{StaticResource AnalyzerMonospaceFont}" Foreground="{DynamicResource AnalyzerTextBrush}"/>
+              </TextBlock>
+            </WrapPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+      <UniformGrid Classes="bitChartsDashboard" Margin="-10,0">
+        <controls:ChartPanel x:Name="bitDistributionPanel" Margin="10" Title="Bit distribution" Description="{Binding BitDistributionSubtitle}" Chart="{Binding BitDistributionChart}" ChartHeight="200" ZoomMode="None"/>
+        <controls:ChartPanel Margin="10" Title="Bit entropy" Description="100% means a bit is split evenly between set and clear." Chart="{Binding BitEntropyChart}" ChartHeight="200" ZoomMode="None"/>
+        <controls:ChartPanel Margin="10" Title="Delta bit distribution" Description="{Binding DeltaBitDistributionSubtitle}" Chart="{Binding DeltaBitDistributionChart}" ChartHeight="200" ZoomMode="None"/>
+        <controls:ChartPanel Margin="10" Title="Popcount histogram" Description="Number of bits set in each unique key." Chart="{Binding PopcountChart}" ChartHeight="200" ZoomMode="None"/>
+      </UniformGrid>
+      <Border x:Name="lowByteSection" Classes="analysisPanel">
+        <StackPanel Spacing="14">
+          <StackPanel Spacing="4"><TextBlock Classes="panelTitle" Text="Least-significant byte"/><TextBlock Classes="stepHint" Text="Value &amp; 0xFF. Rows are the high nibble, columns the low nibble."/></StackPanel>
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <Grid ColumnDefinitions="24,*" RowDefinitions="22,*" MinWidth="440">
+                <TextBlock Classes="stepHint mono" Text="H/L"/>
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding HexNibbles}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="16"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="stepHint mono" Text="{Binding}" HorizontalAlignment="Center"/></DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding HexNibbles}">
+                  <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><Border Height="28"><TextBlock Classes="stepHint mono" Text="{Binding}" VerticalAlignment="Center"/></Border></DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ListBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding LowByteHeatmapView}" SelectedItem="{Binding SelectedLowByteBucket}" AutoScrollToSelectedItem="False" KeyDown="OnHeatmapKeyDown" Padding="0" BorderThickness="0" Background="Transparent" AutomationProperties.Name="Least-significant byte frequencies" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                  <ListBox.Styles>
+                    <Style Selector="ListBoxItem"><Setter Property="MinHeight" Value="0"/><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="BorderThickness" Value="2"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="CornerRadius" Value="6"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Stretch"/></Style>
+                    <Style Selector="ListBoxItem:selected"><Setter Property="BorderBrush" Value="{DynamicResource AnalyzerTextBrush}"/></Style>
+                    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent"/></Style>
+                  </ListBox.Styles>
+                  <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="16" Rows="16"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="bits:LowByteBucketViewModel">
+                      <Grid Margin="1" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{Binding Detail}">
+                        <Border CornerRadius="4" Background="{DynamicResource AnalyzerHeatmapEmptyBrush}"/>
+                        <Border CornerRadius="4" Background="{DynamicResource AnalyzerHeatmapFillBrush}" Opacity="{Binding Intensity}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Grid>
+            </ScrollViewer>
+            <Border Classes="heatmapSide">
+              <StackPanel Spacing="12">
+                <Border Classes="insetPanel" Padding="14">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="stepHint" Text="Selected bucket"/>
+                    <TextBlock Classes="mono" FontSize="26" Text="{Binding SelectedLowByteBucket.Hex, StringFormat='0x{0}', FallbackValue='—', Mode=OneWay}"/>
+                    <TextBlock FontSize="13" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}" TextWrapping="Wrap">
+                      <Run Text="{Binding SelectedLowByteBucket.Count, FallbackValue=''}" FontFamily="{StaticResource AnalyzerMonospaceFont}"/><Run Text=" keys · "/><Run Text="{Binding SelectedLowByteBucket.Percent, FallbackValue=''}" FontFamily="{StaticResource AnalyzerMonospaceFont}"/>
+                    </TextBlock>
+                  </StackPanel>
+                </Border>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <TextBlock Classes="stepHint" Text="None" VerticalAlignment="Center"/>
+                  <Panel Grid.Column="1" Height="8" VerticalAlignment="Center">
+                    <Border CornerRadius="4" Background="{DynamicResource AnalyzerHeatmapEmptyBrush}"/>
+                    <Border CornerRadius="4" Background="{DynamicResource AnalyzerHeatmapFillBrush}">
+                      <Border.OpacityMask>
+                        <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                          <GradientStop Offset="0" Color="Transparent"/>
+                          <GradientStop Offset="1" Color="Black"/>
+                        </LinearGradientBrush>
+                      </Border.OpacityMask>
+                    </Border>
+                  </Panel>
+                  <TextBlock Grid.Column="2" Classes="stepHint" Text="Highest" VerticalAlignment="Center"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </StackPanel>
+      </Border>
+      <Expander Classes="panel" Header="Detailed bit statistics">
+        <ItemsControl ItemsSource="{Binding BitStatGroupsView}" Margin="0,8,-16,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ResponsiveGrid MinimumItemWidth="280" MaximumColumns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="stats:SummaryStatGroupViewModel">
+              <Border Classes="analysisPanel" Padding="16,14" Margin="0,0,16,16">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AnalyzerSecondaryTextBrush}"/>
+                  <ItemsControl ItemsSource="{Binding Stats}">
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="stats:SummaryStatViewModel"><StackPanel Margin="0,3"><TextBlock Classes="fieldLabel" Text="{Binding Name}" FontSize="12"/><SelectableTextBlock Classes="mono" Text="{Binding Value}" TextWrapping="Wrap" FontSize="13"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
