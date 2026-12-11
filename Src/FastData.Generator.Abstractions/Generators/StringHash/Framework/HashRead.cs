@@ -19,15 +19,12 @@ internal sealed class HashRead
         Id = new IrFunctionId(id, returnType);
         Function = function;
         Name = $"Read{size * 8}";
-        Declaration = new IrExternalFunction($"fastdata.hash.read.u{size * 8}", new IrFunctionSignature(returnType, [IrType.ArrayOf(IrType.U8), IrType.I32]));
     }
 
     internal IrFunctionId Id { get; }
     internal GeneratorFunction Function { get; }
     internal string Name { get; }
-    internal IrExternalFunction Declaration { get; }
     internal static int Count => _reads.Length;
-    internal static IEnumerable<IrExternalFunction> Declarations => _reads.Select(read => read.Declaration);
 
     // Reflection is needed only for compilation, not for constructing candidates.
     internal MethodInfo Method => Methods.Reads[Id.Value];
