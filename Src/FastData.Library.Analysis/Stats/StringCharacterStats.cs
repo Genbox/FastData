@@ -19,10 +19,7 @@ public readonly record struct StringCharacterStats(long AsciiCount, long LetterC
     public double LetterRatio => GetRatio(LetterCount);
     public double DigitRatio => GetRatio(DigitCount);
     public double WhiteSpaceRatio => GetRatio(WhiteSpaceCount);
-    public double PunctuationRatio => GetRatio(PunctuationCount);
     public double SymbolRatio => GetRatio(SymbolCount);
-    public double ControlRatio => GetRatio(ControlCount);
-    public double OtherRatio => GetRatio(OtherCount);
 
     private double GetRatio(long count)
     {
