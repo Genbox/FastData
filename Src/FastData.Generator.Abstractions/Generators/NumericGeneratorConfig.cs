@@ -10,10 +10,9 @@ namespace Genbox.FastData.Generators;
 [PublicAPI]
 public sealed class NumericGeneratorConfig : GeneratorConfigBase
 {
-    internal NumericGeneratorConfig(StructureType structureType, uint itemCount, object minValue, object maxValue, EarlyExitPlan earlyExits, bool typeReductionEnabled, bool hasZero, StructureCapability requiredCapabilities, NumericHashInfo? hashInfo, string hashName, int hashInstructionCount) : base(structureType, earlyExits, itemCount, typeReductionEnabled, requiredCapabilities)
+    internal NumericGeneratorConfig(StructureType structureType, uint itemCount, object minValue, object maxValue, EarlyExitPlan earlyExits, bool typeReductionEnabled, StructureCapability requiredCapabilities, NumericHashInfo? hashInfo, string hashName, int hashInstructionCount) : base(structureType, earlyExits, itemCount, typeReductionEnabled, requiredCapabilities)
     {
         Constants = new NumericConstants(minValue, maxValue);
-        HasZero = hasZero;
         HashInfo = hashInfo;
         HashName = hashName;
         HashInstructionCount = hashInstructionCount;
@@ -29,7 +28,4 @@ public sealed class NumericGeneratorConfig : GeneratorConfigBase
 
     /// <summary>Gets numeric metadata constants emitted with the generated structure.</summary>
     public NumericConstants Constants { get; }
-
-    /// <summary>Gets a value indicating whether the input data contains zero.</summary>
-    public bool HasZero { get; }
 }
