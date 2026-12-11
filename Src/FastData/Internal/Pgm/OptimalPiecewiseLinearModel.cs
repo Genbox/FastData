@@ -137,13 +137,6 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
         return new CanonicalSegment(_rectangle, _firstX);
     }
 
-    public void Reset()
-    {
-        _pointsInHull = 0;
-        _lower.Clear();
-        _upper.Clear();
-    }
-
     private static Int128 Cross(in Point o, in Point a, in Point b)
     {
         Slope oa = a - o;
@@ -182,37 +175,6 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
             Int128 roundingTerm = ((interceptN < 0) ^ (interceptD < 0) ? -1 : 1) * (interceptD / 2);
             Int128 intercept = ((interceptN + roundingTerm) / interceptD) + _rectangle[1].Y;
             return ((double)slope, (double)intercept);
-        }
-
-        public (double minSlope, double maxSlope) GetSlopeRange()
-        {
-            if (OnePoint())
-                return (0, 1);
-
-            double minSlope = (double)(_rectangle[2] - _rectangle[0]);
-            double maxSlope = (double)(_rectangle[3] - _rectangle[1]);
-            return (minSlope, maxSlope);
-        }
-
-        public (double x, double y) GetIntersection()
-        {
-            Point p0 = _rectangle[0];
-            Point p1 = _rectangle[1];
-            Point p2 = _rectangle[2];
-            Point p3 = _rectangle[3];
-            Slope slope1 = p2 - p0;
-            Slope slope2 = p3 - p1;
-
-            if (OnePoint() || slope1.CompareTo(slope2) == 0)
-                return ((double)p0.X, (double)p0.Y);
-
-            Slope p0p1 = p1 - p0;
-            Int128 a = (slope1.Dx * slope2.Dy) - (slope1.Dy * slope2.Dx);
-            Int128 numerator = (p0p1.Dx * slope2.Dy) - (p0p1.Dy * slope2.Dx);
-            double b = (double)numerator / (double)a;
-            double ix = (double)p0.X + (b * (double)slope1.Dx);
-            double iy = (double)p0.Y + (b * (double)slope1.Dy);
-            return (ix, iy);
         }
 
         private bool OnePoint() => _rectangle[0].X == _rectangle[2].X && _rectangle[0].Y == _rectangle[2].Y
