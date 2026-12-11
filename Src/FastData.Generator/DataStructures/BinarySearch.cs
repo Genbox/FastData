@@ -46,7 +46,7 @@ internal static class BinarySearch<TKey, TValue>
         lowering.Body.Add(If(AndAlso(Less(Read(low), I32(keys.Length)), lowering.Builder.Keys.Equal(KeyAt(Read(low)), lowering.Key)), Return(Read(low))));
         lowering.Body.Add(Return(I32(-1)));
 
-        if (!lowering.KeyType.IsIntegral || keys.Length == 0 || (!context.SortedByFrontend && !IsSorted(keys)))
+        if (!lowering.KeyType.IsIntegral || keys.Length == 0)
             return null;
 
         List<IrStatement> specialized = new List<IrStatement>(lowering.Body.Take(prefixLength));
@@ -72,17 +72,6 @@ internal static class BinarySearch<TKey, TValue>
         specialized.Add(If(Equal(KeyAt(start), lowering.Key), Return(start)));
         specialized.Add(Return(I32(-1)));
         return (new IrBlock(specialized.ToArray()), low);
-    }
-
-    private static bool IsSorted(TKey[] keys)
-    {
-        for (int i = 1; i < keys.Length; i++)
-        {
-            if (Comparer<TKey>.Default.Compare(keys[i - 1], keys[i]) > 0)
-                return false;
-        }
-
-        return true;
     }
 
     private static string FoldAscii(string value)
