@@ -48,7 +48,7 @@ When approximate matching is enabled, FastData can use a Bloom filter for member
 
 ### RRR bit vector and Elias-Fano
 
-Very sparse integral membership datasets can use succinct encodings. `RrrBitVectorStructure` compresses bit-vector blocks into classes and offsets. `EliasFanoStructure` splits sorted values into upper and lower bit streams with samples for faster navigation.
+Very sparse integral membership datasets can use succinct encodings. `RrrBitVectorStructure` stores 15-bit blocks as RRR classes and offsets, or as raw masks when those are smaller. `EliasFanoStructure` splits sorted values into upper and lower bit streams with samples for faster navigation.
 
 ### Hash table
 

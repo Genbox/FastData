@@ -22,6 +22,9 @@ internal static class CaseCatalog
         foreach (HarnessCase feature in FeatureCases.All())
             yield return feature;
 
+        foreach (HarnessCase rrr in RrrCases.All())
+            yield return rrr;
+
         foreach (FeatureProgram program in FeaturePrograms.All)
             yield return new FeatureProgramCase(program);
 

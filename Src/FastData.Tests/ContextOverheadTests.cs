@@ -95,11 +95,11 @@ public class ContextOverheadTests
     {
         EliasFanoContext eliasFano = new EliasFanoContext(3, 7, new ulong[2], new ulong[3], 100, 7, new int[4], 0, 100);
         EliasFanoContext eliasFanoWithoutLowerBits = new EliasFanoContext(0, 0, new ulong[2], [], 100, 7, new int[4], 0, 100);
-        RrrBitVectorContext rrr = new RrrBitVectorContext(0, 100, 15, new byte[3], new uint[2]);
+        RrrBitVectorContext rrr = new RrrBitVectorContext(0, 100) { SparseIndices = new ulong[3], SparseIndexBytes = sizeof(ushort), Classes = new ulong[3], Pointers = new ulong[3], PointerBytes = sizeof(byte), Offsets = new ulong[2], Binomials = new ushort[240] };
 
         Assert.Equal(56, eliasFano.GetOverheadBytes());
         Assert.Equal(32, eliasFanoWithoutLowerBits.GetOverheadBytes());
-        Assert.Equal(11, rrr.GetOverheadBytes());
+        Assert.Equal(529, rrr.GetOverheadBytes());
     }
 
     [Fact]

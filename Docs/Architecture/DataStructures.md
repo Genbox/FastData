@@ -197,14 +197,60 @@ Automatic selection requires membership-only integral data and applies the confi
 
 * Supports: Integral numeric keys
 * Values: No
-* Complexity: O(1) for dense blocks; O(log B) for sparse blocks, followed by a direct bit test. `B` is the number of occupied blocks.
-* Compressed: Empty blocks can be omitted. Dense storage uses `2 * C` bytes and sparse storage uses `(2 + indexBytes) * B` bytes, where `C = floor((max - min) / 15) + 1` and `indexBytes` is 1, 2, 4, or 8 with type reduction enabled, or 8 otherwise.
+* Complexity: O(1) with dense storage; O(log T) with sparse storage, where `T` is the number of stored superblocks or blocks. An RRR lookup is bounded by 15 class steps and 15 decode steps.
+* Compressed: Yes. The smallest of four layouts is emitted; see the table below.
 
-`RrrBitVector` uses raw 15-bit masks in 16-bit words. Explicit class/offset contexts remain supported by all generators; newly constructed vectors use masks.
+`RrrBitVector` subtracts the minimum key and cuts the value range into 15-bit blocks. It stores them in an RRR encoding, or as raw 15-bit masks when those are smaller. Either way it stores every block or superblock (dense) or only the occupied ones (sparse).
 
-Layout selection compares the generated payload and block-identifier widths. Sparse storage is selected when its array payload is smaller than dense storage, or when the total block count exceeds `int.MaxValue`. Equal costs use dense storage for direct indexing. Sparse lookups binary-search sorted occupied block identifiers and then test the mask.
+| Layout       | Bytes                                               |
+|--------------|-----------------------------------------------------|
+| Dense        | `(8 + pointerBytes) * S + 8 * W + 480`              |
+| Sparse       | `(8 + pointerBytes + indexBytes) * T + 8 * W + 480` |
+| Dense masks  | `2 * B`                                             |
+| Sparse masks | `(2 + blockIndexBytes) * O`                         |
 
-Construction groups sorted keys by block identifier and accumulates one mask per occupied block. Block identifiers stay unsigned and 64-bit until resolved to an array position, allowing the full signed and unsigned 64-bit domains, including both extrema.
+`S = floor((max - min) / 240) + 1` is the number of superblocks and `T` the number of occupied superblocks. `B = floor((max - min) / 15) + 1` is the number of blocks and `O` the number of occupied blocks. `W` is the number of 64-bit words in the offset stream, and at least 1. `indexBytes`, `blockIndexBytes` and `pointerBytes` are 1, 2, 4, or 8 with type reduction enabled, chosen from the largest stored value, and 8 otherwise. Equal sizes go to masks, which need no decoding, and then to dense storage, which has the cheaper lookup. Dense storage is skipped when `S` or `B` exceeds `int.MaxValue`.
+
+A mask lookup finds the block, directly or by binary search over the occupied block identifiers, and tests the key's bit.
+
+### RRR encoding
+
+Each block is stored as a class and an offset:
+
+* The class is the block's popcount, in 4 bits. Sixteen classes are packed into one 64-bit word, and those sixteen blocks form a superblock of 240 values.
+* The offset is the rank of the block's mask among all masks with that popcount, in the combinatorial number system. It takes `ceil(log2(C(15, class)))` bits: 0 bits for an empty or a full block, and at most 13 bits for a half-full one. Offsets are packed back to back in a bit stream.
+* Each superblock has one pointer: the bit position in the stream where its first offset starts.
+
+A lookup reads the superblock's class word and the block's class. An empty block is a miss and a full block is a hit, without touching the stream. Otherwise the lookup starts at the superblock's pointer, adds the offset widths of the classes before its block, extracts the offset, and walks a 15 x 16 table of binomial coefficients from the highest bit down until it reaches the target bit. The widths are a 64-bit constant in the generated code. The table is 480 bytes and is always emitted.
+
+### Sparse storage
+
+Sparse storage keeps a sorted array of the identifiers of the stored superblocks. A lookup binary-searches it and then continues as in the dense layout. Identifiers stay unsigned and 64-bit until resolved to an array position, allowing the full signed and unsigned 64-bit domains, including both extrema.
+
+### Emitted size
+
+RRR pays 4 class bits per block plus the pointer, and spends offset bits only on blocks that are neither empty nor full. Raw masks pay 16 bits per stored block. The table shows emitted bits per key for 20,000 keys, with `EliasFano` and `BitSet` for comparison. The last column shows the layout for an explicit `RrrBitVector` request.
+
+| Shape                          | Density | Dense  | Sparse | Dense masks | Sparse masks | EliasFano | BitSet | Emitted      |
+|--------------------------------|---------|--------|--------|-------------|--------------|-----------|--------|--------------|
+| Spread 0.1%                    | 0.0010  | 404.17 | 118.17 | 1066.63     | 47.69        | 12.44     | 999.97 | Sparse masks |
+| Spread 1%                      | 0.0100  | 44.12  | 46.86  | 106.65      | 44.82        | 8.96      | 99.99  | Dense        |
+| Spread 1/64                    | 0.0156  | 29.69  | 33.34  | 68.26       | 43.17        | 8.50      | 64.00  | Dense        |
+| Spread 10%                     | 0.1000  | 7.54   | 8.21   | 10.67       | 16.85        | 5.57      | 10.00  | Dense        |
+| Spread 25%                     | 0.2500  | 4.14   | 4.40   | 4.27        | 8.43         | 4.50      | 4.00   | Dense        |
+| Spread 50%                     | 0.5000  | 2.52   | 2.59   | 2.13        | 4.27         | 3.50      | 2.00   | Dense masks  |
+| Spread 90%                     | 0.9000  | 0.94   | 0.98   | 1.19        | 2.37         | 2.39      | 1.11   | Dense        |
+| Runs 50-200, gaps 50-200       | 0.5243  | 0.98   | 1.04   | 2.03        | 2.37         | 3.39      | 1.91   | Dense        |
+| Runs 100-1000, gaps 100-1000   | 0.5364  | 0.85   | 0.75   | 1.99        | 2.18         | 3.33      | 1.87   | Sparse       |
+| Runs 100-1000, gaps 1000-10000 | 0.1037  | 3.44   | 0.78   | 10.28       | 2.19         | 5.51      | 9.64   | Sparse       |
+| Runs 16-64, gaps 1000-5000     | 0.0136  | 25.17  | 3.40   | 78.46       | 4.29         | 8.44      | 73.56  | Sparse       |
+| Runs 500-2000, gaps 1-3        | 0.9984  | 0.50   | 0.53   | 1.07        | 2.14         | 2.25      | 1.00   | Dense        |
+
+"Spread" keys are placed evenly at random. "Runs" are stretches of consecutive keys separated by gaps, with lengths drawn from the given ranges.
+
+For evenly spread keys, `EliasFano` is the smallest of the three structures up to about 23% density, and `BitSet` from there to about 83%. `RrrBitVector` is the smallest for spread keys above about 83% density, and for runs of keys at every density in the table. Very sparse spread keys are the worst case for RRR: most superblocks hold one key and still cost a class word, a pointer, and an index, so sparse masks are smaller. Small inputs are usually stored as masks, because RRR always pays for the 480-byte table.
+
+Automatic selection does not compare these sizes across structures. It considers `RrrBitVector` for at least 512 membership-only integral keys, a density of at most 1/64, and a key range below 2^26, ahead of `EliasFano`. Data outside those limits reaches `RrrBitVector` only when it is forced.
 
 ## SingleValue
 

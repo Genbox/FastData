@@ -4,43 +4,66 @@ using Genbox.FastData.Config;
 using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
 using Genbox.FastData.Internal.Abstracts;
+using Genbox.FastData.Internal.Helpers;
 
 namespace Genbox.FastData.Internal.Structures;
 
 internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TValue, RrrBitVectorContext> where TKey : INumber<TKey>, IMinMaxValue<TKey>
 {
-    private const int BlockSize = 15;
+    private const int BlockSize = RrrBitVectorContext.BlockSize;
+    private const int MaxOffsetWidth = 13;
+    private const int BlocksPerSuperblock = RrrBitVectorContext.BlocksPerSuperblock;
     private readonly TKey _maxValue;
     private readonly TKey _minValue;
     private readonly bool _typeReductionEnabled;
+    private readonly bool _allowMasks;
 
-    internal RrrBitVectorStructure(TKey minValue, TKey maxValue, bool typeReductionEnabled = true)
+    // allowMasks: false keeps the class/offset encoding even when raw masks are smaller.
+    internal RrrBitVectorStructure(TKey minValue, TKey maxValue, bool typeReductionEnabled = true, bool allowMasks = true)
     {
         _minValue = minValue;
         _maxValue = maxValue;
         _typeReductionEnabled = typeReductionEnabled;
+        _allowMasks = allowMasks;
     }
 
     public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
         List<string> errors = [];
-        (string Name, long Value)[] dimensions = [];
+        List<(string Name, long Value)> dimensions = [];
         long overheadBytes = 0;
 
         if (!NumericType<TKey>.IsInteger)
             errors.Add("Only integral keys are supported.");
         else
         {
-            (int count, bool sparse, int indexBytes) = GetLayout(keys);
-            dimensions = sparse ? [("masks", count), ("blockIndices", count)] : [("masks", count)];
-            overheadBytes = ((long)count * sizeof(ushort)) + (sparse ? (long)count * indexBytes : 0);
+            RrrBitVectorContext context = Build(keys.Span);
+            overheadBytes = context.GetOverheadBytes();
+
+            if (context.UsesMasks)
+            {
+                dimensions.Add(("masks", context.Masks.Length));
+
+                if (context.IsSparse)
+                    dimensions.Add(("blockIndices", context.SparseIndices.Length));
+            }
+            else
+            {
+                dimensions.Add(("classes", context.Classes.Length));
+                dimensions.Add(("pointers", context.Pointers.Length));
+                dimensions.Add(("offsets", context.Offsets.Length));
+                dimensions.Add(("binomials", context.Binomials.Length));
+
+                if (context.IsSparse)
+                    dimensions.Add(("superblockIndices", context.SparseIndices.Length));
+            }
         }
 
         return new StructureInfo(StructureCapability.Membership)
         {
             Errors = errors,
             MandatoryExits = [new ValueLessThanEarlyExit<TKey>(_minValue), new ValueGreaterThanEarlyExit<TKey>(_maxValue)],
-            Dimensions = dimensions,
+            Dimensions = dimensions.ToArray(),
             OverheadBytes = overheadBytes
         };
     }
@@ -48,79 +71,164 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
     public RrrBitVectorContext Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
     {
         Debug.Assert(!keys.IsEmpty, "RrrBitVectorStructure requires at least one key.");
-
-        (int count, bool sparse, _) = GetLayout(keys);
-        ushort[] masks = new ushort[count];
-        ulong[] blockIndices = sparse ? new ulong[count] : [];
-        ulong min = MapKeyToSortable(_minValue);
-        ReadOnlySpan<TKey> span = keys.Span;
-        int keyIndex = 0;
-        int occupiedIndex = 0;
-
-        // Process occupied blocks only. Dense masks already contain zeros for empty blocks.
-        while (keyIndex < span.Length)
-        {
-            ulong normalized = MapKeyToSortable(span[keyIndex]) - min;
-            ulong block = normalized / BlockSize;
-            ushort mask = 0;
-
-            do
-            {
-                mask |= (ushort)(1 << (int)(normalized % BlockSize));
-                keyIndex++;
-                if (keyIndex == span.Length)
-                    break;
-
-                normalized = MapKeyToSortable(span[keyIndex]) - min;
-            } while (normalized / BlockSize == block);
-
-            int index = sparse ? occupiedIndex++ : (int)block;
-            masks[index] = mask;
-            if (sparse)
-                blockIndices[index] = block;
-        }
-
-        return new RrrBitVectorContext(min, MapKeyToSortable(_maxValue), BlockSize, [], [], blockIndices) { Masks = masks };
+        return Build(keys.Span);
     }
 
-    private (int Count, bool Sparse, int IndexBytes) GetLayout(ReadOnlyMemory<TKey> keys)
+    // Encodes the occupied superblocks, then stores them densely or sparsely, or as raw masks, whichever is smallest as emitted.
+    private RrrBitVectorContext Build(ReadOnlySpan<TKey> keys)
     {
         ulong min = MapKeyToSortable(_minValue);
+        ulong max = MapKeyToSortable(_maxValue);
+        List<ulong> indices = [];
+        List<ulong> classes = [];
+        List<ulong> pointers = [];
+        List<ulong> blockIds = [];
+        List<ushort> masks = [];
+
+        // Every occupied block has a key, so the widest offset per key bounds the stream.
+        ulong[] offsets = new ulong[(((long)keys.Length * MaxOffsetWidth) / 64) + 2];
+        ulong position = 0;
+        int keyIndex = 0;
+
+        while (keyIndex < keys.Length)
+        {
+            ushort mask = ReadBlock(keys, min, ref keyIndex, out ulong block);
+            blockIds.Add(block);
+            masks.Add(mask);
+
+            ulong superblock = block / BlocksPerSuperblock;
+
+            if (indices.Count == 0 || indices[^1] != superblock)
+            {
+                indices.Add(superblock);
+                classes.Add(0);
+                pointers.Add(position);
+            }
+
+            int popCount = BitOperations.PopCount(mask);
+            classes[^1] |= (ulong)(uint)popCount << ((int)(block % BlocksPerSuperblock) * RrrBitVectorContext.ClassBits);
+
+            int width = RrrBlockCodec.GetOffsetWidth(popCount);
+            if (width == 0)
+                continue;
+
+            WriteOffset(offsets, position, RrrBlockCodec.GetOffset(mask), width);
+            position += (uint)width;
+        }
 
         // Divide the inclusive range without computing range + 1, which overflows for the full UInt64 universe.
-        ulong blocks = ((MapKeyToSortable(_maxValue) - min) / BlockSize) + 1;
-        int occupied = 0;
-        ulong previous = ulong.MaxValue;
+        ulong superblocks = ((max - min) / (BlockSize * BlocksPerSuperblock)) + 1;
+        int pointerBytes = GetStorageBytes(pointers.Count == 0 ? 0 : pointers[^1]);
+        int indexBytes = GetStorageBytes(superblocks - 1);
+        ulong denseBytes = superblocks * (ulong)(sizeof(ulong) + pointerBytes);
+        ulong sparseBytes = (ulong)indices.Count * (ulong)(sizeof(ulong) + pointerBytes + indexBytes);
 
-        foreach (TKey key in keys.Span)
+        // Dense storage is indexed directly, so it must fit in an array. Ties go to it, as it needs no binary search.
+        bool sparse = superblocks > int.MaxValue || sparseBytes < denseBytes;
+        int offsetWords = Math.Max(1, (int)((position + 63) / 64));
+        ulong encodedBytes = (sparse ? sparseBytes : denseBytes) + ((ulong)offsetWords * sizeof(ulong)) + ((ulong)RrrBlockCodec.Binomials.Length * sizeof(ushort));
+
+        // The encoding pays for a binomial table and a directory, so small or very sparse sets are smaller as raw masks.
+        if (_allowMasks)
         {
-            ulong block = (MapKeyToSortable(key) - min) / BlockSize;
+            ulong blocks = ((max - min) / BlockSize) + 1;
+            int blockIndexBytes = GetStorageBytes(blocks - 1);
+            ulong denseMaskBytes = blocks * sizeof(ushort);
+            ulong sparseMaskBytes = (ulong)masks.Count * (ulong)(sizeof(ushort) + blockIndexBytes);
+            bool sparseMasks = blocks > int.MaxValue || sparseMaskBytes < denseMaskBytes;
 
-            if (block != previous)
+            // Masks answer without decoding, so they win ties.
+            if ((sparseMasks ? sparseMaskBytes : denseMaskBytes) <= encodedBytes)
             {
-                occupied++;
-                previous = block;
+                return new RrrBitVectorContext(min, max)
+                {
+                    Masks = sparseMasks ? masks.ToArray() : SpreadMasks(masks, blockIds, blocks),
+                    SparseIndices = sparseMasks ? blockIds.ToArray() : [],
+                    SparseIndexBytes = blockIndexBytes
+                };
             }
         }
 
-        ulong maximumBlock = blocks - 1;
-        int indexBytes = sizeof(ulong);
-
-        if (_typeReductionEnabled)
+        return new RrrBitVectorContext(min, max)
         {
-            indexBytes = maximumBlock switch
-            {
-                <= byte.MaxValue => sizeof(byte),
-                <= ushort.MaxValue => sizeof(ushort),
-                <= uint.MaxValue => sizeof(uint),
-                _ => sizeof(ulong)
-            };
-        }
+            // A lookup never reads the pointer of an empty superblock, so dense storage leaves those at zero.
+            Classes = sparse ? classes.ToArray() : Spread(classes, indices, superblocks),
+            Pointers = sparse ? pointers.ToArray() : Spread(pointers, indices, superblocks),
+            Offsets = offsets.AsSpan(0, offsetWords).ToArray(),
+            Binomials = RrrBlockCodec.Binomials,
+            SparseIndices = sparse ? indices.ToArray() : [],
+            PointerBytes = pointerBytes,
+            SparseIndexBytes = indexBytes
+        };
+    }
 
-        // Raw masks never exceed the byte class plus fixed-width offset payload, even after reduction.
-        // Compare directory widths as emitted by generators, and favor direct indexing on ties.
-        bool sparse = blocks > int.MaxValue || (ulong)occupied * (ulong)(indexBytes + sizeof(ushort)) < blocks * sizeof(ushort);
-        return (sparse ? occupied : (int)blocks, sparse, indexBytes);
+    // Offsets are packed back to back, so one can span two words.
+    private static void WriteOffset(ulong[] offsets, ulong position, ulong offset, int width)
+    {
+        int word = (int)(position >> 6);
+        int shift = (int)(position & 63);
+        offsets[word] |= offset << shift;
+
+        if (shift + width > 64)
+            offsets[word + 1] |= offset >> (64 - shift);
+    }
+
+    // Places each occupied superblock's value at its own index, with zeros for the empty superblocks between them.
+    private static ulong[] Spread(List<ulong> values, List<ulong> indices, ulong superblocks)
+    {
+        ulong[] dense = new ulong[superblocks];
+
+        for (int i = 0; i < indices.Count; i++)
+            dense[indices[i]] = values[i];
+
+        return dense;
+    }
+
+    // Places each occupied block's mask at its own index. Empty blocks stay zero.
+    private static ushort[] SpreadMasks(List<ushort> masks, List<ulong> blockIds, ulong blocks)
+    {
+        ushort[] dense = new ushort[blocks];
+
+        for (int i = 0; i < blockIds.Count; i++)
+            dense[blockIds[i]] = masks[i];
+
+        return dense;
+    }
+
+    // Arrays are emitted in the narrowest unsigned type that holds their largest value.
+    private int GetStorageBytes(ulong maximum)
+    {
+        if (!_typeReductionEnabled)
+            return sizeof(ulong);
+
+        return maximum switch
+        {
+            <= byte.MaxValue => sizeof(byte),
+            <= ushort.MaxValue => sizeof(ushort),
+            <= uint.MaxValue => sizeof(uint),
+            _ => sizeof(ulong)
+        };
+    }
+
+    // Reads the keys of the next occupied block. Keys are sorted, so a block's keys are adjacent.
+    private static ushort ReadBlock(ReadOnlySpan<TKey> keys, ulong min, ref int keyIndex, out ulong block)
+    {
+        ulong normalized = MapKeyToSortable(keys[keyIndex]) - min;
+        block = normalized / BlockSize;
+        ushort mask = 0;
+
+        do
+        {
+            mask |= (ushort)(1 << (int)(normalized % BlockSize));
+            keyIndex++;
+
+            if (keyIndex == keys.Length)
+                break;
+
+            normalized = MapKeyToSortable(keys[keyIndex]) - min;
+        } while (normalized / BlockSize == block);
+
+        return mask;
     }
 
     private static ulong MapKeyToSortable(TKey key) => unchecked(ulong.CreateTruncating(key) - ulong.CreateTruncating(TKey.MinValue));
