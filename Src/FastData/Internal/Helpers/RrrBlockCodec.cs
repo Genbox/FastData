@@ -8,9 +8,10 @@ internal static class RrrBlockCodec
 {
     private const int BlockSize = RrrBitVectorContext.BlockSize;
     private const int Columns = BlockSize + 1;
+    private static readonly ushort[] _binomials = CreateBinomials();
 
     /// <summary>C(bit, remaining) at <c>bit * (BlockSize + 1) + remaining</c>, for every bit of a block.</summary>
-    internal static ushort[] Binomials { get; } = CreateBinomials();
+    internal static ReadOnlySpan<ushort> Binomials => _binomials;
 
     /// <summary>The number of bits that distinguish the masks with the given popcount: ceil(log2(C(BlockSize, popCount))).</summary>
     internal static int GetOffsetWidth(int popCount) => (int)((RrrBitVectorContext.OffsetWidths >> (popCount * RrrBitVectorContext.ClassBits)) & ((1UL << RrrBitVectorContext.ClassBits) - 1));

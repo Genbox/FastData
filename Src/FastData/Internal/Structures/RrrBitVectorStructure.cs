@@ -155,7 +155,7 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
             Classes = sparse ? classes.ToArray() : Spread(classes, indices, superblocks),
             Pointers = sparse ? pointers.ToArray() : Spread(pointers, indices, superblocks),
             Offsets = offsets.AsSpan(0, offsetWords).ToArray(),
-            Binomials = RrrBlockCodec.Binomials,
+            Binomials = RrrBlockCodec.Binomials.ToArray(),
             SparseIndices = sparse ? indices.ToArray() : [],
             PointerBytes = pointerBytes,
             SparseIndexBytes = indexBytes
