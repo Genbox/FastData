@@ -1,8 +1,10 @@
 using System.Numerics;
+using Genbox.FastData.Library.Analysis;
 using Genbox.FastData.Library.Analysis.Abstracts;
 using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Orchestration;
 using Genbox.FastData.Library.Analysis.Segments;
+using Genbox.FastData.Library.Analysis.Stats;
 using Genbox.FastData.Analyzer.UI.Features.Bits;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Analyzer.UI.Features.Recommendations;
@@ -14,20 +16,20 @@ namespace Genbox.FastData.Analyzer.UI.Analysis;
 
 internal static class AnalyzerAnalysisProjector
 {
-    internal static AnalysisResult Project(AnalyzerAnalysisResult result, int segmentSize, CancellationToken token)
+    internal static AnalysisResult Project(AnalyzerAnalysisResult result, int segmentSize, SegmentMergeConfig mergeConfig, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
         return result switch
         {
-            IntegerAnalyzerAnalysisResult<sbyte> typed => ProjectInteger(typed, segmentSize, token),
-            IntegerAnalyzerAnalysisResult<byte> typed => ProjectInteger(typed, segmentSize, token),
-            IntegerAnalyzerAnalysisResult<short> typed => ProjectInteger(typed, segmentSize, token),
-            IntegerAnalyzerAnalysisResult<ushort> typed => ProjectInteger(typed, segmentSize, token),
-            IntegerAnalyzerAnalysisResult<int> typed => ProjectInteger(typed, segmentSize, token),
-            IntegerAnalyzerAnalysisResult<uint> typed => ProjectInteger(typed, segmentSize, token),
-            IntegerAnalyzerAnalysisResult<long> typed => ProjectInteger(typed, segmentSize, token),
-            IntegerAnalyzerAnalysisResult<ulong> typed => ProjectInteger(typed, segmentSize, token),
+            IntegerAnalyzerAnalysisResult<sbyte> typed => ProjectInteger(typed, segmentSize, mergeConfig, token),
+            IntegerAnalyzerAnalysisResult<byte> typed => ProjectInteger(typed, segmentSize, mergeConfig, token),
+            IntegerAnalyzerAnalysisResult<short> typed => ProjectInteger(typed, segmentSize, mergeConfig, token),
+            IntegerAnalyzerAnalysisResult<ushort> typed => ProjectInteger(typed, segmentSize, mergeConfig, token),
+            IntegerAnalyzerAnalysisResult<int> typed => ProjectInteger(typed, segmentSize, mergeConfig, token),
+            IntegerAnalyzerAnalysisResult<uint> typed => ProjectInteger(typed, segmentSize, mergeConfig, token),
+            IntegerAnalyzerAnalysisResult<long> typed => ProjectInteger(typed, segmentSize, mergeConfig, token),
+            IntegerAnalyzerAnalysisResult<ulong> typed => ProjectInteger(typed, segmentSize, mergeConfig, token),
             FloatingPointAnalyzerAnalysisResult<float> typed => ProjectFloatingPoint(typed, segmentSize, token),
             FloatingPointAnalyzerAnalysisResult<double> typed => ProjectFloatingPoint(typed, segmentSize, token),
             StringAnalyzerAnalysisResult typed => ProjectString(typed, segmentSize),
@@ -35,7 +37,7 @@ internal static class AnalyzerAnalysisProjector
         };
     }
 
-    private static AnalysisResult ProjectInteger<T>(IntegerAnalyzerAnalysisResult<T> result, int segmentSize, CancellationToken token)
+    private static AnalysisResult ProjectInteger<T>(IntegerAnalyzerAnalysisResult<T> result, int segmentSize, SegmentMergeConfig mergeConfig, CancellationToken token)
         where T : struct, IBinaryInteger<T>, IMinMaxValue<T>, IFormattable
     {
         T[] uniqueValues = result.Dataset.UniqueValues;
@@ -60,8 +62,17 @@ internal static class AnalyzerAnalysisProjector
             Evidence = RecommendationEvidence.FromInteger(result.OverallAnalysis),
             CreateDistribution = options => AnalyzerDistributionBuilder.CreateIntegerDisplayData(uniqueValues, options),
             Bits = BitsProjector.CreateData(result.OverallAnalysis, token),
-            IntegerSegments = new IntegerSegmentData(segmentItems, (config, mergeToken) => SegmentMerger.Merge(segments, config, mergeToken))
+            IntegerSegments = new IntegerSegmentData(segmentItems, Merge)
         };
+
+        (IReadOnlyList<IntMergedSegmentReport>, SegmentSummaryStats) Merge(SegmentMergeConfig config, CancellationToken mergeToken)
+        {
+            if (config == mergeConfig)
+                return (result.MergedSegments, result.SegmentSummary);
+
+            IReadOnlyList<IntMergedSegmentReport> regions = SegmentMerger.Merge(segments, config, mergeToken);
+            return (regions, SegmentSummaryAnalyzer.AnalyzeInteger(regions, mergeToken));
+        }
     }
 
     private static AnalysisResult ProjectFloatingPoint<T>(FloatingPointAnalyzerAnalysisResult<T> result, int segmentSize, CancellationToken token)

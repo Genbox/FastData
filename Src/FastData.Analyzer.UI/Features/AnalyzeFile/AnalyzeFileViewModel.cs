@@ -22,10 +22,11 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
     private readonly AnalyzerFileAnalysisService _analysisService;
     private readonly Func<AnalysisResult, FileScanResult, CancellationToken, Task> _applyReport;
     private readonly IFileSelectionPicker _fileSelectionPicker;
+    private readonly Func<SegmentMergeConfig> _getMergeConfig;
     private readonly LatestOperation _operations = new LatestOperation();
     private bool _disposed;
 
-    internal AnalyzeFileViewModel(IFileSelectionPicker fileSelectionPicker, AnalyzerFileAnalysisService analysisService, SegmentAnalysisConfig segmentConfig, Func<AnalysisResult, FileScanResult, CancellationToken, Task> applyReport)
+    internal AnalyzeFileViewModel(IFileSelectionPicker fileSelectionPicker, AnalyzerFileAnalysisService analysisService, SegmentAnalysisConfig segmentConfig, Func<SegmentMergeConfig> getMergeConfig, Func<AnalysisResult, FileScanResult, CancellationToken, Task> applyReport)
     {
         ArgumentNullException.ThrowIfNull(analysisService);
         ArgumentNullException.ThrowIfNull(segmentConfig);
@@ -34,6 +35,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
         _fileSelectionPicker = fileSelectionPicker;
         _analysisService = analysisService;
         _applyReport = applyReport;
+        _getMergeConfig = getMergeConfig;
         SegmentSize = segmentConfig.SegmentSize;
         ErrorsChanged += OnErrorsChanged;
         SegmentSizeInput = segmentConfig.SegmentSize;
@@ -309,6 +311,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
                 return;
 
             AnalysisState = AnalysisRunState.Analyzing;
+            SegmentMergeConfig mergeConfig = _getMergeConfig();
 
             Array? sample = await AnalysisSampler.CreateSampleAsync(values, SampleThreshold, SampleSize, token).ConfigureAwait(true);
             if (IsStale())
@@ -316,7 +319,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
 
             if (sample != null)
             {
-                AnalysisResult sampled = await _analysisService.AnalyzeAsync(sample, settings.SegmentSize, null, token).ConfigureAwait(true);
+                AnalysisResult sampled = await _analysisService.AnalyzeAsync(sample, settings.SegmentSize, mergeConfig, null, token).ConfigureAwait(true);
                 if (IsStale())
                     return;
 
@@ -337,7 +340,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
                     if (_operations.IsCurrent(operation) && AnalysisState == AnalysisRunState.Refining)
                         RefineProgress = value;
                 });
-            AnalysisResult analysis = await _analysisService.AnalyzeAsync(values, settings.SegmentSize, progress, token).ConfigureAwait(true);
+            AnalysisResult analysis = await _analysisService.AnalyzeAsync(values, settings.SegmentSize, mergeConfig, progress, token).ConfigureAwait(true);
 
             // Release the raw input (which may contain duplicates) so it can be collected while the result is published.
             values = null;

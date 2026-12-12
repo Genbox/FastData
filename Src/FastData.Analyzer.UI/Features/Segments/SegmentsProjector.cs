@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Numerics;
-using Genbox.FastData.Library.Analysis;
 using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Stats;
 using Genbox.FastData.Library.Analysis.Metadata;
@@ -23,8 +22,7 @@ internal static class SegmentsProjector
 
         try
         {
-            IReadOnlyList<IntMergedSegmentReport> merged = state.Merge(config, token);
-            SegmentSummaryStats summary = SegmentSummaryAnalyzer.AnalyzeInteger(merged, token);
+            (IReadOnlyList<IntMergedSegmentReport> merged, SegmentSummaryStats summary) = state.Merge(config, token);
             MergedSegmentViewModel[] rows = new MergedSegmentViewModel[merged.Count];
 
             for (int i = 0; i < merged.Count; i++)

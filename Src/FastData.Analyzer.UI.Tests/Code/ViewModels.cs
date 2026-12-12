@@ -14,21 +14,20 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Code;
 
 internal static class ViewModels
 {
-    internal static IFileSelectionPicker Picker { get; } = new EmptyPicker();
+    private static IFileSelectionPicker Picker { get; } = new EmptyPicker();
 
-    internal static MainWindowViewModel CreateMain(IFileSelectionPicker? fileSelectionPicker = null,
-                                                   AnalyzerFileAnalysisService? analysisService = null, IAnalyzerWindowService? windowService = null,
+    internal static MainWindowViewModel CreateMain(AnalyzerFileAnalysisService? analysisService = null, IAnalyzerWindowService? windowService = null,
                                                    AppPreferencesService? themeService = null, IBenchmarkService? benchmarkService = null,
                                                    SegmentAnalysisConfig? segmentAnalysisConfig = null, SegmentMergeConfig? segmentMergeConfig = null,
-                                                   AnalyzerUiOptions? uiOptions = null, int benchmarkTimeoutSeconds = BenchmarkRunSettings.DefaultTimeoutSeconds) =>
-        new MainWindowViewModel(fileSelectionPicker ?? Picker, analysisService ?? new AnalyzerFileAnalysisService(),
+                                                   AnalyzerUiOptions? uiOptions = null) =>
+        new MainWindowViewModel(Picker, analysisService ?? new AnalyzerFileAnalysisService(),
             windowService ?? new RecordingWindowService(), themeService ?? new AppPreferencesService(new Application(), new RecordingSettingsStore()),
             benchmarkService ?? new UnavailableBenchmarks(), segmentAnalysisConfig ?? new SegmentAnalysisConfig(),
-            segmentMergeConfig ?? new SegmentMergeConfig(), uiOptions ?? new AnalyzerUiOptions(), benchmarkTimeoutSeconds);
+            segmentMergeConfig ?? new SegmentMergeConfig(), uiOptions ?? new AnalyzerUiOptions(), BenchmarkRunSettings.DefaultTimeoutSeconds);
 
-    internal static AnalyzeFileViewModel Analyze(IFileSelectionPicker? picker, AnalyzerFileAnalysisService service,
+    internal static AnalyzeFileViewModel Analyze(AnalyzerFileAnalysisService service,
                                                  SegmentAnalysisConfig config, Func<AnalysisResult, FileScanResult, CancellationToken, Task> apply) =>
-        new AnalyzeFileViewModel(picker ?? Picker, service, config, apply);
+        new AnalyzeFileViewModel(Picker, service, config, static () => new SegmentMergeConfig(), apply);
 
     private sealed class EmptyPicker : IFileSelectionPicker
     {

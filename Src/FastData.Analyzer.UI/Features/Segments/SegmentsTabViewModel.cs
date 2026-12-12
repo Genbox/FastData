@@ -50,6 +50,7 @@ internal sealed partial class SegmentsTabViewModel : ValidatingViewModel, IDispo
     public partial FeatureError? Error { get; set; }
 
     public double MergeThreshold { get; private set; }
+    internal SegmentMergeConfig MergeConfig => _segmentMergeConfig with { MergeThreshold = MergeThreshold };
 
     [ObservableProperty]
     [Required(ErrorMessage = MergeThresholdRangeMessage)]
@@ -98,7 +99,7 @@ internal sealed partial class SegmentsTabViewModel : ValidatingViewModel, IDispo
 
     internal Task<SegmentDisplayData?> PrepareAsync(AnalysisResult analysis, CancellationToken token)
     {
-        SegmentMergeConfig config = _segmentMergeConfig with { MergeThreshold = MergeThreshold };
+        SegmentMergeConfig config = MergeConfig;
         return Task.Run(() =>
         {
             if (analysis.IntegerSegments != null)

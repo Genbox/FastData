@@ -25,8 +25,7 @@ public class AnalyzerUiHostTests
         try
         {
             IServiceProvider services = host.Services;
-            using MainWindowViewModel viewModel = ViewModels.CreateMain(null,
-                services.GetRequiredService<AnalyzerFileAnalysisService>(),
+            using MainWindowViewModel viewModel = ViewModels.CreateMain(services.GetRequiredService<AnalyzerFileAnalysisService>(),
                 segmentAnalysisConfig: services.GetRequiredService<IOptions<SegmentAnalysisConfig>>().Value,
                 segmentMergeConfig: services.GetRequiredService<IOptions<SegmentMergeConfig>>().Value,
                 uiOptions: services.GetRequiredService<IOptions<AnalyzerUiOptions>>().Value);

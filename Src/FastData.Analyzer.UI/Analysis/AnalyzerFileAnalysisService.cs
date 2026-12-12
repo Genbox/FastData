@@ -39,5 +39,13 @@ internal sealed class AnalyzerFileAnalysisService
 
     /// <summary>Analyzes an array of a supported value type, reporting analysis progress from 0 to 1 (projection runs after the last report).</summary>
     /// <remarks>The array is sorted and deduplicated in place, so callers must not reuse it.</remarks>
-    public Task<AnalysisResult> AnalyzeAsync(Array values, int segmentSize, IProgress<double>? progress = null, CancellationToken token = default) => Task.Run(() => AnalyzerAnalysisProjector.Project(_analysisService.AnalyzeValues(values, segmentSize, progress, token), segmentSize, token), token);
+    public Task<AnalysisResult> AnalyzeAsync(Array values, int segmentSize, IProgress<double>? progress = null, CancellationToken token = default) =>
+        AnalyzeAsync(values, segmentSize, _analysisService.MergeConfig, progress, token);
+
+    internal Task<AnalysisResult> AnalyzeAsync(Array values, int segmentSize, SegmentMergeConfig mergeConfig, IProgress<double>? progress, CancellationToken token) =>
+        Task.Run(() =>
+        {
+            AnalyzerAnalysisService service = _analysisService.WithMergeConfig(mergeConfig);
+            return AnalyzerAnalysisProjector.Project(service.AnalyzeValues(values, segmentSize, progress, token), segmentSize, mergeConfig, token);
+        }, token);
 }

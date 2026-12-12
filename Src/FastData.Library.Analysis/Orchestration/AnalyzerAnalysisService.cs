@@ -12,19 +12,23 @@ namespace Genbox.FastData.Library.Analysis.Orchestration;
 public sealed class AnalyzerAnalysisService
 {
     private readonly AnalyzerAnalysisConfig _config;
-    private readonly SegmentMergeConfig _mergeConfig;
     private readonly SegmentAnalysisConfig _segmentConfig;
 
     public AnalyzerAnalysisService(AnalyzerAnalysisConfig? config = null, SegmentAnalysisConfig? segmentConfig = null, SegmentMergeConfig? mergeConfig = null)
     {
         _config = config ?? new AnalyzerAnalysisConfig();
         _segmentConfig = segmentConfig ?? new SegmentAnalysisConfig();
-        _mergeConfig = mergeConfig ?? new SegmentMergeConfig();
+        MergeConfig = mergeConfig ?? new SegmentMergeConfig();
 
         Validator.ValidateObject(_config, new ValidationContext(_config), true);
         Validator.ValidateObject(_segmentConfig, new ValidationContext(_segmentConfig), true);
-        Validator.ValidateObject(_mergeConfig, new ValidationContext(_mergeConfig), true);
+        Validator.ValidateObject(MergeConfig, new ValidationContext(MergeConfig), true);
     }
+
+    internal SegmentMergeConfig MergeConfig { get; }
+
+    internal AnalyzerAnalysisService WithMergeConfig(SegmentMergeConfig config) =>
+        config == MergeConfig ? this : new AnalyzerAnalysisService(_config, _segmentConfig, config);
 
     /// <summary>Throws when analyzing <paramref name="valueCount" /> values of <paramref name="typeCode" />, read from <paramref name="sourceBytes" /> bytes of text, would exceed <see cref="AnalyzerAnalysisConfig.PeakMemoryBudgetBytes" />. Call it before loading the values.</summary>
     public void EnsureFitsMemoryBudget(TypeCode typeCode, long valueCount, long sourceBytes)
@@ -70,7 +74,7 @@ public sealed class AnalyzerAnalysisService
 
         IReadOnlyList<IntMergedSegmentReport> regions = [];
         if (segments.Length > 0)
-            regions = SegmentMerger.Merge(segments, _mergeConfig, token);
+            regions = SegmentMerger.Merge(segments, MergeConfig, token);
 
         SegmentSummaryStats summary = SegmentSummaryAnalyzer.AnalyzeInteger(regions, token);
         progress.Report(AnalysisProgress.Completed);

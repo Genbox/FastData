@@ -53,7 +53,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         DistributionTab = new DistributionTabViewModel(uiOptions);
         BitsTab = new BitsTabViewModel();
         RecommendationsTab = new RecommendationsTabViewModel(benchmarkService);
-        AnalyzeFile = new AnalyzeFileViewModel(fileSelectionPicker, analysisService, segmentAnalysisConfig, ApplyReportAsync);
+        AnalyzeFile = new AnalyzeFileViewModel(fileSelectionPicker, analysisService, segmentAnalysisConfig, () => SegmentsTab.MergeConfig, ApplyReportAsync);
         RecommendationsTab.ShowGeneratedCodeRequested = viewModel => _windowService.ShowGeneratedCode(viewModel);
         SubscribeToChildren();
         UpdateValueCategoryCapabilities();

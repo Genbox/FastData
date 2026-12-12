@@ -82,8 +82,7 @@ public class AnalyzeFileCancellationTests
         using TempFile secondFile = TempFile.Create("1\n2\n");
         using BlockingParseService fileService = new BlockingParseService();
         int appliedReportCount = 0;
-        using AnalyzeFileViewModel viewModel = ViewModels.Analyze(null,
-            new AnalyzerFileAnalysisService(fileService),
+        using AnalyzeFileViewModel viewModel = ViewModels.Analyze(new AnalyzerFileAnalysisService(fileService),
             new SegmentAnalysisConfig(),
             (_, _, _) =>
             {
@@ -105,7 +104,7 @@ public class AnalyzeFileCancellationTests
         Assert.Equal(0, appliedReportCount);
     }
 
-    private static AnalyzeFileViewModel CreateViewModel(IFileImportService fileService) => ViewModels.Analyze(null, new AnalyzerFileAnalysisService(fileService), new SegmentAnalysisConfig(), static (_, _, _) => Task.CompletedTask);
+    private static AnalyzeFileViewModel CreateViewModel(IFileImportService fileService) => ViewModels.Analyze(new AnalyzerFileAnalysisService(fileService), new SegmentAnalysisConfig(), static (_, _, _) => Task.CompletedTask);
 
     private sealed class BlockingScanService : IFileImportService, IDisposable
     {
