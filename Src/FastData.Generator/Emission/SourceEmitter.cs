@@ -45,6 +45,13 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     {
         IrFunction definition = function.Function;
         string parameters = string.Join(", ", definition.Parameters.Select((parameter, i) => Parameter(function.VariableNames[i], parameter.Type)));
+        return Function(function.Name, definition.ReturnType, parameters, RenderBody(function));
+    }
+
+    /// <summary>Renders local declarations and statements in the scope of one function.</summary>
+    protected virtual string RenderBody(PreparedFunction function)
+    {
+        IrFunction definition = function.Function;
         SourceWriter writer = new SourceWriter();
 
         for (int i = 0; i < definition.Locals.Count; i++)
@@ -55,7 +62,7 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
         }
 
         WriteStatements(writer, definition.Body, function.VariableNames, BindExpressions(function));
-        return Function(function.Name, definition.ReturnType, parameters, writer.ToString());
+        return writer.ToString();
     }
 
     /// <summary>Renders a block in source order. Backends may override this to select native control-flow constructs.</summary>
@@ -175,27 +182,31 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     /// <param name="variables">Names for the function's variables; defaults to its prepared names. Backends that inline calls pass the caller's argument names.</param>
     protected Func<IrExpression, string> BindExpressions(PreparedFunction function, IReadOnlyList<string>? variables = null)
     {
+        IReadOnlyList<string> names = variables ?? function.VariableNames;
+        Func<IrExpression, string>? renderChildren = null;
+        string Render(IrExpression expression) => RenderExpression(function, expression, names, renderChildren ??= Render);
         return Render;
+    }
 
-        string Render(IrExpression expression)
+    /// <summary>Renders one node, delegating child expressions to the backend's scoped renderer.</summary>
+    protected string RenderExpression(PreparedFunction function, IrExpression expression, IReadOnlyList<string> variables, Func<IrExpression, string> render)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
+        return expression switch
         {
-            RuntimeHelpers.EnsureSufficientExecutionStack();
-
-            return expression switch
-            {
-                IrLiteral literal => Literal(literal),
-                IrVariableExpression variable => (variables ?? function.VariableNames)[variable.VariableId.Value],
-                IrDataExpression data => DataReference(data.DataId),
-                IrFieldExpression field => RenderField(field, Render),
-                IrIndexExpression index => RenderIndex(index, Render),
-                IrLogicalExpression logical => Logical(logical.Operation, Render(logical.Left), Render(logical.Right)),
-                IrBinaryExpression { Operation: BinaryOperation.Equal or BinaryOperation.NotEqual } binary when binary.Left is IrNullLiteral || binary.Right is IrNullLiteral => NullCheck(Render(binary.Left is IrNullLiteral ? binary.Right : binary.Left), binary.Operation == BinaryOperation.Equal),
-                IrBinaryExpression binary when binary.Operation.IsComparison() && binary.Left.Type != IrType.String => RenderComparison(binary, Render),
-                IrFunctionCallExpression call => FunctionCall(function, call, Render),
-                IrExtensionExpression extension => context.CustomExpression?.Invoke(expression, Arguments(extension.Children, Render)) ?? throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'."),
-                _ => FormatExpression(expression, Render)
-            };
-        }
+            IrLiteral literal => Literal(literal),
+            IrVariableExpression variable => variables[variable.VariableId.Value],
+            IrDataExpression data => DataReference(data.DataId),
+            IrFieldExpression field => RenderField(field, render),
+            IrIndexExpression index => RenderIndex(index, render),
+            IrLogicalExpression logical => Logical(logical.Operation, render(logical.Left), render(logical.Right)),
+            IrBinaryExpression { Operation: BinaryOperation.Equal or BinaryOperation.NotEqual } binary when binary.Left is IrNullLiteral || binary.Right is IrNullLiteral => NullCheck(render(binary.Left is IrNullLiteral ? binary.Right : binary.Left), binary.Operation == BinaryOperation.Equal),
+            IrBinaryExpression binary when binary.Operation.IsComparison() && binary.Left.Type != IrType.String => RenderComparison(binary, render),
+            IrFunctionCallExpression call => FunctionCall(function, call, render),
+            IrExtensionExpression extension => context.CustomExpression?.Invoke(expression, Arguments(extension.Children, render)) ?? throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'."),
+            _ => FormatExpression(expression, render)
+        };
     }
 
     /// <summary>Renders a call, allowing backends to inline small functions with scope-aware parameter substitution.</summary>

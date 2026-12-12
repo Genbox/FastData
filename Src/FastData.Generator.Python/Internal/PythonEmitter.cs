@@ -60,6 +60,42 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
 
     protected override string Function(string name, IrType returnType, string parameters, string body) => $"def {MemberReference(name)}({parameters}):\n{Indent(body)}";
 
+    protected override string RenderBody(PreparedFunction function)
+    {
+        // CPython accepts 200 nested parentheses. Allow up to four pairs per IR operation, plus the enclosing statement.
+        const int depthLimit = 40;
+        int depth = 0;
+        List<IrExpression> deferred = [];
+        Func<IrExpression, string>? renderChildren = null;
+
+        string Render(IrExpression expression)
+        {
+            if (depth == depthLimit && expression is not (IrLiteral or IrVariableExpression or IrDataExpression))
+            {
+                deferred.Add(expression);
+                return $"fdExpr{InvariantNumber(deferred.Count)}()";
+            }
+
+            depth++;
+            string value = RenderExpression(function, expression, function.VariableNames, renderChildren ??= Render);
+            depth--;
+            return value;
+        }
+
+        SourceWriter body = new SourceWriter();
+        WriteStatements(body, function.Function.Body, function.VariableNames, Render);
+        if (deferred.Count == 0)
+            return body.ToString();
+
+        // Call helpers at the original evaluation sites so lazy operands and loop conditions read the current locals.
+        // Rendering a helper can enqueue more work, keeping the renderer's own stack bounded as well.
+        SourceWriter helpers = new SourceWriter();
+        for (int i = 0; i < deferred.Count; i++)
+            helpers.Line($"def fdExpr{InvariantNumber(i + 1)}():\n    return {Render(deferred[i])}");
+
+        return $"{helpers}\n{body}";
+    }
+
     protected override void WriteStatements(SourceWriter writer, IrBlock block, IReadOnlyList<string> variables, Func<IrExpression, string> expression)
     {
         if (block.Statements.Count == 0)
