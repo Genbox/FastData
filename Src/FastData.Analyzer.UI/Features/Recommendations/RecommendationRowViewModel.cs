@@ -9,15 +9,14 @@ namespace Genbox.FastData.Analyzer.UI.Features.Recommendations;
 
 internal sealed partial class RecommendationRowViewModel : ObservableObject
 {
-    private readonly RecommendationPlanDetails _initialPlanDetails;
+    private readonly string _reason;
 
     internal RecommendationRowViewModel(BenchmarkPlanResult plan, StructureType structureType, RecommendationTier tier, string reason, bool isDefault, string fitReason = "", string? structureName = null)
     {
-        _initialPlanDetails = new RecommendationPlanDetails(plan);
-        PlanDetails = _initialPlanDetails;
+        PlanDetails = new RecommendationPlanDetails(plan);
         StructureType = structureType;
         Tier = tier;
-        Reason = reason;
+        _reason = reason;
         FitReason = fitReason;
         IsDefault = isDefault;
         IsApproximate = plan.IsApproximate;
@@ -30,6 +29,8 @@ internal sealed partial class RecommendationRowViewModel : ObservableObject
 
     /// <summary>The tab's command that shows a row's generated code; it takes this row as its parameter.</summary>
     public ICommand? ViewGeneratedCodeCommand { get; internal init; }
+
+    internal Action? AvailabilityChanged { get; init; }
 
     public bool IsSupported => Plan.IsApplicable;
     public string MemoryDisplayText => IsSupported ? PlanDetails.GeneratedSizeText : "—";
@@ -48,8 +49,8 @@ internal sealed partial class RecommendationRowViewModel : ObservableObject
     public string StructureName { get; private set; }
     public string StructureDetail { get; }
     public bool HasStructureDetail => StructureDetail.Length > 0;
-    public bool IsPromising => Tier == RecommendationTier.Promising;
-    public string Reason { get; }
+    public bool IsPromising => IsSupported && Tier == RecommendationTier.Promising;
+    public string Reason => Plan.InapplicableReason ?? _reason;
 
     /// <summary>Why the analysis evidence suits this structure; empty when nothing specific matched.</summary>
     public string FitReason { get; }
@@ -91,27 +92,35 @@ internal sealed partial class RecommendationRowViewModel : ObservableObject
     internal static RecommendationRowViewModel Unavailable(string structureName, string reason, StructureType structure = StructureType.Auto) =>
         new RecommendationRowViewModel(BenchmarkPlanResult.Inapplicable(structure, reason), structure, RecommendationTier.Candidate, reason, false, structureName: structureName);
 
-    internal void ApplyBenchmarkState(BenchmarkResult? result, string? error)
+    internal void ApplyState(BenchmarkPlanResult plan, RecommendationMeasurementDetails measurement)
     {
-        RecommendationPlanDetails plan = _initialPlanDetails;
-
-        if (result != null)
-            plan = ReferenceEquals(result.Plan, Plan) ? PlanDetails : new RecommendationPlanDetails(result.Plan);
-
-        RecommendationMeasurementDetails measurement = result == null && string.IsNullOrEmpty(error)
-            ? RecommendationMeasurementDetails.Empty
-            : new RecommendationMeasurementDetails(result, error);
-
-        // Publish a coherent pair before either binding notification is raised.
-        PlanDetails = plan;
+        // The layout belongs to the candidate. Only timing and workload errors depend on the selected measurement.
+        bool supportChanged = IsSupported != plan.IsApplicable;
         MeasurementDetails = measurement;
-        if (plan.Source.ActualStructureId is {} actual)
-            StructureName = FormatStructure(actual);
-        OnPropertyChanged(nameof(StructureName));
-        OnPropertyChanged(nameof(PlanDetails));
+
+        if (!ReferenceEquals(Plan, plan))
+        {
+            PlanDetails = new RecommendationPlanDetails(plan);
+            if (plan.ActualStructureId is {} actual)
+                StructureName = FormatStructure(actual);
+
+            // Regroup before notifying row bindings so a disabled candidate cannot remain in the active set.
+            if (supportChanged)
+            {
+                AvailabilityChanged?.Invoke();
+                ApplyRanking(default);
+                OnPropertyChanged(nameof(IsSupported));
+                OnPropertyChanged(nameof(IsPromising));
+                OnPropertyChanged(nameof(Reason));
+            }
+
+            OnPropertyChanged(nameof(StructureName));
+            OnPropertyChanged(nameof(PlanDetails));
+            OnPropertyChanged(nameof(EarlyExitCountText));
+            OnPropertyChanged(nameof(MemoryDisplayText));
+        }
+
         OnPropertyChanged(nameof(MeasurementDetails));
-        OnPropertyChanged(nameof(EarlyExitCountText));
-        OnPropertyChanged(nameof(MemoryDisplayText));
         OnPropertyChanged(nameof(TimingDisplayText));
     }
 

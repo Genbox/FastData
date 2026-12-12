@@ -22,7 +22,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         new RecommendationWorkloadOption("Random", $"Uses {BenchmarkLimits.DefaultQueryCount.ToInvariant("N0")} deterministic values from the observed numeric range or observed string lengths and character set; the natural hit ratio is reported.") { Kind = BenchmarkWorkloadKind.Random }
     ];
 
-    private readonly Dictionary<BenchmarkCacheKey, BenchmarkCacheEntry> _benchmarkCache = new Dictionary<BenchmarkCacheKey, BenchmarkCacheEntry>();
+    private readonly Dictionary<BenchmarkCacheKey, RecommendationMeasurementDetails> _benchmarkCache = new Dictionary<BenchmarkCacheKey, RecommendationMeasurementDetails>();
     private readonly LatestOperation _benchmarkOperations = new LatestOperation();
     private readonly IBenchmarkService _benchmarkService;
     private readonly RecommendationPlanner _planner;
@@ -161,12 +161,16 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         _disposed = true;
         _planningOperations.Dispose();
         _benchmarkOperations.Dispose();
+        ResetState();
+    }
+
+    private void ResetState()
+    {
         _dataset = null;
         _benchmarkCache.Clear();
         IsPlanning = false;
         IsBenchmarking = false;
-
-        RunBenchmarkCommand.Cancel();
+        BenchmarkTotal = 0;
     }
 
     private void RefreshView()
@@ -216,7 +220,6 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
             if (!_planningOperations.IsCurrent(operation))
                 return;
 
-            SelectedRecommendation ??= Recommendations.FirstOrDefault(static recommendation => !recommendation.IsApproximate) ?? Recommendations.FirstOrDefault() ?? UnavailableRecommendations.FirstOrDefault();
             UpdateRankings();
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested)
@@ -285,14 +288,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
 
         _planningOperations.Invalidate();
         _benchmarkOperations.Invalidate();
-        _dataset = null;
-        _benchmarkCache.Clear();
-        IsPlanning = false;
-        IsBenchmarking = false;
-        BenchmarkTotal = 0;
-
-        RunBenchmarkCommand.Cancel();
-
+        ResetState();
         ClearPublishedRecommendations("Analyze a dataset to compare generated lookup structures.");
     }
 
@@ -307,7 +303,9 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
 
     private bool CanRunBenchmark(RecommendationRowViewModel? recommendation) => recommendation is { IsSupported: true } && !IsBenchmarking;
 
-    [RelayCommand]
+    private static bool CanViewGeneratedCode(RecommendationRowViewModel? recommendation) => recommendation is { IsSupported: true };
+
+    [RelayCommand(CanExecute = nameof(CanViewGeneratedCode))]
     [SuppressMessage("Correctness", "IDISP001:Dispose created", Justification = "The window owns the view model once it is shown, and disposes it when it closes.")]
     private void ViewGeneratedCode(RecommendationRowViewModel? recommendation)
     {
@@ -315,8 +313,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
             return;
 
         StructureType requested = recommendation.RequestedStructure;
-        GeneratedCodeViewModel code = new GeneratedCodeViewModel(requested,
-            (language, token) => _benchmarkService.GetSourceAsync(dataset, requested, language, token));
+        GeneratedCodeViewModel code = new GeneratedCodeViewModel(requested, LoadAsync);
 
         try
         {
@@ -326,6 +323,18 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         {
             code.Dispose();
             throw;
+        }
+
+        async Task<GeneratedFastDataSource> LoadAsync(GeneratedLanguage language, CancellationToken token)
+        {
+            GeneratedFastDataSource generated = await _benchmarkService.GetSourceAsync(dataset, requested, language, token).ConfigureAwait(true);
+            token.ThrowIfCancellationRequested();
+
+            // The recommendation and its measurements describe C#. Other targets can select different layouts.
+            if (language == GeneratedLanguage.CSharp && ReferenceEquals(dataset, _dataset) && !ReferenceEquals(generated.Plan, recommendation.Plan))
+                ApplyGeneration(recommendation, generated.Plan, recommendation.MeasurementDetails);
+
+            return generated;
         }
     }
 
@@ -347,7 +356,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         foreach (RecommendationRowViewModel recommendation in Recommendations)
         {
             BenchmarkCacheKey key = new BenchmarkCacheKey(recommendation.RequestedStructure, SelectedWorkload.Kind, SampleCount);
-            recommendation.ApplyBenchmarkState(_benchmarkCache.TryGetValue(key, out BenchmarkCacheEntry? entry) ? entry.Result : null, entry?.Error);
+            recommendation.ApplyState(recommendation.Plan, _benchmarkCache.GetValueOrDefault(key, RecommendationMeasurementDetails.Empty));
         }
 
         UpdateRankings();
@@ -363,8 +372,16 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         new RecommendationRowViewModel(recommendation.Plan, recommendation.StructureType, recommendation.Tier, recommendation.Reason, recommendation.IsDefault, recommendation.FitReason)
         {
             RunBenchmarkCommand = RunBenchmarkCommand,
-            ViewGeneratedCodeCommand = ViewGeneratedCodeCommand
+            ViewGeneratedCodeCommand = ViewGeneratedCodeCommand,
+            AvailabilityChanged = OnAvailabilityChanged
         };
+
+    private void OnAvailabilityChanged()
+    {
+        PublishRows();
+        RunBenchmarkCommand.NotifyCanExecuteChanged();
+        ViewGeneratedCodeCommand.NotifyCanExecuteChanged();
+    }
 
     [SuppressMessage("Correctness", "IDISP001:Dispose created", Justification = "LatestOperation.Complete disposes the request's token source after its work finishes.")]
     private async Task BenchmarkRowsAsync(IReadOnlyList<RecommendationRowViewModel> rows, CancellationToken token)
@@ -414,37 +431,40 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
             return;
 
         CancellationToken token = operation.Token;
-        BenchmarkCacheKey key = new BenchmarkCacheKey(recommendation.RequestedStructure, workload.Kind, settings.SampleCount);
         recommendation.IsBenchmarking = true;
+        RecommendationMeasurementDetails measurement;
+        bool timedOut = false;
 
         try
         {
             BenchmarkResult result = await _benchmarkService.BenchmarkAsync(dataset, recommendation.RequestedStructure, new BenchmarkWorkloadSpec(workload.Kind), settings, token).ConfigureAwait(true);
-            token.ThrowIfCancellationRequested();
-            Publish(new BenchmarkCacheEntry(result, null));
+            measurement = new RecommendationMeasurementDetails(result, null);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             // A timeout depends on the configured limit, which is not part of the cache key.
-            Publish(new BenchmarkCacheEntry(null, exception.Message), exception is not TimeoutException);
+            timedOut = exception is TimeoutException;
+            measurement = new RecommendationMeasurementDetails(null, exception.Message);
         }
         finally
         {
             recommendation.IsBenchmarking = false;
-
-            if (_benchmarkOperations.IsCurrent(operation))
-                UpdateRankings();
         }
 
-        void Publish(BenchmarkCacheEntry entry, bool cache = true)
-        {
-            if (!_benchmarkOperations.IsCurrent(operation))
-                return;
-            if (cache)
-                _benchmarkCache[key] = entry;
-            if (SelectedWorkload.Kind == workload.Kind && SampleCount == settings.SampleCount)
-                recommendation.ApplyBenchmarkState(entry.Result, entry.Error);
-        }
+        token.ThrowIfCancellationRequested();
+        if (!_benchmarkOperations.IsCurrent(operation))
+            return;
+
+        BenchmarkPlanResult plan = measurement.Result?.Plan ?? recommendation.Plan;
+        if (plan.IsApplicable && !timedOut)
+            _benchmarkCache[new BenchmarkCacheKey(recommendation.RequestedStructure, workload.Kind, settings.SampleCount)] = measurement;
+        ApplyGeneration(recommendation, plan, measurement);
+    }
+
+    private void ApplyGeneration(RecommendationRowViewModel recommendation, BenchmarkPlanResult plan, RecommendationMeasurementDetails measurement)
+    {
+        recommendation.ApplyState(plan, plan.IsApplicable ? measurement : RecommendationMeasurementDetails.Empty);
+        UpdateRankings();
     }
 
     private void UpdateRankings()
@@ -490,6 +510,4 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
 
     [StructLayout(LayoutKind.Auto)]
     private readonly record struct BenchmarkCacheKey(StructureType Structure, BenchmarkWorkloadKind Workload, int SampleCount);
-
-    private sealed record BenchmarkCacheEntry(BenchmarkResult? Result, string? Error);
 }
