@@ -437,6 +437,7 @@ public static partial class FastDataGenerator
         NumericAnalysis<TKey> state = analysis ?? new NumericAnalysis<TKey>();
         NumericKeyProperties<TKey> props = state.Properties ??= KeyAnalyzer.GetNumericProperties(keys);
         LogMinMaxValues(logger, props.DataRanges.Min, props.DataRanges.Max);
+        NumericStructures<TKey, TValue> structures = new NumericStructures<TKey, TValue>(keys, props, cfg, EnsureNumericHash);
 
         (StructureType structureType, IStructure<TKey, TValue, IContext> structure, StructureInfo structureInfo, IContext? ctx) = cfg.StructureTypeOverride != StructureType.Auto ? CreateSelectedNumericStructure(cfg.StructureTypeOverride) : CreateBestNumericStructure();
         LogStructureType(logger, structureType.ToString());
@@ -451,8 +452,7 @@ public static partial class FastDataGenerator
 
         (StructureType StructureType, IStructure<TKey, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedNumericStructure(StructureType selType)
         {
-            IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, keys.Span, () => EnsureNumericHash(keys.Span, selType));
-            StructureInfo info = selStruct.GetInfo(keys);
+            (_, IStructure<TKey, TValue, IContext> selStruct, StructureInfo info) = structures.Get(selType);
             ValidateCapabilities(selType, info, requiredCapabilities);
             if (!info.IsSuccess)
                 throw new InvalidOperationException(string.Join(Environment.NewLine, info.Errors));
@@ -470,11 +470,7 @@ public static partial class FastDataGenerator
 
             while (true)
             {
-                StructureType selType = NumericStructures<TKey>.GetBest(keys, hasValues, props.Density, cfg.AllowApproximation, props.DataRanges.Ranges.Count, props.Range,
-                    cfg.StructureSettings.DenseIntegralValueMaxRangeFactor, structureConfig, x => EnsureNumericHash(x.Span));
-
-                IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, keys.Span, () => EnsureNumericHash(keys.Span, selType));
-                StructureInfo info = selStruct.GetInfo(keys);
+                (StructureType selType, IStructure<TKey, TValue, IContext> selStruct, StructureInfo info) = structures.GetBest(hasValues, structureConfig);
 
                 if (info.IsSuccess && (info.Capabilities & requiredCapabilities) == requiredCapabilities)
                 {
@@ -487,14 +483,14 @@ public static partial class FastDataGenerator
             }
         }
 
-        HashData EnsureNumericHash(ReadOnlySpan<TKey> keySpan, StructureType selectedType = StructureType.HashTable)
+        HashData EnsureNumericHash(StructureType selectedType)
         {
             if (!state.Hashes.TryGetValue(selectedType, out NumericHashAnalysis? hash))
             {
                 NumericHashInfo? info = selectedType == StructureType.BloomFilter ? AvalancheNumericHash.Info : null;
                 ulong[] hashCodes = info == null
-                    ? NumericHashing.Compute<TKey, DefaultNumericHash>(keySpan, props.HasZero)
-                    : NumericHashing.Compute<TKey, AvalancheNumericHash>(keySpan, props.HasZero);
+                    ? NumericHashing.Compute<TKey, DefaultNumericHash>(keys.Span, props.HasZero)
+                    : NumericHashing.Compute<TKey, AvalancheNumericHash>(keys.Span, props.HasZero);
 
                 hash = new NumericHashAnalysis(info, info?.Name ?? DefaultNumericHash.GetName(typeof(TKey)), hashCodes);
                 state.AddHash(selectedType, hash);
@@ -503,27 +499,6 @@ public static partial class FastDataGenerator
             return state.GetHashData(hash, cfg);
         }
     }
-
-    private static IStructure<TKey, TValue, IContext> NumericStructureFactory<TKey, TValue>(DataConfig cfg, StructureType type, NumericKeyProperties<TKey> props, ReadOnlySpan<TKey> keys, Func<HashData> getHashData) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => type switch
-    {
-        StructureType.Array => new ArrayStructure<TKey, TValue>(),
-        StructureType.BinarySearch => new BinarySearchStructure<TKey, TValue>(),
-        StructureType.BinarySearchInterpolation => new BinarySearchInterpolationStructure<TKey, TValue>(),
-        StructureType.BitSet => new BitSetStructure<TKey, TValue>(props),
-        StructureType.BloomFilter => new BloomFilterStructure<TKey, TValue>(getHashData()),
-        StructureType.Conditional => new ConditionalStructure<TKey, TValue>(),
-        StructureType.ConstMap => new ConstMapStructure<TKey, TValue>(getHashData()),
-        StructureType.EliasFano => new EliasFanoStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max, cfg.StructureSettings.EliasFanoSkipQuantum),
-        StructureType.HashTable => new HashTableStructure<TKey, TValue>(getHashData(), NumericType<TKey>.IsInteger),
-        StructureType.HashTableCompact => new HashTableCompactStructure<TKey, TValue>(getHashData(), NumericType<TKey>.IsInteger),
-        StructureType.HashTablePerfect => new HashTablePerfectStructure<TKey, TValue>(getHashData(), NumericType<TKey>.IsInteger),
-        StructureType.Hyble => new HybleStructure<TKey, TValue>(getHashData(), false),
-        StructureType.Range => new RangeStructure<TKey, TValue>(props.DataRanges),
-        StructureType.RrrBitVector => new RrrBitVectorStructure<TKey, TValue>(keys, cfg.TypeReductionEnabled),
-        StructureType.SingleValue => new SingleValueStructure<TKey, TValue>(),
-        StructureType.Pgm => new PgmStructure<TKey, TValue>(cfg.StructureSettings.PgmEpsilon, cfg.StructureSettings.PgmEpsilonRecursive),
-        _ => throw new InvalidOperationException($"Unsupported DataStructure {type}")
-    };
 
     private static StructureCapability GetRequiredCapabilities(DataConfig cfg, bool hasValues)
     {

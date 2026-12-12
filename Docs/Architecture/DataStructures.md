@@ -248,9 +248,9 @@ RRR pays 4 class bits per block plus the pointer, and spends offset bits only on
 
 "Spread" keys are placed evenly at random. "Runs" are stretches of consecutive keys separated by gaps, with lengths drawn from the given ranges.
 
-For evenly spread keys, `EliasFano` is the smallest of the three structures up to about 23% density, and `BitSet` from there to about 83%. `RrrBitVector` is the smallest for spread keys above about 83% density, and for runs of keys at every density in the table. Very sparse spread keys are the worst case for RRR: most superblocks hold one key and still cost a class word, a pointer, and an index, so sparse masks are smaller. Small inputs are usually stored as masks, because RRR always pays for the 480-byte table.
+Very sparse spread keys are the worst case for RRR: most superblocks hold one key and still cost a class word, a pointer, and an index, so sparse masks are smaller. Small inputs are usually stored as masks, because RRR always pays for the 480-byte table.
 
-Automatic selection does not compare these sizes across structures. It considers `RrrBitVector` for at least 512 membership-only integral keys, a density of at most 1/64, and a key range below 2^26, ahead of `EliasFano`. Data outside those limits reaches `RrrBitVector` only when it is forced.
+By default, automatic selection considers `RrrBitVector` for at least 512 membership-only integral keys, a density of at most 1/64, and a key range below 2^26. When the chosen layout is sparse, RRR or masks, and `EliasFano` is smaller, `EliasFano` is chosen. Explicit structure requests bypass this comparison.
 
 ## SingleValue
 

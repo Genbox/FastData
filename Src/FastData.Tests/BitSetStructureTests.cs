@@ -64,11 +64,10 @@ public class BitSetStructureTests
     {
         ReadOnlyMemory<int> keys = (int[])[0, 1, 10];
 
-        StructureType selected = NumericStructures<int>.GetBest(keys, true, KeyAnalyzer.GetNumericProperties(keys).Density,
-            false, 2, 10, 2f, StructureConfig.Default,
+        NumericStructures<int, int> structures = new NumericStructures<int, int>(keys, KeyAnalyzer.GetNumericProperties(keys), new NumericDataConfig(),
             static _ => throw new InvalidOperationException("Hash data should not be needed."));
 
-        Assert.Equal(StructureType.Conditional, selected);
+        Assert.Equal(StructureType.Conditional, structures.GetBest(true, StructureConfig.Default).Type);
     }
 
     [Fact]

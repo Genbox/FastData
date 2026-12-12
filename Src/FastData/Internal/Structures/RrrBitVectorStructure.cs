@@ -26,6 +26,8 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
             _layout = Measure(keys, typeReductionEnabled, allowMasks);
     }
 
+    internal bool IsSparse => _layout.IsSparse;
+
     public StructureInfo GetInfo(ReadOnlyMemory<TKey> keys)
     {
         if (!NumericType<TKey>.IsInteger)

@@ -37,6 +37,19 @@ public class RrrBitVectorSizeTests
                                     """;
 
     [Fact]
+    public void AutomaticSelectionBalancesDirectIndexingAndSparseStorage()
+    {
+        NumericDataConfig config = new NumericDataConfig();
+        int[] spread = Enumerable.Range(0, 7680).Select(static i => i * 1000).ToArray();
+        int[] denseDirectory = Enumerable.Range(0, 7680).Select(static i => i * 65).ToArray();
+        int[] runs = Enumerable.Range(0, 7680).Select(static i => ((i / 60) * 6000) + (i % 60)).ToArray();
+
+        Assert.Equal(StructureType.EliasFano, FastDataGenerator.Analyze(spread, config).Structure);
+        Assert.Equal(StructureType.RrrBitVector, FastDataGenerator.Analyze(denseDirectory, config).Structure);
+        Assert.Equal(StructureType.RrrBitVector, FastDataGenerator.Analyze(runs, config).Structure);
+    }
+
+    [Fact]
     public void BitsPerKeyByDataShape()
     {
         StringBuilder table = new StringBuilder();

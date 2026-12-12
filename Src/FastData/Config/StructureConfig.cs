@@ -24,7 +24,7 @@ public sealed record StructureConfig
         cfg.Limits[StructureType.KeyLength] = [new ValueDensityMinMaxLimit(0.75f, 1)];
         cfg.Limits[StructureType.KeyLengthBuckets] = [new ValueDensityMinMaxLimit(0.2f, 1)];
 
-        // RRR stores one small entry per block, so cap automatic selection before sparse spans produce huge generated tables.
+        // Limit automatic RRR candidates before comparing sparse directory storage with Elias-Fano.
         cfg.Limits[StructureType.RrrBitVector] =
         [
             new ItemCountMinMaxLimit(512, uint.MaxValue),
