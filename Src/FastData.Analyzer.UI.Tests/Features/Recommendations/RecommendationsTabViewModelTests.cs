@@ -38,11 +38,14 @@ public class RecommendationsTabViewModelTests
         await candidateStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
         Assert.True(viewModel.IsPlanning);
         RecommendationRowViewModel first = Assert.Single(viewModel.Recommendations);
+        Assert.True(viewModel.RunBenchmarkCommand.CanExecute(first));
+        Assert.False(viewModel.BenchmarkAllCommand.CanExecute(null));
         viewModel.SelectedRecommendation = first;
         releaseCandidate.TrySetResult();
         await planning;
         Assert.False(viewModel.IsPlanning);
         Assert.True(viewModel.Recommendations.Count > 1);
+        Assert.True(viewModel.BenchmarkAllCommand.CanExecute(null));
         Assert.Same(first, viewModel.SelectedRecommendation);
     }
 

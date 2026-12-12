@@ -67,7 +67,8 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
     public partial bool IsBenchmarking { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlanningProgressText))]
+    [NotifyPropertyChangedFor(nameof(PlanningProgressText), nameof(CanBenchmarkAll))]
+    [NotifyCanExecuteChangedFor(nameof(BenchmarkAllCommand))]
     public partial bool IsPlanning { get; set; }
 
     [ObservableProperty]
@@ -145,7 +146,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
     public bool HasTradeoffData => _tradeoffRows.Length > 0;
     public string NavBadge => RecommendationsView.Count == 0 ? string.Empty : RecommendationsView.Count.ToInvariant("D");
     public bool HasRecommendations => RecommendationsView.Count > 0;
-    public bool CanBenchmarkAll => Recommendations.Count > 0 && !IsBenchmarking;
+    public bool CanBenchmarkAll => !IsPlanning && !IsBenchmarking && Recommendations.Count > 0;
 
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "Exposes the planning task this view model started so tests can await its completion.")]
     internal Task PlanningTask { get; private set; } = Task.CompletedTask;
@@ -339,7 +340,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
     }
 
     [RelayCommand(CanExecute = nameof(CanBenchmarkAll))]
-    private Task BenchmarkAllAsync(CancellationToken token) => BenchmarkRowsAsync(Recommendations, token);
+    private Task BenchmarkAllAsync(CancellationToken token) => CanBenchmarkAll ? BenchmarkRowsAsync(Recommendations, token) : Task.CompletedTask;
 
     [RelayCommand(CanExecute = nameof(IsBenchmarking))]
     private void CancelBenchmark() => _benchmarkOperations.Cancel();
@@ -392,7 +393,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         if (_dataset is not {} dataset || IsBenchmarking)
             return;
 
-        RecommendationWorkloadOption workload = SelectedWorkload;
+        BenchmarkWorkloadSpec workload = new BenchmarkWorkloadSpec(SelectedWorkload.Kind);
         BenchmarkRunSettings settings = new BenchmarkRunSettings(SampleCount: SampleCount, TimeoutSeconds: TimeoutSeconds);
         CancellationTokenSource operation = _benchmarkOperations.Begin(token);
         IsBenchmarking = true;
@@ -425,7 +426,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         }
     }
 
-    private async Task BenchmarkRowAsync(RecommendationRowViewModel recommendation, BenchmarkDataset dataset, RecommendationWorkloadOption workload, BenchmarkRunSettings settings, CancellationTokenSource operation)
+    private async Task BenchmarkRowAsync(RecommendationRowViewModel recommendation, BenchmarkDataset dataset, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationTokenSource operation)
     {
         if (!_benchmarkOperations.IsCurrent(operation))
             return;
@@ -437,7 +438,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
 
         try
         {
-            BenchmarkResult result = await _benchmarkService.BenchmarkAsync(dataset, recommendation.RequestedStructure, new BenchmarkWorkloadSpec(workload.Kind), settings, token).ConfigureAwait(true);
+            BenchmarkResult result = await _benchmarkService.BenchmarkAsync(dataset, recommendation.RequestedStructure, workload, settings, token).ConfigureAwait(true);
             measurement = new RecommendationMeasurementDetails(result, null);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
