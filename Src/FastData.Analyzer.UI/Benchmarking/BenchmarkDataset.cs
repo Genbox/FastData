@@ -68,7 +68,9 @@ internal sealed record BenchmarkDataset(TypeCode DataType, Array Keys)
             _analysis.Add((encoding, allowApproximation), info);
         }
 
-        return FastDataGenerator.Analyze(info, structure);
+        GenerationInfo candidate = FastDataGenerator.Analyze(info, structure);
+        BenchmarkLimits.CheckGeneration(candidate);
+        return candidate;
     }
 
     private GenerationInfo AnalyzeKeys(GeneratorEncoding encoding, bool allowApproximation)
