@@ -31,10 +31,10 @@ public sealed class BenchmarkServiceTests : IDisposable
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 1, 3, 5 });
         bool preparationStarted = false;
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        using BenchmarkService service = new BenchmarkService(_queue, (input, structure, token) =>
+        using BenchmarkService service = new BenchmarkService(_queue, (input, structure, language, token) =>
         {
             CancelDuringPreparation(token);
-            return GeneratedSourceBuilder.Build(input, structure, GeneratedLanguage.CSharp, token);
+            return GeneratedSourceBuilder.Build(input, structure, language, token);
         });
 
         // Planning has no generation hook, so it observes a token canceled before the request is sent.

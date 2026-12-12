@@ -8,8 +8,10 @@ namespace Genbox.FastData.Analyzer.UI.Benchmarking;
 /// <remarks>The generation gate owns no wait handle, so disposal only cancels outstanding work.</remarks>
 [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP002:Dispose member", Justification = "Outstanding requests still release the gate and link the shutdown token after disposal; neither owns unmanaged resources.")]
 [SuppressMessage("Major Code Smell", "S2930:Dispose IDisposables", Justification = "Outstanding requests still link the shutdown token after disposal.")]
-internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDataset, StructureType, CancellationToken, GeneratedFastDataSource>? generate = null) : IBenchmarkService, IDisposable
+internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDataset, StructureType, GeneratedLanguage, CancellationToken, GeneratedFastDataSource>? generate = null) : IBenchmarkService, IDisposable
 {
+    private readonly Func<BenchmarkDataset, StructureType, GeneratedLanguage, CancellationToken, GeneratedFastDataSource> _generate = generate ?? GeneratedSourceBuilder.Build;
+
     // Generators are synchronous. Keep their work off the UI thread and serialize access to template and analysis caches.
     private readonly SemaphoreSlim _generationGate = new SemaphoreSlim(1, 1);
     private readonly CancellationTokenSource _shutdown = new CancellationTokenSource();
@@ -18,9 +20,7 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
         GenerateAsync(linked => dataset.Plan(structure, linked), token);
 
     public Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) =>
-        GenerateAsync(linked => language == GeneratedLanguage.CSharp
-            ? GetOrGenerate(dataset, structure, linked)
-            : GeneratedSourceBuilder.Build(dataset, structure, language, linked), token);
+        GenerateAsync(linked => GetOrGenerate(dataset, structure, language, linked), token);
 
     public async Task<BenchmarkResult> BenchmarkAsync(BenchmarkDataset dataset, StructureType structure, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationToken token = default)
     {
@@ -45,7 +45,7 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
             if (data.UnavailableReason != null)
                 return (dataset.Plan(structure, linked), string.Empty, data);
 
-            GeneratedFastDataSource program = GetOrGenerate(dataset, structure, linked);
+            GeneratedFastDataSource program = GetOrGenerate(dataset, structure, GeneratedLanguage.CSharp, linked);
             return (program.Plan, program.Source, data);
         }, token).ConfigureAwait(false);
 
@@ -85,18 +85,19 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
         }
     }
 
-    private GeneratedFastDataSource GetOrGenerate(BenchmarkDataset dataset, StructureType structure, CancellationToken token)
+    private GeneratedFastDataSource GetOrGenerate(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token)
     {
-        Dictionary<StructureType, GeneratedFastDataSource> programs = dataset.Programs;
-        if (programs.TryGetValue(structure, out GeneratedFastDataSource? generated))
+        if (dataset.Programs.TryGetValue((language, structure), out GeneratedFastDataSource? generated))
             return generated;
 
-        generated = generate != null ? generate(dataset, structure, token) : GeneratedSourceBuilder.Build(dataset, structure, GeneratedLanguage.CSharp, token);
+        generated = _generate(dataset, structure, language, token);
         token.ThrowIfCancellationRequested();
-        programs.Add(structure, generated);
+
+        // Retain failures as well as successful programs. Auto may resolve differently for another target.
+        dataset.Programs.Add((language, structure), generated);
 
         if (generated.Plan.ActualStructureId is {} actualStructure && actualStructure != structure)
-            programs.TryAdd(actualStructure, generated with { Plan = generated.Plan with { RequestedStructureId = actualStructure } });
+            dataset.Programs.TryAdd((language, actualStructure), generated with { Plan = generated.Plan with { RequestedStructureId = actualStructure } });
 
         return generated;
     }

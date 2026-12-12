@@ -23,7 +23,7 @@ internal sealed record BenchmarkDataset(TypeCode DataType, Array Keys)
 
     private readonly Dictionary<(GeneratorEncoding Encoding, bool AllowApproximation), GenerationInfo> _analysis = new Dictionary<(GeneratorEncoding Encoding, bool AllowApproximation), GenerationInfo>();
     private (BenchmarkWorkloadSpec Spec, GeneratedBenchmarkWorkload Data)? _workload;
-    internal Dictionary<StructureType, GeneratedFastDataSource> Programs { get; } = new Dictionary<StructureType, GeneratedFastDataSource>();
+    internal Dictionary<(GeneratedLanguage Language, StructureType Structure), GeneratedFastDataSource> Programs { get; } = new Dictionary<(GeneratedLanguage Language, StructureType Structure), GeneratedFastDataSource>();
 
     internal IReadOnlyList<StructureType> CandidateStructures => DataType == TypeCode.String ? StringCandidates : NumericCandidates;
 
@@ -40,8 +40,8 @@ internal sealed record BenchmarkDataset(TypeCode DataType, Array Keys)
 
     internal BenchmarkPlanResult Plan(StructureType structure, CancellationToken token)
     {
-        if (Programs.TryGetValue(structure, out GeneratedFastDataSource? generated))
-            return generated.Plan with { RequestedStructureId = structure };
+        if (Programs.TryGetValue((GeneratedLanguage.CSharp, structure), out GeneratedFastDataSource? generated))
+            return generated.Plan;
 
         GenerationInfo info;
 
