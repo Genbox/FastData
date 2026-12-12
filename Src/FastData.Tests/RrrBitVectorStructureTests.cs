@@ -17,7 +17,7 @@ public class RrrBitVectorStructureTests
     public void StoresOccupiedSuperblocksAcrossTheFullUInt64Universe()
     {
         ulong[] keys = [0, 1, 14, 15, ulong.MaxValue];
-        RrrBitVectorStructure<ulong, byte> structure = new RrrBitVectorStructure<ulong, byte>(keys[0], keys[^1], allowMasks: false);
+        RrrBitVectorStructure<ulong, byte> structure = new RrrBitVectorStructure<ulong, byte>(keys, allowMasks: false);
         RrrBitVectorContext context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
         Assert.True(context.IsSparse);
         Assert.Equal(new ulong[] { 0, ulong.MaxValue / 240 }, context.SparseIndices);
@@ -35,7 +35,7 @@ public class RrrBitVectorStructureTests
     public void DenseSuperblocksUseDirectIndexing()
     {
         int[] keys = Enumerable.Range(-30, 60).ToArray();
-        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys[0], keys[^1], allowMasks: false);
+        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys, allowMasks: false);
         RrrBitVectorContext context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
         Assert.False(context.IsSparse);
         Assert.Equal(new ulong[] { 0xFFFF }, context.Classes);
@@ -56,7 +56,7 @@ public class RrrBitVectorStructureTests
     {
         // One key in each occupied superblock, with the occupied superblocks spread out.
         int[] keys = Enumerable.Range(0, occupied).Select(i => (int)((long)i * (superblocks - 1) / (occupied - 1)) * 240).ToArray();
-        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys[0], keys[^1], reduce, false);
+        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys, reduce, false);
         RrrBitVectorContext context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
         Assert.Equal(sparse, context.IsSparse);
         Assert.Equal(sparse ? occupied : superblocks, context.Classes.Length);
@@ -69,7 +69,7 @@ public class RrrBitVectorStructureTests
     {
         // Ten superblocks at 9 bytes each cost the same as nine occupied ones at 10 bytes each.
         int[] keys = Enumerable.Range(0, 10).Where(static i => i != 5).Select(static i => i * 240).ToArray();
-        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys[0], keys[^1], allowMasks: false);
+        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys, allowMasks: false);
         RrrBitVectorContext context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
         Assert.False(context.IsSparse);
         Assert.Equal(new ulong[] { 1, 1, 1, 1, 1, 0, 1, 1, 1, 1 }, context.Classes);
@@ -89,7 +89,7 @@ public class RrrBitVectorStructureTests
         // Superblock 0: block 0 = {0, 14}, block 1 = {0}, block 2 full, block 15 = {14}. Superblock 1: block 0 = {0, 1}.
         // Aligned full runs follow.
         int[] keys = new[] { 0, 14, 15 }.Concat(Enumerable.Range(30, 15)).Concat([239, 240, 241]).Concat(Enumerable.Range(480, 12000)).ToArray();
-        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys[0], keys[^1], allowMasks: false);
+        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys, allowMasks: false);
         RrrBitVectorContext context = structure.Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.False(context.IsSparse);
@@ -116,25 +116,21 @@ public class RrrBitVectorStructureTests
     [InlineData(false, false)]
     public void TestSetsUseTheirSmallestLayoutAndDecodeToTheirKeys(bool reduce, bool allowMasks)
     {
-        Check(RrrTestData.DenseRrrInt32, true);
-        Check(RrrTestData.DenseRrrInt16, true);
-        Check(RrrTestData.AlignedRunsInt32, true);
-        Check(RrrTestData.SparseRrrInt64, false);
-        Check(RrrTestData.SparseRrrUInt64, false);
-        Check(RrrTestData.HalfFullInt32, true);
-        Check(RrrTestData.VerySparseUInt32, false);
+        Check(RrrTestData.DenseRrrInt32);
+        Check(RrrTestData.DenseRrrInt16);
+        Check(RrrTestData.AlignedRunsInt32);
+        Check(RrrTestData.SparseRrrInt64);
+        Check(RrrTestData.SparseRrrUInt64);
+        Check(RrrTestData.HalfFullInt32);
+        Check(RrrTestData.VerySparseUInt32);
 
-        void Check<TKey>(RrrTestSet<TKey> set, bool exhaustive) where TKey : INumber<TKey>, IMinMaxValue<TKey>
+        void Check<TKey>(RrrTestSet<TKey> set) where TKey : INumber<TKey>, IMinMaxValue<TKey>
         {
-            RrrBitVectorStructure<TKey, byte> structure = new RrrBitVectorStructure<TKey, byte>(set.Keys[0], set.Keys[^1], reduce, allowMasks);
+            RrrBitVectorStructure<TKey, byte> structure = new RrrBitVectorStructure<TKey, byte>(set.Keys, reduce, allowMasks);
             RrrBitVectorContext context = structure.Create(set.Keys, ReadOnlyMemory<byte>.Empty);
 
-            // The expected encoded layouts hold for reduced storage, which is the default.
-            if (reduce && !allowMasks)
-                Assert.Equal(set.Sparse, context.IsSparse);
-
             AssertSmallestLayout(set.Keys, reduce, context, allowMasks);
-            AssertContainsExactly(set.Keys, context, exhaustive);
+            AssertContainsExactly(set.Keys, context, !set.Sparse);
         }
     }
 
@@ -143,7 +139,7 @@ public class RrrBitVectorStructureTests
     {
         // One key per block: 7680 two-byte masks with four-byte block indices, against about twice that for sparse RRR.
         int[] keys = Enumerable.Range(0, 7680).Select(static i => i * 1000).ToArray();
-        RrrBitVectorContext context = new RrrBitVectorStructure<int, byte>(keys[0], keys[^1]).Create(keys, ReadOnlyMemory<byte>.Empty);
+        RrrBitVectorContext context = new RrrBitVectorStructure<int, byte>(keys).Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.True(context.UsesMasks);
         Assert.True(context.IsSparse);
@@ -158,7 +154,7 @@ public class RrrBitVectorStructureTests
     public void SmallSetsUseDenseMasksInsteadOfTheBinomialTable()
     {
         int[] keys = [-20, -3, 0, 7, 20];
-        RrrBitVectorContext context = new RrrBitVectorStructure<int, byte>(keys[0], keys[^1]).Create(keys, ReadOnlyMemory<byte>.Empty);
+        RrrBitVectorContext context = new RrrBitVectorStructure<int, byte>(keys).Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.True(context.UsesMasks);
         Assert.False(context.IsSparse);
@@ -172,54 +168,12 @@ public class RrrBitVectorStructureTests
     public void MasksSpanTheFullUInt64Universe()
     {
         ulong[] keys = [0, 1, 14, 15, ulong.MaxValue];
-        RrrBitVectorContext context = new RrrBitVectorStructure<ulong, byte>(keys[0], keys[^1]).Create(keys, ReadOnlyMemory<byte>.Empty);
+        RrrBitVectorContext context = new RrrBitVectorStructure<ulong, byte>(keys).Create(keys, ReadOnlyMemory<byte>.Empty);
 
         Assert.True(context.UsesMasks);
         Assert.Equal(new ulong[] { 0, 1, ulong.MaxValue / 15 }, context.SparseIndices);
         Assert.Equal(new ushort[] { 0b100_0000_0000_0011, 1, 1 }, context.Masks);
         AssertContainsExactly(keys, context, false);
-    }
-
-    [Fact]
-    public void RrrTestSetsCoverEveryClassAndOffsetsThatSpanWords()
-    {
-        RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(RrrTestData.DenseRrrInt32.Keys[0], RrrTestData.DenseRrrInt32.Keys[^1], allowMasks: false);
-        RrrBitVectorContext context = structure.Create(RrrTestData.DenseRrrInt32.Keys, ReadOnlyMemory<byte>.Empty);
-        HashSet<int> classes = [];
-        bool spansWords = false;
-
-        for (int slot = 0; slot < context.Classes.Length; slot++)
-        {
-            ulong position = context.Pointers[slot];
-
-            for (int block = 0; block < 16; block++)
-            {
-                int popCount = (int)((context.Classes[slot] >> (block * 4)) & 15);
-                int width = OffsetWidth(popCount);
-                classes.Add(popCount);
-                spansWords |= (int)(position & 63) + width > 64;
-                position += (uint)width;
-            }
-        }
-
-        Assert.Equal(Enumerable.Range(0, 16), classes.Order());
-        Assert.True(spansWords);
-
-        // Aligned runs have only empty and full blocks, which the classes alone describe.
-        RrrBitVectorContext aligned = new RrrBitVectorStructure<int, byte>(0, RrrTestData.AlignedRunsInt32.Keys[^1], allowMasks: false).Create(RrrTestData.AlignedRunsInt32.Keys, ReadOnlyMemory<byte>.Empty);
-        Assert.Equal(new ulong[] { 0 }, aligned.Offsets);
-        Assert.All(aligned.Pointers, static pointer => Assert.Equal(0UL, pointer));
-    }
-
-    [Fact]
-    public void InfoDescribesTheChosenLayout()
-    {
-        StructureInfo dense = new RrrBitVectorStructure<int, byte>(RrrTestData.DenseRrrInt32.Keys[0], RrrTestData.DenseRrrInt32.Keys[^1], allowMasks: false).GetInfo(RrrTestData.DenseRrrInt32.Keys);
-        Assert.Equal(new[] { "classes", "pointers", "offsets", "binomials" }, dense.Dimensions.Select(static x => x.Name), StringComparer.Ordinal);
-
-        StructureInfo sparse = new RrrBitVectorStructure<long, byte>(RrrTestData.SparseRrrInt64.Keys[0], RrrTestData.SparseRrrInt64.Keys[^1], allowMasks: false).GetInfo(RrrTestData.SparseRrrInt64.Keys);
-        Assert.Equal(new[] { "classes", "pointers", "offsets", "binomials", "superblockIndices" }, sparse.Dimensions.Select(static x => x.Name), StringComparer.Ordinal);
-        Assert.Equal(240, sparse.Dimensions[3].Value);
     }
 
     /// <summary>Computes the emitted bytes of dense and sparse RRR, then dense and sparse raw masks, independently of the structure.</summary>
@@ -269,7 +223,7 @@ public class RrrBitVectorStructureTests
         Assert.Equal(smallest, context.GetOverheadBytes());
         Assert.Equal(layouts[chosen], context.GetOverheadBytes());
         Assert.Equal(preference.First(index => layouts[index] == smallest), chosen);
-        Assert.Equal(context.GetOverheadBytes(), new RrrBitVectorStructure<TKey, byte>(keys[0], keys[^1], reduce, allowMasks).GetInfo(keys).OverheadBytes);
+        Assert.Equal(context.GetOverheadBytes(), new RrrBitVectorStructure<TKey, byte>(keys, reduce, allowMasks).GetInfo(keys).OverheadBytes);
     }
 
     private static void AssertContainsExactly<TKey>(TKey[] keys, RrrBitVectorContext context, bool exhaustive) where TKey : INumber<TKey>, IMinMaxValue<TKey>

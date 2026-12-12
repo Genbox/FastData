@@ -451,7 +451,7 @@ public static partial class FastDataGenerator
 
         (StructureType StructureType, IStructure<TKey, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedNumericStructure(StructureType selType)
         {
-            IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, () => EnsureNumericHash(keys.Span, selType));
+            IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, keys.Span, () => EnsureNumericHash(keys.Span, selType));
             StructureInfo info = selStruct.GetInfo(keys);
             ValidateCapabilities(selType, info, requiredCapabilities);
             if (!info.IsSuccess)
@@ -473,7 +473,7 @@ public static partial class FastDataGenerator
                 StructureType selType = NumericStructures<TKey>.GetBest(keys, hasValues, props.Density, cfg.AllowApproximation, props.DataRanges.Ranges.Count, props.Range,
                     cfg.StructureSettings.DenseIntegralValueMaxRangeFactor, structureConfig, x => EnsureNumericHash(x.Span));
 
-                IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, () => EnsureNumericHash(keys.Span, selType));
+                IStructure<TKey, TValue, IContext> selStruct = NumericStructureFactory<TKey, TValue>(cfg, selType, props, keys.Span, () => EnsureNumericHash(keys.Span, selType));
                 StructureInfo info = selStruct.GetInfo(keys);
 
                 if (info.IsSuccess && (info.Capabilities & requiredCapabilities) == requiredCapabilities)
@@ -504,7 +504,7 @@ public static partial class FastDataGenerator
         }
     }
 
-    private static IStructure<TKey, TValue, IContext> NumericStructureFactory<TKey, TValue>(DataConfig cfg, StructureType type, NumericKeyProperties<TKey> props, Func<HashData> getHashData) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => type switch
+    private static IStructure<TKey, TValue, IContext> NumericStructureFactory<TKey, TValue>(DataConfig cfg, StructureType type, NumericKeyProperties<TKey> props, ReadOnlySpan<TKey> keys, Func<HashData> getHashData) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => type switch
     {
         StructureType.Array => new ArrayStructure<TKey, TValue>(),
         StructureType.BinarySearch => new BinarySearchStructure<TKey, TValue>(),
@@ -519,7 +519,7 @@ public static partial class FastDataGenerator
         StructureType.HashTablePerfect => new HashTablePerfectStructure<TKey, TValue>(getHashData(), NumericType<TKey>.IsInteger),
         StructureType.Hyble => new HybleStructure<TKey, TValue>(getHashData(), false),
         StructureType.Range => new RangeStructure<TKey, TValue>(props.DataRanges),
-        StructureType.RrrBitVector => new RrrBitVectorStructure<TKey, TValue>(props.DataRanges.Min, props.DataRanges.Max, cfg.TypeReductionEnabled),
+        StructureType.RrrBitVector => new RrrBitVectorStructure<TKey, TValue>(keys, cfg.TypeReductionEnabled),
         StructureType.SingleValue => new SingleValueStructure<TKey, TValue>(),
         StructureType.Pgm => new PgmStructure<TKey, TValue>(cfg.StructureSettings.PgmEpsilon, cfg.StructureSettings.PgmEpsilonRecursive),
         _ => throw new InvalidOperationException($"Unsupported DataStructure {type}")

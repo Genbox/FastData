@@ -46,7 +46,7 @@ public class RrrBitVectorSizeTests
         {
             long range = (long)keys[^1] - keys[0];
             long[] layouts = RrrBitVectorStructureTests.MeasureLayouts(keys, true);
-            RrrBitVectorContext context = new RrrBitVectorStructure<int, byte>(keys[0], keys[^1]).Create(keys, ReadOnlyMemory<byte>.Empty);
+            RrrBitVectorContext context = new RrrBitVectorStructure<int, byte>(keys).Create(keys, ReadOnlyMemory<byte>.Empty);
             int emitted = (context.UsesMasks ? 2 : 0) + (context.IsSparse ? 1 : 0);
             Assert.Equal(layouts[emitted], context.GetOverheadBytes());
             Assert.Equal(layouts.Min(), context.GetOverheadBytes());
