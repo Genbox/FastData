@@ -28,12 +28,12 @@ internal sealed record BenchmarkDataset(TypeCode DataType, Array Keys)
     internal IReadOnlyList<StructureType> CandidateStructures => DataType == TypeCode.String ? StringCandidates : NumericCandidates;
 
     // All candidates in a batch read the same queries. Retain at most the latest workload for this dataset.
-    internal GeneratedBenchmarkWorkload GetWorkload(BenchmarkWorkloadSpec spec)
+    internal GeneratedBenchmarkWorkload GetWorkload(BenchmarkWorkloadSpec spec, CancellationToken token)
     {
         if (_workload is {} cached && cached.Spec == spec)
             return cached.Data;
 
-        GeneratedBenchmarkWorkload data = BenchmarkWorkloadGenerator.Generate(this, spec);
+        GeneratedBenchmarkWorkload data = BenchmarkWorkloadGenerator.Generate(this, spec, token);
         _workload = (spec, data);
         return data;
     }

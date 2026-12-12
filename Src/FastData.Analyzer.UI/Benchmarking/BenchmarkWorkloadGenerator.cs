@@ -2,15 +2,17 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Genbox.FastData.Analyzer.UI.Analysis;
+using Genbox.FastData.Library.Analysis.Helpers;
 
 namespace Genbox.FastData.Analyzer.UI.Benchmarking;
 
 internal static class BenchmarkWorkloadGenerator
 {
-    public static GeneratedBenchmarkWorkload Generate(BenchmarkDataset dataset, BenchmarkWorkloadSpec workload)
+    public static GeneratedBenchmarkWorkload Generate(BenchmarkDataset dataset, BenchmarkWorkloadSpec workload, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         Array keys = dataset.Keys;
-        DeterministicRandom random = new DeterministicRandom(workload.Seed);
+        DeterministicRandom random = new DeterministicRandom(workload.Seed, token);
 
         // The keys are sorted, so the integer and floating-point samplers read their bounds from the ends.
         return dataset.DataType switch
@@ -23,9 +25,9 @@ internal static class BenchmarkWorkloadGenerator
             TypeCode.UInt32 => GenerateCore((uint[])keys, dataset.DataType, workload, random, CreateMissingInteger, CreateRandomInteger),
             TypeCode.Int64 => GenerateCore((long[])keys, dataset.DataType, workload, random, CreateMissingInteger, CreateRandomInteger),
             TypeCode.UInt64 => GenerateCore((ulong[])keys, dataset.DataType, workload, random, CreateMissingInteger, CreateRandomInteger),
-            TypeCode.Single => GenerateCore((float[])keys, dataset.DataType, workload, random, static (values, count, _) => CreateMissingFloatingPoint(values, count, static bits => BitConverter.Int32BitsToSingle(unchecked((int)bits))), CreateRandomFloatingPoint),
-            TypeCode.Double => GenerateCore((double[])keys, dataset.DataType, workload, random, static (values, count, _) => CreateMissingFloatingPoint(values, count, static bits => BitConverter.Int64BitsToDouble(unchecked((long)bits))), CreateRandomFloatingPoint),
-            TypeCode.String => GenerateCore((string[])keys, dataset.DataType, workload, random, static (values, count, _) => CreateMissingString(values, count), CreateRandomString),
+            TypeCode.Single => GenerateCore((float[])keys, dataset.DataType, workload, random, CreateMissingFloatingPoint, CreateRandomFloatingPoint),
+            TypeCode.Double => GenerateCore((double[])keys, dataset.DataType, workload, random, CreateMissingFloatingPoint, CreateRandomFloatingPoint),
+            TypeCode.String => GenerateCore((string[])keys, dataset.DataType, workload, random, CreateMissingString, CreateRandomString),
             _ => throw new InvalidDataException($"Unsupported benchmark data type '{dataset.DataType}'.")
         };
     }
@@ -34,7 +36,7 @@ internal static class BenchmarkWorkloadGenerator
                                                               TypeCode dataType,
                                                               BenchmarkWorkloadSpec workload,
                                                               DeterministicRandom random,
-                                                              Func<T[], int, DeterministicRandom, T[]> createMissing,
+                                                              Func<T[], int, DeterministicRandom, (T[] Values, int Outside)> createMissing,
                                                               Func<T[], int, DeterministicRandom, T[]> createRandom) where T : notnull
     {
         switch (workload.Kind)
@@ -48,13 +50,13 @@ internal static class BenchmarkWorkloadGenerator
             }
             case BenchmarkWorkloadKind.Missing:
             {
-                T[] queries = createMissing(keys, workload.QueryCount ?? keys.Length, random);
+                (T[] queries, int outside) = createMissing(keys, workload.QueryCount ?? keys.Length, random);
 
                 if (queries.Length == 0)
                     return GeneratedBenchmarkWorkload.Unavailable($"No missing values exist in the finite {dataType} domain.");
 
                 Shuffle(queries, random);
-                return GeneratedBenchmarkWorkload.Available(queries, new bool[queries.Length]);
+                return GeneratedBenchmarkWorkload.Available(queries, new bool[queries.Length], outside);
             }
             case BenchmarkWorkloadKind.Mixed:
                 return CreateMixed(keys, dataType, workload, random, createMissing);
@@ -62,11 +64,14 @@ internal static class BenchmarkWorkloadGenerator
             {
                 int queryCount = workload.QueryCount ?? BenchmarkLimits.DefaultQueryCount;
                 T[] queries = createRandom(keys, queryCount, random);
-                HashSet<T> existing = new HashSet<T>(keys);
+                HashSet<T> existing = IndexKeys(keys, random.Token);
                 bool[] expected = new bool[queries.Length];
 
                 for (int i = 0; i < queries.Length; i++)
+                {
+                    CancellationHelper.ThrowIfCancellationRequested(i, random.Token);
                     expected[i] = existing.Contains(queries[i]);
+                }
 
                 return GeneratedBenchmarkWorkload.Available(queries, expected);
             }
@@ -79,7 +84,7 @@ internal static class BenchmarkWorkloadGenerator
                                                              TypeCode dataType,
                                                              BenchmarkWorkloadSpec workload,
                                                              DeterministicRandom random,
-                                                             Func<T[], int, DeterministicRandom, T[]> createMissing) where T : notnull
+                                                             Func<T[], int, DeterministicRandom, (T[] Values, int Outside)> createMissing) where T : notnull
     {
         int queryCount = workload.QueryCount ?? BenchmarkLimits.DefaultQueryCount;
         int hitCount = (int)Math.Round(queryCount * workload.HitRatio, MidpointRounding.AwayFromZero);
@@ -87,10 +92,11 @@ internal static class BenchmarkWorkloadGenerator
         int missCount = queryCount - hitCount;
         T[] hits = CreateExistingSample(keys, hitCount, random);
         T[] misses = [];
+        int outside = 0;
 
         if (missCount > 0)
         {
-            misses = createMissing(keys, missCount, random);
+            (misses, outside) = createMissing(keys, missCount, random);
 
             if (misses.Length == 0)
                 return GeneratedBenchmarkWorkload.Unavailable($"No missing values exist in the finite {dataType} domain.");
@@ -101,8 +107,8 @@ internal static class BenchmarkWorkloadGenerator
         hits.CopyTo(queries, 0);
         expected.AsSpan(0, hitCount).Fill(true);
         misses.CopyTo(queries, hitCount);
-        ShuffleTogether(queries, expected, random);
-        return GeneratedBenchmarkWorkload.Available(queries, expected);
+        Shuffle(queries, random, expected);
+        return GeneratedBenchmarkWorkload.Available(queries, expected, outside);
     }
 
     private static T[] CreateExistingSample<T>(T[] keys, int count, DeterministicRandom random)
@@ -115,22 +121,15 @@ internal static class BenchmarkWorkloadGenerator
         return queries;
     }
 
-    private static void Shuffle<T>(T[] values, DeterministicRandom random)
+    private static void Shuffle<T>(T[] values, DeterministicRandom random, bool[]? expected = null)
     {
         for (int i = values.Length - 1; i > 0; i--)
         {
             int index = random.NextInt(i + 1);
             (values[i], values[index]) = (values[index], values[i]);
-        }
-    }
 
-    private static void ShuffleTogether<T>(T[] values, bool[] expected, DeterministicRandom random)
-    {
-        for (int i = values.Length - 1; i > 0; i--)
-        {
-            int index = random.NextInt(i + 1);
-            (values[i], values[index]) = (values[index], values[i]);
-            (expected[i], expected[index]) = (expected[index], expected[i]);
+            if (expected != null)
+                (expected[i], expected[index]) = (expected[index], expected[i]);
         }
     }
 
@@ -139,22 +138,21 @@ internal static class BenchmarkWorkloadGenerator
 
     private static T FromOrdered<T>(ulong value) where T : IBinaryInteger<T>, IMinMaxValue<T> => T.CreateTruncating(Int128.CreateTruncating(value) + Int128.CreateTruncating(T.MinValue));
 
-    private static T[] CreateMissingInteger<T>(T[] keys, int count, DeterministicRandom random) where T : IBinaryInteger<T>, IMinMaxValue<T>
+    private static (T[] Values, int Outside) CreateMissingInteger<T>(T[] keys, int count, DeterministicRandom random) where T : IBinaryInteger<T>, IMinMaxValue<T>
     {
         ulong domainMaximum = ToOrdered(T.MaxValue);
-        ulong[] ordered = new ulong[keys.Length];
-
-        for (int i = 0; i < keys.Length; i++)
-            ordered[i] = ToOrdered(keys[i]);
+        ulong minimum = ToOrdered(keys[0]);
+        ulong maximum = ToOrdered(keys[^1]);
 
         List<MissingRange> interior = new List<MissingRange>();
         List<MissingRange> exterior = new List<MissingRange>(2);
         ulong interiorCount = 0;
 
-        for (int i = 1; i < ordered.Length; i++)
+        for (int i = 1; i < keys.Length; i++)
         {
-            ulong start = ordered[i - 1] + 1;
-            ulong width = ordered[i] - start;
+            CancellationHelper.ThrowIfCancellationRequested(i, random.Token);
+            ulong start = ToOrdered(keys[i - 1]) + 1;
+            ulong width = ToOrdered(keys[i]) - start;
             if (width == 0)
                 continue;
 
@@ -162,18 +160,18 @@ internal static class BenchmarkWorkloadGenerator
             interior.Add(new MissingRange(start, interiorCount));
         }
 
-        ulong exteriorCount = ordered[0];
+        ulong exteriorCount = minimum;
         if (exteriorCount > 0)
             exterior.Add(new MissingRange(0, exteriorCount));
 
-        if (ordered[^1] < domainMaximum)
+        if (maximum < domainMaximum)
         {
-            exteriorCount += domainMaximum - ordered[^1];
-            exterior.Add(new MissingRange(ordered[^1] + 1, exteriorCount));
+            exteriorCount += domainMaximum - maximum;
+            exterior.Add(new MissingRange(maximum + 1, exteriorCount));
         }
 
         if (interiorCount == 0 && exteriorCount == 0)
-            return [];
+            return ([], 0);
 
         // Give in-range holes half the misses when possible, rather than benchmarking only range early exits.
         // Sample with replacement within each region, including when only one missing value remains.
@@ -188,7 +186,7 @@ internal static class BenchmarkWorkloadGenerator
         T[] missing = new T[count];
         SampleMissingRanges(interior, missing.AsSpan(0, insideCount), random);
         SampleMissingRanges(exterior, missing.AsSpan(insideCount), random);
-        return missing;
+        return (missing, count - insideCount);
     }
 
     private static void SampleMissingRanges<T>(List<MissingRange> ranges, Span<T> destination, DeterministicRandom random) where T : IBinaryInteger<T>, IMinMaxValue<T>
@@ -218,43 +216,38 @@ internal static class BenchmarkWorkloadGenerator
         }
     }
 
-    private static T[] CreateMissingFloatingPoint<T>(T[] keys, int count, Func<ulong, T> fromBits) where T : IFloatingPointIeee754<T>
+    private static (T[] Values, int Outside) CreateMissingFloatingPoint<T>(T[] keys, int count, DeterministicRandom random) where T : IFloatingPointIeee754<T>
     {
-        HashSet<T> existing = new HashSet<T>(keys);
-        T[] missing = new T[count];
-        ulong bits = 1;
-
-        for (int i = 0; i < missing.Length; i++)
+        // An open interval can be empty in the target precision. Select only gaps containing a representable value.
+        List<int> gaps = [];
+        for (int i = 1; i < keys.Length; i++)
         {
-            T candidate;
-            do
-                candidate = fromBits(bits++);
-            while (!T.IsFinite(candidate) || existing.Contains(candidate));
-
-            missing[i] = candidate;
+            CancellationHelper.ThrowIfCancellationRequested(i, random.Token);
+            if (T.BitIncrement(keys[i - 1]) < keys[i])
+                gaps.Add(i);
         }
 
-        return missing;
+        T[] missing = new T[count];
+        if (gaps.Count == 0)
+        {
+            T below = T.BitDecrement(keys[0]);
+            Array.Fill(missing, T.IsFinite(below) ? below : T.BitIncrement(keys[^1]));
+            return (missing, count);
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            int right = gaps[random.NextInt(gaps.Count)];
+            missing[i] = Interpolate(T.BitIncrement(keys[right - 1]), T.BitDecrement(keys[right]), random.NextDouble());
+        }
+
+        return (missing, 0);
     }
 
-    private static string[] CreateMissingString(string[] keys, int count)
+    private static T Interpolate<T>(T lower, T upper, double ratio) where T : IFloatingPointIeee754<T>
     {
-        HashSet<string> existing = new HashSet<string>(keys, StringComparer.Ordinal);
-        string[] missing = new string[count];
-        ulong suffix = 0;
-
-        for (int i = 0; i < missing.Length; i++)
-        {
-            string candidate;
-
-            do
-                candidate = "__fastdata_missing_" + suffix++.ToInvariant("x16");
-            while (!existing.Add(candidate));
-
-            missing[i] = candidate;
-        }
-
-        return missing;
+        double value = ((1 - ratio) * double.CreateChecked(lower)) + (ratio * double.CreateChecked(upper));
+        return T.Clamp(T.CreateTruncating(value), lower, upper);
     }
 
     private static T[] CreateRandomInteger<T>(T[] keys, int count, DeterministicRandom random) where T : IBinaryInteger<T>, IMinMaxValue<T>
@@ -276,82 +269,145 @@ internal static class BenchmarkWorkloadGenerator
 
     private static T[] CreateRandomFloatingPoint<T>(T[] keys, int count, DeterministicRandom random) where T : IFloatingPointIeee754<T>
     {
-        double minimum = double.CreateChecked(keys.Min()!);
-        double maximum = double.CreateChecked(keys.Max()!);
         T[] values = new T[count];
-
-        for (int i = 0; i < values.Length; i++)
-        {
-            double ratio = random.NextDouble();
-            T candidate = T.CreateTruncating(((1 - ratio) * minimum) + (ratio * maximum));
-            values[i] = T.IsFinite(candidate) ? candidate : T.CreateTruncating(minimum);
-        }
+        for (int i = 0; i < count; i++)
+            values[i] = Interpolate(keys[0], keys[^1], random.NextDouble());
 
         return values;
     }
 
-    private static string[] CreateRandomString(string[] keys, int count, DeterministicRandom random)
+    private static HashSet<T> IndexKeys<T>(T[] keys, CancellationToken token) where T : notnull
     {
-        int[] scalarLengths = new int[keys.Length];
-        List<Rune> observedScalars = new List<Rune>();
-        int maximumScalarWidth = 1;
-
-        for (int keyIndex = 0; keyIndex < keys.Length; keyIndex++)
+        HashSet<T> index = new HashSet<T>(keys.Length);
+        for (int i = 0; i < keys.Length; i++)
         {
-            using StringRuneEnumerator scalars = keys[keyIndex].EnumerateRunes();
+            CancellationHelper.ThrowIfCancellationRequested(i, token);
+            index.Add(keys[i]);
+        }
 
-            foreach (Rune scalar in scalars)
+        return index;
+    }
+
+    private static string[] CreateRandomString(string[] keys, int count, DeterministicRandom random) =>
+        SampleStrings(keys, count, random, null).Values;
+
+    private static (string[] Values, int Outside) CreateMissingString(string[] keys, int count, DeterministicRandom random) =>
+        SampleStrings(keys, count, random, IndexKeys(keys, random.Token));
+
+    private static (string[] Values, int Outside) SampleStrings(string[] keys, int count, DeterministicRandom random, HashSet<string>? exclude)
+    {
+        HashSet<Rune> alphabet = [];
+        // Track the latest valid miss for each observed UTF-16 length.
+        Dictionary<int, string?> missesByLength = new Dictionary<int, string?>();
+        foreach (string key in keys)
+        {
+            random.Token.ThrowIfCancellationRequested();
+            missesByLength.TryAdd(key.Length, null);
+            int index = 0;
+            foreach (Rune scalar in key.AsSpan().EnumerateRunes())
             {
-                observedScalars.Add(scalar);
-                scalarLengths[keyIndex]++;
-                maximumScalarWidth = Math.Max(maximumScalarWidth, scalar.Utf16SequenceLength);
+                CancellationHelper.ThrowIfCancellationRequested(index++, random.Token);
+                alphabet.Add(scalar);
             }
         }
 
-        // Select lengths first so the complete query payload is admitted before allocating any query strings.
-        // A scalar can occupy two UTF-16 units even when it was sampled from a shorter source key.
-        int[] queryLengths = new int[count];
-        int maximumQueryLength = 0;
-        long characterCount = 0;
-
-        for (int i = 0; i < queryLengths.Length; i++)
-        {
-            int scalarCount = scalarLengths[random.NextInt(scalarLengths.Length)];
-            queryLengths[i] = scalarCount;
-            maximumQueryLength = Math.Max(maximumQueryLength, scalarCount);
-            characterCount += (long)scalarCount * maximumScalarWidth;
-
-            if (characterCount > BenchmarkLimits.MaximumGeneratedQueryByteCount / sizeof(char))
-                throw new InvalidDataException($"The generated string queries exceed the conservative {BenchmarkLimits.MaximumGeneratedQueryByteCount:N0}-byte UTF-16 payload limit. Reduce the query count or key lengths.");
-        }
-
+        // Match each scalar's UTF-16 width, so even supplementary characters preserve the template's length.
+        Rune[] narrow = alphabet.Where(static rune => rune.IsBmp).ToArray();
+        Rune[] wide = alphabet.Where(static rune => !rune.IsBmp).ToArray();
         string[] values = new string[count];
-        char[] buffer = new char[maximumQueryLength * maximumScalarWidth];
+        long characters = 0;
+        int outside = 0;
+        string? fallback = null;
+        char[] buffer = [];
 
-        for (int i = 0; i < values.Length; i++)
+        for (int i = 0; i < count; i++)
         {
-            int length = 0;
+            string template = keys[random.NextInt(keys.Length)];
+            CheckPayload(characters + template.Length);
 
-            for (int scalarIndex = 0; scalarIndex < queryLengths[i]; scalarIndex++)
-                length += observedScalars[random.NextInt(observedScalars.Count)].EncodeToUtf16(buffer.AsSpan(length));
+            if (buffer.Length < template.Length)
+                buffer = new char[template.Length];
 
-            values[i] = new string(buffer, 0, length);
+            // Mutate one scalar first to exercise shared prefixes and length guards. Broaden the search for dense sets.
+            string? query = null;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                if (exclude != null && attempt < 4 && template.Length > 0)
+                {
+                    template.AsSpan().CopyTo(buffer);
+                    int position = random.NextInt(template.Length);
+                    if (char.IsLowSurrogate(template[position]))
+                        position--;
+                    Replace(position);
+                }
+                else
+                {
+                    for (int position = 0; position < template.Length;)
+                        position += Replace(position);
+                }
+
+                string candidate = new string(buffer, 0, template.Length);
+                if (exclude == null || !exclude.Contains(candidate))
+                {
+                    query = candidate;
+                    break;
+                }
+            }
+
+            if (query != null)
+                missesByLength[template.Length] = query;
+            else if (missesByLength[template.Length] is {} previous)
+                query = previous;
+            else
+            {
+                // A saturated alphabet may leave no absent string of the chosen length.
+                fallback ??= OutsideLength();
+                query = fallback;
+                CheckPayload(characters + query.Length);
+                outside++;
+            }
+
+            characters += query.Length;
+            values[i] = query;
+
+            int Replace(int position)
+            {
+                Rune[] choices = char.IsHighSurrogate(template[position]) ? wide : narrow;
+                return choices[random.NextInt(choices.Length)].EncodeToUtf16(buffer.AsSpan(position));
+            }
         }
 
-        return values;
+        return (values, outside);
+
+        static void CheckPayload(long characters)
+        {
+            if (characters > BenchmarkLimits.MaximumGeneratedQueryByteCount / sizeof(char))
+                throw new InvalidDataException($"The generated string queries exceed the {BenchmarkLimits.MaximumGeneratedQueryByteCount.ToInvariant("N0")}-byte UTF-16 payload limit. Reduce the query count or key lengths.");
+        }
+
+        string OutsideLength()
+        {
+            int length = 1;
+            while (missesByLength.ContainsKey(length))
+                length++;
+            return new string('_', length);
+        }
     }
 
     [StructLayout(LayoutKind.Auto)]
     private readonly record struct MissingRange(ulong Start, ulong CumulativeCount);
 
-    private sealed class DeterministicRandom(ulong seed)
+    private sealed class DeterministicRandom(ulong seed, CancellationToken token)
     {
         private ulong _state = seed;
+        private int _draw;
+        public CancellationToken Token { get; } = token;
 
         public ulong NextUInt64()
         {
             unchecked
             {
+                CancellationHelper.ThrowIfCancellationRequested(_draw++, Token);
                 _state += 0x9E37_79B9_7F4A_7C15UL;
                 ulong value = _state;
                 value = (value ^ (value >> 30)) * 0xBF58_476D_1CE4_E5B9UL;

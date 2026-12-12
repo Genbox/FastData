@@ -14,7 +14,7 @@ public class BenchmarkWorkloadGeneratorTests
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 100, 200, 300 });
         BenchmarkWorkloadKind kind = Enum.Parse<BenchmarkWorkloadKind>(workloadName, false);
-        GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(kind, 64, Seed: 123));
+        GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(kind, 64, Seed: 123), TestContext.Current.CancellationToken);
 
         int[] queries = Assert.IsType<int[]>(result.Queries);
         int[] misses = queries.Where((_, index) => !result.ExpectedHits[index]).ToArray();
@@ -27,7 +27,7 @@ public class BenchmarkWorkloadGeneratorTests
     public void IntegerMisses_UseOnlyExteriorValuesForDenseObservedRange()
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 100, 101, 102 });
-        GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Missing, 64));
+        GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Missing, 64), TestContext.Current.CancellationToken);
 
         Assert.All(Assert.IsType<int[]>(result.Queries), static value => Assert.True(value < 100 || value > 102));
     }
@@ -37,7 +37,7 @@ public class BenchmarkWorkloadGeneratorTests
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 1, 3 });
 
-        GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Random, 257, Seed: 456));
+        GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Random, 257, Seed: 456), TestContext.Current.CancellationToken);
 
         int[] queries = Assert.IsType<int[]>(result.Queries);
         Assert.All(queries, value => Assert.InRange(value, 1, 3));
@@ -54,7 +54,7 @@ public class BenchmarkWorkloadGeneratorTests
         BenchmarkDataset dataset = CreateInt32Dataset();
         BenchmarkWorkloadKind kind = Enum.Parse<BenchmarkWorkloadKind>(workloadName, false);
 
-        GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(kind, Seed: 123));
+        GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(kind, Seed: 123), TestContext.Current.CancellationToken);
 
         Assert.Equal(BenchmarkLimits.DefaultQueryCount, result.Queries!.Length);
     }
@@ -65,8 +65,8 @@ public class BenchmarkWorkloadGeneratorTests
         BenchmarkDataset dataset = CreateInt32Dataset();
         BenchmarkWorkloadSpec spec = new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Mixed, 101, 0.4, 987_654_321);
 
-        GeneratedBenchmarkWorkload first = BenchmarkWorkloadGenerator.Generate(dataset, spec);
-        GeneratedBenchmarkWorkload second = BenchmarkWorkloadGenerator.Generate(dataset, spec);
+        GeneratedBenchmarkWorkload first = BenchmarkWorkloadGenerator.Generate(dataset, spec, TestContext.Current.CancellationToken);
+        GeneratedBenchmarkWorkload second = BenchmarkWorkloadGenerator.Generate(dataset, spec, TestContext.Current.CancellationToken);
 
         Assert.Equal(Assert.IsType<int[]>(first.Queries), Assert.IsType<int[]>(second.Queries));
         Assert.Equal(first.ExpectedHits, second.ExpectedHits);
@@ -77,7 +77,7 @@ public class BenchmarkWorkloadGeneratorTests
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.String, new[] { "aðŸ˜€", "Î²ðŸš€z" });
 
-        GeneratedBenchmarkWorkload random = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Random, 128, Seed: 42));
+        GeneratedBenchmarkWorkload random = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Random, 128, Seed: 42), TestContext.Current.CancellationToken);
 
         Assert.All(Assert.IsType<string[]>(random.Queries), static value =>
         {
@@ -114,7 +114,7 @@ public class BenchmarkWorkloadGeneratorTests
         {
             foreach (BenchmarkWorkloadKind kind in Enum.GetValues<BenchmarkWorkloadKind>())
             {
-                GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(kind, 8, Seed: 123));
+                GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(kind, 8, Seed: 123), TestContext.Current.CancellationToken);
                 Assert.True(result.UnavailableReason == null, dataset.DataType.ToString());
                 AssertExpectedHitsMatchMembership(dataset, result);
                 Assert.Equal(kind == BenchmarkWorkloadKind.Existing ? dataset.Keys.Length : 8, result.Queries!.Length);

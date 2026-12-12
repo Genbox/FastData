@@ -38,6 +38,7 @@ internal sealed record RecommendationMeasurementDetails
             [
                 new SummaryStatViewModel("Queries", QueryCountText, "Number of queries in one pass through the workload."),
                 new SummaryStatViewModel("Hit ratio", WorkloadHitRatioText),
+                new SummaryStatViewModel("Outside-domain misses", FormatCount(result?.OutsideDomainMissCount), "Absent queries outside the observed numeric range or string lengths and alphabet. Early exits can reject these before probing the structure."),
                 new SummaryStatViewModel("False positives", FormatCount(execution?.FalsePositiveCount))
             ])
         ];

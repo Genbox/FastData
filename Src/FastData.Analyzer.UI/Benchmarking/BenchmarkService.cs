@@ -26,7 +26,7 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
     {
         (BenchmarkPlanResult plan, string source, GeneratedBenchmarkWorkload queries) = await GenerateAsync(linked =>
         {
-            GeneratedBenchmarkWorkload data = dataset.GetWorkload(workload);
+            GeneratedBenchmarkWorkload data = dataset.GetWorkload(workload, linked);
             if (data.UnavailableReason != null)
                 return (dataset.Plan(structure), string.Empty, data);
 
@@ -42,7 +42,7 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
             plan.IsApproximate, settings);
         using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(token, _shutdown.Token);
         BenchmarkExecutionResult result = await runner.ExecuteAsync(execution, linked.Token).ConfigureAwait(false);
-        return new BenchmarkResult(plan, workload.Kind, queries.HitCount, result);
+        return new BenchmarkResult(plan, workload.Kind, queries.HitCount, result) { OutsideDomainMissCount = queries.OutsideDomainMissCount };
     }
 
     public void Dispose() => _shutdown.Cancel();

@@ -17,7 +17,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
     private static readonly RecommendationWorkloadOption[] _workloadOptions =
     [
         new RecommendationWorkloadOption("Existing", "Queries every unique imported key once in shuffled order; all queries are hits.") { Kind = BenchmarkWorkloadKind.Existing },
-        new RecommendationWorkloadOption("Missing", "Queries proven-absent values. Integer misses split evenly between in-range holes and outside the observed range when both exist, sampling with replacement.") { Kind = BenchmarkWorkloadKind.Missing },
+        new RecommendationWorkloadOption("Missing", "Queries proven-absent values. Integer misses split evenly between interior and exterior gaps when possible. Floating-point and string misses favor observed ranges, lengths and characters.") { Kind = BenchmarkWorkloadKind.Missing },
         new RecommendationWorkloadOption("Mixed", $"Uses {BenchmarkLimits.DefaultQueryCount.ToInvariant("N0")} deterministic queries split 50/50 between existing and proven-missing values.") { Kind = BenchmarkWorkloadKind.Mixed },
         new RecommendationWorkloadOption("Random", $"Uses {BenchmarkLimits.DefaultQueryCount.ToInvariant("N0")} deterministic values from the observed numeric range or observed string lengths and character set; the natural hit ratio is reported.") { Kind = BenchmarkWorkloadKind.Random }
     ];
