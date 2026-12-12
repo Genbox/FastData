@@ -15,7 +15,7 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
     private readonly CancellationTokenSource _shutdown = new CancellationTokenSource();
 
     public Task<BenchmarkPlanResult> PlanAsync(BenchmarkDataset dataset, StructureType structure, CancellationToken token = default) =>
-        GenerateAsync(() => dataset.Plan(structure), token);
+        GenerateAsync(_ => dataset.Plan(structure), token);
 
     public Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) =>
         GenerateAsync(linked => language == GeneratedLanguage.CSharp
@@ -24,7 +24,22 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
 
     public async Task<BenchmarkResult> BenchmarkAsync(BenchmarkDataset dataset, StructureType structure, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationToken token = default)
     {
-        (BenchmarkPlanResult plan, string source, GeneratedBenchmarkWorkload queries) = await GenerateAsync(linked =>
+        using CancellationTokenSource request = CancellationTokenSource.CreateLinkedTokenSource(token, _shutdown.Token);
+        request.CancelAfter(settings.Timeout);
+
+        try
+        {
+            return await RunBenchmarkAsync(dataset, structure, workload, settings, request.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException exception) when (request.IsCancellationRequested && !token.IsCancellationRequested && !_shutdown.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The benchmark exceeded the {settings.TimeoutSeconds}-second timeout including preparation.", exception);
+        }
+    }
+
+    private async Task<BenchmarkResult> RunBenchmarkAsync(BenchmarkDataset dataset, StructureType structure, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationToken token)
+    {
+        (BenchmarkPlanResult plan, string source, GeneratedBenchmarkWorkload queries) = await WithGenerationGateAsync(linked =>
         {
             GeneratedBenchmarkWorkload data = dataset.GetWorkload(workload, linked);
             if (data.UnavailableReason != null)
@@ -34,29 +49,33 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
             return (program.Plan, program.Source, data);
         }, token).ConfigureAwait(false);
 
+        token.ThrowIfCancellationRequested();
         if (!plan.IsApplicable || queries.UnavailableReason != null)
             return new BenchmarkResult(plan, workload.Kind, 0, null, plan.InapplicableReason ?? queries.UnavailableReason);
 
         // The IR backends inline the hash into the lookup, so there is no standalone hash method to time separately.
         BenchmarkExecutionRequest execution = new BenchmarkExecutionRequest(source, GeneratedSourceBuilder.LookupTypeName, queries.Queries!, queries.ExpectedHits,
             plan.IsApproximate, settings);
-        using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(token, _shutdown.Token);
-        BenchmarkExecutionResult result = await runner.ExecuteAsync(execution, linked.Token).ConfigureAwait(false);
+        BenchmarkExecutionResult result = await runner.ExecuteAsync(execution, token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
         return new BenchmarkResult(plan, workload.Kind, queries.HitCount, result) { OutsideDomainMissCount = queries.OutsideDomainMissCount };
     }
 
     public void Dispose() => _shutdown.Cancel();
 
-    private Task<T> GenerateAsync<T>(Func<T> work, CancellationToken token) => GenerateAsync(_ => work(), token);
-
     private async Task<T> GenerateAsync<T>(Func<CancellationToken, T> work, CancellationToken token)
     {
         using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(token, _shutdown.Token);
-        await _generationGate.WaitAsync(linked.Token).ConfigureAwait(false);
+        return await WithGenerationGateAsync(work, linked.Token).ConfigureAwait(false);
+    }
+
+    private async Task<T> WithGenerationGateAsync<T>(Func<CancellationToken, T> work, CancellationToken token)
+    {
+        await _generationGate.WaitAsync(token).ConfigureAwait(false);
 
         try
         {
-            return await Task.Run(() => work(linked.Token), linked.Token).ConfigureAwait(false);
+            return await Task.Run(() => work(token), token).ConfigureAwait(false);
         }
         finally
         {
