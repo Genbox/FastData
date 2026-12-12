@@ -115,19 +115,33 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
         writer.Unindent();
     }
 
-    protected override string Contains(RenderedLookupApi api) => $"""
-                                                                   @_fd_staticmethod
-                                                                   def contains(key):
-                                                                       return {api.Contains}
-                                                                   """;
+    protected override string Contains(RenderedLookupApi api) => LookupMethod("contains", "False", $"return {api.Contains}");
 
     // A separate presence flag distinguishes a stored None from a missing key.
-    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) => $"""
-                                                                                               @_fd_staticmethod
-                                                                                               def try_lookup(key):
-                                                                                                   slot = {api.Find}
-                                                                                                   return (True, {value.Expression}) if {api.Found} else (False, None)
-                                                                                               """;
+    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) => LookupMethod("try_lookup", "(False, None)", $"""
+        slot = {api.Find}
+        return (True, {value.Expression}) if {api.Found} else (False, None)
+        """);
+
+    private string LookupMethod(string name, string miss, string body)
+    {
+        // IR arithmetic can discard high bits. Reject Python integers outside the key type before executing Find.
+        IrType type = Lookup.Lookup.KeyType;
+        if (type.IsIntegral || type.CharacterKind != null)
+        {
+            int bits = type.CharacterKind switch
+            {
+                IrCharacterKind.Ascii => 7,
+                IrCharacterKind.Utf16CodeUnit => 16,
+                _ => type.IsSignedIntegral ? type.BitWidth - 1 : type.BitWidth
+            };
+            Int128 limit = Int128.One << bits;
+            Int128 minimum = type.IsSignedIntegral ? -limit : 0;
+            body = $"if not {InvariantNumber(minimum)} <= key < {InvariantNumber(limit)}:\n    return {miss}\n{body}";
+        }
+
+        return $"@_fd_staticmethod\ndef {name}(key):\n{Indent(body)}";
+    }
 
     protected override string Slice(bool keys, RenderedLookupValue slice) => $"""
                                                                                @_fd_staticmethod

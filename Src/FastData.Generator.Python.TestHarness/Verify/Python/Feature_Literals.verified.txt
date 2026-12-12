@@ -325,4 +325,6 @@ class LookupTable:
 
     @_fd_staticmethod
     def contains(key):
+        if not -2147483648 <= key < 2147483648:
+            return False
         return (_fd_LookupTable_fdFunction0(key) >= 0)
