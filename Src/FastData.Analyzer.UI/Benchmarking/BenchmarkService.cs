@@ -24,20 +24,21 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
 
     public async Task<BenchmarkResult> BenchmarkAsync(BenchmarkDataset dataset, StructureType structure, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationToken token = default)
     {
-        (GeneratedFastDataSource generated, GeneratedBenchmarkWorkload? queries) = await GenerateAsync(linked =>
+        (BenchmarkPlanResult plan, string source, GeneratedBenchmarkWorkload queries) = await GenerateAsync(linked =>
         {
+            GeneratedBenchmarkWorkload data = dataset.GetWorkload(workload);
+            if (data.UnavailableReason != null)
+                return (dataset.Plan(structure), string.Empty, data);
+
             GeneratedFastDataSource program = GetOrGenerate(dataset, structure, linked);
-            return (program, program.Plan.IsApplicable ? BenchmarkWorkloadGenerator.Generate(dataset, workload) : null);
+            return (program.Plan, program.Source, data);
         }, token).ConfigureAwait(false);
 
-        BenchmarkPlanResult plan = generated.Plan;
-        if (queries == null)
-            return new BenchmarkResult(plan, workload.Kind, 0, null, plan.InapplicableReason);
-        if (queries.UnavailableReason != null)
-            return new BenchmarkResult(plan, workload.Kind, 0, null, queries.UnavailableReason);
+        if (!plan.IsApplicable || queries.UnavailableReason != null)
+            return new BenchmarkResult(plan, workload.Kind, 0, null, plan.InapplicableReason ?? queries.UnavailableReason);
 
         // The IR backends inline the hash into the lookup, so there is no standalone hash method to time separately.
-        BenchmarkExecutionRequest execution = new BenchmarkExecutionRequest(generated.Source, GeneratedSourceBuilder.LookupTypeName, queries.Queries!, queries.ExpectedHits,
+        BenchmarkExecutionRequest execution = new BenchmarkExecutionRequest(source, GeneratedSourceBuilder.LookupTypeName, queries.Queries!, queries.ExpectedHits,
             plan.IsApproximate, settings);
         using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(token, _shutdown.Token);
         BenchmarkExecutionResult result = await runner.ExecuteAsync(execution, linked.Token).ConfigureAwait(false);

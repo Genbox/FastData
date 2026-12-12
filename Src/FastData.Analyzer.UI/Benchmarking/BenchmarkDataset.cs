@@ -22,9 +22,21 @@ internal sealed record BenchmarkDataset(TypeCode DataType, Array Keys)
     ];
 
     private readonly Dictionary<(GeneratorEncoding Encoding, bool AllowApproximation), GenerationInfo> _analysis = new Dictionary<(GeneratorEncoding Encoding, bool AllowApproximation), GenerationInfo>();
+    private (BenchmarkWorkloadSpec Spec, GeneratedBenchmarkWorkload Data)? _workload;
     internal Dictionary<StructureType, GeneratedFastDataSource> Programs { get; } = new Dictionary<StructureType, GeneratedFastDataSource>();
 
     internal IReadOnlyList<StructureType> CandidateStructures => DataType == TypeCode.String ? StringCandidates : NumericCandidates;
+
+    // All candidates in a batch read the same queries. Retain at most the latest workload for this dataset.
+    internal GeneratedBenchmarkWorkload GetWorkload(BenchmarkWorkloadSpec spec)
+    {
+        if (_workload is {} cached && cached.Spec == spec)
+            return cached.Data;
+
+        GeneratedBenchmarkWorkload data = BenchmarkWorkloadGenerator.Generate(this, spec);
+        _workload = (spec, data);
+        return data;
+    }
 
     internal BenchmarkPlanResult Plan(StructureType structure)
     {
