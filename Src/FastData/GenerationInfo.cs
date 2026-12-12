@@ -43,7 +43,7 @@ public abstract class GenerationInfo
     /// <summary>Gets structure dimensions such as word and entry counts.</summary>
     public IReadOnlyDictionary<string, long> Dimensions { get; internal init; } = new ReadOnlyDictionary<string, long>(new Dictionary<string, long>());
 
-    internal Func<StructureType, GenerationInfo> AnalyzeCandidate { get; init; } = null!;
+    internal Func<StructureType, CancellationToken, GenerationInfo> AnalyzeCandidate { get; init; } = null!;
     internal Func<ICodeGenerator, string> Render { get; init; } = null!;
 }
 

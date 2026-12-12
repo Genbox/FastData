@@ -24,6 +24,6 @@ public class NumericHashPreparationBenchmarks<TKey> where TKey : INumber<TKey>
 
     [Benchmark]
     public ulong[] Compute() => Avalanche
-        ? NumericHashing.Compute<TKey, AvalancheNumericHash>(_keys, HasZero)
-        : NumericHashing.Compute<TKey, DefaultNumericHash>(_keys, HasZero);
+        ? NumericHashing.Compute<TKey, AvalancheNumericHash>(_keys, HasZero, token: CancellationToken.None)
+        : NumericHashing.Compute<TKey, DefaultNumericHash>(_keys, HasZero, token: CancellationToken.None);
 }

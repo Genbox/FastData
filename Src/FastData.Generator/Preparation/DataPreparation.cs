@@ -7,7 +7,7 @@ using Genbox.FastData.Library.Ir.Visiting;
 namespace Genbox.FastData.Generator.Preparation;
 
 /// <summary>Names aggregate and large text literals and orders their declarations by dependency.</summary>
-internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements) : IrWalker
+internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements, CancellationToken token) : IrWalker
 {
     private const int InlineTextLimit = 4096;
     private readonly List<PreparedData> _declarations = [];
@@ -19,6 +19,7 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
 
     private void Add(PreparedData data)
     {
+        token.ThrowIfCancellationRequested();
         if (data.Value is IrArrayLiteral array && inlineElements?.Invoke(array) == true)
         {
             // Inlined elements only need storage when another declaration or function references them.
@@ -37,9 +38,9 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
         _declarations.Add(data);
     }
 
-    public static PreparedEmissionPlan Build(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions, Func<IrArrayLiteral, bool>? inlineElements = null)
+    public static PreparedEmissionPlan Build(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions, Func<IrArrayLiteral, bool>? inlineElements = null, CancellationToken token = default)
     {
-        DataPreparation preparation = new DataPreparation(inlineElements);
+        DataPreparation preparation = new DataPreparation(inlineElements, token);
         foreach (PreparedData declaration in data)
             preparation.Add(declaration);
 
@@ -62,6 +63,7 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
 
     public override void Visit(IrExpression expression)
     {
+        token.ThrowIfCancellationRequested();
         if (expression is IrVariableExpression or IrDataExpression or (IrLiteral and not (IrArrayLiteralBase or IrRecordLiteral or IrStringLiteral { Value.Length: > InlineTextLimit })) || !_visited.Add(expression))
             return;
 

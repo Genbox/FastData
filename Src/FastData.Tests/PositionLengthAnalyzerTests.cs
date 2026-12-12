@@ -89,7 +89,7 @@ public class PositionLengthAnalyzerTests
     public void GetBestHash_IncludeDefaultOnly_UsesDefaultStringHash()
     {
         string[] data = ["ab", "cd", "ef"];
-        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
         StringAnalyzerConfig config = new StringAnalyzerConfig
         {
             BenchmarkIterations = 0,
@@ -99,14 +99,14 @@ public class PositionLengthAnalyzerTests
             GPerfAnalyzerConfig = null
         };
 
-        Candidate candidate = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true);
+        Candidate candidate = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, token: TestContext.Current.CancellationToken);
 
         Assert.IsType<DefaultStringHash>(candidate.StringHash);
     }
 
     private static PositionLengthStringHash[] GetHashes(PositionLengthAnalyzerConfig config, string[] data)
     {
-        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
         Simulator sim = new Simulator(data, GeneratorEncoding.AsciiBytes);
         PositionLengthAnalyzer analyzer = new PositionLengthAnalyzer(props, config, sim);
 

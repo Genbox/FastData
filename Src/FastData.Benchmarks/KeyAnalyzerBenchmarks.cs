@@ -19,5 +19,5 @@ public class KeyAnalyzerBenchmarks
     public GeneratorEncoding Encoding { get; set; }
 
     [Benchmark]
-    public object GetStringProperties() => KeyAnalyzer.GetStringProperties(_data, false, Encoding);
+    public object GetStringProperties() => KeyAnalyzer.GetStringProperties(_data, false, Encoding, token: CancellationToken.None);
 }

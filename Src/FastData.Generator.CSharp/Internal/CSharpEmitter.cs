@@ -108,6 +108,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
         int factoryIndex = 0;
         foreach (PreparedData declaration in data)
         {
+            CancellationToken.ThrowIfCancellationRequested();
             if (!declaration.InlineElements)
             {
                 yield return Data(declaration);
@@ -147,6 +148,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
 
         string Assignment(IrLiteral item, int index)
         {
+            CancellationToken.ThrowIfCancellationRequested();
             IrRecordLiteral row = (IrRecordLiteral)item;
             string arguments = string.Join(", ", row.Fields.Select(Literal).Prepend(InvariantNumber(index)).Prepend("entries"));
             return $"{setter}({arguments});";

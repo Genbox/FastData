@@ -38,10 +38,10 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
             maxHashCode = Math.Max(maxHashCode, hash);
         }
 
-        return CreateLayout(hashCodes, capacityFactor, optimizeHashTableBucketSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold, baseTableSize, minHashCode, maxHashCode);
+        return CreateLayout(hashCodes, capacityFactor, optimizeHashTableBucketSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold, baseTableSize, minHashCode, maxHashCode, CancellationToken.None);
     }
 
-    internal static HashData FromHashCodes(ulong[] hashCodes, float capacityFactor, bool optimizeHashTableBucketSize, bool roundModuloToPowerOfTwo, float roundModuloToPowerOfTwoThreshold)
+    internal static HashData FromHashCodes(ulong[] hashCodes, float capacityFactor, bool optimizeHashTableBucketSize, bool roundModuloToPowerOfTwo, float roundModuloToPowerOfTwoThreshold, CancellationToken token = default)
     {
         ulong minHashCode = ulong.MaxValue;
         ulong maxHashCode = ulong.MinValue;
@@ -53,13 +53,13 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
         }
 
         return CreateLayout(hashCodes, capacityFactor, optimizeHashTableBucketSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold,
-            GetBaseTableSize(hashCodes.Length, capacityFactor), minHashCode, maxHashCode);
+            GetBaseTableSize(hashCodes.Length, capacityFactor), minHashCode, maxHashCode, token);
     }
 
-    private static HashData CreateLayout(ulong[] hashCodes, float capacityFactor, bool optimizeHashTableBucketSize, bool roundModuloToPowerOfTwo, float roundModuloToPowerOfTwoThreshold, int baseTableSize, ulong minHashCode, ulong maxHashCode)
+    private static HashData CreateLayout(ulong[] hashCodes, float capacityFactor, bool optimizeHashTableBucketSize, bool roundModuloToPowerOfTwo, float roundModuloToPowerOfTwoThreshold, int baseTableSize, ulong minHashCode, ulong maxHashCode, CancellationToken token = default)
     {
         int collisions = -1;
-        int tableSize = optimizeHashTableBucketSize ? GetOptimizedBucketTableSize(baseTableSize, hashCodes, out collisions) : baseTableSize;
+        int tableSize = optimizeHashTableBucketSize ? GetOptimizedBucketTableSize(baseTableSize, hashCodes, out collisions, token) : baseTableSize;
         int roundedSize = GetModuloLength(tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold);
         (tableSize, collisions) = new CollisionLayout(tableSize, roundedSize).Measure(hashCodes, collisions);
         bool perfect = collisions == 0;
@@ -114,7 +114,7 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
         return (int)rounded;
     }
 
-    internal static int GetOptimizedBucketTableSize(int baseLength, ReadOnlySpan<ulong> hashCodes, out int collisions)
+    internal static int GetOptimizedBucketTableSize(int baseLength, ReadOnlySpan<ulong> hashCodes, out int collisions, CancellationToken token = default)
     {
         const int LargeInputSizeThreshold = 1000;
         const int MaxSmallBucketTableMultiplier = 16;
@@ -134,19 +134,19 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
 
         int wordLength = GetWordLength(maxLength);
         if (wordLength > MaxBitSetWords)
-            return GetOptimizedBucketTableSizeFallback(baseLength, maxLength, hashCodes, out collisions);
+            return GetOptimizedBucketTableSizeFallback(baseLength, maxLength, hashCodes, out collisions, token);
 
         if (wordLength <= StackallocWordThreshold)
         {
             Span<ulong> stackBits = stackalloc ulong[wordLength];
-            return GetOptimizedBucketTableSize(baseLength, maxLength, hashCodes, stackBits, out collisions);
+            return GetOptimizedBucketTableSize(baseLength, maxLength, hashCodes, stackBits, out collisions, token);
         }
 
         ulong[] rentedBits = ArrayPool<ulong>.Shared.Rent(wordLength);
 
         try
         {
-            return GetOptimizedBucketTableSize(baseLength, maxLength, hashCodes, rentedBits.AsSpan(0, wordLength), out collisions);
+            return GetOptimizedBucketTableSize(baseLength, maxLength, hashCodes, rentedBits.AsSpan(0, wordLength), out collisions, token);
         }
         finally
         {
@@ -154,7 +154,7 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
         }
     }
 
-    private static int GetOptimizedBucketTableSize(int baseLength, int maxLength, ReadOnlySpan<ulong> hashCodes, Span<ulong> bits, out int collisions)
+    private static int GetOptimizedBucketTableSize(int baseLength, int maxLength, ReadOnlySpan<ulong> hashCodes, Span<ulong> bits, out int collisions, CancellationToken token)
     {
         const double AcceptableCollisionRate = 0.05;
 
@@ -167,6 +167,7 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
 
         for (int candidate = baseLength + 1; candidate <= maxLength; candidate++)
         {
+            token.ThrowIfCancellationRequested();
             int candidateCollisions = CountBucketCollisions(hashCodes, candidate, bits);
 
             if (candidateCollisions >= collisions)
@@ -182,7 +183,7 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
         return bestLength;
     }
 
-    private static int GetOptimizedBucketTableSizeFallback(int baseLength, int maxLength, ReadOnlySpan<ulong> hashCodes, out int collisions)
+    private static int GetOptimizedBucketTableSizeFallback(int baseLength, int maxLength, ReadOnlySpan<ulong> hashCodes, out int collisions, CancellationToken token)
     {
         const double AcceptableCollisionRate = 0.05;
 
@@ -195,6 +196,7 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
 
         for (int candidate = baseLength + 1; candidate <= maxLength; candidate++)
         {
+            token.ThrowIfCancellationRequested();
             int candidateCollisions = CountBucketCollisions(hashCodes, candidate);
 
             if (candidateCollisions >= collisions)

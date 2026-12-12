@@ -11,8 +11,9 @@ namespace Genbox.FastData.Generator.Prepared;
 /// <summary>A validated lookup and its emission plan, shared by IR backends.</summary>
 public sealed class PreparedLookup
 {
-    internal PreparedLookup(FastDataProgram lookup, FastDataProgram emissionLookup, IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation requiredBuiltins, string structureName, GeneratorEncoding encoding, Func<IrArrayLiteral, IReadOnlyList<PreparedRecord>, bool> inlineArrayElements, IrDataId? keyStorage = null, IrDataId? valueStorage = null, IReadOnlyList<IrRecordId>? inlineRecords = null, IReadOnlyDictionary<Type, IrRecordId>? clrRecords = null, bool valuesMayBeNull = true, bool frontendLookup = false)
+    internal PreparedLookup(FastDataProgram lookup, FastDataProgram emissionLookup, IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation requiredBuiltins, string structureName, GeneratorEncoding encoding, Func<IrArrayLiteral, IReadOnlyList<PreparedRecord>, bool> inlineArrayElements, IrDataId? keyStorage = null, IrDataId? valueStorage = null, IReadOnlyList<IrRecordId>? inlineRecords = null, IReadOnlyDictionary<Type, IrRecordId>? clrRecords = null, bool valuesMayBeNull = true, bool frontendLookup = false, CancellationToken cancellationToken = default)
     {
+        CancellationToken = cancellationToken;
         StructureName = structureName;
         Encoding = encoding;
         Lookup = lookup;
@@ -39,8 +40,10 @@ public sealed class PreparedLookup
             declarations = Data.Where((data, i) => data.Exported || i == keyStorage?.Value || i == valueStorage?.Value || i == values || references.Contains(i)).ToArray();
         }
 
-        EmissionPlan = DataPreparation.Build(declarations, functions, array => inlineArrayElements(array, Records));
+        EmissionPlan = DataPreparation.Build(declarations, functions, array => inlineArrayElements(array, Records), cancellationToken);
     }
+
+    internal CancellationToken CancellationToken { get; }
 
     /// <summary>The configured encoding that determines generated text APIs and storage.</summary>
     public GeneratorEncoding Encoding { get; }

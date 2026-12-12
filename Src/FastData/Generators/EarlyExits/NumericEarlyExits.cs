@@ -10,7 +10,7 @@ namespace Genbox.FastData.Generators.EarlyExits;
 
 internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
 {
-    public static IEarlyExit[] GetExits(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig config, HashData? hashData = null)
+    public static IEarlyExit[] GetExits(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong range, ulong bitMask, uint itemCount, EarlyExitConfig config, HashData? hashData = null, CancellationToken token = default)
     {
         // There is no point to using early exists if there is only a few items
         // This catches SingleStructure, and indirectly the case where min == max as well, because that means there is only one item.
@@ -18,9 +18,10 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
             return [];
 
         // First we build a set of candidates.
-        IEarlyExit[] candidates = ProduceCandidates(structureType, keys, dataRanges, bitMask, config, hashData).ToArray();
+        IEarlyExit[] candidates = ProduceCandidates(structureType, keys, dataRanges, bitMask, config, hashData, token).ToArray();
 
         // If the user turned off early exits, or none was produced, we exit here.
+        token.ThrowIfCancellationRequested();
         if (candidates.Length == 0)
             return [];
 
@@ -28,6 +29,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
         if (threshold > 0f)
             candidates = FilterByRejection(candidates, range, threshold).ToArray();
 
+        token.ThrowIfCancellationRequested();
         if (candidates.Length == 0)
             return [];
 
@@ -35,7 +37,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
         return GetTopExits(candidates, range, config.MaxCandidates).ToArray();
     }
 
-    private static IEnumerable<IEarlyExit> ProduceCandidates(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong bitMask, EarlyExitConfig config, HashData? hashData)
+    private static IEnumerable<IEarlyExit> ProduceCandidates(StructureType structureType, ReadOnlyMemory<TKey> keys, DataRanges<TKey> dataRanges, ulong bitMask, EarlyExitConfig config, HashData? hashData, CancellationToken token)
     {
         if (config.IsEarlyExitEnabled(typeof(ValueLowByteBitmapEarlyExit)) && NumericType<TKey>.IsInteger && structureType != StructureType.BitSet)
         {
@@ -71,6 +73,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
         {
             for (int i = 0; i < dataRanges.Ranges.Count - 1; i++)
             {
+                token.ThrowIfCancellationRequested();
                 (TKey Start, TKey End) current = dataRanges.Ranges[i];
                 (TKey Start, TKey End) next = dataRanges.Ranges[i + 1];
 
@@ -82,7 +85,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
         // This covers cases where many small gaps (including singletons) are close together.
         if (config.IsEarlyExitEnabled(typeof(ValueBitSetEarlyExit<>)) && NumericType<TKey>.IsInteger && dataRanges.Ranges.Count > 2)
         {
-            foreach (IEarlyExit packed in PackGapsIntoBitmap(dataRanges))
+            foreach (IEarlyExit packed in PackGapsIntoBitmap(dataRanges, token))
                 yield return packed;
         }
 
@@ -90,7 +93,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
             yield return hashExit;
     }
 
-    private static IEnumerable<IEarlyExit> PackGapsIntoBitmap(DataRanges<TKey> dataRanges)
+    private static IEnumerable<IEarlyExit> PackGapsIntoBitmap(DataRanges<TKey> dataRanges, CancellationToken token)
     {
         // Collect all gap values (values NOT in any data range) between consecutive ranges.
         // Then try to fit consecutive gap regions into a single 64-bit bitmap.
@@ -100,6 +103,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
 
         for (int i = 0; i < dataRanges.Ranges.Count - 1; i++)
         {
+            token.ThrowIfCancellationRequested();
             ulong gapStart = ulong.CreateTruncating(dataRanges.Ranges[i].End);
             ulong gapEnd = ulong.CreateTruncating(dataRanges.Ranges[i + 1].Start);
 
@@ -114,6 +118,7 @@ internal static class NumericEarlyExits<TKey> where TKey : unmanaged, INumber<TK
         // Try sliding windows of consecutive gap regions that fit within 64 positions.
         for (int start = 0; start < gapRegions.Count; start++)
         {
+            token.ThrowIfCancellationRequested();
             ulong bitmapStart = unchecked(gapRegions[start].Start + 1); // First missing value
             ulong missingBitSet = 0;
             int gapsIncluded = 0;

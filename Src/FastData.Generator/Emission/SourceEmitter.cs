@@ -16,6 +16,7 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     public PreparedLookup Lookup => context.Lookup;
 
     private PreparedEmissionPlan Plan => context.Plan;
+    protected CancellationToken CancellationToken => Lookup.CancellationToken;
     protected virtual string ApiKey => "key";
 
     /// <summary>Creates an independent renderer with its own emission plan; custom expressions receive their rendered operands.</summary>
@@ -117,7 +118,7 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     }
 
     /// <summary>Formats packed initializer elements in indented rows.</summary>
-    protected string Elements(IrArrayLiteralBase array) => FormatElements(literals.Elements(array), array.Count, array.ElementType.Kind == IrTypeKind.Record ? 1 : 8);
+    protected string Elements(IrArrayLiteralBase array) => FormatElements(literals.Elements(array), array.Count, array.ElementType.Kind == IrTypeKind.Record ? 1 : 8, CancellationToken);
 
     /// <summary>Renders the available public members in lookup API order.</summary>
     protected string PublicApi()
@@ -175,7 +176,13 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     protected abstract string Enumeration(RenderedEnumeration enumeration);
 
     /// <summary>Renders the lookup source.</summary>
-    public string Emit() => JoinLines([EmitSource()]);
+    public string Emit()
+    {
+        CancellationToken.ThrowIfCancellationRequested();
+        string source = EmitSource();
+        CancellationToken.ThrowIfCancellationRequested();
+        return JoinLines([source]);
+    }
 
     /// <summary>Binds a renderer once for a scope, including all recursive operands.</summary>
     /// <param name="function">The function whose expressions are rendered.</param>
@@ -191,6 +198,7 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     /// <summary>Renders one node, delegating child expressions to the backend's scoped renderer.</summary>
     protected string RenderExpression(PreparedFunction function, IrExpression expression, IReadOnlyList<string> variables, Func<IrExpression, string> render)
     {
+        CancellationToken.ThrowIfCancellationRequested();
         RuntimeHelpers.EnsureSufficientExecutionStack();
 
         return expression switch

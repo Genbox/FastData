@@ -41,18 +41,18 @@ public class GenerationInfoTests
     {
         int[] keys = [1, 65, 130, 194, 256];
         GenerationInfo<int> array = FastDataGenerator.Analyze(keys, new NumericDataConfig { StructureTypeOverride = StructureType.Array });
-        GenerationInfo<int> hash = FastDataGenerator.Analyze(array, StructureType.HashTable);
-        GenerationInfo<int> bitmap = FastDataGenerator.Analyze(array, StructureType.BitSet);
+        GenerationInfo<int> hash = FastDataGenerator.Analyze(array, StructureType.HashTable, token: TestContext.Current.CancellationToken);
+        GenerationInfo<int> bitmap = FastDataGenerator.Analyze(array, StructureType.BitSet, token: TestContext.Current.CancellationToken);
         Assert.Null(array.HashFunction);
         Assert.NotNull(hash.HashFunction);
-        Assert.Same(hash, FastDataGenerator.Analyze(bitmap, StructureType.HashTable));
+        Assert.Same(hash, FastDataGenerator.Analyze(bitmap, StructureType.HashTable, token: TestContext.Current.CancellationToken));
         Assert.Equal(StructureType.Array, array.Structure);
     }
 
     [Fact]
     public void GenerationReusesHashExpressionsAndConstructedTables()
     {
-        GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable });
+        GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable }, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         CapturingGenerator first = new CapturingGenerator();
         CapturingGenerator second = new CapturingGenerator();
         FastDataGenerator.Generate(info, first);
@@ -61,7 +61,7 @@ public class GenerationInfoTests
         StringGeneratorConfig secondConfig = Assert.IsType<StringGeneratorConfig>(second.Configuration);
         Assert.Same(firstConfig.HashInfo, secondConfig.HashInfo);
         Assert.Same(first.Context, second.Context);
-        GenerationInfo<string> compact = FastDataGenerator.Analyze(info, StructureType.HashTableCompact);
+        GenerationInfo<string> compact = FastDataGenerator.Analyze(info, StructureType.HashTableCompact, token: TestContext.Current.CancellationToken);
         CapturingGenerator third = new CapturingGenerator();
         FastDataGenerator.Generate(compact, third);
         Assert.Same(firstConfig.HashInfo, Assert.IsType<StringGeneratorConfig>(third.Configuration).HashInfo);
@@ -76,7 +76,7 @@ public class GenerationInfoTests
         keys[0] = 100;
         NumericDataConfig largerConfig = config with { StructureTypeOverride = StructureType.HashTable, StructureSettings = config.StructureSettings with { HashTableCapacityFactor = 100f } };
         GenerationInfo<int> larger = FastDataGenerator.Analyze(new[] { 1, 2, 3 }, largerConfig);
-        GenerationInfo<int> hash = FastDataGenerator.Analyze(info, StructureType.HashTable);
+        GenerationInfo<int> hash = FastDataGenerator.Analyze(info, StructureType.HashTable, token: TestContext.Current.CancellationToken);
         Assert.Equal(new[] { 1, 2, 3 }, info.Keys);
         Assert.Equal(3, hash.Dimensions["entries"]);
         Assert.Equal(3, hash.Dimensions["buckets"]);
@@ -90,8 +90,8 @@ public class GenerationInfoTests
     public void NumericStructuresShareDefaultHashAnalysisAndSeparateBloomHashing()
     {
         GenerationInfo<int> info = FastDataGenerator.Analyze(new[] { 1, 2, 3 }, new NumericDataConfig { StructureTypeOverride = StructureType.Array, AllowApproximation = true });
-        GenerationInfo<int> table = FastDataGenerator.Analyze(info, StructureType.HashTable);
-        GenerationInfo<int> bloom = FastDataGenerator.Analyze(info, StructureType.BloomFilter);
+        GenerationInfo<int> table = FastDataGenerator.Analyze(info, StructureType.HashTable, token: TestContext.Current.CancellationToken);
+        GenerationInfo<int> bloom = FastDataGenerator.Analyze(info, StructureType.BloomFilter, token: TestContext.Current.CancellationToken);
         NumericAnalysis<int> analysis = Assert.IsType<NumericAnalysis<int>>(info.Analysis);
         Assert.Same(analysis, table.Analysis);
         Assert.Same(analysis, bloom.Analysis);
@@ -107,9 +107,9 @@ public class GenerationInfoTests
     [Fact]
     public void StringStructuresShareDefaultHashAnalysisAndKeepSpecializedHashes()
     {
-        GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable, AllowApproximation = true });
-        GenerationInfo<string> bloom = FastDataGenerator.Analyze(info, StructureType.BloomFilter);
-        GenerationInfo<string> constMap = FastDataGenerator.Analyze(info, StructureType.ConstMap);
+        GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable, AllowApproximation = true }, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
+        GenerationInfo<string> bloom = FastDataGenerator.Analyze(info, StructureType.BloomFilter, token: TestContext.Current.CancellationToken);
+        GenerationInfo<string> constMap = FastDataGenerator.Analyze(info, StructureType.ConstMap, token: TestContext.Current.CancellationToken);
         StringAnalysis analysis = Assert.IsType<StringAnalysis>(info.Analysis);
         Assert.Same(analysis, bloom.Analysis);
         Assert.Same(analysis, constMap.Analysis);
@@ -134,7 +134,7 @@ public class GenerationInfoTests
         foreach (string[] keys in stringSets)
         {
             StringDataConfig config = new StringDataConfig();
-            GenerationInfo<string> info = FastDataGenerator.Analyze(keys, config);
+            GenerationInfo<string> info = FastDataGenerator.Analyze(keys, config, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
             Assert.Equal(FastDataGenerator.Generate(keys, config, new CapturingGenerator()).StructureType, info.Structure);
             FastDataGenerator.Generate(info, new CapturingGenerator());
         }

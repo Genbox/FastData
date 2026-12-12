@@ -2,12 +2,13 @@ using System.Collections.ObjectModel;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators;
 using Genbox.FastData.Generators.Abstracts;
+using Genbox.FastData.Internal.Abstracts;
 
 namespace Genbox.FastData.Internal;
 
-internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys, GeneratorConfigBase configuration, StructureInfo info, IContext? context, string[] earlyExitNames, string? stringHashName, Func<IContext?> construct, KeyStorageInfo keyStorage)
+internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, GeneratorConfigBase configuration, StructureInfo info, IContext? context, string[] earlyExitNames, string? stringHashName, IStructure<TKey, TValue, IContext> structure, KeyStorageInfo keyStorage)
 {
-    private readonly Lazy<IContext> _context = new Lazy<IContext>(() => context ?? construct() ?? throw new InvalidOperationException($"Could not construct the requested structure {configuration.StructureType}."));
+    private readonly Lazy<IContext> _context = new Lazy<IContext>(() => context ?? structure.Create(keys, values, CancellationToken.None) ?? throw new InvalidOperationException($"Could not construct the requested structure {configuration.StructureType}."));
     internal GeneratorConfigBase Configuration => configuration;
     internal string[] EarlyExitNames => earlyExitNames;
     internal string? StringHashName => stringHashName;
@@ -20,7 +21,7 @@ internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys
         return generator.Generate<TKey, TValue>(configuration, _context.Value);
     }
 
-    internal GenerationInfo<TKey> ToInfo(Func<StructureType, GenerationInfo> analyzeCandidate, KeyAnalysis<TKey> analysis)
+    internal GenerationInfo<TKey> ToInfo(Func<StructureType, CancellationToken, GenerationInfo> analyzeCandidate, KeyAnalysis<TKey> analysis)
     {
         EarlyExitInfo[] exits = new EarlyExitInfo[earlyExitNames.Length];
         int exitIndex = 0;

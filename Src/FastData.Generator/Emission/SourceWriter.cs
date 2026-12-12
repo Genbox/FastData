@@ -49,19 +49,25 @@ public sealed class SourceWriter(int indentSize = 4, int initialIndent = 0)
     }
 
     /// <summary>Formats initializer elements into rows at the requested indentation.</summary>
-    public static string FormatElements(IEnumerable<string> elements, int count, int perLine, int indent = 1)
+    public static string FormatElements(IEnumerable<string> elements, int count, int perLine, int indent = 1) =>
+        FormatElements(elements, count, perLine, CancellationToken.None, indent);
+
+    internal static string FormatElements(IEnumerable<string> elements, int count, int perLine, CancellationToken token, int indent = 1)
     {
         SourceWriter writer = new SourceWriter(initialIndent: indent);
-        writer.Elements(elements, count, perLine);
+        writer.Elements(elements, count, perLine, token);
         return writer.ToString();
     }
 
-    public void Elements(IEnumerable<string> elements, int count, int perLine)
+    public void Elements(IEnumerable<string> elements, int count, int perLine) => Elements(elements, count, perLine, CancellationToken.None);
+
+    private void Elements(IEnumerable<string> elements, int count, int perLine, CancellationToken token)
     {
         int position = 0;
 
         foreach (string element in elements)
         {
+            token.ThrowIfCancellationRequested();
             if (position % perLine == 0)
                 _output.Append(' ', _indent * indentSize);
             else

@@ -18,5 +18,5 @@ public class NumericKeyAnalyzerBenchmarks<TKey> where TKey : unmanaged, INumber<
     }
 
     [Benchmark]
-    public object GetNumericProperties() => KeyAnalyzer.GetNumericProperties<TKey>(_keys);
+    public object GetNumericProperties() => KeyAnalyzer.GetNumericProperties<TKey>(_keys, token: CancellationToken.None);
 }

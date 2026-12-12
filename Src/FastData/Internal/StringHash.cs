@@ -15,7 +15,7 @@ internal static class StringHash
         if (config == null)
             return DefaultStringHash.GetInstance(encoding, ignoreCase).GetProgram().Compile();
 
-        Candidate candidate = HashBenchmark.GetBestHash(keys, props, config, factory, encoding, true, ignoreCase);
+        Candidate candidate = HashBenchmark.GetBestHash(keys, props, config, factory, encoding, true, ignoreCase, token: CancellationToken.None);
         return candidate.GetHashFunc();
     }
 }

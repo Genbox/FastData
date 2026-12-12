@@ -432,7 +432,7 @@ public class GPerfAnalyzerTests
     public void GetCandidates_ReusedAnalyzer_DoesNotLeakInternalState()
     {
         string[] data = GetSmtpHeaderFields();
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, true, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, true, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
         Simulator sim = new Simulator(data, GeneratorEncoding.AsciiBytes);
         GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, new GPerfAnalyzerConfig(), sim, NullLogger<GPerfAnalyzer>.Instance, GeneratorEncoding.AsciiBytes, true);
 
@@ -455,7 +455,7 @@ public class GPerfAnalyzerTests
 
         static void AssertAppropriate(string[] data, bool ignoreCase, GeneratorEncoding encoding, GPerfAnalyzerConfig config)
         {
-            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding);
+            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, token: TestContext.Current.CancellationToken);
             Simulator sim = new Simulator(data, encoding);
             GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, config, sim, NullLogger<GPerfAnalyzer>.Instance, encoding, ignoreCase);
 
@@ -464,7 +464,7 @@ public class GPerfAnalyzerTests
 
         static void AssertInappropriate(string[] data, bool ignoreCase, GeneratorEncoding encoding)
         {
-            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding);
+            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, token: TestContext.Current.CancellationToken);
             Simulator sim = new Simulator(data, encoding);
             GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, new GPerfAnalyzerConfig(), sim, NullLogger<GPerfAnalyzer>.Instance, encoding, ignoreCase);
 
@@ -477,7 +477,7 @@ public class GPerfAnalyzerTests
     {
         string[] data = ["\u00e9a", "\u00e9b"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { SevenBit = true };
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.Utf8Bytes);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.Utf8Bytes, token: TestContext.Current.CancellationToken);
         Simulator sim = new Simulator(data, GeneratorEncoding.Utf8Bytes);
         GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, config, sim, NullLogger<GPerfAnalyzer>.Instance, GeneratorEncoding.Utf8Bytes, false);
 
@@ -487,7 +487,7 @@ public class GPerfAnalyzerTests
 
     private static Candidate GetCandidate(string[] data, bool ignoreCase, GeneratorEncoding encoding = GeneratorEncoding.AsciiBytes, GPerfAnalyzerConfig? config = null)
     {
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, token: TestContext.Current.CancellationToken);
         Simulator sim = new Simulator(data, encoding);
         GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, config ?? new GPerfAnalyzerConfig(), sim, NullLogger<GPerfAnalyzer>.Instance, encoding, ignoreCase);
 

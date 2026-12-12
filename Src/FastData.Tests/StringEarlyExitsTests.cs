@@ -199,7 +199,7 @@ public class StringEarlyExitsTests
 
     private static IEarlyExit[] GetExits(string[] keys, bool ignoreCase, EarlyExitConfig config)
     {
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(keys, ignoreCase, GeneratorEncoding.Utf16CodeUnits);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(keys, ignoreCase, GeneratorEncoding.Utf16CodeUnits, token: TestContext.Current.CancellationToken);
         return StringEarlyExits.GetExits(StructureType.Array, props, config, ignoreCase, (uint)keys.Length);
     }
 }

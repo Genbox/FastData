@@ -38,7 +38,7 @@ internal sealed record BenchmarkDataset(TypeCode DataType, Array Keys)
         return data;
     }
 
-    internal BenchmarkPlanResult Plan(StructureType structure)
+    internal BenchmarkPlanResult Plan(StructureType structure, CancellationToken token)
     {
         if (Programs.TryGetValue(structure, out GeneratedFastDataSource? generated))
             return generated.Plan with { RequestedStructureId = structure };
@@ -47,49 +47,49 @@ internal sealed record BenchmarkDataset(TypeCode DataType, Array Keys)
 
         try
         {
-            info = Analyze(structure);
+            info = Analyze(structure, GeneratorEncoding.Utf16CodeUnits, token);
         }
         catch (InvalidOperationException exception)
         {
             return BenchmarkPlanResult.Inapplicable(structure, exception.Message);
         }
 
-        return BenchmarkPlanResult.Create(structure, info, true);
+        return BenchmarkPlanResult.Create(structure, info);
     }
 
-    internal GenerationInfo Analyze(StructureType structure, GeneratorEncoding encoding = GeneratorEncoding.Utf16CodeUnits)
+    internal GenerationInfo Analyze(StructureType structure, GeneratorEncoding encoding, CancellationToken token)
     {
         // Approximate structures must be allowed explicitly, but allowing them would also let automatic selection choose one.
         bool allowApproximation = structure == StructureType.BloomFilter;
 
         if (!_analysis.TryGetValue((encoding, allowApproximation), out GenerationInfo? info))
         {
-            info = AnalyzeKeys(encoding, allowApproximation);
+            info = AnalyzeKeys(encoding, allowApproximation, token);
             _analysis.Add((encoding, allowApproximation), info);
         }
 
-        GenerationInfo candidate = FastDataGenerator.Analyze(info, structure);
+        GenerationInfo candidate = FastDataGenerator.Analyze(info, structure, token);
         BenchmarkLimits.CheckGeneration(candidate);
         return candidate;
     }
 
-    private GenerationInfo AnalyzeKeys(GeneratorEncoding encoding, bool allowApproximation)
+    private GenerationInfo AnalyzeKeys(GeneratorEncoding encoding, bool allowApproximation, CancellationToken token)
     {
         NumericDataConfig numeric = new NumericDataConfig { StructureTypeOverride = StructureType.Array, AllowApproximation = allowApproximation };
 
         return DataType switch
         {
-            TypeCode.String => FastDataGenerator.Analyze(((string[])Keys).AsMemory(), new StringDataConfig { StructureTypeOverride = StructureType.Array, AllowApproximation = allowApproximation }, encoding),
-            TypeCode.SByte => FastDataGenerator.Analyze((sbyte[])Keys, numeric),
-            TypeCode.Byte => FastDataGenerator.Analyze((byte[])Keys, numeric),
-            TypeCode.Int16 => FastDataGenerator.Analyze((short[])Keys, numeric),
-            TypeCode.UInt16 => FastDataGenerator.Analyze((ushort[])Keys, numeric),
-            TypeCode.Int32 => FastDataGenerator.Analyze((int[])Keys, numeric),
-            TypeCode.UInt32 => FastDataGenerator.Analyze((uint[])Keys, numeric),
-            TypeCode.Int64 => FastDataGenerator.Analyze((long[])Keys, numeric),
-            TypeCode.UInt64 => FastDataGenerator.Analyze((ulong[])Keys, numeric),
-            TypeCode.Single => FastDataGenerator.Analyze((float[])Keys, numeric),
-            TypeCode.Double => FastDataGenerator.Analyze((double[])Keys, numeric),
+            TypeCode.String => FastDataGenerator.Analyze(((string[])Keys).AsMemory(), new StringDataConfig { StructureTypeOverride = StructureType.Array, AllowApproximation = allowApproximation }, encoding, token),
+            TypeCode.SByte => FastDataGenerator.Analyze((sbyte[])Keys, numeric, token),
+            TypeCode.Byte => FastDataGenerator.Analyze((byte[])Keys, numeric, token),
+            TypeCode.Int16 => FastDataGenerator.Analyze((short[])Keys, numeric, token),
+            TypeCode.UInt16 => FastDataGenerator.Analyze((ushort[])Keys, numeric, token),
+            TypeCode.Int32 => FastDataGenerator.Analyze((int[])Keys, numeric, token),
+            TypeCode.UInt32 => FastDataGenerator.Analyze((uint[])Keys, numeric, token),
+            TypeCode.Int64 => FastDataGenerator.Analyze((long[])Keys, numeric, token),
+            TypeCode.UInt64 => FastDataGenerator.Analyze((ulong[])Keys, numeric, token),
+            TypeCode.Single => FastDataGenerator.Analyze((float[])Keys, numeric, token),
+            TypeCode.Double => FastDataGenerator.Analyze((double[])Keys, numeric, token),
             _ => throw new NotSupportedException($"{DataType} is not a supported analyzer key type.")
         };
     }

@@ -38,6 +38,8 @@ GenerationInfo<int> hashTable = FastDataGenerator.Analyze(info, StructureType.Ha
 GenerationResult result = FastDataGenerator.Generate(hashTable, generator);
 ```
 
+The overloads that take a `CancellationToken` cancel one analysis request. Pass a fresh token when analyzing another structure. A canceled search leaves completed analysis available for reuse and can be retried.
+
 Candidates share typed numeric or string analysis retained by `GenerationInfo`. Structure-to-hash maps reference one shared default hash analysis for compatible structures, with separate Bloom and string ConstMap instances. Each hash analysis retains its function, expression metadata and computed hash codes; table sizing is cached separately. Generation consumes the prepared configuration and constructs the selected tables once; subsequent generation calls reuse them. Public metadata and key views are read-only. Analysis and construction failures propagate to the caller, preserving the selected structure rather than silently changing the reported decisions.
 
 `MemoryUsage` describes logical generated data, with separate key, structure and hash auxiliary components. Unknown components have null byte counts. Estimates precede target-specific layout and type reduction; string key estimates use eight-byte references and UTF-16 payloads. Runtime headers, alignment, generated code and the retained analysis cache are outside this estimate. The reusable analysis API currently describes membership lookups; keyed generation continues through `GenerateKeyed`.

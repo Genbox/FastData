@@ -36,7 +36,7 @@ public class SimulatorBenchmarks
             _keys[i] = $"key-{i:D8}-abcdefghijklmnopqrstuvwxyz";
 
         _stringHash = DefaultStringHash.GetInstance(GeneratorEncoding.Utf8Bytes);
-        _properties = KeyAnalyzer.GetStringProperties(_keys, false, GeneratorEncoding.Utf8Bytes);
+        _properties = KeyAnalyzer.GetStringProperties(_keys, false, GeneratorEncoding.Utf8Bytes, token: CancellationToken.None);
         _bruteForceHash = new BruteForceStringHash(new ArraySegment(0, 8, Alignment.Left), Mix, static hash => hash);
         _simulator = new Simulator(_keys, GeneratorEncoding.Utf8Bytes);
 

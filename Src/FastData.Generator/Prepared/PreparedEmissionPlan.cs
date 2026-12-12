@@ -22,5 +22,5 @@ public sealed class PreparedEmissionPlan
     public IReadOnlyList<PreparedFunction> Functions { get; }
     public string? Reference(IrLiteral literal) => literal is IrStringLiteral text ? _textReferences.GetValueOrDefault(text) : _references.GetValueOrDefault(literal);
 
-    public static PreparedEmissionPlan Create(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions) => DataPreparation.Build(data, functions);
+    public static PreparedEmissionPlan Create(IReadOnlyList<PreparedData> data, IReadOnlyList<PreparedFunction> functions) => DataPreparation.Build(data, functions, token: CancellationToken.None);
 }

@@ -125,7 +125,7 @@ public class ProjectionAnalyzerTests
     public void IsAppropriate_NoReadsAndNoLength_ReturnsFalse()
     {
         string[] data = ["a", "bb"];
-        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
         ProjectionAnalyzer analyzer = new ProjectionAnalyzer(props, new ProjectionAnalyzerConfig { MaxReads = 0, IncludeLength = false, IncludeWholeInput = false }, new Simulator(data, GeneratorEncoding.AsciiBytes));
 
         Assert.False(analyzer.IsAppropriate());
@@ -135,7 +135,7 @@ public class ProjectionAnalyzerTests
     public void GetBestHash_CostModel_IsDeterministic()
     {
         string[] data = Enumerable.Range(0, 200).Select(static i => $"key{i:D4}value").ToArray();
-        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
         StringAnalyzerConfig config = new StringAnalyzerConfig
         {
             Selection = StringHashSelection.CostModel,
@@ -143,8 +143,8 @@ public class ProjectionAnalyzerTests
             GeneticAnalyzerConfig = null
         };
 
-        Candidate first = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, false, StructureSettings.Default);
-        Candidate second = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, false, StructureSettings.Default);
+        Candidate first = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, false, StructureSettings.Default, token: TestContext.Current.CancellationToken);
+        Candidate second = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, false, StructureSettings.Default, token: TestContext.Current.CancellationToken);
 
         Assert.Equal(HashPrinter.Print(first.Program), HashPrinter.Print(second.Program));
         Assert.Equal(first.StringHash.Name, second.StringHash.Name);
@@ -249,7 +249,7 @@ public class ProjectionAnalyzerTests
 
     private static Candidate[] GetCandidates(string[] data, ProjectionAnalyzerConfig? config = null, GeneratorEncoding encoding = GeneratorEncoding.AsciiBytes, bool ignoreCase = false)
     {
-        StringKeyProperties props = GetStringProperties(data, ignoreCase, encoding);
+        StringKeyProperties props = GetStringProperties(data, ignoreCase, encoding, token: TestContext.Current.CancellationToken);
         Simulator sim = new Simulator(data, encoding);
         ProjectionAnalyzer analyzer = new ProjectionAnalyzer(props, config ?? new ProjectionAnalyzerConfig(), sim, ignoreCase);
 

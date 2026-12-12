@@ -11,7 +11,7 @@ internal abstract class KeyAnalysis<TKey>
     internal ReadOnlyMemory<TKey>? Keys { get; set; }
 
     [SuppressMessage("Correctness", "SS004:Implement Equals() and GetHashcode() methods for a type used in a collection.", Justification = "Shared HashAnalysis instances identify cached layouts by reference, not by value.")]
-    internal HashData GetHashData(HashAnalysis hash, DataConfig config)
+    internal HashData GetHashData(HashAnalysis hash, DataConfig config, CancellationToken token)
     {
         if (!_layouts.TryGetValue(hash, out HashData? data))
         {
@@ -19,7 +19,7 @@ internal abstract class KeyAnalysis<TKey>
                 config.StructureSettings.HashTableCapacityFactor,
                 config.StructureSettings.OptimizeHashTableBucketSize,
                 config.StructureSettings.RoundModuloToPowerOfTwo,
-                config.StructureSettings.RoundModuloToPowerOfTwoThreshold);
+                config.StructureSettings.RoundModuloToPowerOfTwoThreshold, token);
 
             _layouts.Add(hash, data);
         }

@@ -9,12 +9,14 @@ internal sealed class Simulator
 {
     private readonly int[] _buckets;
     private readonly int _capacity;
+    private readonly CancellationToken _token;
     // The token identifies scores from these keys without keeping the simulator alive with the candidate.
     private readonly object _compiledScoreOwner = new object();
     private Dictionary<(Candidate Candidate, HashData.CollisionLayout Layout), int>? _collisionCounts;
 
-    internal Simulator(ReadOnlySpan<string> data, GeneratorEncoding encoding, int capacityFactor = 1)
+    internal Simulator(ReadOnlySpan<string> data, GeneratorEncoding encoding, int capacityFactor = 1, CancellationToken token = default)
     {
+        _token = token;
         _capacity = data.Length * capacityFactor;
         _buckets = new int[_capacity];
         UnitSize = StringHelper.GetSize(encoding);
@@ -23,7 +25,10 @@ internal sealed class Simulator
         EncodedData = new byte[data.Length][];
 
         for (int i = 0; i < data.Length; i++)
+        {
+            token.ThrowIfCancellationRequested();
             EncodedData[i] = getBytes(data[i]);
+        }
     }
 
     internal int UnitSize { get; }
@@ -31,6 +36,7 @@ internal sealed class Simulator
 
     internal Candidate Run(IStringHash stringHash, Func<HashProgram, double>? extraFitness = null, StringHashFunc? evaluate = null)
     {
+        _token.ThrowIfCancellationRequested();
         HashProgram program = stringHash.GetProgram();
         StringHashFunc function = evaluate ?? program.Compile();
         int collisions = HashScoring.Count(EncodedData, _buckets, new DelegateHashEvaluator(function));
@@ -39,6 +45,7 @@ internal sealed class Simulator
 
     internal Candidate RunVerified(IStringHash stringHash, ReadOnlySpan<ulong> expected, Func<HashProgram, double>? extraFitness = null)
     {
+        _token.ThrowIfCancellationRequested();
         HashProgram program = stringHash.GetProgram();
         StringHashFunc function = program.Compile();
         int collisions = HashScoring.CountVerified(EncodedData, _buckets, function, expected);
@@ -55,13 +62,22 @@ internal sealed class Simulator
         _collisionCounts[(candidate, layout)] = collisions;
     }
 
-    internal int CountCollisions(IHashEvaluator evaluator) => evaluator.CountCollisions(EncodedData, _buckets);
+    internal int CountCollisions(IHashEvaluator evaluator)
+    {
+        _token.ThrowIfCancellationRequested();
+        return evaluator.CountCollisions(EncodedData, _buckets);
+    }
 
     /// <summary>Counts bucket collisions for hash codes that were computed outside the simulator, in key order.</summary>
-    internal int CountCollisions(ReadOnlySpan<ulong> hashCodes) => HashScoring.Count(hashCodes, _buckets);
+    internal int CountCollisions(ReadOnlySpan<ulong> hashCodes)
+    {
+        _token.ThrowIfCancellationRequested();
+        return HashScoring.Count(hashCodes, _buckets);
+    }
 
     internal int CountCollisions(Candidate candidate, HashData.CollisionLayout layout)
     {
+        _token.ThrowIfCancellationRequested();
         if (_collisionCounts?.TryGetValue((candidate, layout), out int collisions) == true)
             return collisions;
 

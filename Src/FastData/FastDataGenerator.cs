@@ -173,11 +173,11 @@ public static partial class FastDataGenerator
 
     private static StringGenerationResult GenerateStringInternal<TValue>(ReadOnlyMemory<string> keys, ReadOnlyMemory<TValue> values, bool hasValues, StringDataConfig cfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
-        PreparedGeneration<string, TValue> prepared = PrepareString(keys, values, hasValues, cfg, generator.Encoding, factory);
+        PreparedGeneration<string, TValue> prepared = PrepareString(keys, values, hasValues, cfg, generator.Encoding, factory, token: CancellationToken.None);
         return new StringGenerationResult(prepared.Render(generator), prepared.EarlyExitNames, prepared.StringHashName, prepared.Configuration.StructureType);
     }
 
-    private static PreparedGeneration<string, TValue> PrepareString<TValue>(ReadOnlyMemory<string> keys, ReadOnlyMemory<TValue> values, bool hasValues, StringDataConfig cfg, GeneratorEncoding encoding, ILoggerFactory? factory = null, StringAnalysis? analysis = null)
+    private static PreparedGeneration<string, TValue> PrepareString<TValue>(ReadOnlyMemory<string> keys, ReadOnlyMemory<TValue> values, bool hasValues, StringDataConfig cfg, GeneratorEncoding encoding, ILoggerFactory? factory = null, StringAnalysis? analysis = null, CancellationToken token = default)
     {
         if (keys.Length == 0)
             throw new InvalidOperationException("No data provided. Please provide at least one item to generate code for.");
@@ -192,8 +192,12 @@ public static partial class FastDataGenerator
         ILogger logger = factory.CreateLogger(typeof(FastDataGenerator));
 
         // Validate keys before deduplication so failures identify the original input.
-        foreach (string? key in keys.Span)
+        for (int i = 0; i < keys.Length; i++)
         {
+            if ((i & 4095) == 0)
+                token.ThrowIfCancellationRequested();
+
+            string? key = keys.Span[i];
             if (key == null)
                 throw new InvalidOperationException("Keys cannot contain null values.");
 
@@ -229,7 +233,7 @@ public static partial class FastDataGenerator
         LogKeyType(logger, nameof(String));
 
         StringAnalysis state = analysis ?? new StringAnalysis();
-        StringKeyProperties props = state.Properties ??= KeyAnalyzer.GetStringProperties(keys.Span, cfg.IgnoreCase, encoding);
+        StringKeyProperties props = state.Properties ??= KeyAnalyzer.GetStringProperties(keys.Span, cfg.IgnoreCase, encoding, token);
 
         if (cfg.IgnoreCase && !props.CharacterData.AllAscii)
             throw new InvalidOperationException("IgnoreCase is only supported for ASCII string keys.");
@@ -249,7 +253,7 @@ public static partial class FastDataGenerator
         (StructureType structureType, IStructure<string, TValue, IContext> structure, StructureInfo structureInfo, IContext? res) = cfg.StructureTypeOverride != StructureType.Auto ? CreateSelectedStringStructure(cfg.StructureTypeOverride) : CreateBestStringStructure();
         LogStructureType(logger, structureType.ToString());
 
-        HashData? hashData = state.Hashes.TryGetValue(structureType, out StringHashAnalysis? selectedHash) ? state.GetHashData(selectedHash, cfg) : null;
+        HashData? hashData = state.Hashes.TryGetValue(structureType, out StringHashAnalysis? selectedHash) ? state.GetHashData(selectedHash, cfg, token) : null;
         IEarlyExit[] analysisExits = StringEarlyExits.GetExits(structureType, props, cfg.EarlyExitConfig, ignoreCase, (uint)keys.Length, hashData);
         List<IEarlyExit> mandatoryExits = new List<IEarlyExit>();
 
@@ -261,7 +265,7 @@ public static partial class FastDataGenerator
         StringGeneratorConfig genCfg = new StringGeneratorConfig(structureType, (uint)keys.Length, props.LengthData.LengthRanges.Min, props.LengthData.LengthRanges.Max, ignoreCase, props.CharacterData.CharacterClasses, encoding, irExits, cfg.TypeReductionEnabled, cacheHashInfo, requiredCapabilities) { ValuesMayBeNull = ContainsNull(values.Span) };
 
         string[] earlyExitNames = irExits.Exits.Select(x => x.GetType().Name).ToArray();
-        return new PreparedGeneration<string, TValue>(keys, genCfg, structureInfo, res, earlyExitNames, stringHashName, () => structure.Create(keys, values), KeyStorageInfo.Strings(keys.Span));
+        return new PreparedGeneration<string, TValue>(keys, values, genCfg, structureInfo, res, earlyExitNames, stringHashName, structure, KeyStorageInfo.Strings(keys.Span));
 
         (StructureType StructureType, IStructure<string, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedStringStructure(StructureType selectedType)
         {
@@ -276,7 +280,7 @@ public static partial class FastDataGenerator
             if (!info.IsSuccess)
                 throw new InvalidOperationException(string.Join(Environment.NewLine, info.Errors));
 
-            IContext? selectedContext = analysis == null ? selectedStructure.Create(keys, values) : null;
+            IContext? selectedContext = analysis == null ? selectedStructure.Create(keys, values, token) : null;
             if (analysis == null && selectedContext == null)
                 throw new InvalidOperationException($"Could not construct the requested structure {selectedType}.");
 
@@ -289,18 +293,19 @@ public static partial class FastDataGenerator
 
             while (true)
             {
+                token.ThrowIfCancellationRequested();
                 // Hash metadata must only describe the hash used by the structure that is finally selected.
                 cacheHashInfo = null;
                 cacheHashExits = [];
                 stringHashName = null;
 
-                StructureType selectedType = StringStructures.GetBest(keys, hasValues, props.LengthData, cfg.AllowApproximation, structureConfig, x => state.GetHashData(GetHashAnalysis(x.Span, StructureType.HashTable), cfg));
+                StructureType selectedType = StringStructures.GetBest(keys, hasValues, props.LengthData, cfg.AllowApproximation, structureConfig, x => state.GetHashData(GetHashAnalysis(x.Span, StructureType.HashTable), cfg, token));
                 IStructure<string, TValue, IContext> selectedStructure = StringStructureFactory<TValue>(selectedType, props, () => EnsureHashData(keys.Span, selectedType), encoding);
                 StructureInfo info = selectedStructure.GetInfo(keys);
 
                 if (info.IsSuccess && (info.Capabilities & requiredCapabilities) == requiredCapabilities)
                 {
-                    IContext? selectedContext = selectedStructure.Create(keys, values);
+                    IContext? selectedContext = selectedStructure.Create(keys, values, token);
                     if (selectedContext != null)
                         return (selectedType, selectedStructure, info, selectedContext);
                 }
@@ -326,7 +331,7 @@ public static partial class FastDataGenerator
             cacheHashInfo = hash.Info;
             cacheHashExits = hash.MandatoryExits;
             stringHashName = hash.ImplementationName;
-            return state.GetHashData(hash, cfg);
+            return state.GetHashData(hash, cfg, token);
         }
 
         StringHashAnalysis GetStringHash(ReadOnlySpan<string> keySpan, StructureType selectedType)
@@ -339,7 +344,7 @@ public static partial class FastDataGenerator
                 candidate = new Candidate(XxHash64StringHash.GetInstance(encoding, ignoreCase), 0, 0);
             else if (cfg.StringAnalyzerConfig != null)
             {
-                candidate = HashBenchmark.GetBestHash(keySpan, props, cfg.StringAnalyzerConfig, factory, encoding, cfg.StringAnalyzerConfig.IncludeDefaultHash, ignoreCase, cfg.StructureSettings);
+                candidate = HashBenchmark.GetBestHash(keySpan, props, cfg.StringAnalyzerConfig, factory, encoding, cfg.StringAnalyzerConfig.IncludeDefaultHash, ignoreCase, cfg.StructureSettings, token);
                 LogStringHashFitness(logger, candidate.Fitness);
             }
             else
@@ -360,6 +365,7 @@ public static partial class FastDataGenerator
 
             for (int i = 0; i < keySpan.Length; i++)
             {
+                token.ThrowIfCancellationRequested();
                 int byteCount = StringHelper.GetBytes(keySpan[i], buffer, encoding);
                 hashCodes[i] = hashFunc(buffer, byteCount);
             }
@@ -387,11 +393,11 @@ public static partial class FastDataGenerator
 
     private static NumericGenerationResult GenerateNumericInternal<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
-        PreparedGeneration<TKey, TValue> prepared = PrepareNumeric(keys, values, hasValues, cfg, factory);
+        PreparedGeneration<TKey, TValue> prepared = PrepareNumeric(keys, values, hasValues, cfg, factory, token: CancellationToken.None);
         return new NumericGenerationResult(prepared.Render(generator), prepared.EarlyExitNames, prepared.Configuration.StructureType);
     }
 
-    private static PreparedGeneration<TKey, TValue> PrepareNumeric<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ILoggerFactory? factory = null, NumericAnalysis<TKey>? analysis = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
+    private static PreparedGeneration<TKey, TValue> PrepareNumeric<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ILoggerFactory? factory = null, NumericAnalysis<TKey>? analysis = null, CancellationToken token = default) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         if (keys.IsEmpty)
             throw new InvalidOperationException("No data provided. Please provide at least one item to generate code for.");
@@ -406,9 +412,12 @@ public static partial class FastDataGenerator
         if (type != typeof(char) && type != typeof(sbyte) && type != typeof(byte) && type != typeof(short) && type != typeof(ushort) && type != typeof(int) && type != typeof(uint) && type != typeof(long) && type != typeof(ulong) && type != typeof(float) && type != typeof(double))
             throw new InvalidOperationException($"Unsupported data type: {type.Name}");
 
-        foreach (TKey key in keys.Span)
+        for (int i = 0; i < keys.Length; i++)
         {
-            if (!TKey.IsFinite(key))
+            if ((i & 4095) == 0)
+                token.ThrowIfCancellationRequested();
+
+            if (!TKey.IsFinite(keys.Span[i]))
                 throw new InvalidOperationException("Keys cannot contain NaN or Infinity values.");
         }
 
@@ -435,7 +444,7 @@ public static partial class FastDataGenerator
             LogNumberOfUniqueKeys(logger, oldCount, newCount);
 
         NumericAnalysis<TKey> state = analysis ?? new NumericAnalysis<TKey>();
-        NumericKeyProperties<TKey> props = state.Properties ??= KeyAnalyzer.GetNumericProperties(keys);
+        NumericKeyProperties<TKey> props = state.Properties ??= KeyAnalyzer.GetNumericProperties(keys, token);
         LogMinMaxValues(logger, props.DataRanges.Min, props.DataRanges.Max);
         NumericStructures<TKey, TValue> structures = new NumericStructures<TKey, TValue>(keys, props, cfg, EnsureNumericHash);
 
@@ -443,12 +452,12 @@ public static partial class FastDataGenerator
         LogStructureType(logger, structureType.ToString());
 
         // Early exits are generated from numeric properties and hashes, then merged with checks required by the structure itself.
-        HashData? hashData = state.Hashes.TryGetValue(structureType, out NumericHashAnalysis? selectedHash) && (selectedHash.Info != null || !DefaultNumericHash.PreservesKeyRange(props.DataRanges.Min, props.DataRanges.Max)) ? state.GetHashData(selectedHash, cfg) : null;
-        IEarlyExit[] exitsAnalyzed = NumericEarlyExits<TKey>.GetExits(structureType, keys, props.DataRanges, props.Range, props.BitMask, (uint)keys.Length, cfg.EarlyExitConfig, hashData);
+        HashData? hashData = state.Hashes.TryGetValue(structureType, out NumericHashAnalysis? selectedHash) && (selectedHash.Info != null || !DefaultNumericHash.PreservesKeyRange(props.DataRanges.Min, props.DataRanges.Max)) ? state.GetHashData(selectedHash, cfg, token) : null;
+        IEarlyExit[] exitsAnalyzed = NumericEarlyExits<TKey>.GetExits(structureType, keys, props.DataRanges, props.Range, props.BitMask, (uint)keys.Length, cfg.EarlyExitConfig, hashData, token);
         EarlyExitPlan irExits = EarlyExitPipeline.CreatePlan(structureInfo.MandatoryExits, exitsAnalyzed, cfg.EarlyExitConfig.Optimize);
         string[] earlyExitNames = irExits.Exits.Select(x => x.GetType().Name).ToArray();
         NumericGeneratorConfig genCfg = NumericGeneratorConfigFactory.Create(structureType, (uint)keys.Length, props.DataRanges.Min, props.DataRanges.Max, irExits, cfg.TypeReductionEnabled, props.HasZero, requiredCapabilities, ContainsNull(values.Span));
-        return new PreparedGeneration<TKey, TValue>(keys, genCfg, structureInfo, ctx, earlyExitNames, null, () => structure.Create(keys, values), KeyStorageInfo.Numeric<TKey>());
+        return new PreparedGeneration<TKey, TValue>(keys, values, genCfg, structureInfo, ctx, earlyExitNames, null, structure, KeyStorageInfo.Numeric<TKey>());
 
         (StructureType StructureType, IStructure<TKey, TValue, IContext> Structure, StructureInfo Info, IContext? Context) CreateSelectedNumericStructure(StructureType selType)
         {
@@ -457,7 +466,7 @@ public static partial class FastDataGenerator
             if (!info.IsSuccess)
                 throw new InvalidOperationException(string.Join(Environment.NewLine, info.Errors));
 
-            IContext? selCtx = analysis == null ? selStruct.Create(keys, values) : null;
+            IContext? selCtx = analysis == null ? selStruct.Create(keys, values, token) : null;
             if (analysis == null && selCtx == null)
                 throw new InvalidOperationException($"Could not construct the requested structure {selType}.");
 
@@ -470,11 +479,12 @@ public static partial class FastDataGenerator
 
             while (true)
             {
+                token.ThrowIfCancellationRequested();
                 (StructureType selType, IStructure<TKey, TValue, IContext> selStruct, StructureInfo info) = structures.GetBest(hasValues, structureConfig);
 
                 if (info.IsSuccess && (info.Capabilities & requiredCapabilities) == requiredCapabilities)
                 {
-                    IContext? selCtx = selStruct.Create(keys, values);
+                    IContext? selCtx = selStruct.Create(keys, values, token);
                     if (selCtx != null)
                         return (selType, selStruct, info, selCtx);
                 }
@@ -489,14 +499,14 @@ public static partial class FastDataGenerator
             {
                 NumericHashInfo? info = selectedType == StructureType.BloomFilter ? AvalancheNumericHash.Info : null;
                 ulong[] hashCodes = info == null
-                    ? NumericHashing.Compute<TKey, DefaultNumericHash>(keys.Span, props.HasZero)
-                    : NumericHashing.Compute<TKey, AvalancheNumericHash>(keys.Span, props.HasZero);
+                    ? NumericHashing.Compute<TKey, DefaultNumericHash>(keys.Span, props.HasZero, token)
+                    : NumericHashing.Compute<TKey, AvalancheNumericHash>(keys.Span, props.HasZero, token);
 
                 hash = new NumericHashAnalysis(info, info?.Name ?? DefaultNumericHash.GetName(typeof(TKey)), hashCodes);
                 state.AddHash(selectedType, hash);
             }
 
-            return state.GetHashData(hash, cfg);
+            return state.GetHashData(hash, cfg, token);
         }
     }
 

@@ -147,7 +147,7 @@ public class NumericEarlyExitsTests
         DataRanges<char> dataRanges = new DataRanges<char>(1);
         dataRanges.Add('a', '\u0081');
 
-        IEarlyExit[] exits = NumericEarlyExits<char>.GetExits(StructureType.Conditional, keys, dataRanges, '\u0081' - 'a', 0, (uint)keys.Length, cfg);
+        IEarlyExit[] exits = NumericEarlyExits<char>.GetExits(StructureType.Conditional, keys, dataRanges, '\u0081' - 'a', 0, (uint)keys.Length, cfg, token: TestContext.Current.CancellationToken);
 
         ValueLowByteBitmapEarlyExit exit = Assert.IsType<ValueLowByteBitmapEarlyExit>(Assert.Single(exits));
         Assert.Equal(247UL, exit.KeyspaceSize);
@@ -161,7 +161,7 @@ public class NumericEarlyExitsTests
         DataRanges<int> dataRanges = new DataRanges<int>(1);
         dataRanges.Add(0x100, 0x900);
 
-        IEarlyExit[] exits = NumericEarlyExits<int>.GetExits(StructureType.Conditional, keys, dataRanges, 0x800, 0, (uint)keys.Length, cfg);
+        IEarlyExit[] exits = NumericEarlyExits<int>.GetExits(StructureType.Conditional, keys, dataRanges, 0x800, 0, (uint)keys.Length, cfg, token: TestContext.Current.CancellationToken);
 
         ValueLowByteBitmapEarlyExit exit = Assert.IsType<ValueLowByteBitmapEarlyExit>(Assert.Single(exits));
         Assert.Equal(255UL, exit.KeyspaceSize);
@@ -177,7 +177,7 @@ public class NumericEarlyExitsTests
         DataRanges<int> dataRanges = new DataRanges<int>(1);
         dataRanges.Add(0x100, 0x900);
 
-        IEarlyExit[] exits = NumericEarlyExits<int>.GetExits(StructureType.Conditional, keys, dataRanges, 0x800, 0, (uint)keys.Length, cfg);
+        IEarlyExit[] exits = NumericEarlyExits<int>.GetExits(StructureType.Conditional, keys, dataRanges, 0x800, 0, (uint)keys.Length, cfg, token: TestContext.Current.CancellationToken);
 
         Assert.Empty(exits);
     }
@@ -190,7 +190,7 @@ public class NumericEarlyExitsTests
         DataRanges<int> dataRanges = new DataRanges<int>(1);
         dataRanges.Add(0, 128);
 
-        IEarlyExit[] exits = NumericEarlyExits<int>.GetExits(StructureType.Conditional, keys, dataRanges, 128, 0, (uint)keys.Length, cfg);
+        IEarlyExit[] exits = NumericEarlyExits<int>.GetExits(StructureType.Conditional, keys, dataRanges, 128, 0, (uint)keys.Length, cfg, token: TestContext.Current.CancellationToken);
 
         Assert.Empty(exits);
     }
@@ -203,7 +203,7 @@ public class NumericEarlyExitsTests
         DataRanges<int> dataRanges = new DataRanges<int>(1);
         dataRanges.Add(0x100, 0x900);
 
-        IEarlyExit[] exits = NumericEarlyExits<int>.GetExits(StructureType.BitSet, keys, dataRanges, 0x800, 0, (uint)keys.Length, cfg);
+        IEarlyExit[] exits = NumericEarlyExits<int>.GetExits(StructureType.BitSet, keys, dataRanges, 0x800, 0, (uint)keys.Length, cfg, token: TestContext.Current.CancellationToken);
 
         Assert.Empty(exits);
     }
@@ -222,7 +222,7 @@ public class NumericEarlyExitsTests
             keys[i] = r.Start;
         }
 
-        return NumericEarlyExits<T>.GetExits(StructureType.Array, keys, dataRanges, range, bitMask, itemCount, cfg);
+        return NumericEarlyExits<T>.GetExits(StructureType.Array, keys, dataRanges, range, bitMask, itemCount, cfg, token: TestContext.Current.CancellationToken);
     }
 
     private static EarlyExitConfig LowByteOnlyConfig()

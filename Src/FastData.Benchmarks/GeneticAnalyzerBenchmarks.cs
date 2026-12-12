@@ -25,7 +25,7 @@ public class GeneticAnalyzerBenchmarks
 
         _geneticConfig = new GeneticAnalyzerConfig { MaxGenerations = 10, PopulationSize = 32, RandomSeed = 42 };
         _segmentConfig = new SegmentGeneratorConfig();
-        _properties = KeyAnalyzer.GetStringProperties(_data, false, GeneratorEncoding.Utf8Bytes);
+        _properties = KeyAnalyzer.GetStringProperties(_data, false, GeneratorEncoding.Utf8Bytes, token: CancellationToken.None);
         _simulator = new Simulator(_data, GeneratorEncoding.Utf8Bytes);
     }
 

@@ -20,7 +20,7 @@ public class GPerfAnalyzerBenchmarks
         Random rng = new Random(42);
         _data = Enumerable.Range(1, 100).Select(_ => TestHelper.GenerateRandomString(rng, 50)).ToArray();
 
-        _props = KeyAnalyzer.GetStringProperties(_data, false, GeneratorEncoding.AsciiBytes);
+        _props = KeyAnalyzer.GetStringProperties(_data, false, GeneratorEncoding.AsciiBytes, token: CancellationToken.None);
         _simulator = new Simulator(_data, GeneratorEncoding.AsciiBytes);
     }
 

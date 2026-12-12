@@ -56,8 +56,11 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         return info;
     }
 
-    public HybleContext<TKey, TValue>? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
+    public HybleContext<TKey, TValue>? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values) => Create(keys, values, CancellationToken.None);
+
+    public HybleContext<TKey, TValue>? Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         Debug.Assert(!keys.IsEmpty, "HybleStructure requires at least one key.");
         Debug.Assert(values.IsEmpty || values.Length == keys.Length, "HybleStructure requires value count to match key count when values are present.");
         Debug.Assert(_hashData.HashCodes.Length >= keys.Length, "HybleStructure requires one hash code per key.");
@@ -79,12 +82,13 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
 
         for (uint attempt = 0; attempt < MaxSeedAttempts; attempt++)
         {
+            token.ThrowIfCancellationRequested();
             // seed is always odd (InitialSeed is odd, SeedMult is odd, odd*odd=odd always),
             // so it is always coprime to 2^64 — guaranteeing a bijective multiplier.
             for (int i = 0; i < keyCount; i++)
                 unchecked { Unsafe.Add(ref seededHashesRef, i) = Unsafe.Add(ref baseHashesRef, i) * seed; }
 
-            if (TryBuild(keySpan, valueSpan, workspace, approxRange, bucketMask, seed, _storeHashCode, out HybleContext<TKey, TValue>? result))
+            if (TryBuild(keySpan, valueSpan, workspace, approxRange, bucketMask, seed, _storeHashCode, out HybleContext<TKey, TValue>? result, token))
                 return result;
 
             unchecked { seed *= SeedMult; }
@@ -93,7 +97,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         return null;
     }
 
-    private static bool TryBuild(ReadOnlySpan<TKey> keySpan, ReadOnlySpan<TValue> valueSpan, BuildWorkspace workspace, uint approxRange, uint bucketMask, ulong seed, bool storeHashCode, [NotNullWhen(true)]out HybleContext<TKey, TValue>? result)
+    private static bool TryBuild(ReadOnlySpan<TKey> keySpan, ReadOnlySpan<TValue> valueSpan, BuildWorkspace workspace, uint approxRange, uint bucketMask, ulong seed, bool storeHashCode, [NotNullWhen(true)]out HybleContext<TKey, TValue>? result, CancellationToken token)
     {
         Debug.Assert(!keySpan.IsEmpty, "HybleStructure requires at least one key.");
         Debug.Assert(valueSpan.IsEmpty || valueSpan.Length == keySpan.Length, "HybleStructure requires value count to match key count when values are present.");
@@ -139,8 +143,9 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
             bucketKeyIndices[offset] = i;
         }
 
+        token.ThrowIfCancellationRequested();
         // Step 3: Check for approx collisions within buckets
-        if (HasApproxCollision(bucketStarts, bucketCounts, bucketKeyIndices, approxs))
+        if (HasApproxCollision(bucketStarts, bucketCounts, bucketKeyIndices, approxs, token))
         {
             result = null;
             return false;
@@ -159,6 +164,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
 
         for (int order = 0; order < bucketOrder.Length; order++)
         {
+            token.ThrowIfCancellationRequested();
             int bucket = bucketOrder[order];
             int size = bucketCounts[bucket];
 
@@ -224,7 +230,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         return true;
     }
 
-    private static bool HasApproxCollision(int[] bucketStarts, int[] bucketCounts, int[] bucketKeyIndices, uint[] approxs)
+    private static bool HasApproxCollision(int[] bucketStarts, int[] bucketCounts, int[] bucketKeyIndices, uint[] approxs, CancellationToken token)
     {
         Debug.Assert(bucketStarts.Length == bucketCounts.Length + 1, "HybleStructure requires bucketStarts to include the trailing end offset.");
         Debug.Assert(bucketKeyIndices.Length == approxs.Length, "HybleStructure requires one bucket-key index per approx value.");
@@ -236,6 +242,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
 
             for (int i = 1; i < size; i++)
             {
+                token.ThrowIfCancellationRequested();
                 uint approx = approxs[bucketKeyIndices[start + i]];
 
                 for (int j = 0; j < i; j++)

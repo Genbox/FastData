@@ -16,12 +16,13 @@ internal static class GeneratedSourceBuilder
 
     internal static GeneratedFastDataSource Build(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default)
     {
-        ICodeGenerator generator = CreateGenerator(language);
+        token.ThrowIfCancellationRequested();
+        ICodeGenerator generator = CreateGenerator(language, token);
         GenerationResult generated;
 
         try
         {
-            GenerationInfo info = dataset.Analyze(structure, generator.Encoding);
+            GenerationInfo info = dataset.Analyze(structure, generator.Encoding, token);
             token.ThrowIfCancellationRequested();
             generated = FastDataGenerator.Generate(info, generator);
         }
@@ -31,14 +32,14 @@ internal static class GeneratedSourceBuilder
         }
 
         token.ThrowIfCancellationRequested();
-        return new GeneratedFastDataSource(generated.Source, BenchmarkPlanResult.Create(structure, generated.Info, false));
+        return new GeneratedFastDataSource(generated.Source, BenchmarkPlanResult.Create(structure, generated.Info));
     }
 
-    private static ICodeGenerator CreateGenerator(GeneratedLanguage language) => language switch
+    private static ICodeGenerator CreateGenerator(GeneratedLanguage language, CancellationToken token) => language switch
     {
-        GeneratedLanguage.CSharp => new CSharpCodeGenerator(new CSharpCodeGeneratorConfig(ClassName) { Namespace = GeneratedNamespace, ClassVisibility = ClassVisibility.Public, ClassType = ClassType.Static }),
-        GeneratedLanguage.CPlusPlus => new CPlusPlusCodeGenerator(new CodeGeneratorConfig(ClassName)),
-        GeneratedLanguage.Rust => new RustCodeGenerator(new CodeGeneratorConfig(ClassName)),
+        GeneratedLanguage.CSharp => new CSharpCodeGenerator(new CSharpCodeGeneratorConfig(ClassName) { Namespace = GeneratedNamespace, ClassVisibility = ClassVisibility.Public, ClassType = ClassType.Static }) { CancellationToken = token },
+        GeneratedLanguage.CPlusPlus => new CPlusPlusCodeGenerator(new CodeGeneratorConfig(ClassName)) { CancellationToken = token },
+        GeneratedLanguage.Rust => new RustCodeGenerator(new CodeGeneratorConfig(ClassName)) { CancellationToken = token },
         _ => throw new ArgumentOutOfRangeException(nameof(language), language, "Unsupported generated language.")
     };
 }

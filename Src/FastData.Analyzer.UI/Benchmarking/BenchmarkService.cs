@@ -15,7 +15,7 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
     private readonly CancellationTokenSource _shutdown = new CancellationTokenSource();
 
     public Task<BenchmarkPlanResult> PlanAsync(BenchmarkDataset dataset, StructureType structure, CancellationToken token = default) =>
-        GenerateAsync(_ => dataset.Plan(structure), token);
+        GenerateAsync(linked => dataset.Plan(structure, linked), token);
 
     public Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) =>
         GenerateAsync(linked => language == GeneratedLanguage.CSharp
@@ -43,7 +43,7 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
         {
             GeneratedBenchmarkWorkload data = dataset.GetWorkload(workload, linked);
             if (data.UnavailableReason != null)
-                return (dataset.Plan(structure), string.Empty, data);
+                return (dataset.Plan(structure, linked), string.Empty, data);
 
             GeneratedFastDataSource program = GetOrGenerate(dataset, structure, linked);
             return (program.Plan, program.Source, data);
@@ -75,7 +75,9 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
 
         try
         {
-            return await Task.Run(() => work(token), token).ConfigureAwait(false);
+            T result = await Task.Run(() => work(token), token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            return result;
         }
         finally
         {

@@ -21,6 +21,10 @@ namespace Genbox.FastData.Generator;
 public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 {
     protected CodeGeneratorConfig Config { get; } = config;
+
+    /// <summary>Cooperative cancellation for preparation and source emission by this generator.</summary>
+    public CancellationToken CancellationToken { get; init; }
+
     public abstract IrBuiltinOperation SupportedBuiltins { get; }
 
     /// <summary>The corresponding portable text representation. Frontend positions must count code units.</summary>
@@ -52,6 +56,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         if (config is StringGeneratorConfig text && text.Encoding != Encoding)
             throw new ArgumentException("Frontend and backend text encodings must match.", nameof(config));
 
+        CancellationToken.ThrowIfCancellationRequested();
         LoweredLookup lowered = ContextLowerer.Lower<TKey, TValue>(config, context, TextEncoding);
         bool conditionalLookup = context is ConditionalContext<TKey, TValue>;
         bool optimizeBitmapCursor = context is BitSetContext<TValue> { HasOccupancy: true };
@@ -69,6 +74,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
 
     private PreparedLookup Prepare(LoweredLookup lowered, StructureType? frontendStructure = null, bool optimizeEarlyExits = false, bool optimizeBitmapCursor = false, bool conditionalLookup = false)
     {
+        CancellationToken.ThrowIfCancellationRequested();
         bool frontendLookup = frontendStructure.HasValue;
         IrProgram raw = lowered.Lookup.Program;
         List<IrCallable>? callables = null;
@@ -101,12 +107,13 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         };
 
         IrProgram optimized = IrOptimizer.Optimize(raw, options);
+        CancellationToken.ThrowIfCancellationRequested();
         FastDataProgram emissionLookup = FastDataValidator.Validate(optimized, lowered.Lookup.Contract);
         IrFunctionId? replacedHash = optimized.Callables.Count > raw.Callables.Count ? options.FixedLengthHash?.Hash : null;
         IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix, trailingZeroCount, replacedHash, packedScan);
         (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) =
             FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins, unusedCallables);
-        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, frontendLookup: frontendLookup);
+        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, frontendLookup: frontendLookup, cancellationToken: CancellationToken);
     }
 
     private static IrShortAsciiPrefixBuiltins? PreparePrefixBuiltins(IrProgram program, ref List<IrCallable>? callables)

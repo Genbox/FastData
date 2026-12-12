@@ -22,7 +22,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
         for (int len = 1; len < maxLen; len++)
         {
             string[] data = GenerateStrings(rng, len, 1);
-            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.AsciiBytes);
+            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
             int[] coverage = new int[len]; // Track how many times each index is covered
 
             foreach (ArraySegment segment in generator.Generate(props))
@@ -43,7 +43,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     public void BruteForceGenerator_InterleavesLeftAndRightSegments()
     {
         BruteForceGenerator gen = new BruteForceGenerator(new BruteForceGeneratorConfig());
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(["abcd"], false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(["abcd"], false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
 
         ArraySegment[] res = gen.Generate(props).Take(4).ToArray();
 
@@ -68,7 +68,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
         {
             string[] data = GenerateStrings(rng, i, 1);
 
-            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.AsciiBytes);
+            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
             Assert.True(gen.IsAppropriate(props));
             Assert.Equal(counts[i - 1], gen.Generate(props).Count());
         }
@@ -85,7 +85,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
         {
             string[] data = GenerateStrings(rng, i, 1);
 
-            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.AsciiBytes);
+            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
             Assert.True(gen.IsAppropriate(props));
 
             int max = Math.Min(i * 2, 16);
@@ -104,7 +104,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
         {
             string[] data = GenerateStrings(rng, i, 2);
 
-            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.AsciiBytes);
+            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
             Assert.True(gen.IsAppropriate(props));
             Assert.NotEmpty(gen.Generate(props));
         }
@@ -118,7 +118,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     [InlineData(new[] { "aaxbb", "aanbb" }, 2, 1)] //Test single char difference
     public void DeltaGeneratorPatternTest(string[] input, uint offset, int length)
     {
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
 
         DeltaGenerator gen = new DeltaGenerator(new DeltaGeneratorConfig());
         Assert.True(gen.IsAppropriate(props)); //We allow delta always
@@ -136,7 +136,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     [InlineData((object)new[] { "aa", "aaaaaaaaaaaaaa" })] //We don't support inputs where characters don't differ
     public void DeltaGeneratorFailureTest(string[] input)
     {
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
 
         DeltaGenerator gen = new DeltaGenerator(new DeltaGeneratorConfig());
         Assert.Empty(gen.Generate(props));
@@ -145,7 +145,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     [Fact]
     internal void NullGeneratorConfigsDisableSegmentGenerationTest()
     {
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(["abcd", "abXY"], false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(["abcd", "abXY"], false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
         SegmentGeneratorConfig config = new SegmentGeneratorConfig
         {
             DeltaGeneratorConfig = null,
@@ -160,7 +160,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     [Theory][MemberData(nameof(GetMaxSegmentLengthGenerators))]
     internal void GeneratorMaxSegmentLengthIsRespectedTest(ISegmentGenerator generator, string[] input, ArraySegment expected, ArraySegment unexpected)
     {
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
         ArraySegment[] res = generator.Generate(props).ToArray();
 
         Assert.All(res, segment => Assert.True(segment.Length <= 2, segment.ToString()));

@@ -8,11 +8,11 @@ All language generation uses the portable IR. Core analysis and context generato
 2. `ContextLowerer` in `FastData.Generator` converts the context into a typed `FastDataProgram` with lookup, values, enumeration, and direct-storage contracts.
 3. Hash functions and early exits are built directly as portable IR and imported into the lookup program, sharing their semantics across backends.
 4. Preparation names records/data/functions, selects builtin implementations, and preserves source facts such as value nullability and public model fields.
-5. A backend derived from `CodeGenerator` creates an `SourceEmitter`. The emitter renders prepared declarations and public APIs without selecting a different lookup algorithm or inventing capabilities.
+5. A backend derived from `CodeGenerator` creates a `SourceEmitter`. The emitter renders prepared declarations and public APIs without selecting a different lookup algorithm or inventing capabilities.
 
 Use `CSharpCodeGenerator`, `CPlusPlusCodeGenerator`, `RustCodeGenerator`, or `PythonCodeGenerator`. C# accepts `CSharpCodeGeneratorConfig`, including namespace, public/internal visibility, and static/instance/struct shape. C++, Rust, and Python accept `CodeGeneratorConfig`; Python also takes a `PythonVariant`. The CLI, source generator, and PowerShell module do not expose Python yet.
 
-**Migrating C# generators from 0.2.0** — Remove assignments to `CSharpCodeGeneratorConfig.ConditionalBranchType` and references to `BranchType`. The C# emitter now chooses between `switch` and `if` based on the comparisons and string encoding. There is no longer an option to force `if` statements.
+For cancellable generation, set `CancellationToken` on a new generator instance.
 
 Custom CLR values are captured from public readable properties into named IR records, including nested records and null references. Internal entry records are marked separately for inline value storage; the C# backend emits them as structs. Value nullability comes from core source-value metadata, excluding padded storage slots.
 

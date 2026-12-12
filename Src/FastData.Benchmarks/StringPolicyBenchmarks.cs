@@ -24,7 +24,7 @@ public class StringPolicyBenchmarks
     }
 
     [Benchmark]
-    public object Analyze() => KeyAnalyzer.GetStringProperties(_keys, IgnoreCase, Encoding);
+    public object Analyze() => KeyAnalyzer.GetStringProperties(_keys, IgnoreCase, Encoding, token: CancellationToken.None);
 
     [Benchmark]
     public object KeyLengths() => new KeyLengthStructure<int>(1, 512, Encoding).Create(_keys, ReadOnlyMemory<int>.Empty);

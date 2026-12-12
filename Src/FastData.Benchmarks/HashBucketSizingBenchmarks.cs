@@ -39,7 +39,7 @@ public class HashBucketSizingBenchmarks
     [Benchmark]
     public (int Length, int Collisions) FastDataWordBitSet()
     {
-        int length = HashData.GetOptimizedBucketTableSize(Count, _hashCodes, out int collisions);
+        int length = HashData.GetOptimizedBucketTableSize(Count, _hashCodes, out int collisions, token: CancellationToken.None);
         return (length, collisions);
     }
 

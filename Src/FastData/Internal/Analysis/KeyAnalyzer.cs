@@ -13,7 +13,7 @@ namespace Genbox.FastData.Internal.Analysis;
 [SuppressMessage("Major Bug", "S1244:Floating point numbers should not be tested for equality")]
 internal static class KeyAnalyzer
 {
-    internal static NumericKeyProperties<T> GetNumericProperties<T>(ReadOnlyMemory<T> keys) where T : unmanaged, INumber<T>
+    internal static NumericKeyProperties<T> GetNumericProperties<T>(ReadOnlyMemory<T> keys, CancellationToken token = default) where T : unmanaged, INumber<T>
     {
         ReadOnlySpan<T> span = keys.Span;
 
@@ -42,6 +42,9 @@ internal static class KeyAnalyzer
 
         for (int i = 1; i < span.Length; i++)
         {
+            if ((i & 4095) == 0)
+                token.ThrowIfCancellationRequested();
+
             T value = span[i];
             mask |= ulong.CreateTruncating(value);
 
@@ -60,7 +63,7 @@ internal static class KeyAnalyzer
         return new NumericKeyProperties<T>(ranges, range, CalculateDensity(span.Length, range), false, range == (ulong)(span.Length - 1), mask);
     }
 
-    internal static StringKeyProperties GetStringProperties(ReadOnlySpan<string> keys, bool ignoreCase, GeneratorEncoding encoding)
+    internal static StringKeyProperties GetStringProperties(ReadOnlySpan<string> keys, bool ignoreCase, GeneratorEncoding encoding, CancellationToken token = default)
     {
         Func<string, byte[]> getBytes = StringHelper.GetBytesFunc(encoding);
         byte NormalizeByte(byte value) => ignoreCase && value >= (byte)'A' && value <= (byte)'Z' ? (byte)(value + ('a' - 'A')) : value;
@@ -84,6 +87,7 @@ internal static class KeyAnalyzer
 
         for (int i = 0; i < keys.Length; i++)
         {
+            token.ThrowIfCancellationRequested();
             string str = keys[i];
             byte[] bytes = getBytes(str);
             encodedKeys[i] = bytes;
@@ -155,6 +159,7 @@ internal static class KeyAnalyzer
 
             foreach (byte[] bytes in encodedKeys)
             {
+                token.ThrowIfCancellationRequested();
                 for (int i = 0; i < bytes.Length; i++)
                 {
                     byte b = NormalizeByte(bytes[i]);

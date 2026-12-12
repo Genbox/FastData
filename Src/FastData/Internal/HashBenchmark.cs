@@ -15,9 +15,9 @@ namespace Genbox.FastData.Internal;
 
 internal static class HashBenchmark
 {
-    internal static Candidate GetBestHash(ReadOnlySpan<string> data, StringKeyProperties props, StringAnalyzerConfig cfg, ILoggerFactory factory, GeneratorEncoding encoding, bool includeDefault, bool ignoreCase = false, StructureSettings? structureSettings = null)
+    internal static Candidate GetBestHash(ReadOnlySpan<string> data, StringKeyProperties props, StringAnalyzerConfig cfg, ILoggerFactory factory, GeneratorEncoding encoding, bool includeDefault, bool ignoreCase = false, StructureSettings? structureSettings = null, CancellationToken token = default)
     {
-        Simulator sim = new Simulator(data, encoding);
+        Simulator sim = new Simulator(data, encoding, token: token);
 
         //Run each of the analyzers
         List<Candidate> candidates = new List<Candidate>(16);
