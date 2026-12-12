@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Features.Recommendations;
+using Genbox.FastData.Enums;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Features.Recommendations;
 
@@ -11,18 +12,19 @@ public class GeneratedCodeViewModelTests
     public async Task SelectedLanguage_LoadsEachLanguageOnceAndReportsErrors()
     {
         List<GeneratedLanguage> requests = new List<GeneratedLanguage>();
-        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel("Array", (language, _) =>
+        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, (language, _) =>
         {
             requests.Add(language);
             if (language == GeneratedLanguage.Rust)
-                return Task.FromException<string>(new InvalidOperationException("no rust"));
+                return Task.FromException<GeneratedFastDataSource>(new InvalidOperationException("no rust"));
 
-            return Task.FromResult($"line1\nline2 {language}");
+            return Task.FromResult(Generated($"line1\nline2 {language}"));
         });
 
         await viewModel.LoadSelectedAsync();
         Assert.Equal("line1\nline2 CSharp", viewModel.Source);
         Assert.Equal("2 lines", viewModel.LineCountText);
+        Assert.Equal("Generated code · Array", viewModel.Title);
         Assert.Equal("FastDataLookup.cs", viewModel.SuggestedFileName);
 
         viewModel.SelectedLanguage = GeneratedCodeViewModel.Languages[2];
@@ -40,9 +42,9 @@ public class GeneratedCodeViewModelTests
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test owns the TaskCompletionSource or task being awaited; awaiting it is how the test sequences the operation.")]
     public async Task SelectedLanguage_CancelsThePreviousRequest()
     {
-        TaskCompletionSource<string> first = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<GeneratedFastDataSource> first = new TaskCompletionSource<GeneratedFastDataSource>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken firstToken = default;
-        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel("Array", (language, token) =>
+        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, (language, token) =>
         {
             if (language == GeneratedLanguage.CSharp)
             {
@@ -50,13 +52,13 @@ public class GeneratedCodeViewModelTests
                 return first.Task;
             }
 
-            return Task.FromResult("C++ source");
+            return Task.FromResult(Generated("C++ source"));
         });
 
         Task initialLoad = viewModel.LoadSelectedAsync();
         viewModel.SelectedLanguage = GeneratedCodeViewModel.Languages[1];
         bool canceled = firstToken.IsCancellationRequested;
-        first.SetResult("C# source");
+        first.SetResult(Generated("C# source"));
         await initialLoad;
 
         Assert.True(canceled);
@@ -69,7 +71,7 @@ public class GeneratedCodeViewModelTests
     [SuppressMessage("Correctness", "IDISP013:Await in using", Justification = "The view model invokes the loader delegate only while the test's using scope keeps it alive.")]
     public async Task MarkCopied_ConfirmsUntilTheSourceChanges()
     {
-        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel("Array", static (language, _) => Task.FromResult($"// {language}"));
+        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, static (language, _) => Task.FromResult(Generated($"// {language}")));
         await viewModel.LoadSelectedAsync();
         viewModel.FileError = "Could not save";
 
@@ -83,4 +85,7 @@ public class GeneratedCodeViewModelTests
         Assert.Equal("Copy", viewModel.CopyText);
         Assert.False(viewModel.HasFileError);
     }
+
+    private static GeneratedFastDataSource Generated(string source) =>
+        new GeneratedFastDataSource(source, new BenchmarkPlanResult(StructureType.Auto, StructureType.Array, null, []));
 }

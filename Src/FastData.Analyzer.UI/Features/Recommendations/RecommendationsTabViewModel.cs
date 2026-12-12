@@ -312,9 +312,9 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         if (recommendation is not { IsSupported: true } || _dataset is not {} dataset || ShowGeneratedCodeRequested is not {} show)
             return;
 
-        StructureType structure = recommendation.Plan.IsProvisional ? recommendation.RequestedStructure : recommendation.Plan.ActualStructureId ?? recommendation.RequestedStructure;
-        GeneratedCodeViewModel code = new GeneratedCodeViewModel(RecommendationRowViewModel.FormatStructure(structure),
-            (language, token) => _benchmarkService.GetSourceAsync(dataset, language == GeneratedLanguage.CSharp ? recommendation.RequestedStructure : structure, language, token));
+        StructureType requested = recommendation.RequestedStructure;
+        GeneratedCodeViewModel code = new GeneratedCodeViewModel(requested,
+            (language, token) => _benchmarkService.GetSourceAsync(dataset, requested, language, token));
 
         try
         {

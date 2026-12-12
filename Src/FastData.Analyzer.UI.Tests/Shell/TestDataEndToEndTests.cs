@@ -78,7 +78,7 @@ public sealed class TestDataEndToEndTests(HeadlessSessionFixture fixture)
             Assert.Equal(keys.Count, result.Execution!.QueryCount);
             Assert.Equal(keys.Count, result.Execution.ActualFoundCount);
             Assert.True(selected.MeasurementDetails.HasTiming);
-            GeneratedCodeViewModel code = new GeneratedCodeViewModel(selected.StructureName,
+            GeneratedCodeViewModel code = new GeneratedCodeViewModel(selected.RequestedStructure,
                 async (language, token) => await service.GetSourceAsync(new BenchmarkDataset(type.ToTypeCode(), ToArray(keys, type)), selected.RequestedStructure, language, token).ConfigureAwait(true));
             GeneratedCodeWindow source = new GeneratedCodeWindow { DataContext = code };
 

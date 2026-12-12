@@ -17,13 +17,10 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
     public Task<BenchmarkPlanResult> PlanAsync(BenchmarkDataset dataset, StructureType structure, CancellationToken token = default) =>
         GenerateAsync(() => dataset.Plan(structure), token);
 
-    public async Task<string> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default)
-    {
-        GeneratedFastDataSource generated = await GenerateAsync(linked => language == GeneratedLanguage.CSharp
+    public Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) =>
+        GenerateAsync(linked => language == GeneratedLanguage.CSharp
             ? GetOrGenerate(dataset, structure, linked)
-            : GeneratedSourceBuilder.Build(dataset, structure, language, linked), token).ConfigureAwait(false);
-        return generated.Plan.IsApplicable ? generated.Source : throw new InvalidOperationException(generated.Plan.InapplicableReason);
-    }
+            : GeneratedSourceBuilder.Build(dataset, structure, language, linked), token);
 
     public async Task<BenchmarkResult> BenchmarkAsync(BenchmarkDataset dataset, StructureType structure, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationToken token = default)
     {

@@ -41,6 +41,6 @@ internal static class ViewModels
             Task.FromResult(BenchmarkPlanResult.Inapplicable(structure, "No benchmark configured for this test."));
 
         public Task<BenchmarkResult> BenchmarkAsync(BenchmarkDataset dataset, StructureType structure, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationToken token = default) => throw new NotSupportedException();
-        public Task<string> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) => throw new NotSupportedException();
+        public Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) => throw new NotSupportedException();
     }
 }

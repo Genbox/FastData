@@ -152,7 +152,8 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     {
         TaskCompletionSource<string> generated = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 #pragma warning disable VSTHRD003 // The test completes this source after observing the loading UI.
-        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel("Hash table", async (language, _) => language == GeneratedLanguage.CSharp ? await generated.Task : $"// {language} source");
+        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.HashTable, async (language, _) =>
+            new GeneratedFastDataSource(language == GeneratedLanguage.CSharp ? await generated.Task : $"// {language} source", new BenchmarkPlanResult(StructureType.HashTable, StructureType.HashTable, null, [])));
 #pragma warning restore VSTHRD003
         GeneratedCodeWindow window = new GeneratedCodeWindow { DataContext = viewModel };
 
@@ -185,12 +186,12 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     [Fact]
     public Task GeneratedCodeWindow_HighlightsAllLanguagesInBothThemes() => fixture.RunAsync(async () =>
     {
-        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel("Array", (language, _) => Task.FromResult(language switch
+        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Array, (language, _) => Task.FromResult(new GeneratedFastDataSource(language switch
         {
             GeneratedLanguage.CSharp => "// Generated lookup\npublic static bool Contains(int key) => key == 42;\nprivate const string Name = \"lookup\";",
             GeneratedLanguage.CPlusPlus => "// Generated lookup\nstatic bool contains(int key) { return key == 42; }\nconst char* name = \"lookup\";",
             _ => "// Generated lookup\npub fn contains(key: i32) -> bool { key == 42 }\nconst NAME: &str = \"lookup\";"
-        }));
+        }, new BenchmarkPlanResult(StructureType.Array, StructureType.Array, null, []))));
         GeneratedCodeWindow window = new GeneratedCodeWindow { DataContext = viewModel };
 
         try
@@ -406,13 +407,8 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     /// <summary>Answers plan requests with a minimal applicable plan and source requests with a fixed snippet.</summary>
     private sealed class SourceWorkerClient : IBenchmarkService
     {
-        public bool SourceRequested { get; private set; }
-
-        public Task<string> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default)
-        {
-            SourceRequested = true;
-            return Task.FromResult("public static class FastDataLookup {}");
-        }
+        public async Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) =>
+            new GeneratedFastDataSource("public static class FastDataLookup {}", await PlanAsync(dataset, structure, token));
 
         public Task<BenchmarkPlanResult> PlanAsync(BenchmarkDataset dataset, StructureType structure, CancellationToken token = default)
         {

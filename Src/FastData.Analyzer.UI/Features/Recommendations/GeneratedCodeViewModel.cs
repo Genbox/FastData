@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Presentation;
+using Genbox.FastData.Enums;
 
 namespace Genbox.FastData.Analyzer.UI.Features.Recommendations;
 
@@ -18,14 +19,15 @@ internal sealed partial class GeneratedCodeViewModel : DialogViewModel, IDisposa
         new GeneratedLanguageOption("C++", "h", ".cpp") { Language = GeneratedLanguage.CPlusPlus },
         new GeneratedLanguageOption("Rust", "rs", ".rs") { Language = GeneratedLanguage.Rust }
     ];
-    private readonly Dictionary<GeneratedLanguage, string> _cache = new Dictionary<GeneratedLanguage, string>();
-    private readonly Func<GeneratedLanguage, CancellationToken, Task<string>> _load;
+    private readonly Dictionary<GeneratedLanguage, GeneratedFastDataSource> _cache = new Dictionary<GeneratedLanguage, GeneratedFastDataSource>();
+    private readonly Func<GeneratedLanguage, CancellationToken, Task<GeneratedFastDataSource>> _load;
     private readonly LatestOperation _loadOperations = new LatestOperation();
+    private readonly StructureType _requested;
 
-    internal GeneratedCodeViewModel(string structureName, Func<GeneratedLanguage, CancellationToken, Task<string>> load)
+    internal GeneratedCodeViewModel(StructureType requested, Func<GeneratedLanguage, CancellationToken, Task<GeneratedFastDataSource>> load)
     {
         ArgumentNullException.ThrowIfNull(load);
-        StructureName = structureName;
+        _requested = requested;
         _load = load;
     }
 
@@ -51,12 +53,11 @@ internal sealed partial class GeneratedCodeViewModel : DialogViewModel, IDisposa
     public partial GeneratedLanguageOption SelectedLanguage { get; set; } = _languages[0];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSource))]
-    [NotifyPropertyChangedFor(nameof(LineCountText))]
-    public partial string Source { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(Source), nameof(HasSource), nameof(LineCountText), nameof(Title))]
+    private partial GeneratedFastDataSource? Program { get; set; }
 
-    public string StructureName { get; }
-    public string Title => $"Generated code · {StructureName}";
+    public string Source => Program?.Source ?? string.Empty;
+    public string Title => $"Generated code · {RecommendationRowViewModel.FormatStructure(Program?.Plan.ActualStructureId ?? _requested)}";
     public static IReadOnlyList<GeneratedLanguageOption> Languages => _languages;
     public bool HasSource => Source.Length > 0;
     public bool HasError => Error.Length > 0;
@@ -78,7 +79,7 @@ internal sealed partial class GeneratedCodeViewModel : DialogViewModel, IDisposa
         FileError = string.Empty;
     }
 
-    partial void OnSourceChanged(string value)
+    partial void OnProgramChanged(GeneratedFastDataSource? value)
     {
         CopyText = CopyLabel;
         FileError = string.Empty;
@@ -93,23 +94,22 @@ internal sealed partial class GeneratedCodeViewModel : DialogViewModel, IDisposa
 
         try
         {
-            if (_cache.TryGetValue(language, out string? cached))
+            Error = string.Empty;
+            if (!_cache.TryGetValue(language, out GeneratedFastDataSource? generated))
             {
-                Source = cached;
-                Error = string.Empty;
-                return;
+                Program = null;
+                IsLoading = true;
+                generated = await _load(language, operation.Token).ConfigureAwait(true);
+                operation.Token.ThrowIfCancellationRequested();
+                if (!_loadOperations.IsCurrent(operation))
+                    return;
+
+                if (!generated.Plan.IsApplicable)
+                    throw new InvalidOperationException(generated.Plan.InapplicableReason);
+                _cache[language] = generated;
             }
 
-            Source = string.Empty;
-            Error = string.Empty;
-            IsLoading = true;
-            string source = await _load(language, operation.Token).ConfigureAwait(true);
-            operation.Token.ThrowIfCancellationRequested();
-            if (!_loadOperations.IsCurrent(operation))
-                return;
-
-            _cache[language] = source;
-            Source = source;
+            Program = generated;
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested)
         {

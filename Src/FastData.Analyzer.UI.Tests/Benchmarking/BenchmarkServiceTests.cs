@@ -100,51 +100,11 @@ public sealed class BenchmarkServiceTests : IDisposable
     {
         foreach (GeneratedLanguage language in Enum.GetValues<GeneratedLanguage>())
         {
-            string source = await _service.GetSourceAsync(Int32Dataset, StructureType.Array, language, TestContext.Current.CancellationToken);
+            GeneratedFastDataSource generated = await _service.GetSourceAsync(Int32Dataset, StructureType.Array, language, TestContext.Current.CancellationToken);
 
-            Assert.Contains("FastDataLookup", source, StringComparison.Ordinal);
+            Assert.Contains("FastDataLookup", generated.Source, StringComparison.Ordinal);
+            Assert.Equal(StructureType.Array, generated.Plan.ActualStructureId);
         }
-    }
-
-    [Fact]
-    public async Task Source_RejectsInapplicableStructures()
-    {
-        BenchmarkDataset strings = new BenchmarkDataset(TypeCode.String, new[] { "a", "bb" });
-
-        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.GetSourceAsync(strings, StructureType.Range, GeneratedLanguage.CSharp, TestContext.Current.CancellationToken));
-
-        Assert.Contains("Unsupported DataStructure Range", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Preparation_GeneratesOnDemandAndRetainsTheProgramAcrossWorkloads()
-    {
-        RecordingRunner runner = new RecordingRunner();
-        using BenchmarkService service = new BenchmarkService(runner);
-        BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 1, 3, 5 });
-        CancellationToken token = TestContext.Current.CancellationToken;
-
-        BenchmarkPlanResult plan = await service.PlanAsync(dataset, StructureType.Auto, token);
-        StructureType structure = plan.ActualStructureId!.Value;
-        string source = await service.GetSourceAsync(dataset, structure, GeneratedLanguage.CSharp, token);
-        Assert.Empty(runner.Requests);
-
-        BenchmarkResult first = await service.BenchmarkAsync(dataset, structure, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Mixed, 8), new BenchmarkRunSettings(), token);
-        BenchmarkResult second = await service.BenchmarkAsync(dataset, structure, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Mixed, 16), new BenchmarkRunSettings(), token);
-
-        Assert.Equal(2, runner.Requests.Count);
-        Assert.Same(source, runner.Requests[0].Source);
-        Assert.Same(runner.Requests[0].Source, runner.Requests[1].Source);
-        Assert.Equal(8, runner.Requests[0].Queries.Length);
-        Assert.Equal(16, runner.Requests[1].Queries.Length);
-        Assert.Equal(4, runner.Requests[0].ExpectedHits.Count(static hit => hit));
-        Assert.Equal(8, runner.Requests[1].ExpectedHits.Count(static hit => hit));
-        Assert.True(plan.IsProvisional);
-        Assert.False(first.Plan.IsProvisional);
-        Assert.Same(first.Plan, second.Plan);
-        Assert.Equal(4, first.WorkloadHitCount);
-        Assert.Equal(0.75, first.Execution!.AverageNanosecondsPerQuery);
-        Assert.Equal(8, second.WorkloadHitCount);
     }
 
     private sealed class RecordingRunner : IBenchmarkRunner

@@ -368,7 +368,7 @@ public class RecommendationsTabViewModelTests
                 : CreateResult(request, await plan(new PlanCall(dataset, structure), token), Measurement(structure)));
         }
 
-        public Task<string> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) => throw new NotSupportedException();
+        public Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) => throw new NotSupportedException();
 
         private static BenchmarkResult CreateResult(BenchmarkCall request, BenchmarkPlanResult plan, double corrected)
         {
