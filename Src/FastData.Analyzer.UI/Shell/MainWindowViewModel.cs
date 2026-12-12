@@ -277,16 +277,16 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         token.ThrowIfCancellationRequested();
 
         // Prepare the replacement off-screen. Canceled/failed imports leave the published dataset intact.
-        DistributionProjection distribution = await DistributionTab.PrepareAsync(analysis.CreateDistribution, analysis.ValueCategory != AnalyzerValueCategory.String, token).ConfigureAwait(true);
-        token.ThrowIfCancellationRequested();
-        SegmentDisplayData? segments = await SegmentsTab.PrepareAsync(analysis, token).ConfigureAwait(true);
+        Task<DistributionProjection> distribution = DistributionTab.PrepareAsync(analysis.CreateDistribution, analysis.ValueCategory != AnalyzerValueCategory.String, token);
+        Task<SegmentDisplayData?> segments = SegmentsTab.PrepareAsync(analysis, token);
+        await Task.WhenAll(distribution, segments).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
         if (_disposed)
             return;
 
         SummaryTab.Apply(analysis.Chart, analysis.Summary);
-        DistributionTab.ApplyProjection(distribution);
-        SegmentsTab.ApplyProjection(segments);
+        DistributionTab.ApplyProjection(await distribution.ConfigureAwait(true));
+        SegmentsTab.ApplyProjection(await segments.ConfigureAwait(true));
         if (analysis.Bits != null)
             BitsTab.Apply(analysis.Bits);
         else
