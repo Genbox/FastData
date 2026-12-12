@@ -24,15 +24,8 @@ internal partial class AnalyzeFileWindow : DialogWindow
 
         e.Handled = true;
 
-        try
-        {
-            await viewModel.SelectFilePathAsync(filePath, CancellationToken.None).ConfigureAwait(true);
-        }
-        catch (OperationCanceledException)
-        {
-            // A newer selection or closing the dialog canceled this scan; the view model already reports it.
-        }
+        await viewModel.OpenFileAsync(filePath, CancellationToken.None).ConfigureAwait(true);
     }
 
-    private static string? GetDroppedFilePath(DragEventArgs e) => e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.TryGetLocalPath();
+    private static string? GetDroppedFilePath(DragEventArgs e) => e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault()?.TryGetLocalPath();
 }

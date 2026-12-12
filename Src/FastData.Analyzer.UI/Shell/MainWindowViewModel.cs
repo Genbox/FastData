@@ -181,18 +181,10 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     private Task OpenRecentFileAsync(RecentFileViewModel? recentFile, CancellationToken token) => recentFile == null ? Task.CompletedTask : OpenFilePathAsync(recentFile.FilePath, token);
 
     /// <summary>Opens the Analyze File dialog with <paramref name="filePath" /> already scanned (recent files and drag and drop).</summary>
-    internal async Task OpenFilePathAsync(string filePath, CancellationToken token = default)
+    internal Task OpenFilePathAsync(string filePath, CancellationToken token = default)
     {
         _windowService.ShowAnalyzeFile(AnalyzeFile);
-
-        try
-        {
-            await AnalyzeFile.SelectFilePathAsync(filePath, token).ConfigureAwait(true);
-        }
-        catch (OperationCanceledException)
-        {
-            // Selecting another file or closing the dialog canceled the scan.
-        }
+        return AnalyzeFile.OpenFileAsync(filePath, token);
     }
 
     /// <summary>Cancels what the status bar shows as running: the analysis, the benchmarks, or recommendation planning.</summary>

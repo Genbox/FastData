@@ -261,18 +261,25 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
     }
 
     [RelayCommand(CanExecute = nameof(CanSelectFile))]
-    private async Task SelectFileAsync(CancellationToken token)
+    private Task SelectFileAsync(CancellationToken token) => OpenFileAsync(null, token);
+
+    // All UI requests end here. Direct callers of SelectFilePathAsync still observe cancellation.
+    internal async Task OpenFileAsync(string? filePath, CancellationToken token = default)
     {
         try
         {
-            string? filePath = await _fileSelectionPicker.PickFileAsync(token).ConfigureAwait(true);
+            filePath ??= await _fileSelectionPicker.PickFileAsync(token).ConfigureAwait(true);
 
             if (string.IsNullOrWhiteSpace(filePath))
                 return;
 
             await SelectFilePathAsync(filePath, token).ConfigureAwait(true);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            // Canceling or superseding a scan is already reflected in the current selection.
+        }
+        catch (Exception ex)
         {
             DetailedSummary = ex.Message;
             AnalysisState = AnalysisRunState.Failed;
