@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "dependencies": {
     "net10.0": {
       "Avalonia.Headless": {
@@ -88,46 +88,15 @@
           "xunit.v3.core.mtp-v2": "[4.0.4]"
         }
       },
-      "Avalonia": {
-        "type": "Transitive",
-        "resolved": "12.2.2",
-        "contentHash": "QQqkyzVA9f/jr01WP502B/2qIK77BVAGwW76Rzi2D4RgTO+0QOcN1udbmE2wCDxUg1yE1sko7xSQXBxqTyLd+A==",
-        "dependencies": {
-          "Avalonia.BuildServices": "12.0.0",
-          "Avalonia.Remote.Protocol": "12.2.2",
-          "MicroCom.Runtime": "0.11.7"
-        }
-      },
       "Avalonia.Angle.Windows.Natives": {
         "type": "Transitive",
         "resolved": "2.1.27548.20260419",
         "contentHash": "l17nI3XVDN3oMnpjf2pnmJg0YTwK4m6NLsn/itAjDMdObTFxN77D5F1M9sRMSfViSY3KKcse1ROczwgoWLJsnA=="
       },
-      "Avalonia.AvaloniaEdit": {
-        "type": "Transitive",
-        "resolved": "12.0.0",
-        "contentHash": "VNfaYdTbiQ2DlSkSMoLg4DhTbQmQR0cFT6nqEqLkaYGLjBWmUdv5BNIuoObK4c9cgzFqnEJXBaOp4R/bxgFKfQ==",
-        "dependencies": {
-          "Avalonia": "12.0.0"
-        }
-      },
       "Avalonia.BuildServices": {
         "type": "Transitive",
         "resolved": "12.0.0",
         "contentHash": "mHSNmYzSl5TyclIJYDGqygGTTIf6tWOTr0ugKZ76kgRJT65JjmaWyzCB+tfVDVAIgMqpGY2hhQmkBM4rebqf4Q=="
-      },
-      "Avalonia.Desktop": {
-        "type": "Transitive",
-        "resolved": "12.2.2",
-        "contentHash": "0Zv6D3e2xFy/QDENdrvZjbEtTKhFwRyYKJBBLtoeMxrXuvBr/7S+QclIoIEQR2V7diGLfcZCQXpJ20tl3YLj4A==",
-        "dependencies": {
-          "Avalonia": "12.2.2",
-          "Avalonia.HarfBuzz": "12.2.2",
-          "Avalonia.Native": "12.2.2",
-          "Avalonia.Skia": "12.2.2",
-          "Avalonia.Win32": "12.2.2",
-          "Avalonia.X11": "12.2.2"
-        }
       },
       "Avalonia.Fonts.Inter": {
         "type": "Transitive",
@@ -189,14 +158,6 @@
           "SkiaSharp.NativeAssets.WebAssembly": "3.119.4"
         }
       },
-      "Avalonia.Themes.Fluent": {
-        "type": "Transitive",
-        "resolved": "12.2.2",
-        "contentHash": "bK+BEe9eORVknbfNDcjk3XFHtgkIqTOnyT4SX5IMkvN/ZVV4eby3MclqpboZam32KJLpGxLteFll2CWmg5JddA==",
-        "dependencies": {
-          "Avalonia": "12.2.2"
-        }
-      },
       "Avalonia.Win32": {
         "type": "Transitive",
         "resolved": "12.2.2",
@@ -215,30 +176,6 @@
           "Avalonia.FreeDesktop": "12.2.2",
           "Avalonia.FreeDesktop.AtSpi": "12.2.2",
           "Avalonia.Skia": "12.2.2"
-        }
-      },
-      "AvaloniaEdit.TextMate": {
-        "type": "Transitive",
-        "resolved": "12.0.0",
-        "contentHash": "FArIpBB2zcraoYqQIPNkevviNtuzKrA5tEVAAE03PboZMy2recf4TJEXk1BfCw7Oo4fBBh7srUqOdK5RNSUNrg==",
-        "dependencies": {
-          "Avalonia": "12.0.0",
-          "Avalonia.AvaloniaEdit": "12.0.0",
-          "TextMateSharp": "2.0.3",
-          "TextMateSharp.Grammars": "2.0.3"
-        }
-      },
-      "CommunityToolkit.Mvvm": {
-        "type": "Transitive",
-        "resolved": "8.4.2",
-        "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
-      },
-      "Genbox.FastGenetics": {
-        "type": "Transitive",
-        "resolved": "0.1.0",
-        "contentHash": "6WK8f1HxzleZ2p2vmwPnFRnmcwBACfuB5l6E5MK7bL6bedZWFalY/czJDj+88fkhSP/okTd7plFGaK7QSyWU6g==",
-        "dependencies": {
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
         }
       },
       "HarfBuzzSharp": {
@@ -285,16 +222,6 @@
           "SkiaSharp.HarfBuzz": "2.88.9"
         }
       },
-      "LiveChartsCore.SkiaSharpView.Avalonia": {
-        "type": "Transitive",
-        "resolved": "2.2.0",
-        "contentHash": "gbKBwBhDTSx49mXLUGadQ3FppIl361Be/wNbekFTZa/RgnhqO61RW9jLRNMNNBw26UN88HOzctjUARDFhs+HKA==",
-        "dependencies": {
-          "Avalonia": "11.0.0",
-          "Avalonia.Skia": "11.0.0",
-          "LiveChartsCore.SkiaSharpView": "2.2.0"
-        }
-      },
       "MicroCom.Runtime": {
         "type": "Transitive",
         "resolved": "0.11.7",
@@ -337,15 +264,6 @@
         "resolved": "2.2.10",
         "contentHash": "zmGsm6b2y3STDa/Of7rdkkfTDV8VuGB8aCqIkLoJIQh5tL78K3zJ8OUyFKnfsaORXmGr9iOKwDkZfUjeXi+CwA=="
       },
-      "Microsoft.Extensions.Configuration": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "JzWFv0nL69Mh1qlW5CxUjxpRvCmLzAorXPfcbcBvtx5QThicCZFWjNAqrGYad5h6C906lfL/7zc/WWtT7Na3LQ==",
-        "dependencies": {
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Primitives": "10.0.16"
-        }
-      },
       "Microsoft.Extensions.Configuration.Abstractions": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -354,28 +272,10 @@
           "Microsoft.Extensions.Primitives": "10.0.16"
         }
       },
-      "Microsoft.Extensions.Configuration.Binder": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "SjduvMkbc8tOVOLxsHwpouUhz4DFQQwyEgdW3u0oVz5bL2vBocUxY4flOzemFV/KTx+Hk+daPjmlbwa5OnQHjg==",
-        "dependencies": {
-          "Microsoft.Extensions.Configuration": "10.0.16",
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
-        }
-      },
       "Microsoft.Extensions.Configuration.CommandLine": {
         "type": "Transitive",
         "resolved": "10.0.16",
         "contentHash": "IlVA0qXOjwSMnoNNPCJtxdjLIKWmRMD2OLILfCl5q37p3nDi/H3Ec5NvvwkUCQDilHgXtCseiUtwwEA9/GsnlQ==",
-        "dependencies": {
-          "Microsoft.Extensions.Configuration": "10.0.16",
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
-        }
-      },
-      "Microsoft.Extensions.Configuration.EnvironmentVariables": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "toBTvTRthvjNt9MwmI4tpRRB7P7hCa0I9xVgjkub3/fMDYQPib4xENMsNudnfYGrdyHhZ+5BhHQt2ypiYo7PEQ==",
         "dependencies": {
           "Microsoft.Extensions.Configuration": "10.0.16",
           "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
@@ -391,17 +291,6 @@
           "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
           "Microsoft.Extensions.FileProviders.Physical": "10.0.16",
           "Microsoft.Extensions.Primitives": "10.0.16"
-        }
-      },
-      "Microsoft.Extensions.Configuration.Json": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "vRa6axKC3lB1RP1C92zNPYC+Ehr2OVbLq2lmGhY+jfN9KZqh0N1RNgVZ0reqFkzdUjtRuuXTLLwo5DfGB3PFOA==",
-        "dependencies": {
-          "Microsoft.Extensions.Configuration": "10.0.16",
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Configuration.FileExtensions": "10.0.16",
-          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16"
         }
       },
       "Microsoft.Extensions.Configuration.UserSecrets": {
@@ -475,35 +364,6 @@
         "resolved": "10.0.16",
         "contentHash": "FdLPPzIE4HHhlXYQqST5CGBNfWir5w6B7KrW1YAYBKCtbZYZ5UMwSRq7qjmIPeruO8GMUGEzXgHm1yxVNMIFPg=="
       },
-      "Microsoft.Extensions.Hosting": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "BCXU8cW/TjBV420huhjdpaLdtVKwCY6fBuszjpCmdPf3sgMBEW1I0AWHinTCY/mHCdWji3pNBNOKrO5UjE8tdg==",
-        "dependencies": {
-          "Microsoft.Extensions.Configuration": "10.0.16",
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
-          "Microsoft.Extensions.Configuration.CommandLine": "10.0.16",
-          "Microsoft.Extensions.Configuration.EnvironmentVariables": "10.0.16",
-          "Microsoft.Extensions.Configuration.FileExtensions": "10.0.16",
-          "Microsoft.Extensions.Configuration.Json": "10.0.16",
-          "Microsoft.Extensions.Configuration.UserSecrets": "10.0.16",
-          "Microsoft.Extensions.DependencyInjection": "10.0.16",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Diagnostics": "10.0.16",
-          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
-          "Microsoft.Extensions.FileProviders.Physical": "10.0.16",
-          "Microsoft.Extensions.Hosting.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Logging": "10.0.16",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Logging.Configuration": "10.0.16",
-          "Microsoft.Extensions.Logging.Console": "10.0.16",
-          "Microsoft.Extensions.Logging.Debug": "10.0.16",
-          "Microsoft.Extensions.Logging.EventLog": "10.0.16",
-          "Microsoft.Extensions.Logging.EventSource": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16"
-        }
-      },
       "Microsoft.Extensions.Hosting.Abstractions": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -524,14 +384,6 @@
           "Microsoft.Extensions.DependencyInjection": "10.0.16",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
           "Microsoft.Extensions.Options": "10.0.16"
-        }
-      },
-      "Microsoft.Extensions.Logging.Abstractions": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "DBqfxE5p/mFWbrJECJHtSUL5PYVjcdFabCdhiolUiMAUNGAI56m2yxKKcpXvWczgNk0YECquO9lC5kh1T9nzig==",
-        "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
         }
       },
       "Microsoft.Extensions.Logging.Configuration": {
@@ -604,27 +456,6 @@
           "Microsoft.Extensions.Primitives": "10.0.16"
         }
       },
-      "Microsoft.Extensions.Options.ConfigurationExtensions": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "tbR8JWNJqonbjlyiFoUTbB49B8x+yBZ35kSiQuCrBw0yKbNP5MMSvPR+3lN370itNGJloIpNAEczjzFn7KoNUA==",
-        "dependencies": {
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16",
-          "Microsoft.Extensions.Primitives": "10.0.16"
-        }
-      },
-      "Microsoft.Extensions.Options.DataAnnotations": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "4UkBQuNPODff2qjHayaiJgy/QQB2q/t1mHE9NNsqr0IFLeog6mVlveQlAg4CY1yJiXT5VUD6Sj2XH61O7PoCSA==",
-        "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
-          "Microsoft.Extensions.Options": "10.0.16"
-        }
-      },
       "Microsoft.Extensions.Primitives": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -679,23 +510,6 @@
         "type": "Transitive",
         "resolved": "4.4.2",
         "contentHash": "EHiwlKBDv4JwehMjA9PAFyWVLAuWaxQIwj22mDsBuNC4CQlSWNld7G4b/zI945Im/sgcW+IcBzljCGg8D9kkng=="
-      },
-      "Serilog.Extensions.Logging": {
-        "type": "Transitive",
-        "resolved": "10.0.0",
-        "contentHash": "vx0kABKl2dWbBhhqAfTOk53/i8aV/5VaT3a6il9gn72Wqs2pM7EK2OB6No6xdqK2IaY6Zf9gdjLuK9BVa2rT+Q==",
-        "dependencies": {
-          "Microsoft.Extensions.Logging": "10.0.0",
-          "Serilog": "4.2.0"
-        }
-      },
-      "Serilog.Sinks.File": {
-        "type": "Transitive",
-        "resolved": "8.0.0",
-        "contentHash": "qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
-        "dependencies": {
-          "Serilog": "4.4.2"
-        }
       },
       "SkiaSharp": {
         "type": "Transitive",
@@ -753,14 +567,6 @@
           "Onigwrap": "1.0.11"
         }
       },
-      "TextMateSharp.Grammars": {
-        "type": "Transitive",
-        "resolved": "2.0.5",
-        "contentHash": "s7YZZokJxVtKeWyU3xc11lDJwZpKZfRZt82+5YVALZr+R4bhhxd9o2yDqyywyAMQvYBMIug7IDcmGa/T/MUXbA==",
-        "dependencies": {
-          "TextMateSharp": "2.0.5"
-        }
-      },
       "Tmds.DBus.Protocol": {
         "type": "Transitive",
         "resolved": "0.94.1",
@@ -770,11 +576,6 @@
         "type": "Transitive",
         "resolved": "2.4.0",
         "contentHash": "fJIX+GT2UvWVSQZao3edfm39+zRfOHbXVJoU/c0OON2C3fuyO2UWXqvwd/GfDeKbsmNAkHyS34VWtQv0wnydJw=="
-      },
-      "xunit.v3.assert": {
-        "type": "Transitive",
-        "resolved": "4.0.4",
-        "contentHash": "DDFUAIz/vzEEcEmsjBJ3+CrGWQu/GTmOzVSr11+onWucsA6JKY/k25yQG9dGCOzF27DV/g+yhWeI1k7YWmYhAg=="
       },
       "xunit.v3.common": {
         "type": "Transitive",
@@ -795,14 +596,6 @@
           "Microsoft.Testing.Platform.MSBuild": "2.5.3",
           "xunit.v3.extensibility.core": "[4.0.4]",
           "xunit.v3.runner.inproc.console": "[4.0.4]"
-        }
-      },
-      "xunit.v3.extensibility.core": {
-        "type": "Transitive",
-        "resolved": "4.0.4",
-        "contentHash": "HridVtNMjkbvFrsC6N5FVWs6q2PyxD6RtlCSFGTpgwnc8diFCRTnPCBgeeEzf1fOGhyPZMAXX68UPCuWWa+0yA==",
-        "dependencies": {
-          "xunit.v3.common": "[4.0.4]"
         }
       },
       "xunit.v3.runner.common": {
@@ -904,6 +697,234 @@
       },
       "Genbox.FastData.Library.Ir": {
         "type": "Project"
+      },
+      "Avalonia": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.2, )",
+        "resolved": "12.2.2",
+        "contentHash": "QQqkyzVA9f/jr01WP502B/2qIK77BVAGwW76Rzi2D4RgTO+0QOcN1udbmE2wCDxUg1yE1sko7xSQXBxqTyLd+A==",
+        "dependencies": {
+          "Avalonia.BuildServices": "12.0.0",
+          "Avalonia.Remote.Protocol": "12.2.2",
+          "MicroCom.Runtime": "0.11.7"
+        }
+      },
+      "Avalonia.AvaloniaEdit": {
+        "type": "CentralTransitive",
+        "requested": "[12.0.0, )",
+        "resolved": "12.0.0",
+        "contentHash": "VNfaYdTbiQ2DlSkSMoLg4DhTbQmQR0cFT6nqEqLkaYGLjBWmUdv5BNIuoObK4c9cgzFqnEJXBaOp4R/bxgFKfQ==",
+        "dependencies": {
+          "Avalonia": "12.0.0"
+        }
+      },
+      "Avalonia.Desktop": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.2, )",
+        "resolved": "12.2.2",
+        "contentHash": "0Zv6D3e2xFy/QDENdrvZjbEtTKhFwRyYKJBBLtoeMxrXuvBr/7S+QclIoIEQR2V7diGLfcZCQXpJ20tl3YLj4A==",
+        "dependencies": {
+          "Avalonia": "12.2.2",
+          "Avalonia.HarfBuzz": "12.2.2",
+          "Avalonia.Native": "12.2.2",
+          "Avalonia.Skia": "12.2.2",
+          "Avalonia.Win32": "12.2.2",
+          "Avalonia.X11": "12.2.2"
+        }
+      },
+      "Avalonia.Themes.Fluent": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.2, )",
+        "resolved": "12.2.2",
+        "contentHash": "bK+BEe9eORVknbfNDcjk3XFHtgkIqTOnyT4SX5IMkvN/ZVV4eby3MclqpboZam32KJLpGxLteFll2CWmg5JddA==",
+        "dependencies": {
+          "Avalonia": "12.2.2"
+        }
+      },
+      "AvaloniaEdit.TextMate": {
+        "type": "CentralTransitive",
+        "requested": "[12.0.0, )",
+        "resolved": "12.0.0",
+        "contentHash": "FArIpBB2zcraoYqQIPNkevviNtuzKrA5tEVAAE03PboZMy2recf4TJEXk1BfCw7Oo4fBBh7srUqOdK5RNSUNrg==",
+        "dependencies": {
+          "Avalonia": "12.0.0",
+          "Avalonia.AvaloniaEdit": "12.0.0",
+          "TextMateSharp": "2.0.3",
+          "TextMateSharp.Grammars": "2.0.3"
+        }
+      },
+      "CommunityToolkit.Mvvm": {
+        "type": "CentralTransitive",
+        "requested": "[8.4.2, )",
+        "resolved": "8.4.2",
+        "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
+      },
+      "Genbox.FastGenetics": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0, )",
+        "resolved": "0.1.0",
+        "contentHash": "6WK8f1HxzleZ2p2vmwPnFRnmcwBACfuB5l6E5MK7bL6bedZWFalY/czJDj+88fkhSP/okTd7plFGaK7QSyWU6g==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
+        }
+      },
+      "LiveChartsCore.SkiaSharpView.Avalonia": {
+        "type": "CentralTransitive",
+        "requested": "[2.2.0, )",
+        "resolved": "2.2.0",
+        "contentHash": "gbKBwBhDTSx49mXLUGadQ3FppIl361Be/wNbekFTZa/RgnhqO61RW9jLRNMNNBw26UN88HOzctjUARDFhs+HKA==",
+        "dependencies": {
+          "Avalonia": "11.0.0",
+          "Avalonia.Skia": "11.0.0",
+          "LiveChartsCore.SkiaSharpView": "2.2.0"
+        }
+      },
+      "Microsoft.Extensions.Configuration": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "JzWFv0nL69Mh1qlW5CxUjxpRvCmLzAorXPfcbcBvtx5QThicCZFWjNAqrGYad5h6C906lfL/7zc/WWtT7Na3LQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Configuration.Binder": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "SjduvMkbc8tOVOLxsHwpouUhz4DFQQwyEgdW3u0oVz5bL2vBocUxY4flOzemFV/KTx+Hk+daPjmlbwa5OnQHjg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Configuration.EnvironmentVariables": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "toBTvTRthvjNt9MwmI4tpRRB7P7hCa0I9xVgjkub3/fMDYQPib4xENMsNudnfYGrdyHhZ+5BhHQt2ypiYo7PEQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Configuration.Json": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "vRa6axKC3lB1RP1C92zNPYC+Ehr2OVbLq2lmGhY+jfN9KZqh0N1RNgVZ0reqFkzdUjtRuuXTLLwo5DfGB3PFOA==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.FileExtensions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Hosting": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "BCXU8cW/TjBV420huhjdpaLdtVKwCY6fBuszjpCmdPf3sgMBEW1I0AWHinTCY/mHCdWji3pNBNOKrO5UjE8tdg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
+          "Microsoft.Extensions.Configuration.CommandLine": "10.0.16",
+          "Microsoft.Extensions.Configuration.EnvironmentVariables": "10.0.16",
+          "Microsoft.Extensions.Configuration.FileExtensions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Json": "10.0.16",
+          "Microsoft.Extensions.Configuration.UserSecrets": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Diagnostics": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Physical": "10.0.16",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Configuration": "10.0.16",
+          "Microsoft.Extensions.Logging.Console": "10.0.16",
+          "Microsoft.Extensions.Logging.Debug": "10.0.16",
+          "Microsoft.Extensions.Logging.EventLog": "10.0.16",
+          "Microsoft.Extensions.Logging.EventSource": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "DBqfxE5p/mFWbrJECJHtSUL5PYVjcdFabCdhiolUiMAUNGAI56m2yxKKcpXvWczgNk0YECquO9lC5kh1T9nzig==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Options.ConfigurationExtensions": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "tbR8JWNJqonbjlyiFoUTbB49B8x+yBZ35kSiQuCrBw0yKbNP5MMSvPR+3lN370itNGJloIpNAEczjzFn7KoNUA==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Options.DataAnnotations": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "4UkBQuNPODff2qjHayaiJgy/QQB2q/t1mHE9NNsqr0IFLeog6mVlveQlAg4CY1yJiXT5VUD6Sj2XH61O7PoCSA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        }
+      },
+      "Serilog.Extensions.Logging": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.0, )",
+        "resolved": "10.0.0",
+        "contentHash": "vx0kABKl2dWbBhhqAfTOk53/i8aV/5VaT3a6il9gn72Wqs2pM7EK2OB6No6xdqK2IaY6Zf9gdjLuK9BVa2rT+Q==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging": "10.0.0",
+          "Serilog": "4.2.0"
+        }
+      },
+      "Serilog.Sinks.File": {
+        "type": "CentralTransitive",
+        "requested": "[8.0.0, )",
+        "resolved": "8.0.0",
+        "contentHash": "qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
+        "dependencies": {
+          "Serilog": "4.4.2"
+        }
+      },
+      "TextMateSharp.Grammars": {
+        "type": "CentralTransitive",
+        "requested": "[2.0.5, )",
+        "resolved": "2.0.5",
+        "contentHash": "s7YZZokJxVtKeWyU3xc11lDJwZpKZfRZt82+5YVALZr+R4bhhxd9o2yDqyywyAMQvYBMIug7IDcmGa/T/MUXbA==",
+        "dependencies": {
+          "TextMateSharp": "2.0.5"
+        }
+      },
+      "xunit.v3.assert": {
+        "type": "CentralTransitive",
+        "requested": "[4.0.4, )",
+        "resolved": "4.0.4",
+        "contentHash": "DDFUAIz/vzEEcEmsjBJ3+CrGWQu/GTmOzVSr11+onWucsA6JKY/k25yQG9dGCOzF27DV/g+yhWeI1k7YWmYhAg=="
+      },
+      "xunit.v3.extensibility.core": {
+        "type": "CentralTransitive",
+        "requested": "[4.0.4, )",
+        "resolved": "4.0.4",
+        "contentHash": "HridVtNMjkbvFrsC6N5FVWs6q2PyxD6RtlCSFGTpgwnc8diFCRTnPCBgeeEzf1fOGhyPZMAXX68UPCuWWa+0yA==",
+        "dependencies": {
+          "xunit.v3.common": "[4.0.4]"
+        }
       }
     }
   }

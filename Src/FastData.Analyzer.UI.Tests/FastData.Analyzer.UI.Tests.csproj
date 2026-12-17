@@ -1,7 +1,7 @@
 <Project Sdk="Genbox.Sdk.Test">
 
   <ItemGroup>
-    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Headless" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "dependencies": {
     "net10.0": {
       "IDisposableAnalyzers": {
@@ -77,14 +77,6 @@
           "xunit.v3.core.mtp-v2": "[4.0.4]"
         }
       },
-      "Genbox.FastGenetics": {
-        "type": "Transitive",
-        "resolved": "0.1.0",
-        "contentHash": "6WK8f1HxzleZ2p2vmwPnFRnmcwBACfuB5l6E5MK7bL6bedZWFalY/czJDj+88fkhSP/okTd7plFGaK7QSyWU6g==",
-        "dependencies": {
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
-        }
-      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -131,14 +123,6 @@
         "type": "Transitive",
         "resolved": "10.0.10",
         "contentHash": "rfZA1RjR021RPqSmIPovfz2aOd79TGqJ9BengbjnzIISOVwjLmuSDnhCMmiY/1c6iYvGolQ1iNGzkav0u11XEA=="
-      },
-      "Microsoft.Extensions.Logging.Abstractions": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "DBqfxE5p/mFWbrJECJHtSUL5PYVjcdFabCdhiolUiMAUNGAI56m2yxKKcpXvWczgNk0YECquO9lC5kh1T9nzig==",
-        "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
-        }
       },
       "Microsoft.Testing.Extensions.Telemetry": {
         "type": "Transitive",
@@ -190,11 +174,6 @@
         "resolved": "2.4.0",
         "contentHash": "fJIX+GT2UvWVSQZao3edfm39+zRfOHbXVJoU/c0OON2C3fuyO2UWXqvwd/GfDeKbsmNAkHyS34VWtQv0wnydJw=="
       },
-      "xunit.v3.assert": {
-        "type": "Transitive",
-        "resolved": "4.0.4",
-        "contentHash": "DDFUAIz/vzEEcEmsjBJ3+CrGWQu/GTmOzVSr11+onWucsA6JKY/k25yQG9dGCOzF27DV/g+yhWeI1k7YWmYhAg=="
-      },
       "xunit.v3.common": {
         "type": "Transitive",
         "resolved": "4.0.4",
@@ -214,14 +193,6 @@
           "Microsoft.Testing.Platform.MSBuild": "2.5.3",
           "xunit.v3.extensibility.core": "[4.0.4]",
           "xunit.v3.runner.inproc.console": "[4.0.4]"
-        }
-      },
-      "xunit.v3.extensibility.core": {
-        "type": "Transitive",
-        "resolved": "4.0.4",
-        "contentHash": "HridVtNMjkbvFrsC6N5FVWs6q2PyxD6RtlCSFGTpgwnc8diFCRTnPCBgeeEzf1fOGhyPZMAXX68UPCuWWa+0yA==",
-        "dependencies": {
-          "xunit.v3.common": "[4.0.4]"
         }
       },
       "xunit.v3.runner.common": {
@@ -272,6 +243,39 @@
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.13.0, )",
           "xunit.v3.extensibility.core": "[4.0.4, )"
+        }
+      },
+      "Genbox.FastGenetics": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0, )",
+        "resolved": "0.1.0",
+        "contentHash": "6WK8f1HxzleZ2p2vmwPnFRnmcwBACfuB5l6E5MK7bL6bedZWFalY/czJDj+88fkhSP/okTd7plFGaK7QSyWU6g==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "DBqfxE5p/mFWbrJECJHtSUL5PYVjcdFabCdhiolUiMAUNGAI56m2yxKKcpXvWczgNk0YECquO9lC5kh1T9nzig==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
+        }
+      },
+      "xunit.v3.assert": {
+        "type": "CentralTransitive",
+        "requested": "[4.0.4, )",
+        "resolved": "4.0.4",
+        "contentHash": "DDFUAIz/vzEEcEmsjBJ3+CrGWQu/GTmOzVSr11+onWucsA6JKY/k25yQG9dGCOzF27DV/g+yhWeI1k7YWmYhAg=="
+      },
+      "xunit.v3.extensibility.core": {
+        "type": "CentralTransitive",
+        "requested": "[4.0.4, )",
+        "resolved": "4.0.4",
+        "contentHash": "HridVtNMjkbvFrsC6N5FVWs6q2PyxD6RtlCSFGTpgwnc8diFCRTnPCBgeeEzf1fOGhyPZMAXX68UPCuWWa+0yA==",
+        "dependencies": {
+          "xunit.v3.common": "[4.0.4]"
         }
       }
     }

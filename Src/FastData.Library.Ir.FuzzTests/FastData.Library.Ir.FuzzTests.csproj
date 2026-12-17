@@ -3,7 +3,7 @@
   <!-- The long-running IR fuzz tests. Build.cs puts them in the opt-in "fuzz" test group. -->
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Z3" Version="4.12.2" />
+    <PackageReference Include="Microsoft.Z3" />
   </ItemGroup>
 
   <!-- The fuzz tests share the verifier and test helpers of the IR test project. -->
