@@ -2,7 +2,7 @@
 
 ## Toolchain and Validation
 
-Use the .NET SDK that `global.json` selects (10.0.400 or a later feature band) and PowerShell 7.5 or later. The projects use the [Genbox.Sdk](https://github.com/Genbox/Sdk) role SDKs, which `global.json` pins, and compile with the latest C# version of that SDK. `Build.cs` configures [Builder](https://github.com/Genbox/Sdk/blob/main/Docs/Builder.md), which builds, tests and packs the repository the same way as CI.
+Use the .NET SDK that `global.json` selects (10.0.400 or a later feature band) and PowerShell 7.6 or later (the module smoke test that `pack` runs loads .NET 10 assemblies). The projects use the [Genbox.Sdk](https://github.com/Genbox/Sdk) role SDKs, which `global.json` pins, and compile with the latest C# version of that SDK. `Build.cs` configures [Builder](https://github.com/Genbox/Sdk/blob/main/Docs/Builder.md), which builds, tests and packs the repository the same way as CI.
 
 ```powershell
 dotnet Build.cs -- build
