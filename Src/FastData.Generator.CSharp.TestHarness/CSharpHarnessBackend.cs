@@ -23,7 +23,7 @@ public sealed class CSharpHarnessBackend : HarnessBackend
     public override string BuildCommand(string id, bool benchmark) => $"""
                                                                        find /usr/share/dotnet/packs/Microsoft.NETCore.App.Ref/{RuntimeVersion}/ref/net10.0 -name '*.dll' -printf '-r:%p\n' > {id}.rsp
                                                                        dotnet /usr/share/dotnet/sdk/{SdkVersion}/Roslyn/bincore/csc.dll \
-                                                                           -nologo -noconfig -nostdlib+ -nullable:enable -langversion:latest \
+                                                                           -nologo -noconfig -nostdlib+ -nullable:enable -warnaserror:nullable -langversion:latest \
                                                                            -optimize{(benchmark ? "+" : "-")} -target:exe -out:{id}.dll @{id}.rsp {id}.cs
                                                                        """;
 

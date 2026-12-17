@@ -81,11 +81,11 @@ public sealed class CSharpText
 
     internal string Call(IrBuiltinOperation operation, string[] arguments) => operation switch
     {
-        IrBuiltinOperation.ReadU8 or IrBuiltinOperation.ReadU16LittleEndian or IrBuiltinOperation.ReadU32LittleEndian or IrBuiltinOperation.ReadU64LittleEndian => $"{HelperCall(ReadHelper(operation).Name)}({arguments[0]}, {arguments[1]})",
-        IrBuiltinOperation.TextUnitAt => $"{arguments[0]}[{arguments[1]}]",
-        IrBuiltinOperation.TextLength => $"{arguments[0]}.Length",
+        IrBuiltinOperation.ReadU8 or IrBuiltinOperation.ReadU16LittleEndian or IrBuiltinOperation.ReadU32LittleEndian or IrBuiltinOperation.ReadU64LittleEndian => $"{HelperCall(ReadHelper(operation).Name)}({arguments[0]}!, {arguments[1]})",
+        IrBuiltinOperation.TextUnitAt => $"{arguments[0]}![{arguments[1]}]",
+        IrBuiltinOperation.TextLength => $"{arguments[0]}!.Length",
         IrBuiltinOperation.TextEqualsAt => $"({arguments[0]}).AsSpan({arguments[1]}).StartsWith(({arguments[2]}).AsSpan())",
-        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => $"{HelperCall("EqualsAtAsciiIgnoreCase")}({arguments[0]}, {arguments[1]}, {arguments[2]})",
+        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => $"{HelperCall("EqualsAtAsciiIgnoreCase")}({arguments[0]}!, {arguments[1]}, {arguments[2]}!)",
         IrBuiltinOperation.TextIsAscii => $"System.Text.Ascii.IsValid({arguments[0]})",
         _ => throw new NotSupportedException($"Builtin '{operation}' has no C# implementation.")
     };

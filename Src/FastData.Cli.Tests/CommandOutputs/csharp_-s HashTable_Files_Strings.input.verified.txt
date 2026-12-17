@@ -57,7 +57,7 @@ internal static class FastData
         {
             ulong fdVar0 = default!;
             int fdVar1 = default!;
-            fdVar0 = fdFunction3(fdArg0, (fdArg0.Length * 2));
+            fdVar0 = fdFunction3(fdArg0, (fdArg0!.Length * 2));
             fdVar1 = (((int)(fdData1)[((int)(fdVar0 % 2UL))]) - 1);
             while ((fdVar1 >= 0))
             {
@@ -106,7 +106,7 @@ internal static class FastData
                 fdVar3 = ((int)(((uint)fdArg1) - 4U));
                 while ((fdVar0 <= fdVar3))
                 {
-                    fdVar2 = ((ulong)ReadU32(fdArg0, fdVar0));
+                    fdVar2 = ((ulong)ReadU32(fdArg0!, fdVar0));
                     fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ (fdVar2 & 65535UL));
                     fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ (fdVar2 >> 16));
                     fdVar0 = ((int)(((uint)fdVar0) + 4U));
@@ -114,10 +114,10 @@ internal static class FastData
             }
             if ((fdVar0 < fdArg1))
             {
-                fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0, fdVar0)));
+                fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0!, fdVar0)));
                 if ((((int)(((uint)fdArg1) - ((uint)fdVar0))) > 2))
                 {
-                    fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0, ((int)(((uint)fdVar0) + 2U)))));
+                    fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0!, ((int)(((uint)fdVar0) + 2U)))));
                 }
             }
             fdVar1 = ((fdVar1 * 1566083941UL) + 352654597UL);

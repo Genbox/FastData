@@ -77,7 +77,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return (fdArg0.Length >= fdArg1);
+            return (fdArg0!.Length >= fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

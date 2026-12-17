@@ -125,7 +125,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return fdArg0[fdArg1];
+            return fdArg0![fdArg1];
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -133,7 +133,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return fdArg0.Length;
+            return fdArg0!.Length;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -157,7 +157,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ReadU8(fdArg0, fdArg1);
+            return ReadU8(fdArg0!, fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -165,7 +165,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ReadU16(fdArg0, fdArg1);
+            return ReadU16(fdArg0!, fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -173,7 +173,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ReadU32(fdArg0, fdArg1);
+            return ReadU32(fdArg0!, fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -181,7 +181,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ReadU64(fdArg0, fdArg1);
+            return ReadU64(fdArg0!, fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -213,7 +213,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return EqualsAtAsciiIgnoreCase(fdArg0, fdArg1, fdArg2);
+            return EqualsAtAsciiIgnoreCase(fdArg0!, fdArg1, fdArg2!);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
