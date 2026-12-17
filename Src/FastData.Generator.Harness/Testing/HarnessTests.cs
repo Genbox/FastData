@@ -68,6 +68,5 @@ public abstract class HarnessTests<TBackend>(NativeHarnessFixture fixture, [Call
 
     private Task VerifySourceAsync(string snapshot, string source) => Verify(source, sourceFile: sourceFile)
                                                                       .UseDirectory(Path.Combine("Verify", Backend.Name))
-                                                                      .UseFileName(snapshot)
-                                                                      .DisableDiff();
+                                                                      .UseFileName(snapshot);
 }

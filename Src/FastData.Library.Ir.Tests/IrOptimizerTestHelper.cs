@@ -100,8 +100,7 @@ internal static class IrOptimizerTestHelper
 
     private static Task VerifyTextAsync(string text, string? name, string testName, string sourceFile) => Verify(text, sourceFile: sourceFile)
                                                                                                           .UseDirectory("Verify/IrOptimizer")
-                                                                                                          .UseFileName(name == null ? testName : testName + "_" + name)
-                                                                                                          .DisableDiff();
+                                                                                                          .UseFileName(name == null ? testName : testName + "_" + name);
 
     internal static bool EvaluateBoolean(IrExpression expression, int mask) => expression switch
     {

@@ -134,8 +134,7 @@ public class SourceGeneratorTests
         string output = RunGenerator(source);
         await Verify(output)
               .UseFileName($"{nameof(DataStructureTest)}-{ds}")
-              .UseDirectory("Verify")
-              .DisableDiff();
+              .UseDirectory("Verify");
     }
 
     [Fact]
@@ -150,8 +149,7 @@ public class SourceGeneratorTests
         string output = RunGenerator(source);
         await Verify(output)
               .UseFileName(nameof(NamespaceTest))
-              .UseDirectory("Verify")
-              .DisableDiff();
+              .UseDirectory("Verify");
     }
 
     [Theory]
@@ -169,8 +167,7 @@ public class SourceGeneratorTests
 
         await Verify(output)
               .UseFileName($"{nameof(ClassVisibilityTest)}-{visibility}")
-              .UseDirectory("Verify")
-              .DisableDiff();
+              .UseDirectory("Verify");
     }
 
     [Theory]
@@ -189,8 +186,7 @@ public class SourceGeneratorTests
 
         await Verify(output)
               .UseFileName($"{nameof(ClassTypeTest)}-{type}")
-              .UseDirectory("Verify")
-              .DisableDiff();
+              .UseDirectory("Verify");
     }
 
     [Theory]

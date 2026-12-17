@@ -40,7 +40,6 @@ public class LanguageOutputTests
         (string output, string error) = await RunAsync(args);
         await Verify((output, error))
               .UseFileName(sanitizedFileName)
-              .UseDirectory("CommandOutputs")
-              .DisableDiff();
+              .UseDirectory("CommandOutputs");
     }
 }
