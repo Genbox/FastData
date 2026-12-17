@@ -11,6 +11,8 @@
     <Product>FastData Analyzer</Product>
     <Company>Genbox</Company>
     <Description>Explore a dataset's structure and find the fastest FastData lookup structure for it.</Description>
+    <!--UI code must resume on the UI thread, so awaits keep their default captured context instead of ConfigureAwait(false).-->
+    <EnableConfigureAwaitFody>false</EnableConfigureAwaitFody>
   </PropertyGroup>
 
   <ItemGroup>
