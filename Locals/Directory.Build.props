@@ -7,8 +7,8 @@
     <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
 
-  <!--ConfigureAwait.Fody adds ConfigureAwait(false) to every await, except in the test projects.-->
-  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('Tests'))">
+  <!--ConfigureAwait.Fody adds ConfigureAwait(false) to every await, except in Test-role projects. The SDK sets SdkRole before importing this file, and a project file can still opt out.-->
+  <PropertyGroup Condition="'$(SdkRole)' != 'Test'">
     <EnableConfigureAwaitFody>true</EnableConfigureAwaitFody>
   </PropertyGroup>
 

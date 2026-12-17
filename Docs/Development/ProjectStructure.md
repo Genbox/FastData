@@ -49,7 +49,7 @@ The IR generator references `FastData.Generator.Abstractions` and `FastData.Libr
 
 ## Supporting Folders
 
-* `Locals/`: Repository settings that the Genbox.Sdk roles import: NuGet auditing, the library annotations, and the language harness setup in `Test.props`. `Directory.Build.props` also turns on ConfigureAwait.Fody for every project whose name does not end in `Tests`; `FastData.Analyzer.UI` opts out because UI code must resume on the UI thread. Do not commit secrets or environment-specific values.
+* `Locals/`: Repository settings that the Genbox.Sdk roles import: NuGet auditing, the library annotations, and the language harness setup in `Test.props`. `Directory.Build.props` also turns on ConfigureAwait.Fody for every project except the Test-role projects; `FastData.Analyzer.UI` opts out because UI code must resume on the UI thread. Do not commit secrets or environment-specific values.
 * `Misc/PowerShell/`: The `Genbox.FastData` PowerShell module (`Genbox.FastData/`) and the smoke test that Builder runs when it packs the module.
 * `Scripts/`: `GenerateAnalyzerTestData.ps1`, which regenerates the analyzer datasets in `TestData/`.
 * `TestData/`: Sample datasets, stored in Git LFS. The analyzer UI tests read some of them.
