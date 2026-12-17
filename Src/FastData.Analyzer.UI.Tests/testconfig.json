@@ -1,0 +1,29 @@
+{
+  "codeCoverage": {
+    "Configuration": {
+      "CodeCoverage": {
+        "Attributes": {
+          "Exclude": [
+            "^System\\.CodeDom\\.Compiler\\.GeneratedCodeAttribute$"
+          ]
+        },
+        "Functions": {
+          "Exclude": [
+            "[\\x00-\\x1F]"
+          ]
+        },
+        "Sources": {
+          "Exclude": [
+            "(^|.*[/\\\\])obj[/\\\\].*",
+            ".*\\.(g(\\.i)?|generated)\\.cs$"
+          ]
+        }
+      }
+    }
+  },
+  "commandLineOptions": {
+    "coverage": true,
+    "coverage-output-format": "cobertura",
+    "report-trx": true
+  }
+}
