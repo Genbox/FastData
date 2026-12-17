@@ -19,11 +19,11 @@
       },
       "Genbox.FastGenetics": {
         "type": "Direct",
-        "requested": "[0.0.0-alpha.0, )",
-        "resolved": "0.0.0-alpha.0",
-        "contentHash": "MHfFip+M1sGy/6Amar6sL2tsWzu3ntWmO8zdmKBG2Mb0v44+JvoMwajRtFDDGM8onckOV4VFWxckn4IHyCPdsw==",
+        "requested": "[0.1.0, )",
+        "resolved": "0.1.0",
+        "contentHash": "6WK8f1HxzleZ2p2vmwPnFRnmcwBACfuB5l6E5MK7bL6bedZWFalY/czJDj+88fkhSP/okTd7plFGaK7QSyWU6g==",
         "dependencies": {
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.13"
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
         }
       },
       "IDisposableAnalyzers": {
@@ -58,11 +58,11 @@
       },
       "Microsoft.Extensions.Logging.Abstractions": {
         "type": "Direct",
-        "requested": "[10.0.13, )",
-        "resolved": "10.0.13",
-        "contentHash": "aSZEhEig4fvNiw2zs8Z6NyDlniKtq6YjcF3DyHuqTEHcZ2VKA/6itMPZ+dW+yWABWExlDcQwwdbqX1Rcb7W8WQ==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "DBqfxE5p/mFWbrJECJHtSUL5PYVjcdFabCdhiolUiMAUNGAI56m2yxKKcpXvWczgNk0YECquO9lC5kh1T9nzig==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
         }
       },
       "Microsoft.VisualStudio.Threading.Analyzers": {
@@ -97,8 +97,8 @@
       },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.13",
-        "contentHash": "G2GrGWNAPZBsii2F6AU8n+JT2tC1/I0Ml/e9ZyNCgPjf3hZqronP7o0X91aAynCmVeae8KkSIUNXXeXCNRmdVQ=="
+        "resolved": "10.0.16",
+        "contentHash": "kKh8j78Ec09QGH5Vp82pHxlPIa6U1svZPpGDdKSLK9/3sj02Ot93CDLGZQe8rX8T0ga8dGmD4cOJM302qwMzxw=="
       },
       "Genbox.FastData.Generator.Abstractions": {
         "type": "Project",
