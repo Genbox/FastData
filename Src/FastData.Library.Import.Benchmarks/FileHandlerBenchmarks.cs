@@ -39,7 +39,7 @@ public class FileHandlerBenchmarks
         long length = 0;
 
         int bytesRead;
-        while ((bytesRead = await stream.ReadAsync(_buffer, CancellationToken.None).ConfigureAwait(false)) != 0)
+        while ((bytesRead = await stream.ReadAsync(_buffer, CancellationToken.None)) != 0)
             length += bytesRead;
 
         return length;

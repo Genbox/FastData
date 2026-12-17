@@ -66,7 +66,7 @@ internal sealed class Utf8ValidatingStream : Stream
             return 0;
 
         while (_start == _validEnd && !_innerCompleted)
-            Validate(await _inner.ReadAsync(PrepareFillMemory(), cancellationToken).ConfigureAwait(false));
+            Validate(await _inner.ReadAsync(PrepareFillMemory(), cancellationToken));
 
         return CopyValidated(buffer.Span);
     }
@@ -103,7 +103,7 @@ internal sealed class Utf8ValidatingStream : Stream
 
             try
             {
-                await _inner.DisposeAsync().ConfigureAwait(false);
+                await _inner.DisposeAsync();
             }
             finally
             {
@@ -111,7 +111,7 @@ internal sealed class Utf8ValidatingStream : Stream
             }
         }
 
-        await base.DisposeAsync().ConfigureAwait(false);
+        await base.DisposeAsync();
     }
 
     // Move a held-back partial sequence to the front, then expose the rest of the buffer for the next read.

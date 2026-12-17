@@ -21,7 +21,7 @@ public class ImportPipelineBenchmarks
     public async Task SetupAsync()
     {
         _input = BenchmarkData.CreateUtf8Text(Kind, ValueCount);
-        Array loaded = await ScanAndLoadAsync().ConfigureAwait(false);
+        Array loaded = await ScanAndLoadAsync();
 
         if (loaded.Length != ValueCount)
             throw new InvalidOperationException("The import workload did not load every value.");
@@ -33,24 +33,24 @@ public class ImportPipelineBenchmarks
         ParserResult scan;
         await using (MemoryStream source = new MemoryStream(_input, false))
         await using (Stream stream = FileHandler.TranscodeToUTF8(source, out _))
-            scan = await StreamParser.ParseAsync(stream, _parserConfig, CancellationToken.None).ConfigureAwait(false);
+            scan = await StreamParser.ParseAsync(stream, _parserConfig, CancellationToken.None);
 
         if (scan.Status != ParserStatus.Success || scan.StorageType != Kind)
             throw new InvalidOperationException($"The import workload selected {scan.StorageType}: {scan.Status}.");
 
         return Kind switch
         {
-            StorageType.SByte => await LoadAsync<sbyte>().ConfigureAwait(false),
-            StorageType.Byte => await LoadAsync<byte>().ConfigureAwait(false),
-            StorageType.Int16 => await LoadAsync<short>().ConfigureAwait(false),
-            StorageType.UInt16 => await LoadAsync<ushort>().ConfigureAwait(false),
-            StorageType.Int32 => await LoadAsync<int>().ConfigureAwait(false),
-            StorageType.UInt32 => await LoadAsync<uint>().ConfigureAwait(false),
-            StorageType.Int64 => await LoadAsync<long>().ConfigureAwait(false),
-            StorageType.UInt64 => await LoadAsync<ulong>().ConfigureAwait(false),
-            StorageType.Single => await LoadAsync<float>().ConfigureAwait(false),
-            StorageType.Double => await LoadAsync<double>().ConfigureAwait(false),
-            StorageType.String => await LoadAsync<string>().ConfigureAwait(false),
+            StorageType.SByte => await LoadAsync<sbyte>(),
+            StorageType.Byte => await LoadAsync<byte>(),
+            StorageType.Int16 => await LoadAsync<short>(),
+            StorageType.UInt16 => await LoadAsync<ushort>(),
+            StorageType.Int32 => await LoadAsync<int>(),
+            StorageType.UInt32 => await LoadAsync<uint>(),
+            StorageType.Int64 => await LoadAsync<long>(),
+            StorageType.UInt64 => await LoadAsync<ulong>(),
+            StorageType.Single => await LoadAsync<float>(),
+            StorageType.Double => await LoadAsync<double>(),
+            StorageType.String => await LoadAsync<string>(),
             _ => throw new InvalidOperationException($"Unsupported benchmark type {Kind}.")
         };
     }
@@ -61,7 +61,7 @@ public class ImportPipelineBenchmarks
         int index = 0;
         await using MemoryStream source = new MemoryStream(_input, false);
         await using Stream stream = FileHandler.TranscodeToUTF8(source, out _);
-        await DataLoader.ReadLinesAsync(stream, (line, lineNumber) => values[index++] = ValueParser.Parse<T>(line, lineNumber), _loaderConfig, CancellationToken.None).ConfigureAwait(false);
+        await DataLoader.ReadLinesAsync(stream, (line, lineNumber) => values[index++] = ValueParser.Parse<T>(line, lineNumber), _loaderConfig, CancellationToken.None);
         return index != ValueCount ? throw new InvalidOperationException("The import workload returned inconsistent counts.") : values;
     }
 }

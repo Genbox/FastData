@@ -24,7 +24,7 @@ internal static class Utf8LastLineReader
             remaining -= readLength;
 
             stream.Seek(remaining, SeekOrigin.Begin);
-            await stream.ReadExactlyAsync(buffer.AsMemory(0, readLength), token).ConfigureAwait(false);
+            await stream.ReadExactlyAsync(buffer.AsMemory(0, readLength), token);
 
             ReadOnlySpan<byte> span = buffer.AsSpan(0, readLength);
 
@@ -37,10 +37,10 @@ internal static class Utf8LastLineReader
 
             int lineBreakIndex = span.LastIndexOfAny((byte)'\r', (byte)'\n');
             if (lineBreakIndex >= 0)
-                return await ReadRangeAsync(stream, remaining + lineBreakIndex + 1, lineEnd.Value, token).ConfigureAwait(false);
+                return await ReadRangeAsync(stream, remaining + lineBreakIndex + 1, lineEnd.Value, token);
 
             if (remaining == 0)
-                return await ReadRangeAsync(stream, 0, lineEnd.Value, token).ConfigureAwait(false);
+                return await ReadRangeAsync(stream, 0, lineEnd.Value, token);
         }
 
         return null;
@@ -74,7 +74,7 @@ internal static class Utf8LastLineReader
 
         byte[] line = new byte[(int)length];
         stream.Seek(start, SeekOrigin.Begin);
-        await stream.ReadExactlyAsync(line.AsMemory(), token).ConfigureAwait(false);
+        await stream.ReadExactlyAsync(line.AsMemory(), token);
         return Encoding.UTF8.GetString(line);
     }
 }

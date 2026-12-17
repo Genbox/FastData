@@ -39,7 +39,7 @@ internal sealed class Application(BenchmarkCatalog catalog)
             RunMode.DryRun => DryRun(benchmarkData, settings),
             RunMode.Plot => Plot(settings, resultStore, false),
             RunMode.IndividualPlot => Plot(settings, resultStore, true),
-            RunMode.Run => await RunBenchmarksAsync(benchmarkData, settings, resultStore, token).ConfigureAwait(false),
+            RunMode.Run => await RunBenchmarksAsync(benchmarkData, settings, resultStore, token),
             _ => throw new InvalidOperationException($"Unsupported benchmark mode '{settings.Mode}'.")
         };
     }
@@ -84,7 +84,7 @@ internal sealed class Application(BenchmarkCatalog catalog)
         if (selections.Length == 0)
             return WriteNoBenchmarksMatched(settings);
 
-        string? dockerAvailabilityError = await DockerManager.GetAvailabilityErrorAsync(token).ConfigureAwait(false);
+        string? dockerAvailabilityError = await DockerManager.GetAvailabilityErrorAsync(token);
 
         if (dockerAvailabilityError != null)
         {
@@ -114,8 +114,8 @@ internal sealed class Application(BenchmarkCatalog catalog)
 
                 try
                 {
-                    ResultEntry? previousResult = await resultStore.ReadPreviousResultAsync(benchmarkName, token).ConfigureAwait(false);
-                    BenchmarkResult result = await harness.RunAsync(data, token).ConfigureAwait(false);
+                    ResultEntry? previousResult = await resultStore.ReadPreviousResultAsync(benchmarkName, token);
+                    BenchmarkResult result = await harness.RunAsync(data, token);
                     ResultLine resultLine = new ResultLine(harness.Name,
                         data.Identifier,
                         result.Min,
@@ -131,7 +131,7 @@ internal sealed class Application(BenchmarkCatalog catalog)
 
                     ConsoleOutput.WriteBenchmarkResult(resultLine, settings.WarningThresholdPercent);
 
-                    await resultStore.AppendResultAsync(benchmarkName, result, token).ConfigureAwait(false);
+                    await resultStore.AppendResultAsync(benchmarkName, result, token);
                 }
                 catch (OperationCanceledException)
                 {

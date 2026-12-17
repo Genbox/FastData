@@ -49,7 +49,7 @@ internal static class Utf8LineReader
                 }
 
                 int scanOffset = end;
-                int bytesRead = await stream.ReadAsync(buffer.AsMemory(end), token).ConfigureAwait(false);
+                int bytesRead = await stream.ReadAsync(buffer.AsMemory(end), token);
                 token.ThrowIfCancellationRequested();
                 end += bytesRead;
 

@@ -63,7 +63,7 @@ internal sealed class CommandLine(string[] languageNames)
         root.SetAction(async (parseResult, token) =>
         {
             Settings settings = LoadSettings(parseResult);
-            return await action(settings, token).ConfigureAwait(false);
+            return await action(settings, token);
         });
 
         return root;

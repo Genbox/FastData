@@ -29,13 +29,13 @@ public class DataLoaderBenchmarks
     public async Task<DataLoaderResult> ReadLinesAsync()
     {
         await using MemoryStream stream = new MemoryStream(_input, false);
-        return await DataLoader.ReadLinesAsync(stream, static (_, _) => {}, _config, CancellationToken.None).ConfigureAwait(false);
+        return await DataLoader.ReadLinesAsync(stream, static (_, _) => {}, _config, CancellationToken.None);
     }
 
     [Benchmark]
     public async Task<DataLoaderResult> ReadInt64ValuesAsync()
     {
         await using MemoryStream stream = new MemoryStream(_input, false);
-        return await DataLoader.ReadLinesAsync(stream, _handler, _config, CancellationToken.None).ConfigureAwait(false);
+        return await DataLoader.ReadLinesAsync(stream, _handler, _config, CancellationToken.None);
     }
 }

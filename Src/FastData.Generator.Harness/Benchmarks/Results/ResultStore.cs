@@ -42,7 +42,7 @@ internal sealed class ResultStore(string resultsDirectory)
         if (!File.Exists(path))
             return null;
 
-        string? lastLine = await Utf8LastLineReader.ReadAsync(path, token).ConfigureAwait(false);
+        string? lastLine = await Utf8LastLineReader.ReadAsync(path, token);
         if (string.IsNullOrWhiteSpace(lastLine))
             return null;
 
@@ -54,7 +54,7 @@ internal sealed class ResultStore(string resultsDirectory)
         Directory.CreateDirectory(resultsDirectory);
         ResultEntry entry = new ResultEntry(benchmarkName, result.Min, result.Median, result.Max, result.Avg, result.Error, result.StdDev, DateTimeOffset.UtcNow);
         string json = JsonSerializer.Serialize(entry, JsonOptions);
-        await File.AppendAllTextAsync(GetResultPath(benchmarkName), json + System.Environment.NewLine, token).ConfigureAwait(false);
+        await File.AppendAllTextAsync(GetResultPath(benchmarkName), json + System.Environment.NewLine, token);
     }
 
     private static ResultEntry? DeserializeEntry(string json) => JsonSerializer.Deserialize<ResultEntry>(json, JsonOptions);

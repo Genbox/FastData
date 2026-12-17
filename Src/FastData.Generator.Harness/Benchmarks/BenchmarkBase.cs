@@ -38,11 +38,11 @@ internal abstract class BenchmarkBase
 
         string source = Render(data);
         WriteDebug(data, $"build start, queryCount={FormatCount(data.QueryCount)}, target={data.TargetIterationTimeMs.ToString(NumberFormatInfo.InvariantInfo)}ms, warmups={data.WarmupCount.ToString(NumberFormatInfo.InvariantInfo)}, minSamples={data.MinSampleCount.ToString(NumberFormatInfo.InvariantInfo)}, maxSamples={data.MaxSampleCount.ToString(NumberFormatInfo.InvariantInfo)}, maxError={data.MaxErrorPercent.ToString(NumberFormatInfo.InvariantInfo)}%");
-        await BuildProgramAsync(source, data.Identifier, token).ConfigureAwait(false);
+        await BuildProgramAsync(source, data.Identifier, token);
         WriteDebug(data, "build complete");
 
-        long invocations = await TuneInvocationsAsync(data, token).ConfigureAwait(false);
-        BenchmarkResult result = await MeasureAdaptiveAsync(data, invocations, token).ConfigureAwait(false);
+        long invocations = await TuneInvocationsAsync(data, token);
+        BenchmarkResult result = await MeasureAdaptiveAsync(data, invocations, token);
         ValidateFoundCount(data, result, invocations);
         return result;
     }
@@ -54,7 +54,7 @@ internal abstract class BenchmarkBase
 
         while (true)
         {
-            MeasurementSample[] batch = await RunMeasurementAsync(data, invocations, sampleCount, token).ConfigureAwait(false);
+            MeasurementSample[] batch = await RunMeasurementAsync(data, invocations, sampleCount, token);
             allSamples.AddRange(batch);
 
             BenchmarkResult result = ParseResult(data, allSamples.ToArray(), invocations);

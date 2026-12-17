@@ -31,6 +31,6 @@ public class StreamParserBenchmarks
     public async Task<ParserResult> ClassifyAsync()
     {
         await using MemoryStream stream = new MemoryStream(_input, false);
-        return await StreamParser.ParseAsync(stream, _config, CancellationToken.None).ConfigureAwait(false);
+        return await StreamParser.ParseAsync(stream, _config, CancellationToken.None);
     }
 }

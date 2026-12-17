@@ -35,7 +35,7 @@ public static class StreamParser
 
             while (true)
             {
-                int bytesRead = await stream.ReadAsync(buffer.AsMemory(0, config.BufferSize), token).ConfigureAwait(false);
+                int bytesRead = await stream.ReadAsync(buffer.AsMemory(0, config.BufferSize), token);
 
                 // Streams may ignore the token, so check after each read as well.
                 token.ThrowIfCancellationRequested();

@@ -32,10 +32,10 @@ internal sealed class BenchmarkExecutionQueue : IBenchmarkRunner, IDisposable, I
             return;
 
         _disposed = true;
-        await _shutdown.CancelAsync().ConfigureAwait(false);
+        await _shutdown.CancelAsync();
 
         // The active execution observes the shutdown token and releases the gate; its program must stay loaded until then.
-        await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        await _gate.WaitAsync(CancellationToken.None);
         _cache?.Dispose();
         _shutdown.Dispose();
     }
@@ -49,11 +49,11 @@ internal sealed class BenchmarkExecutionQueue : IBenchmarkRunner, IDisposable, I
 
         try
         {
-            await _gate.WaitAsync(operation.Token).ConfigureAwait(false);
+            await _gate.WaitAsync(operation.Token);
 
             try
             {
-                BenchmarkExecutionResult result = await Task.Run(() => _execute(request, operation.Token), operation.Token).ConfigureAwait(false);
+                BenchmarkExecutionResult result = await Task.Run(() => _execute(request, operation.Token), operation.Token);
                 operation.Token.ThrowIfCancellationRequested();
                 return result;
             }
