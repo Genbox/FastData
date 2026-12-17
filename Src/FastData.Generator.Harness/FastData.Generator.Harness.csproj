@@ -3,9 +3,6 @@
   <PropertyGroup>
     <EnablePackaging>false</EnablePackaging>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!--Verify's license check also applies to this library, which references Verify directly. The Test role sets it only for test projects.-->
-    <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
-    <Verify_SponsorshipExemptionUntil>2027-12</Verify_SponsorshipExemptionUntil>
   </PropertyGroup>
 
   <ItemGroup>
