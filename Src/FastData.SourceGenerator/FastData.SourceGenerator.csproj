@@ -40,8 +40,9 @@
 
   <Target Name="CollectAnalyzerPackageFiles" BeforeTargets="_GetPackageFiles" DependsOnTargets="ResolveReferences">
     <ItemGroup>
-      <None Include="$(TargetPath);$(TargetDir)$(TargetName).pdb;@(ReferenceCopyLocalPaths)" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-      <None Include="$(TargetDir)$(AssemblyName).Attributes.dll" Pack="true" PackagePath="lib/netstandard2.0" Visible="false" />
+      <!-- Roslyn loads only the generator and the attributes; the worker it runs is embedded. Dependencies from ReferenceCopyLocalPaths (Roslyn, System.*) must not ship. -->
+      <None Include="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(TargetDir)$(AssemblyName).Attributes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+      <None Include="$(TargetDir)$(AssemblyName).Attributes.dll;$(TargetDir)$(AssemblyName).Attributes.xml" Pack="true" PackagePath="lib/netstandard2.0" Visible="false" />
     </ItemGroup>
   </Target>
 
