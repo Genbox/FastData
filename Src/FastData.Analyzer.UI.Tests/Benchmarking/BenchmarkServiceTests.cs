@@ -106,18 +106,4 @@ public sealed class BenchmarkServiceTests : IDisposable
             Assert.Equal(StructureType.Array, generated.Plan.ActualStructureId);
         }
     }
-
-    private sealed class RecordingRunner : IBenchmarkRunner
-    {
-        internal List<BenchmarkExecutionRequest> Requests { get; } = new List<BenchmarkExecutionRequest>();
-
-        public Task<BenchmarkExecutionResult> ExecuteAsync(BenchmarkExecutionRequest request, CancellationToken token = default)
-        {
-            Requests.Add(request);
-            BenchmarkTimingStatistics timing = new BenchmarkTimingStatistics(10, 10, 10, 10, 0, 1, 3);
-            BenchmarkExecutionResult result = new BenchmarkExecutionResult(request.Queries.Length,
-                request.ExpectedHits.Count(static hit => hit), 0, timing, timing, 0.5, 0.75);
-            return Task.FromResult(result);
-        }
-    }
 }
