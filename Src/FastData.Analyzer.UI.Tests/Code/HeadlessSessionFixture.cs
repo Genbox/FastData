@@ -6,6 +6,8 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
 
 [assembly: AssemblyFixture(typeof(HeadlessSessionFixture))]
 
@@ -15,7 +17,15 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Code;
 [SuppressMessage("Design", "CA1515:Consider making public types internal", Justification = "xUnit injects this fixture through public test class constructors.")]
 public sealed class HeadlessSessionFixture : IAsyncDisposable
 {
-    public HeadlessUnitTestSession Session { get; } = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
+    public HeadlessSessionFixture()
+    {
+        // The static constructors of LiveCharts series and axes configure LiveCharts without a lock. Tests that create
+        // them in parallel can corrupt its dictionaries, and a failed type initializer then fails every later test.
+        LiveCharts.Configure(settings => settings.UseDefaults());
+        Session = HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
+    }
+
+    public HeadlessUnitTestSession Session { get; }
 
     public ValueTask DisposeAsync() => Session.DisposeAsync();
 
