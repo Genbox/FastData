@@ -1,7 +1,6 @@
 <Project Sdk="Genbox.Sdk.Test">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <IncludeVerify>true</IncludeVerify>
   </PropertyGroup>
 

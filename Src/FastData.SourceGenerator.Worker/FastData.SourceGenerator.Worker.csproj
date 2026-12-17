@@ -1,7 +1,6 @@
 <Project Sdk="Genbox.Sdk.Console">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <UseAppHost>false</UseAppHost>
     <!--WorkerClient starts the worker by this file name.-->
     <AssemblyName>FastData.SourceGenerator.Worker</AssemblyName>

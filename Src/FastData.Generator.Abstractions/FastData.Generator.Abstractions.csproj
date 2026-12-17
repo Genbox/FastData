@@ -1,7 +1,6 @@
 <Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <Description>Language-independent lookup generation contracts and contexts.</Description>
     <PackageTags>code generator;lookup;data structures;fastdata</PackageTags>
   </PropertyGroup>

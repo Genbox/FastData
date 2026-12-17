@@ -1,9 +1,5 @@
 <Project Sdk="Genbox.Sdk.Example">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-  </PropertyGroup>
-
   <ItemGroup>
     <SourceGeneratorReference Include="../FastData.SourceGenerator/FastData.SourceGenerator.csproj" />
     <ProjectReference Include="../FastData.SourceGenerator.Attributes/FastData.SourceGenerator.Attributes.csproj" />

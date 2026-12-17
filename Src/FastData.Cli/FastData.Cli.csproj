@@ -1,7 +1,6 @@
 <Project Sdk="Genbox.Sdk.Console">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>fastdata</ToolCommandName>
     <Description>A command-line tool that analyzes static data in a file and generates a high-performance, read-only lookup structure in C#, C++ or Rust.</Description>

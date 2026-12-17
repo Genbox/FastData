@@ -7,6 +7,11 @@
     <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
 
+  <!--Every project targets net10.0 unless it sets its own. Source generators keep the SDK's netstandard2.0 default.-->
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TargetFramework)' == '' AND '$(TargetFrameworks)' == '' AND '$(SdkRole)' != 'SourceGenerator'">net10.0</TargetFramework>
+  </PropertyGroup>
+
   <!--ConfigureAwait.Fody adds ConfigureAwait(false) to every await, except in Test-role projects. The SDK sets SdkRole before importing this file, and a project file can still opt out.-->
   <PropertyGroup Condition="'$(SdkRole)' != 'Test'">
     <EnableConfigureAwaitFody>true</EnableConfigureAwaitFody>

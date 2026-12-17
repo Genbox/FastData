@@ -3,7 +3,6 @@
   <PropertyGroup>
     <!--A desktop application: Windows starts it without a console window.-->
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>Assets\fastdata.ico</ApplicationIcon>

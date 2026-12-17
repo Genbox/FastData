@@ -1,7 +1,6 @@
 <Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <!--Ships inside the CLI tool, the source generator worker and the PowerShell module.-->
     <EnablePackaging>false</EnablePackaging>
     <IncludeMinVer>true</IncludeMinVer>

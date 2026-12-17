@@ -1,7 +1,6 @@
 <Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <Description>A typed, portable intermediate representation with validation, optimization and an interpreter, used by the FastData code generators.</Description>
     <PackageTags>intermediate representation;ir;compiler;optimizer;interpreter;fastdata</PackageTags>
   </PropertyGroup>

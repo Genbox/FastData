@@ -1,7 +1,6 @@
 <Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <EnablePackaging>false</EnablePackaging>
   </PropertyGroup>
 
