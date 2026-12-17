@@ -26,7 +26,7 @@ public class IntegralValueConverterTests
 
     [Theory]
     [MemberData(nameof(GetUnsupportedSourceValues))]
-    public void ConvertCheckedRejectsUnsupportedSource(object value) => Assert.Throws<ArgumentException>(() => IntegralValueConverter.ConvertChecked(value, typeof(int)));
+    internal void ConvertCheckedRejectsUnsupportedSource(object value) => Assert.Throws<ArgumentException>(() => IntegralValueConverter.ConvertChecked(value, typeof(int)));
 
     [Fact]
     public void ConvertCheckedRejectsNullValue() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(null!, typeof(int)));
@@ -56,7 +56,7 @@ public class IntegralValueConverterTests
         { (char)256, typeof(byte) }
     };
 
-    public static TheoryData<object> GetUnsupportedSourceValues() =>
+    internal static TheoryData<object> GetUnsupportedSourceValues() =>
     [
         1.0f,
         "1",
