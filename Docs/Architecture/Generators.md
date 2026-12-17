@@ -20,7 +20,7 @@ Storage preparation visits shared expressions once and names text longer than 4,
 
 Core owns structure selection, hashes, early exits, storage facts, and source-value nullability. Public CLR properties become named IR model records. Internal storage records are separate from user models, allowing C# to emit hash entries as inline structs. Renderers own syntax, configured public API shape, literals, and target-specific operations. Frontend C# string-key lookups return a miss for a null query and expose non-null keys through enumeration and direct access. A custom IR lookup defines its own null-key behavior.
 
-There are no template-based language backends. See [CreatingGenerators.md](../Development/CreatingGenerators.md) for backend authoring and [IR migration](../Development/IrMigration.md) for consumer and harness commands.
+There are no template-based language backends. See [CreatingGenerators.md](../Development/CreatingGenerators.md) for backend authoring and [Contributing.md](../Development/Contributing.md) for build and harness test commands.
 
 ## Configuration
 

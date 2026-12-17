@@ -29,6 +29,9 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.SourceGenerator`: .NET Standard 2.0 Roslyn incremental frontend; reads attributes and invokes the embedded worker.
 * `Src/FastData.SourceGenerator.Worker`: .NET 10 generation executable. A binary request preserves typed keys, values, and configuration; generated source is returned on stdout and errors on stderr.
 * `Src/FastData.SourceGenerator.Attributes`: Assembly-level attribute API consumed by the source generator. Its enums are linked from `FastData.Generator.Abstractions`, `FastData.Frontend`, and `FastData.Generator.CSharp`; the `SourceGen` symbol moves them into the attributes namespace.
+* `Src/FastData.Examples`: Console sample that generates a C# lookup at runtime with `FastDataGenerator` and prints the source.
+* `Src/FastData.SourceGenerator.Examples`: Console sample that declares a lookup with the `FastData<T>` assembly attribute and queries the generated class.
+* `Src/FastData.Visualizer`: ASP.NET Core static site that animates search algorithms (linear, binary, Eytzinger, interpolation, and 16-ary search) from `wwwroot/`.
 * `Src/*Tests`: xUnit tests, snapshot outputs, and source generator verification.
 * `Src/*Benchmarks`: BenchmarkDotNet projects, including focused data-analysis and generator benchmarks.
 
@@ -46,7 +49,7 @@ The IR generator references `FastData.Generator.Abstractions` and `FastData.Libr
 
 ## Supporting Folders
 
-* `Locals/`: Repository settings that the Genbox.Sdk roles import: NuGet auditing, the library annotations, and the language harness setup in `Test.props`. Do not commit secrets or environment-specific values.
+* `Locals/`: Repository settings that the Genbox.Sdk roles import: NuGet auditing, the library annotations, and the language harness setup in `Test.props`. `Directory.Build.props` also turns on ConfigureAwait.Fody for every project whose name does not end in `Tests`; `FastData.Analyzer.UI` opts out because UI code must resume on the UI thread. Do not commit secrets or environment-specific values.
 * `Misc/PowerShell/`: The `Genbox.FastData` PowerShell module (`Genbox.FastData/`) and the smoke test that Builder runs when it packs the module.
 * `Scripts/`: `GenerateAnalyzerTestData.ps1`, which regenerates the analyzer datasets in `TestData/`.
 * `TestData/`: Sample datasets, stored in Git LFS. The analyzer UI tests read some of them.

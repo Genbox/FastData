@@ -66,7 +66,7 @@ The base renderer handles literals, references, field and index dispatch, logica
 
 Integer hooks receive a losslessly widened `long` or `ulong`, the original `IrTypeKind`, and whether the value is an initializer element. Backend switches keep casts, suffixes, and minimum-value syntax explicit. `float` and `double` stay separate to preserve bit patterns. Booleans use the shared `true`/`false` spelling, and arrays/records share a backend aggregate switch.
 
-Packed arrays are enumerated directly from typed storage: no per-element IR nodes or boxed numeric values are created. Packed strings retain pooled decoding into spans. Floating-point bit extraction uses `BitConverter` bit APIs, with the repository compatibility helper for .NET Standard, avoiding temporary byte arrays.
+Packed arrays are enumerated directly from typed storage: no per-element IR nodes or boxed numeric values are created. Packed strings retain pooled decoding into spans. Floating-point bit extraction uses `BitConverter` bit APIs, avoiding temporary byte arrays.
 
 `CodeGeneratorConfig` supplies the generated type name and encoding; C# extends it with a namespace.
 
