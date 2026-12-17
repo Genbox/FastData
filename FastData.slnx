@@ -88,6 +88,7 @@
     <Project Path="Src/FastData.Library.Import.Benchmarks/FastData.Library.Import.Benchmarks.csproj" />
     <Project Path="Src/FastData.Library.Import.Tests/FastData.Library.Import.Tests.csproj" />
     <Project Path="Src/FastData.Library.Ir/FastData.Library.Ir.csproj" />
+    <Project Path="Src/FastData.Library.Ir.FuzzTests/FastData.Library.Ir.FuzzTests.csproj" />
     <Project Path="Src/FastData.Library.Ir.Tests/FastData.Library.Ir.Tests.csproj" />
     <Project Path="Src/FastData.Library.TestData/FastData.Library.TestData.csproj" />
     <Project Path="Src/FastData.Library.Testing/FastData.Library.Testing.csproj" />

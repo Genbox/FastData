@@ -1,0 +1,18 @@
+[*.cs]
+# The fuzz tests favor the abstract IR types in their helpers over the narrowest concrete type.
+# CA1859: Use concrete types when possible for improved performance
+dotnet_diagnostic.CA1859.severity = none
+# The case loops of the fuzzers are stacked without braces, one level per dimension.
+# S3973: A conditionally executed single line should be denoted by indentation
+dotnet_diagnostic.S3973.severity = none
+
+# The fuzz test classes are kept as they are.
+[IrOptimizerFuzzTests.cs]
+# S8969: Remove this null-forgiving operator
+dotnet_diagnostic.S8969.severity = none
+
+[IrSmtVerifierFuzzTests.cs]
+# xUnit2012: Do not use Assert.True() to check if a value exists in a collection
+dotnet_diagnostic.xUnit2012.severity = none
+# S9415: Make this local function static
+dotnet_diagnostic.S9415.severity = none

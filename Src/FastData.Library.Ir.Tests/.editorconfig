@@ -23,14 +23,3 @@ dotnet_diagnostic.S4136.severity = none
 # The helpers stay next to the other stages of the formatter and verifier.
 # S3398: "private" methods called only by inner classes should be moved to those classes
 dotnet_diagnostic.S3398.severity = none
-
-# The fuzz test classes are kept as they are.
-[IrOptimizerFuzzTests.cs]
-# S8969: Remove this null-forgiving operator
-dotnet_diagnostic.S8969.severity = none
-
-[IrSmtVerifierFuzzTests.cs]
-# xUnit2012: Do not use Assert.True() to check if a value exists in a collection
-dotnet_diagnostic.xUnit2012.severity = none
-# S9415: Make this local function static
-dotnet_diagnostic.S9415.severity = none

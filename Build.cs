@@ -30,6 +30,8 @@ return BuilderHost.Run(args, new BuildSettings
     Actions =
     [
         new Test("Src/*.Tests/*.Tests.csproj"),
+        // The IR fuzz tests run for a long time. Run them with "dotnet Build.cs -- test --group fuzz".
+        new Test("Src/FastData.Library.Ir.FuzzTests/FastData.Library.Ir.FuzzTests.csproj") { Group = "fuzz" },
         // The native harness tests compile and run the generated code in Docker.
         new Test("Src/*.TestHarness/*.TestHarness.csproj"),
         new Pack("Src/FastData/FastData.csproj"),

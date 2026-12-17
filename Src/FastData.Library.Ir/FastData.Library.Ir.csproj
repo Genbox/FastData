@@ -9,6 +9,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData" />
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Generator" />
+    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.Ir.FuzzTests" />
   </ItemGroup>
 
 </Project>

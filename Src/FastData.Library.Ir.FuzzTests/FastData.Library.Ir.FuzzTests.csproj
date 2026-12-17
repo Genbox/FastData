@@ -1,0 +1,18 @@
+<Project Sdk="Genbox.Sdk.Test">
+
+  <!-- The long-running IR fuzz tests. Build.cs puts them in the opt-in "fuzz" test group. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Z3" Version="4.12.2" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- The fuzz tests share the verifier and test helpers of the IR test project. -->
+  <ItemGroup>
+    <Compile Include="../FastData.Library.Ir.Tests/*.cs" Exclude="../FastData.Library.Ir.Tests/*Tests.cs;../FastData.Library.Ir.Tests/IrOptimizerTestHelper.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+</Project>

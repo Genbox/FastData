@@ -10,7 +10,7 @@ dotnet Build.cs -- test
 dotnet Build.cs -- pack
 ```
 
-Builder uses the Release configuration by default. Add `--configuration Debug` for a Debug build, and `--continuous-integration` to lock the restore and treat warnings as errors, as CI does. The language harness tests compile and run the generated code in Docker, so `test` and `pack` need a running Docker daemon. The analyzer UI tests read datasets from `TestData/`, which is stored in Git LFS.
+Builder uses the Release configuration by default. Add `--configuration Debug` for a Debug build, and `--continuous-integration` to lock the restore and treat warnings as errors, as CI does. The language harness tests compile and run the generated code in Docker, so `test` and `pack` need a running Docker daemon. The analyzer UI tests read datasets from `TestData/`, which is stored in Git LFS. The IR fuzz tests in `FastData.Library.Ir.FuzzTests` run for a long time, so `test`, `pack` and CI leave them out. Run them with `dotnet Build.cs -- test --group fuzz`.
 
 To run a single test project, class or test:
 
@@ -28,7 +28,7 @@ Each project selects a Genbox.Sdk role, such as `Genbox.Sdk.Library` or `Genbox.
 
 Package versions are set on each `PackageReference`. After changing one, run `dotnet restore FastData.slnx --force-evaluate` and commit every changed `packages.lock.json`.
 
-Name test projects `<BaseProject>.Tests`, benchmark projects `<BaseProject>.Benchmarks` and examples `<BaseProject>.Examples`: the Test, Benchmark and Example roles then reference `<BaseProject>`, and libraries expose their internals to the matching test and benchmark assemblies. Do not make production types or members public solely to access them from tests or benchmarks. Language harnesses use the `.TestHarness` suffix, which `Locals/Test.props` recognizes.
+Name test projects `<BaseProject>.Tests`, benchmark projects `<BaseProject>.Benchmarks` and examples `<BaseProject>.Examples`: the Test, Benchmark and Example roles then reference `<BaseProject>`, and libraries expose their internals to the matching test and benchmark assemblies. Do not make production types or members public solely to access them from tests or benchmarks. Language harnesses use the `.TestHarness` suffix, which `Locals/Test.props` recognizes. The IR fuzz tests use the `.FuzzTests` suffix, so that the `*.Tests` wildcard in `Build.cs` leaves them out of the default tests.
 
 Run benchmarks in Release:
 
