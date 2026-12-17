@@ -1,6 +1,6 @@
 # FastData
 
-[![License](https://img.shields.io/github/license/Genbox/FastData)](https://github.com/Genbox/FastData/blob/master/LICENSE.txt)
+[![License](https://img.shields.io/github/license/Genbox/FastData)](https://github.com/Genbox/FastData/blob/main/LICENSE.txt)
 
 ![FastData](./Docs/FastData.png)
 
@@ -12,7 +12,6 @@ FastData is a code generator that analyzes your data and creates high-performanc
 
 | Name                | Link                                                                                                                                                                                        |
 |---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Executable          | [GitHub Releases](https://github.com/Genbox/FastData/releases/latest)                                                                                                                       |
 | C# source generator | [![C# source generator](https://img.shields.io/nuget/v/Genbox.FastData.SourceGenerator.svg?style=flat-square&label=nuget)](https://www.nuget.org/packages/Genbox.FastData.SourceGenerator/) |
 | C# library          | [![C# library](https://img.shields.io/nuget/v/Genbox.FastData.Generator.CSharp.svg?style=flat-square&label=nuget)](https://www.nuget.org/packages/Genbox.FastData.Generator.CSharp/)        |
 | .NET Tool           | [![.NET Tool](https://img.shields.io/nuget/v/Genbox.FastData.Cli.svg?style=flat-square&label=nuget)](https://www.nuget.org/packages/Genbox.FastData.Cli/)                                   |
@@ -20,24 +19,19 @@ FastData is a code generator that analyzes your data and creates high-performanc
 
 ## Getting started
 
-### Using the executable
-
-1. [Download](https://github.com/Genbox/FastData/releases/latest) the executable
-2. Run `FastData <lang> dogs.txt`
-
-`<lang>` can be one of _rust_, _cpp_, or _csharp_.
-
 ### Using the .NET CLI tool
 
 1. Install the [Genbox.FastData.Cli tool](https://www.nuget.org/packages/Genbox.FastData.Cli/): `dotnet tool install --global Genbox.FastData.Cli`
-2. Run `FastData <lang> dogs.txt`
+2. Run `fastdata <lang> dogs.txt`
+
+`<lang>` can be one of _rust_, _cpp_, or _csharp_.
 
 ### Using the PowerShell module
 
 Requires PowerShell 7.6 or newer (.NET 10).
 
 1. Install the [PowerShell module](https://www.powershellgallery.com/packages/Genbox.FastData/): `Install-Module -Name Genbox.FastData`
-2. Run `Invoke-FastData -Language <lang> -InputFile dogs.txt`
+2. Run `Invoke-FastData -Command <lang> -InputFile dogs.txt`
 
 ### Using the .NET Source Generator
 
