@@ -5,11 +5,6 @@
 # CA1861: Avoid constant arrays as arguments
 dotnet_diagnostic.CA1861.severity = none
 
-[FastData.Benchmarks/**.cs]
-# BenchmarkDotNet assigns parameter properties through reflection.
-# Unused auto-property accessor
-resharper_unused_auto_property_accessor_global_highlighting = none
-
 [FastData.Library.Testing/Misc/Person.cs]
 # Values are serialized and inspected by test tooling.
 # Unused auto-property accessor

@@ -10,9 +10,7 @@
     <ProjectReference Include="../FastData.Library.Ir/FastData.Library.Ir.csproj" />
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData" />
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Generator" />
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Generator.Tests" />
     <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Tests" />
-    <InternalsVisibleTo Include="$(AssemblyNamePrefix)FastData.Library.Testing" />
   </ItemGroup>
 
 </Project>

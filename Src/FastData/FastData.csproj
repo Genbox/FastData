@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Description>Analyzes static data and builds high-performance, read-only lookup structures for membership and key/value queries, ready for a FastData code generator to emit.</Description>
     <PackageTags>code generator;lookup;perfect hashing;data structures;high performance;gperf</PackageTags>
   </PropertyGroup>

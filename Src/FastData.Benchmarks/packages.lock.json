@@ -35,12 +35,6 @@
         "resolved": "6.9.3",
         "contentHash": "1CUGgFdyECDKgi5HaUBhdv6k+VG9Iy4OCforGfHyar3xQXAJypZkzymgKtWj/4SPd6nSG0Qi7NH71qHrDSZLaA=="
       },
-      "Genbox.FastFilter": {
-        "type": "Direct",
-        "requested": "[1.0.0-alpha.1, )",
-        "resolved": "1.0.0-alpha.1",
-        "contentHash": "2EkWqFEY2OnLB9kVBYD3vnG/S1EWEssurHf5O8R8xm4/OwUuqrM69zFwPdAukejwCluTPFe9F899yM/aQX0wng=="
-      },
       "IDisposableAnalyzers": {
         "type": "Direct",
         "requested": "[4.0.8, )",
