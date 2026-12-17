@@ -122,7 +122,7 @@ internal partial class GeneratedCodeWindow : DialogWindow
 
         try
         {
-            await clipboard.SetTextAsync(viewModel.Source).ConfigureAwait(true);
+            await clipboard.SetTextAsync(viewModel.Source);
             viewModel.MarkCopied();
         }
         catch (ExternalException exception)
@@ -142,16 +142,16 @@ internal partial class GeneratedCodeWindow : DialogWindow
         {
             Title = "Save generated code",
             SuggestedFileName = viewModel.SuggestedFileName
-        }).ConfigureAwait(true);
+        });
 
         if (file == null)
             return;
 
         try
         {
-            await using Stream stream = await file.OpenWriteAsync().ConfigureAwait(true);
+            await using Stream stream = await file.OpenWriteAsync();
             await using StreamWriter writer = new StreamWriter(stream, new UTF8Encoding(false));
-            await writer.WriteAsync(viewModel.Source).ConfigureAwait(true);
+            await writer.WriteAsync(viewModel.Source);
             viewModel.FileError = string.Empty;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)

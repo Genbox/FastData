@@ -22,7 +22,7 @@ public sealed class HeadlessSessionFixture : IAsyncDisposable
     /// <summary>Runs <paramref name="test" /> on the UI thread.</summary>
     public Task RunAsync(Func<Task> test) => Session.Dispatch(async () =>
     {
-        await test().ConfigureAwait(true);
+        await test();
         return true;
     }, TestContext.Current.CancellationToken);
 

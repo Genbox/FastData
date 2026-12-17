@@ -106,7 +106,7 @@ internal partial class MainWindow : Window
 
         if (save.IsCompleted)
         {
-            await save.ConfigureAwait(true);
+            await save;
             _placementSaved = true;
             return;
         }
@@ -117,7 +117,7 @@ internal partial class MainWindow : Window
 
         try
         {
-            await save.ConfigureAwait(true);
+            await save;
         }
         finally
         {
@@ -161,7 +161,7 @@ internal partial class MainWindow : Window
             return;
 
         e.Handled = true;
-        await viewModel.OpenFilePathAsync(filePath, CancellationToken.None).ConfigureAwait(true);
+        await viewModel.OpenFilePathAsync(filePath, CancellationToken.None);
     }
 
     private static string? GetDroppedFilePath(DragEventArgs e) => e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault()?.TryGetLocalPath();

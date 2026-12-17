@@ -18,7 +18,7 @@ internal sealed class AvaloniaFileSelectionPicker : IFileSelectionPicker
             Title = "Select Dataset",
             AllowMultiple = false,
             FileTypeFilter = [DatasetFiles, FilePickerFileTypes.TextPlain, FilePickerFileTypes.All]
-        }).ConfigureAwait(true);
+        });
 
         try
         {

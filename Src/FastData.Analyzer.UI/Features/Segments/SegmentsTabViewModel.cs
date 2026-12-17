@@ -155,7 +155,7 @@ internal sealed partial class SegmentsTabViewModel : ValidatingViewModel, IDispo
     {
         try
         {
-            SegmentDisplayData display = (await PrepareAsync(analysis, operation.Token).ConfigureAwait(true))!;
+            SegmentDisplayData display = (await PrepareAsync(analysis, operation.Token))!;
             operation.Token.ThrowIfCancellationRequested();
             if (!_refreshOperations.IsCurrent(operation))
                 return;

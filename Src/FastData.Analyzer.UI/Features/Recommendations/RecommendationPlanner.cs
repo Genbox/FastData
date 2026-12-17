@@ -24,7 +24,7 @@ internal sealed class RecommendationPlanner(IBenchmarkService benchmarkService)
 
                 try
                 {
-                    plan = await benchmarkService.PlanAsync(dataset, candidate, token).ConfigureAwait(true);
+                    plan = await benchmarkService.PlanAsync(dataset, candidate, token);
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
                 {

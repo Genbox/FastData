@@ -179,8 +179,8 @@ internal sealed partial class DistributionTabViewModel : ValidatingViewModel, ID
         try
         {
             DistributionDisplayOptions displayOptions = CreateDisplayOptions(CanConfigureBuckets, token);
-            await Task.Delay(_refreshDebounceMilliseconds, token).ConfigureAwait(true);
-            DistributionProjection projection = await PrepareDisplayAsync(source, displayOptions).ConfigureAwait(true);
+            await Task.Delay(_refreshDebounceMilliseconds, token);
+            DistributionProjection projection = await PrepareDisplayAsync(source, displayOptions);
 
             token.ThrowIfCancellationRequested();
             if (!_refreshOperations.IsCurrent(operation))

@@ -72,7 +72,7 @@ internal sealed partial class SettingsViewModel : DialogViewModel
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
-        await _save(CreateDefaults()).ConfigureAwait(true);
+        await _save(CreateDefaults());
         RequestClose();
     }
 

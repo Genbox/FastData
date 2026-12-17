@@ -207,7 +207,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     {
         ApplyUserDefaults(defaults);
 
-        bool saved = await _themeService.SetUserDefaultsAsync(defaults, CancellationToken.None).ConfigureAwait(true);
+        bool saved = await _themeService.SetUserDefaultsAsync(defaults, CancellationToken.None);
         ReportSettingsSaved(saved, "The settings apply to this session, but they could not be saved.");
     }
 
@@ -236,7 +236,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         if (recentFile == null)
             return;
 
-        bool saved = await _themeService.RemoveRecentFileAsync(recentFile.FilePath, token).ConfigureAwait(true);
+        bool saved = await _themeService.RemoveRecentFileAsync(recentFile.FilePath, token);
         ReportSettingsSaved(saved, "The recent file was removed for this session, but the list could not be saved.");
     }
 
@@ -248,7 +248,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
 
     private async Task SetThemeAsync(AppTheme theme, CancellationToken token)
     {
-        bool saved = await _themeService.SetThemeAsync(theme, token).ConfigureAwait(true);
+        bool saved = await _themeService.SetThemeAsync(theme, token);
         ReportSettingsSaved(saved, "The theme changed for this session, but the preference could not be saved.");
     }
 
@@ -257,7 +257,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     {
         IsNavCollapsed = !IsNavCollapsed;
 
-        bool saved = await _themeService.SetNavCollapsedAsync(IsNavCollapsed, token).ConfigureAwait(true);
+        bool saved = await _themeService.SetNavCollapsedAsync(IsNavCollapsed, token);
         ReportSettingsSaved(saved, "The sidebar changed for this session, but the preference could not be saved.");
     }
 
@@ -279,14 +279,14 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         // Prepare the replacement off-screen. Canceled/failed imports leave the published dataset intact.
         Task<DistributionProjection> distribution = DistributionTab.PrepareAsync(analysis.CreateDistribution, analysis.ValueCategory != AnalyzerValueCategory.String, token);
         Task<SegmentDisplayData?> segments = SegmentsTab.PrepareAsync(analysis, token);
-        await Task.WhenAll(distribution, segments).ConfigureAwait(true);
+        await Task.WhenAll(distribution, segments);
         token.ThrowIfCancellationRequested();
         if (_disposed)
             return;
 
         SummaryTab.Apply(analysis.Chart, analysis.Summary);
-        DistributionTab.ApplyProjection(await distribution.ConfigureAwait(true));
-        SegmentsTab.ApplyProjection(await segments.ConfigureAwait(true));
+        DistributionTab.ApplyProjection(await distribution);
+        SegmentsTab.ApplyProjection(await segments);
         if (analysis.Bits != null)
             BitsTab.Apply(analysis.Bits);
         else
@@ -401,7 +401,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     {
         try
         {
-            bool saved = await _themeService.AddRecentFileAsync(filePath, CancellationToken.None).ConfigureAwait(true);
+            bool saved = await _themeService.AddRecentFileAsync(filePath, CancellationToken.None);
 
             if (!_disposed && !saved)
                 ReportSettingsSaved(false, "The file was analyzed, but it could not be added to the saved recent files.");

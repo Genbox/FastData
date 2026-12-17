@@ -24,7 +24,7 @@ internal partial class AnalyzeFileWindow : DialogWindow
 
         e.Handled = true;
 
-        await viewModel.OpenFileAsync(filePath, CancellationToken.None).ConfigureAwait(true);
+        await viewModel.OpenFileAsync(filePath, CancellationToken.None);
     }
 
     private static string? GetDroppedFilePath(DragEventArgs e) => e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault()?.TryGetLocalPath();

@@ -215,7 +215,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
                 PlanningTotal = total;
                 PlanningCompleted = completed;
                 PublishRows();
-            }, operation.Token).ConfigureAwait(true);
+            }, operation.Token);
 
             if (!_planningOperations.IsCurrent(operation))
                 return;
@@ -327,7 +327,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
 
         async Task<GeneratedFastDataSource> LoadAsync(GeneratedLanguage language, CancellationToken token)
         {
-            GeneratedFastDataSource generated = await _benchmarkService.GetSourceAsync(dataset, requested, language, token).ConfigureAwait(true);
+            GeneratedFastDataSource generated = await _benchmarkService.GetSourceAsync(dataset, requested, language, token);
             token.ThrowIfCancellationRequested();
 
             // The recommendation and its measurements describe C#. Other targets can select different layouts.
@@ -407,7 +407,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
                 if (!recommendation.IsSupported)
                     continue;
                 BenchmarkCurrentName = recommendation.StructureName;
-                await BenchmarkRowAsync(recommendation, dataset, workload, settings, operation).ConfigureAwait(true);
+                await BenchmarkRowAsync(recommendation, dataset, workload, settings, operation);
                 BenchmarkCompleted++;
             }
         }
@@ -437,7 +437,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
 
         try
         {
-            BenchmarkResult result = await _benchmarkService.BenchmarkAsync(dataset, recommendation.RequestedStructure, workload, settings, token).ConfigureAwait(true);
+            BenchmarkResult result = await _benchmarkService.BenchmarkAsync(dataset, recommendation.RequestedStructure, workload, settings, token);
             measurement = new RecommendationMeasurementDetails(result, null);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)

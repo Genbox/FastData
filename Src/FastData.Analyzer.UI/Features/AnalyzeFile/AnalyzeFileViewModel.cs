@@ -180,7 +180,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
 
         try
         {
-            await SelectFilePathCoreAsync(filePath, operation).ConfigureAwait(true);
+            await SelectFilePathCoreAsync(filePath, operation);
         }
         finally
         {
@@ -213,7 +213,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
 
         try
         {
-            FileScanResult scanResult = await _analysisService.ScanAsync(filePath, token).ConfigureAwait(true);
+            FileScanResult scanResult = await _analysisService.ScanAsync(filePath, token);
 
             if (!_operations.IsCurrent(operation))
                 return;
@@ -221,7 +221,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
             token.ThrowIfCancellationRequested();
 
             // Read the preview before the file becomes ready: starting an analysis cancels this operation.
-            IReadOnlyList<string> preview = await _analysisService.ReadPreviewAsync(filePath, PreviewLineCount, token).ConfigureAwait(true);
+            IReadOnlyList<string> preview = await _analysisService.ReadPreviewAsync(filePath, PreviewLineCount, token);
 
             if (!_operations.IsCurrent(operation))
                 return;
@@ -270,12 +270,12 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
     {
         try
         {
-            filePath ??= await _fileSelectionPicker.PickFileAsync(token).ConfigureAwait(true);
+            filePath ??= await _fileSelectionPicker.PickFileAsync(token);
 
             if (string.IsNullOrWhiteSpace(filePath))
                 return;
 
-            await SelectFilePathAsync(filePath, token).ConfigureAwait(true);
+            await SelectFilePathAsync(filePath, token);
         }
         catch (OperationCanceledException)
         {
@@ -306,24 +306,24 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
             token = operation.Token;
             DetailedSummary = string.Empty;
             AnalysisState = AnalysisRunState.Parsing;
-            Array? values = await _analysisService.LoadAsync(scanResult, effectiveType, token).ConfigureAwait(true);
+            Array? values = await _analysisService.LoadAsync(scanResult, effectiveType, token);
             if (IsStale())
                 return;
 
             AnalysisState = AnalysisRunState.Analyzing;
             SegmentMergeConfig mergeConfig = _getMergeConfig();
 
-            Array? sample = await AnalysisSampler.CreateSampleAsync(values, SampleThreshold, SampleSize, token).ConfigureAwait(true);
+            Array? sample = await AnalysisSampler.CreateSampleAsync(values, SampleThreshold, SampleSize, token);
             if (IsStale())
                 return;
 
             if (sample != null)
             {
-                AnalysisResult sampled = await _analysisService.AnalyzeAsync(sample, settings.SegmentSize, mergeConfig, null, token).ConfigureAwait(true);
+                AnalysisResult sampled = await _analysisService.AnalyzeAsync(sample, settings.SegmentSize, mergeConfig, null, token);
                 if (IsStale())
                     return;
 
-                await _applyReport(sampled with { SampledValueCount = sample.Length }, scanResult, token).ConfigureAwait(true);
+                await _applyReport(sampled with { SampledValueCount = sample.Length }, scanResult, token);
                 if (IsStale())
                     return;
 
@@ -340,14 +340,14 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
                     if (_operations.IsCurrent(operation) && AnalysisState == AnalysisRunState.Refining)
                         RefineProgress = value;
                 });
-            AnalysisResult analysis = await _analysisService.AnalyzeAsync(values, settings.SegmentSize, mergeConfig, progress, token).ConfigureAwait(true);
+            AnalysisResult analysis = await _analysisService.AnalyzeAsync(values, settings.SegmentSize, mergeConfig, progress, token);
 
             // Release the raw input (which may contain duplicates) so it can be collected while the result is published.
             values = null;
             if (IsStale())
                 return;
 
-            await _applyReport(analysis, scanResult, token).ConfigureAwait(true);
+            await _applyReport(analysis, scanResult, token);
             if (IsStale())
                 return;
 

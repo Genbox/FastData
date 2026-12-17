@@ -19,7 +19,7 @@ internal static class Wait
             if (DateTime.UtcNow > deadline)
                 throw new TimeoutException("The condition was not met within 30 seconds.");
 
-            await Task.Delay(20, TestContext.Current.CancellationToken).ConfigureAwait(true);
+            await Task.Delay(20, TestContext.Current.CancellationToken);
 
             if (runUiJobs)
                 Dispatcher.UIThread.RunJobs();

@@ -99,7 +99,7 @@ internal sealed partial class GeneratedCodeViewModel : DialogViewModel, IDisposa
             {
                 Program = null;
                 IsLoading = true;
-                generated = await _load(language, operation.Token).ConfigureAwait(true);
+                generated = await _load(language, operation.Token);
                 operation.Token.ThrowIfCancellationRequested();
                 if (!_loadOperations.IsCurrent(operation))
                     return;
