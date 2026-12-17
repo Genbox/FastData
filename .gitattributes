@@ -61,9 +61,9 @@
 
 # Images
 *.gif		filter=lfs diff=lfs merge=lfs -text
-*.ico		filter=lfs diff=lfs merge=lfs -text
+*.ico		binary
 *.jpg		filter=lfs diff=lfs merge=lfs -text
-*.png		filter=lfs diff=lfs merge=lfs -text
+*.png		binary
 *.psd		filter=lfs diff=lfs merge=lfs -text
 *.webp		filter=lfs diff=lfs merge=lfs -text
 *.bmp		filter=lfs diff=lfs merge=lfs -text
