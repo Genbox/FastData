@@ -196,6 +196,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         PlanningTotal = 0;
         IsPlanning = true;
         IsBenchmarking = false;
+        BenchmarkTotal = 0;
 
         ClearPublishedRecommendations("Planning automatic selection and compatible candidates...");
 
@@ -288,6 +289,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         _benchmarkCache.Clear();
         IsPlanning = false;
         IsBenchmarking = false;
+        BenchmarkTotal = 0;
 
         RunBenchmarkCommand.Cancel();
 
@@ -399,8 +401,10 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         finally
         {
             if (_benchmarkOperations.Complete(operation))
+            {
                 IsBenchmarking = false;
-            BenchmarkTotal = 0;
+                BenchmarkTotal = 0;
+            }
         }
     }
 
