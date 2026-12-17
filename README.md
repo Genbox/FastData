@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/github/license/Genbox/FastData)](https://github.com/Genbox/FastData/blob/main/LICENSE.txt)
 
-![FastData](./Docs/FastData.png)
+![FastData](https://raw.githubusercontent.com/Genbox/FastData/main/Docs/FastData.png)
 
 ## Description
 
@@ -133,7 +133,7 @@ As a bonus, we also get some metadata about the dataset as constants, which, whe
 - **High-performance:** The generated data structures are generated without unnecessary branching or virtualization making the compiler produce optimal code.
 - **Key/Value support:** FastData can produce key/value lookup data structures
 
-For more details about the data structures, see [data structures](Docs/Architecture/DataStructures.md).
+For more details about the data structures, see [data structures](https://github.com/Genbox/FastData/blob/main/Docs/Architecture/DataStructures.md).
 
 FastData supports several output programming languages.
 
@@ -164,7 +164,7 @@ FastData analyzes the input before emitting code. Numeric keys are analyzed for 
 
 The selected structure depends on that analysis and on the configured limits. Small sets often become direct conditionals or single-value checks, dense integer ranges can become range or bitset lookups, sparse integer sets can use succinct bit vectors, and larger or irregular sets fall back to hash-table variants.
 
-For a deeper explanation, see [how it works](Docs/Index.md), [data structures](Docs/Architecture/DataStructures.md), and [optimizations](Docs/Misc/Optimizations.md).
+For a deeper explanation, see [how it works](https://github.com/Genbox/FastData/blob/main/Docs/Index.md), [data structures](https://github.com/Genbox/FastData/blob/main/Docs/Architecture/DataStructures.md), and [optimizations](https://github.com/Genbox/FastData/blob/main/Docs/Misc/Optimizations.md).
 
 ## Benchmarks
 
