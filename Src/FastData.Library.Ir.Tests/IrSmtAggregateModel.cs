@@ -8,7 +8,7 @@ using Microsoft.Z3;
 namespace Genbox.FastData.Library.Ir.Tests;
 
 // All sorts and AST wrappers belong to the caller's short-lived disposable context.
-#pragma warning disable IDISP001, IDISP003, IDISP004, IDISP015
+#pragma warning disable IDISP001, IDISP003, IDISP004
 
 // Immutable values, not a mutable heap. Null has its own constructor, so it has no
 // unconstrained payload that could spuriously distinguish two null results.

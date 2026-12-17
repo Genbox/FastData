@@ -6,8 +6,6 @@ namespace Genbox.FastData.Config.Analysis;
 
 /// <summary>Configures gperf-compatible perfect string-hash analysis.</summary>
 [PublicAPI]
-[SuppressMessage("Major Code Smell", "S3928:Parameter names used into ArgumentException constructors should match an existing one ")]
-[SuppressMessage("Major Bug", "S1244:Floating point numbers should not be tested for equality")]
 [SuppressMessage("Usage", "MA0015:Specify the parameter name in ArgumentException", Justification = "Validation runs when configuration properties are materialized, so exceptions identify the invalid property rather than a helper parameter.")]
 public sealed record GPerfAnalyzerConfig
 {

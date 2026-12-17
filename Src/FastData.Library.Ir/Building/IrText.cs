@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Genbox.FastData.Library.Ir.Internal;
 using Genbox.FastData.Library.Ir.Model;
@@ -8,7 +7,6 @@ using Genbox.FastData.Library.Ir.Model.Enums;
 namespace Genbox.FastData.Library.Ir.Building;
 
 /// <summary>Generation-time text encoding for a fixed program encoding.</summary>
-[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Callers supply non-null text; UTF-8 encoding rejects unpaired surrogates.")]
 public sealed class IrText
 {
     private static readonly UTF8Encoding _utf8 = new UTF8Encoding(false, true);

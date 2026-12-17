@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Library.Analysis.Enums;
 using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Segments;
@@ -7,7 +6,6 @@ using Genbox.FastData.Library.TestData;
 namespace Genbox.FastData.Library.Analysis.Benchmarks;
 
 [MemoryDiagnoser]
-[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "BenchmarkDotNet uses the public type from generated benchmark runners.")]
 public class DataAnalyzerBenchmarks
 {
     private const int SegmentSize = 4096;

@@ -66,7 +66,6 @@ public class CaseInsensitiveComparerBenchmarks
         return true;
     }
 
-#pragma warning disable S6640 // Unsafe string access is the implementation being measured.
     private static unsafe bool WithUnsafe(string s1, string s2)
     {
         fixed (char* p1 = s1)
@@ -92,7 +91,6 @@ public class CaseInsensitiveComparerBenchmarks
 
         return true;
     }
-#pragma warning restore S6640
 
     private static bool WithSwar(string s1, string s2)
     {
@@ -245,7 +243,6 @@ public class CaseInsensitiveComparerBenchmarks
         return Sse2.Or(value, mask);
     }
 
-#pragma warning disable S6640 // Unsafe string access is the implementation being measured.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe bool OptimizedCaseSensitive(string s1, string s2)
     {
@@ -319,5 +316,4 @@ public class CaseInsensitiveComparerBenchmarks
             return false;
         }
     }
-#pragma warning restore S6640
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -10,7 +9,6 @@ using Genbox.FastData.Internal.Analysis.Properties;
 
 namespace Genbox.FastData.Internal.Analysis;
 
-[SuppressMessage("Major Bug", "S1244:Floating point numbers should not be tested for equality")]
 internal static class KeyAnalyzer
 {
     internal static NumericKeyProperties<T> GetNumericProperties<T>(ReadOnlyMemory<T> keys, CancellationToken token = default) where T : unmanaged, INumber<T>

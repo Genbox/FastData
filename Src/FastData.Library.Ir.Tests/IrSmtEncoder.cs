@@ -9,7 +9,7 @@ using Microsoft.Z3;
 namespace Genbox.FastData.Library.Ir.Tests;
 
 // Z3 AST wrappers share the short-lived native context; disposing that context releases the arena.
-#pragma warning disable IDISP001, IDISP003, IDISP004, IDISP015
+#pragma warning disable IDISP001, IDISP003, IDISP004
 
 // Independent executable model: do not use IrOperations, optimizer reductions, or inferred ranges here.
 internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? readVariable = null, Func<IrFunctionId, IReadOnlyList<Expr>, BoolExpr, IrSmtEncoder.Value>? invoke = null, IrSmtAggregateModel? aggregates = null, IrProgram? program = null, IrSmtEncodingWork? work = null)

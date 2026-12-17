@@ -7,7 +7,7 @@ namespace Genbox.FastData.Analyzer.UI.Presentation;
 [SuppressMessage("Correctness", "IDISP003:Dispose previous before re-assigning", Justification = "Replacing or clearing the current source only changes the request identity; each request disposes its own source in Complete.")]
 internal sealed class LatestOperation : IDisposable
 {
-    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Requests call Complete after active work finishes; cancellation must not dispose a worker's token source.")]
+    // Requests dispose their own source in Complete; cancellation must not dispose a worker's source.
     private CancellationTokenSource? _current;
     private volatile bool _disposed;
 

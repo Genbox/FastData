@@ -13,7 +13,7 @@ using Transition = IrSmtFunctionEncoder.Transition;
 
 // One disposable arena owns frozen specifications. Each stage has independent
 // assumptions and solvers; no asserted facts or unproved summaries cross stages.
-#pragma warning disable IDISP001, IDISP003, IDISP004, IDISP008, IDISP015
+#pragma warning disable IDISP001, IDISP003, IDISP004, IDISP008
 
 internal sealed class IrSmtCompositionalVerifier
 {
@@ -316,7 +316,6 @@ internal sealed class IrSmtCompositionalVerifier
     private sealed record Pair(Transition A, Transition B);
     private sealed record Piece(IrBlock Straight, IrStatement? Control);
 
-    [SuppressMessage("Design", "CA1032", Justification = "The private proof-abort signal always requires a typed proof result.")]
     private sealed class ProofFailureException(Result result) : Exception(result.Diagnostic)
     {
         internal Result Result { get; } = result;
