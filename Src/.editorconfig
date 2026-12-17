@@ -5,6 +5,11 @@
 # CA1861: Avoid constant arrays as arguments
 dotnet_diagnostic.CA1861.severity = none
 
+[{FastData,FastData.Generator,FastData.Generator.Abstractions,FastData.Generator.CSharp,FastData.Library.Ir}/**.cs]
+# The library relies on the documented contracts that the applications establish. See "Application Boundaries" in Docs/Development/Contributing.md.
+# CA1062: Validate arguments of public methods
+dotnet_diagnostic.CA1062.severity = none
+
 [FastData.Library.Testing/Misc/Person.cs]
 # Values are serialized and inspected by test tooling.
 # Unused auto-property accessor
