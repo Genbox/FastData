@@ -425,7 +425,8 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
-            Publish(new BenchmarkCacheEntry(null, exception.Message));
+            // A timeout depends on the configured limit, which is not part of the cache key.
+            Publish(new BenchmarkCacheEntry(null, exception.Message), exception is not TimeoutException);
         }
         finally
         {
@@ -435,11 +436,12 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
                 UpdateRankings();
         }
 
-        void Publish(BenchmarkCacheEntry entry)
+        void Publish(BenchmarkCacheEntry entry, bool cache = true)
         {
             if (!_benchmarkOperations.IsCurrent(operation))
                 return;
-            _benchmarkCache[key] = entry;
+            if (cache)
+                _benchmarkCache[key] = entry;
             if (SelectedWorkload.Kind == workload.Kind && SampleCount == settings.SampleCount)
                 recommendation.ApplyBenchmarkState(entry.Result, entry.Error);
         }
