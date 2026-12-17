@@ -14,9 +14,6 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 using static IrSmtTraversal;
 
-// All native objects belong to the explicitly disposed per-program context.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 public sealed class IrSmtVerifierFuzzTests
 {
     [Theory]

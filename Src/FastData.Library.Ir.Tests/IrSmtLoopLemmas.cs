@@ -5,9 +5,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// All native terms are owned by the enclosing verification context.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal sealed class IrSmtLoopLemmas(Context context, IrSmtEncoder inputs, IReadOnlyDictionary<Expr, Expr> definitions)
 {
     private readonly Dictionary<string, List<Snapshot>> _source = new Dictionary<string, List<Snapshot>>(StringComparer.Ordinal);

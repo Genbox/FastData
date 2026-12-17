@@ -8,9 +8,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// Terms share the caller's explicitly disposed context.
-#pragma warning disable IDISP001, IDISP004
-
 internal sealed class IrSmtQueryAbstraction(Context context, Params simplification, IrSmtProducts products = IrSmtProducts.Automatic)
 {
     private readonly IrSmtPredicateProver _predicates = new IrSmtPredicateProver(context);
@@ -323,7 +320,6 @@ internal sealed class IrSmtQueryAbstraction(Context context, Params simplificati
     // at 33, the first degree above the deep-product strategy threshold.
     internal readonly record struct Observation(bool Congruent, int Operations, int Products, int DeepProducts, uint MaximumWidth, int ProductDegree, int Refinements, Status Status);
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP003:Dispose previous before re-assigning", Justification = "AST wrappers can alias cached terms and share the caller's Z3 context.")]
     private Expr Rewrite(Expr expression)
     {
         if (_rewritten.TryGetValue(expression, out Expr? existing))

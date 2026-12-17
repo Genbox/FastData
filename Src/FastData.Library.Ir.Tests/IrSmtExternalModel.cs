@@ -6,9 +6,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// ASTs and declarations share the query's disposable Z3 context.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal sealed class IrSmtExternalModel
 {
     private readonly Context _context;

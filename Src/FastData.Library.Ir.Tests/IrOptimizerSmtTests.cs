@@ -10,9 +10,6 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 using static IrFactory;
 
-// Z3 AST wrappers share the short-lived native context; contexts and solvers are disposed explicitly.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 public sealed class IrOptimizerSmtTests
 {
     public static TheoryData<IrTypeKind> IntegerTypes => new TheoryData<IrTypeKind>

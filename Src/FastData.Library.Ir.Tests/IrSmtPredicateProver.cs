@@ -6,9 +6,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// Only managed schema results survive the query's disposable native context.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal sealed class IrSmtPredicateProver(Context context)
 {
     private static readonly ConcurrentDictionary<string, int> Results = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);

@@ -10,9 +10,6 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 using static IrFactory;
 
-// AST wrappers live in disposable contexts; solvers and parameters are disposed explicitly.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 public sealed class IrOptimizerExternalSmtTests
 {
     [Theory]

@@ -11,8 +11,6 @@ namespace Genbox.FastData.Library.Ir.Tests;
 using static IrFactory;
 using static IrSmtCompositionalVerifier;
 
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 public sealed class IrOptimizerCalleeSmtTests
 {
     [Theory]

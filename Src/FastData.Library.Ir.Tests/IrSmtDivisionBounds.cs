@@ -4,8 +4,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal static class IrSmtDivisionBounds
 {
     internal static BoolExpr[] Prove(Context context, IReadOnlyList<BoolExpr> assertions, Action<uint, BoolExpr, Status>? observe = null)

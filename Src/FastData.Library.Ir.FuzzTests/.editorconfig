@@ -5,6 +5,13 @@ dotnet_diagnostic.CA1859.severity = none
 # The case loops of the fuzzers are stacked without braces, one level per dimension.
 # S3973: A conditionally executed single line should be denoted by indentation
 dotnet_diagnostic.S3973.severity = none
+# Z3 contexts, solvers and expressions are owned by the SMT context and released together with it.
+# IDISP001: Dispose created
+dotnet_diagnostic.IDISP001.severity = none
+# IDISP003: Dispose previous before re-assigning
+dotnet_diagnostic.IDISP003.severity = none
+# IDISP004: Don't ignore created IDisposable
+dotnet_diagnostic.IDISP004.severity = none
 
 # The fuzz test classes are kept as they are.
 [IrOptimizerFuzzTests.cs]

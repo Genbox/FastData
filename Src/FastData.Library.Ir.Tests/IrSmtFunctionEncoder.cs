@@ -6,10 +6,8 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// ASTs live in the caller's disposable Z3 context. A new expression encoder is used at
-// every evaluation point so its node cache never crosses a variable assignment.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
+// A new expression encoder is used at every evaluation point so its node cache never
+// crosses a variable assignment.
 internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs, IrProgram? program = null, int? maxLoopIterations = null, IrSmtExternalModel? externalModel = null, bool assumeSourceReadStability = false, Func<IrFunctionId, IReadOnlyList<Expr>, BoolExpr, Expr, IrSmtFunctionEncoder.CallOutcome?>? invokeDefined = null, Dictionary<Expr, Expr>? definitions = null)
 {
     private readonly IrProgram? _program = program;

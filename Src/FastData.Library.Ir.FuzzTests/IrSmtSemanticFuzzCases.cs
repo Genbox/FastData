@@ -12,8 +12,6 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 using static IrFactory;
 
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal static class IrSmtSemanticFuzzCases
 {
     internal static void Run(int seed, VerifierFuzzChecks checks)

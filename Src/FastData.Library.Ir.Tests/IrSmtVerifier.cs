@@ -11,9 +11,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// Z3 AST wrappers share the short-lived native context; contexts, solvers, parameters and models are disposed explicitly.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal static class IrSmtVerifier
 {
     private const int MaxBooleanCaseSplitParameters = 3;

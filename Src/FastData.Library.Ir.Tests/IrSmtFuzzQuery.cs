@@ -6,9 +6,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// Native terms are arena-owned by Run's disposable context.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal static class IrSmtFuzzQuery
 {
     // Explicit finite environments make enumeration complete, including reserved

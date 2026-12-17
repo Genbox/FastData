@@ -13,6 +13,13 @@ dotnet_diagnostic.CA1032.severity = none
 dotnet_diagnostic.IDISP005.severity = none
 # IDISP015: Member should not return created and cached instance
 dotnet_diagnostic.IDISP015.severity = none
+# Z3 contexts, solvers and expressions are owned by the SMT context and released together with it.
+# IDISP001: Dispose created
+dotnet_diagnostic.IDISP001.severity = none
+# IDISP003: Dispose previous before re-assigning
+dotnet_diagnostic.IDISP003.severity = none
+# IDISP004: Don't ignore created IDisposable
+dotnet_diagnostic.IDISP004.severity = none
 
 [{IrOptimizerSnapshotFormatter.cs,IrSmtVerifier.cs}]
 # The members are grouped by the stage they implement, not by name.

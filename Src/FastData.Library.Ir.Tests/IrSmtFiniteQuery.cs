@@ -6,9 +6,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// Every term is owned by the caller's disposable context.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? retainedOperations = null)
 {
     // Translation caches belong to one query. Reusing this facade never imports

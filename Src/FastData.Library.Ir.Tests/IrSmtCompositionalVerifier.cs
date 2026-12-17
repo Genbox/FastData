@@ -13,7 +13,7 @@ using Transition = IrSmtFunctionEncoder.Transition;
 
 // One disposable arena owns frozen specifications. Each stage has independent
 // assumptions and solvers; no asserted facts or unproved summaries cross stages.
-#pragma warning disable IDISP001, IDISP003, IDISP004, IDISP008
+#pragma warning disable IDISP008
 
 internal sealed class IrSmtCompositionalVerifier
 {

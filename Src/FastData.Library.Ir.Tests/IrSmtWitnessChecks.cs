@@ -8,7 +8,6 @@ namespace Genbox.FastData.Library.Ir.Tests;
 // Input observations are ground UF applications, not eliminable SSA constants.
 // Their values are bound AFTER translating one complete symbolic query. Each
 // original row therefore checks membership in that same translated witness set.
-#pragma warning disable IDISP001, IDISP003, IDISP004
 internal sealed class IrSmtWitnessChecks
 {
     private readonly Context _context;

@@ -6,7 +6,6 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 // Finite inputs in wide BV theory deliberately reach arithmetic abstraction.
 // Truth comes from independent unsigned arithmetic, not another SMT encoding.
-#pragma warning disable IDISP001, IDISP004
 internal static class IrSmtFuzzArithmetic
 {
     internal static void Run(int seed, VerifierFuzzChecks checks)

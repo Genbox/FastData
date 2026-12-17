@@ -3,9 +3,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// Native terms share the explicitly disposed context in each test.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 public sealed class IrSmtQueryTests
 {
     [Fact]

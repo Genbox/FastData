@@ -8,9 +8,6 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-// All ASTs belong to the caller's context.
-#pragma warning disable IDISP001, IDISP003, IDISP004
-
 internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, int bound, IrProgram? program = null,
     IrSmtExternalModel? externals = null, bool assumeSourceReadStability = false, IrSmtBoundedState? state = null, bool recordLoopStates = false)
 {

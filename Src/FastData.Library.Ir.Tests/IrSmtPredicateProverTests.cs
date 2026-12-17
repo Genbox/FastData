@@ -7,9 +7,6 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 using static IrFactory;
 
-// AST wrappers share the explicitly disposed test context.
-#pragma warning disable IDISP001, IDISP004
-
 public sealed class IrSmtPredicateProverTests
 {
     [Fact]
