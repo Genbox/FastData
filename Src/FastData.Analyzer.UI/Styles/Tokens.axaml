@@ -133,9 +133,9 @@
   <SolidColorBrush x:Key="AnalyzerBitSetBrush" Color="#FF43AA8B"/>
   <SolidColorBrush x:Key="AnalyzerBitClearBrush" Color="#FF9B5DE5"/>
   <SolidColorBrush x:Key="AnalyzerBitValueForegroundBrush" Color="#08111A"/>
-  <FontFamily x:Key="AnalyzerUiFont">avares://FastData.Analyzer.UI/Assets/Fonts#IBM Plex Sans</FontFamily>
-  <FontFamily x:Key="AnalyzerMonospaceFont">avares://FastData.Analyzer.UI/Assets/Fonts#JetBrains Mono, Cascadia Mono, SFMono-Regular, Menlo, Noto Sans Mono, DejaVu Sans Mono, Liberation Mono, Courier New</FontFamily>
+  <FontFamily x:Key="AnalyzerUiFont">avares://Genbox.FastData.Analyzer.UI/Assets/Fonts#IBM Plex Sans</FontFamily>
+  <FontFamily x:Key="AnalyzerMonospaceFont">avares://Genbox.FastData.Analyzer.UI/Assets/Fonts#JetBrains Mono, Cascadia Mono, SFMono-Regular, Menlo, Noto Sans Mono, DejaVu Sans Mono, Liberation Mono, Courier New</FontFamily>
   <!-- Fluent controls, popups and tooltips read their font from this key. -->
-  <FontFamily x:Key="ContentControlThemeFontFamily">avares://FastData.Analyzer.UI/Assets/Fonts#IBM Plex Sans</FontFamily>
+  <FontFamily x:Key="ContentControlThemeFontFamily">avares://Genbox.FastData.Analyzer.UI/Assets/Fonts#IBM Plex Sans</FontFamily>
   <CornerRadius x:Key="AnalyzerPanelCornerRadius">10</CornerRadius>
 </ResourceDictionary>

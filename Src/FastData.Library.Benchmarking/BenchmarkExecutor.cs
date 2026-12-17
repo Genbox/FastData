@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Genbox.FastData.Library.Benchmarking;
 
@@ -7,6 +8,7 @@ internal static class BenchmarkExecutor
     /// <summary>Compiles (or reuses from <paramref name="cache" />) and measures the requested program.</summary>
     internal static BenchmarkExecutionResult Execute(BenchmarkExecutionRequest request, CompiledBenchmarkCache cache, CancellationToken token) => ArrayDispatch.Invoke(request.Queries, new Measurement(request, cache, token));
 
+    [SuppressMessage("Minor Code Smell", "S3398:\"private\" methods called only by inner classes should be moved to those classes", Justification = "Measure belongs with the sampling steps of the executor; the nested class only adapts it to the array dispatch.")]
     private static BenchmarkExecutionResult Measure<T>(BenchmarkExecutionRequest request, T[] queries, CompiledBenchmark<T> benchmark, CancellationToken token)
     {
         BenchmarkRunSettings settings = request.Settings;

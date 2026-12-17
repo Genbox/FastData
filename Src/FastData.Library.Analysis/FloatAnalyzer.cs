@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Genbox.FastData.Library.Analysis.Abstracts;
 using Genbox.FastData.Library.Analysis.Accumulators;
@@ -42,6 +43,7 @@ public sealed class FloatAnalyzer<T> : IDataAnalyzer<T, FloatSegmentReport<T>> w
         return new FloatSegmentReport<T>(segmentIndex, startIndex, endIndex, gap, report);
     }
 
+    [SuppressMessage("Design", "CA1000:Do not declare static members on generic types", Justification = "The whole-set analysis shares the type parameter of the segment analyzer, and callers pass it as a method group.")]
     public static FloatAnalysisReport<T> Analyze(ReadOnlyMemory<T> values, CancellationToken token = default)
     {
         ReadOnlySpan<T> span = values.Span;

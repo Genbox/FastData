@@ -1,9 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <Import Project="../../Imports/Library.props" />
+<Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <Description>Generates high-performance, read-only Python lookup structures for static data with FastData.</Description>
+    <PackageTags>code generator;lookup;data structures;high performance;python;fastdata</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

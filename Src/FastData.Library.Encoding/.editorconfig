@@ -1,0 +1,4 @@
+[*.cs]
+# Each codec groups its members by value width (64-bit, then 32-bit and floating point), so overloads are not adjacent.
+# S4136: Method overloads should be grouped together
+dotnet_diagnostic.S4136.severity = none

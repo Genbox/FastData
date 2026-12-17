@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Config.Analysis;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Internal.Abstracts;
@@ -13,6 +14,7 @@ namespace Genbox.FastData.Tests;
 public class SegmentGeneratorTests(ITestOutputHelper o)
 {
     [Theory][MemberData(nameof(GetGenerators))]
+    [SuppressMessage("Usage", "xUnit1016:MemberData must reference a public member", Justification = "The data holds internal segment generators, and xunit v3 reads non-public members.")]
     internal void CoverageTest(ISegmentGenerator generator, int maxLen)
     {
         //Tests if BruteForceGenerator, EdgeGramGenerator and OffsetGenerator covers the entire string for lengths [1..max]
@@ -157,6 +159,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     }
 
     [Theory][MemberData(nameof(GetMaxSegmentLengthGenerators))]
+    [SuppressMessage("Usage", "xUnit1016:MemberData must reference a public member", Justification = "The data holds internal segment generators, and xunit v3 reads non-public members.")]
     internal void GeneratorMaxSegmentLengthIsRespectedTest(ISegmentGenerator generator, string[] input, ArraySegment expected, ArraySegment unexpected)
     {
         StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);

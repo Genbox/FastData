@@ -1,0 +1,4 @@
+[*.cs]
+# The views, controls and converters are created from AXAML, which the analyzer does not see.
+# MA0182: Avoid unused internal types
+dotnet_diagnostic.MA0182.severity = none

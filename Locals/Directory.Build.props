@@ -1,16 +1,15 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project>
 
+  <!--Check every package, including transitive ones, for known vulnerabilities during restore.-->
   <PropertyGroup>
-    <Description>A code generator that analyzes your data and creates high-performance, read-only lookup data structures for static data.
-      It supports outputting in many different languages (C#, C++, Rust, etc.)
-    </Description>
-    <PackageTags>Source generator;Code generator;GPerf;High performance</PackageTags>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
 
-  <!--Verify's license check applies to every project that references it, including the shared harness library.-->
-  <PropertyGroup>
-    <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
-    <Verify_SponsorshipExemptionUntil>2027-10</Verify_SponsorshipExemptionUntil>
+  <!--ConfigureAwait.Fody adds ConfigureAwait(false) to every await, except in the test projects.-->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('Tests'))">
+    <EnableConfigureAwaitFody>true</EnableConfigureAwaitFody>
   </PropertyGroup>
 
 </Project>

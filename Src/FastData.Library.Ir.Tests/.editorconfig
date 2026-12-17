@@ -1,0 +1,36 @@
+[*.cs]
+# The verifier tests favor the abstract IR and Z3 types in their helpers over the narrowest concrete type.
+# CA1859: Use concrete types when possible for improved performance
+dotnet_diagnostic.CA1859.severity = none
+# The case loops of the fuzzers are stacked without braces, one level per dimension.
+# S3973: A conditionally executed single line should be denoted by indentation
+dotnet_diagnostic.S3973.severity = none
+# The exceptions only signal limits inside the tests and are never constructed elsewhere.
+# CA1032: Implement standard exception constructors
+dotnet_diagnostic.CA1032.severity = none
+# Z3 expressions belong to their context, which disposes them. The caches and helpers return them without transferring ownership.
+# IDISP005: Return type should indicate that the value should be disposed
+dotnet_diagnostic.IDISP005.severity = none
+# IDISP015: Member should not return created and cached instance
+dotnet_diagnostic.IDISP015.severity = none
+
+[{IrOptimizerSnapshotFormatter.cs,IrSmtVerifier.cs}]
+# The members are grouped by the stage they implement, not by name.
+# S4136: Method overloads should be grouped together
+dotnet_diagnostic.S4136.severity = none
+
+[{IrOptimizerSnapshotFormatter.cs,IrSmtCompositionalVerifier.cs}]
+# The helpers stay next to the other stages of the formatter and verifier.
+# S3398: "private" methods called only by inner classes should be moved to those classes
+dotnet_diagnostic.S3398.severity = none
+
+# The fuzz test classes are kept as they are.
+[IrOptimizerFuzzTests.cs]
+# S8969: Remove this null-forgiving operator
+dotnet_diagnostic.S8969.severity = none
+
+[IrSmtVerifierFuzzTests.cs]
+# xUnit2012: Do not use Assert.True() to check if a value exists in a collection
+dotnet_diagnostic.xUnit2012.severity = none
+# S9415: Make this local function static
+dotnet_diagnostic.S9415.severity = none

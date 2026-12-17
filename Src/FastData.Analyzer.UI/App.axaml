@@ -11,6 +11,6 @@
             </FluentTheme.Palettes>
         </FluentTheme>
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"/>
-        <StyleInclude Source="avares://FastData.Analyzer.UI/Styles/AnalyzerTheme.axaml"/>
+        <StyleInclude Source="avares://Genbox.FastData.Analyzer.UI/Styles/AnalyzerTheme.axaml"/>
     </Application.Styles>
 </Application>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using Microsoft.Z3;
@@ -26,6 +27,7 @@ internal sealed class IrSmtQueryAbstraction(Context context, Params simplificati
         BoolExpr[] expanded = assertions.Select(assertion => (BoolExpr)Rewrite(assertion)).ToArray();
         Dictionary<Expr, int> degrees = new Dictionary<Expr, int>();
         int peak = 0;
+        [SuppressMessage("Major Code Smell", "S3241:Methods should not return values that are never used", Justification = "The recursion passes Degree as a method group and uses its results.")]
         int Degree(Expr expression)
         {
             if (degrees.TryGetValue(expression, out int existing))

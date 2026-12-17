@@ -1,18 +1,13 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <Import Project="../../Imports/Library.props" />
+<Project Sdk="Genbox.Sdk.SourceGenerator">
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
-    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!--The package also ships the attribute assembly in lib/, so consumers reference it.-->
+    <DevelopmentDependency>false</DevelopmentDependency>
+    <IncludeJetBrainsAnnotations>true</IncludeJetBrainsAnnotations>
     <BuildProjectReferences Condition="'$(NoBuild)' == 'true'">false</BuildProjectReferences>
+    <Description>A C# source generator that analyzes the data in an assembly attribute and generates a high-performance, read-only lookup structure for it.</Description>
+    <PackageTags>source generator;code generator;lookup;perfect hashing;high performance;fastdata</PackageTags>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="All" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FastData.SourceGenerator.Attributes\FastData.SourceGenerator.Attributes.csproj" PrivateAssets="All" />
@@ -34,14 +29,10 @@
     </ItemGroup>
   </Target>
 
-  <PropertyGroup Condition="'$(IsPack)' != 'true'">
-    <DefineConstants>$(DefineConstants);INTERNAL_BUILD</DefineConstants>
-  </PropertyGroup>
-
-  <Target Name="CollectAnalyzerPackageFiles" BeforeTargets="_GetPackageFiles" DependsOnTargets="ResolveReferences">
+  <!-- The SDK packs the generator. Roslyn also loads the attribute assembly beside it, and consumers compile against its lib/ copy. -->
+  <Target Name="CollectAnalyzerPackageFiles" BeforeTargets="_GetPackageFiles">
     <ItemGroup>
-      <!-- Roslyn loads only the generator and the attributes; the worker it runs is embedded. Dependencies from ReferenceCopyLocalPaths (Roslyn, System.*) must not ship. -->
-      <None Include="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(TargetDir)$(AssemblyName).Attributes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+      <None Include="$(TargetDir)$(TargetName).pdb;$(TargetDir)$(AssemblyName).Attributes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
       <None Include="$(TargetDir)$(AssemblyName).Attributes.dll;$(TargetDir)$(AssemblyName).Attributes.xml" Pack="true" PackagePath="lib/netstandard2.0" Visible="false" />
     </ItemGroup>
   </Target>

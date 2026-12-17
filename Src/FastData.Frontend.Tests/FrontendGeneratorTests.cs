@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Config;
 using Genbox.FastData.Generator.CSharp;
 
@@ -44,6 +45,7 @@ public class FrontendGeneratorTests
     }
 
     [Fact]
+    [SuppressMessage("Performance", "CA1814:Prefer jagged arrays over multidimensional", Justification = "The test passes multidimensional arrays on purpose.")]
     public void Generate_RejectsMultiDimensionalArrays()
     {
         Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new int[2, 2], null, new NumericDataConfig(), Generator));

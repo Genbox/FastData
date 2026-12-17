@@ -1,15 +1,16 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <Import Project="../../Imports/Library.props" />
+<Project Sdk="Genbox.Sdk.Console">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>fastdata</ToolCommandName>
+    <Description>A command-line tool that analyzes static data in a file and generates a high-performance, read-only lookup structure in C#, C++ or Rust.</Description>
+    <PackageTags>dotnet tool;code generator;lookup;perfect hashing;high performance;fastdata</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Spectre.Console" />
-    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Spectre.Console" Version="0.57.2" />
+    <PackageReference Include="System.CommandLine" Version="2.0.13" />
   </ItemGroup>
 
   <ItemGroup>

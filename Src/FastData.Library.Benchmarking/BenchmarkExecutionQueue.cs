@@ -5,6 +5,7 @@ namespace Genbox.FastData.Library.Benchmarking;
 /// <summary>Compiles and measures one supplied program at a time on a background thread.</summary>
 [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP002:Dispose member", Justification = "The gate owns no wait handle, and the cache is disposed once the last execution has released the gate.")]
 [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP006:Implement IDisposable", Justification = "Disposal waits for the active execution before releasing the cache.")]
+[SuppressMessage("Meziantou", "MA0182:Avoid unused internal types", Justification = "The analyzer UI creates it through InternalsVisibleTo.")]
 internal sealed class BenchmarkExecutionQueue : IBenchmarkRunner, IDisposable, IAsyncDisposable
 {
     private readonly CompiledBenchmarkCache? _cache;
@@ -68,5 +69,6 @@ internal sealed class BenchmarkExecutionQueue : IBenchmarkRunner, IDisposable, I
         }
     }
 
+    [SuppressMessage("Usage", "VSTHRD002:Avoid problematic synchronous waits", Justification = "Synchronous disposal has to wait for the active execution, which runs on its own thread and never needs the caller's context.")]
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 }

@@ -1,0 +1,4 @@
+[*.cs]
+# The library relies on the documented contracts that the applications establish. See "Application Boundaries" in Docs/Development/Contributing.md.
+# CA1062: Validate arguments of public methods
+dotnet_diagnostic.CA1062.severity = none

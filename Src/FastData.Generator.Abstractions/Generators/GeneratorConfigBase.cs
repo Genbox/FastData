@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generators.EarlyExits;
@@ -11,6 +12,7 @@ public abstract class GeneratorConfigBase(StructureType structureType, EarlyExit
     public StructureType StructureType { get; } = structureType;
 
     /// <summary>Gets metadata for the lookup hash, or null when the structure does not use one.</summary>
+    [SuppressMessage("Major Code Smell", "S3060:\"is\" should not be used with \"this\"", Justification = "The two configuration kinds are a closed set, and the metadata combines values that each kind stores differently.")]
     public HashFunctionMetadata? HashFunction
     {
         get

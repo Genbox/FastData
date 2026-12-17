@@ -1,10 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <Import Project="../../Imports/Library.props" />
+<Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Description>Integer codecs and signed integer transforms.</Description>
+    <PackageTags>integer encoding;varint;zigzag;compression;codec</PackageTags>
   </PropertyGroup>
 
 </Project>

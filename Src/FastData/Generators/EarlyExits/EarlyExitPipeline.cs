@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Abstracts;
 using Genbox.FastData.Generators.EarlyExits.Exits;
@@ -97,6 +98,7 @@ internal static class EarlyExitPipeline
         }
     }
 
+    [SuppressMessage("Usage", "SS057:Collection manipulated during traversal", Justification = "The loops return right after the merge changes the list.")]
     private static void MergeNumericBounds(List<IEarlyExit> exits)
     {
         for (int i = 0; i < exits.Count; i++)

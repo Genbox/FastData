@@ -1,22 +1,18 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Genbox.Sdk.Console">
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <OutputType>Exe</OutputType>
-    <IsPackable>false</IsPackable>
     <UseAppHost>false</UseAppHost>
+    <!--WorkerClient starts the worker by this file name.-->
     <AssemblyName>FastData.SourceGenerator.Worker</AssemblyName>
+    <!--Ships embedded in the source generator package.-->
+    <IncludeMinVer>true</IncludeMinVer>
   </PropertyGroup>
+
   <ItemGroup>
     <Compile Include="../FastData.SourceGenerator/GenerationRequest.cs" Link="GenerationRequest.cs" />
     <ProjectReference Include="../FastData.Frontend/FastData.Frontend.csproj" />
     <ProjectReference Include="../FastData.Generator.CSharp/FastData.Generator.CSharp.csproj" />
   </ItemGroup>
-  <!-- Release packaging changes dependency assembly names without changing this executable's name.
-       Refresh the manifest when switching between local and prefixed package builds. -->
-  <Target Name="RefreshWorkerDependencies" BeforeTargets="GenerateBuildDependencyFile">
-    <Delete Files="$(ProjectDepsFilePath)" />
-  </Target>
-  <Target Name="RefreshPublishedWorkerDependencies" BeforeTargets="GeneratePublishDependencyFile">
-    <Delete Files="$(IntermediateDepsFilePath)" />
-  </Target>
+
 </Project>

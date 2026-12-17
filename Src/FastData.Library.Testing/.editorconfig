@@ -1,0 +1,10 @@
+[*.cs]
+# A helper library for the test and benchmark projects, which use its internal types through InternalsVisibleTo.
+# MA0182: Avoid unused internal types
+dotnet_diagnostic.MA0182.severity = none
+# Test data does not need cryptographic randomness.
+# CA5394: Do not use insecure randomness
+dotnet_diagnostic.CA5394.severity = none
+# Like the tests, the helpers take their arguments from test code.
+# CA1062: Validate arguments of public methods
+dotnet_diagnostic.CA1062.severity = none

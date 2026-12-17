@@ -1,33 +1,36 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <Import Project="../../Imports/Library.props" />
+<Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <IsPackable>false</IsPackable>
+    <EnablePackaging>false</EnablePackaging>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <IsAotCompatible>false</IsAotCompatible>
+    <!--Verify's license check also applies to this library, which references Verify directly. The Test role sets it only for test projects.-->
+    <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
+    <Verify_SponsorshipExemptionUntil>2027-12</Verify_SponsorshipExemptionUntil>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ConsolePlot" />
-    <PackageReference Include="Docker.DotNet" />
-    <PackageReference Include="Microsoft.Extensions.Configuration" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
-    <PackageReference Include="Spectre.Console" />
-    <PackageReference Include="System.CommandLine" />
-    <PackageReference Include="Verify.XunitV3" />
-    <PackageReference Include="xunit.v3.assert" />
-    <PackageReference Include="xunit.v3.extensibility.core" />
+    <!--Every *.TestHarness project compiles the shared entry point (see Locals/Test.props).-->
+    <Compile Remove="Entry/**" />
+    <None Include="Entry/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ConsolePlot" Version="0.1.0" />
+    <PackageReference Include="Docker.DotNet" Version="3.125.15" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.13" />
+    <PackageReference Include="Spectre.Console" Version="0.57.2" />
+    <PackageReference Include="System.CommandLine" Version="2.0.13" />
+    <PackageReference Include="Verify.XunitV3" Version="33.3.4" />
+    <PackageReference Include="xunit.v3.assert" Version="4.0.2" />
+    <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.2" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../FastData.Generator/FastData.Generator.csproj" />
     <ProjectReference Include="../FastData.Library.Testing/FastData.Library.Testing.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="../FastData/FastData.csproj" />
   </ItemGroup>
 

@@ -6,9 +6,9 @@
   <Styles.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="avares://FastData.Analyzer.UI/Styles/Tokens.axaml"/>
-        <ResourceInclude Source="avares://FastData.Analyzer.UI/Styles/Icons.axaml"/>
-        <ResourceInclude Source="avares://FastData.Analyzer.UI/Styles/ControlThemes.axaml"/>
+        <ResourceInclude Source="avares://Genbox.FastData.Analyzer.UI/Styles/Tokens.axaml"/>
+        <ResourceInclude Source="avares://Genbox.FastData.Analyzer.UI/Styles/Icons.axaml"/>
+        <ResourceInclude Source="avares://Genbox.FastData.Analyzer.UI/Styles/ControlThemes.axaml"/>
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Styles.Resources>

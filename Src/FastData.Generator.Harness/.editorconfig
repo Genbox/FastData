@@ -1,3 +1,4 @@
 [*.cs]
+# Like the tests, the harness takes its arguments from test code.
 # CA1062: Validate arguments of public methods
 dotnet_diagnostic.CA1062.severity = none

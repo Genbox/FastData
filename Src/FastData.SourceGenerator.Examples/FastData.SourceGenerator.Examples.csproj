@@ -1,15 +1,19 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Genbox.Sdk.Example">
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+
   <ItemGroup>
-    <ProjectReference Remove="..\FastData.SourceGenerator\FastData.SourceGenerator.csproj" />
-    <ProjectReference Include="../FastData.SourceGenerator/FastData.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <SourceGeneratorReference Include="../FastData.SourceGenerator/FastData.SourceGenerator.csproj" />
     <ProjectReference Include="../FastData.SourceGenerator.Attributes/FastData.SourceGenerator.Attributes.csproj" />
   </ItemGroup>
+
+  <!-- The compiler loads only the assemblies passed as analyzers. The package ships the attribute assembly beside the generator; do the same here. -->
   <Target Name="IncludeGeneratorDependencies" BeforeTargets="CoreCompile" DependsOnTargets="ResolveProjectReferences">
     <ItemGroup>
-      <Analyzer Include="../FastData.SourceGenerator/bin/$(Configuration)/netstandard2.0/*.dll" />
+      <Analyzer Include="../FastData.SourceGenerator/bin/$(Configuration)/netstandard2.0/Genbox.FastData.SourceGenerator.Attributes.dll" />
     </ItemGroup>
   </Target>
+
 </Project>

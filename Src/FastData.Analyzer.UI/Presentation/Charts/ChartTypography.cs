@@ -10,7 +10,7 @@ namespace Genbox.FastData.Analyzer.UI.Presentation.Charts;
 internal static class ChartTypography
 {
     [SuppressMessage("Code Smell", "S1075:URIs should not be hardcoded", Justification = "The URI identifies a bundled Avalonia assembly resource, not an external location.")]
-    private static readonly Uri UiFontUri = new Uri("avares://FastData.Analyzer.UI/Assets/Fonts/IBMPlexSans-Regular.ttf");
+    private static readonly Uri UiFontUri = new Uri("avares://Genbox.FastData.Analyzer.UI/Assets/Fonts/IBMPlexSans-Regular.ttf");
     private static bool _registered;
 
     public static void Register()

@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-using DiffEngine;
 using Genbox.FastData.Generator.Harness.Testing;
 using Xunit.MicrosoftTestingPlatform;
 using Xunit.Runner.InProc.SystemConsole;
@@ -11,13 +9,6 @@ namespace Genbox.FastData.Generator.Harness.Entry;
 /// <summary>The entry point every language harness links: no command runs the xUnit tests, and <c>benchmark</c> runs the benchmarks.</summary>
 internal static class Program
 {
-    [ModuleInitializer]
-    internal static void Initialize()
-    {
-        DiffRunner.Disabled = true;
-        VerifierSettings.UseTextDiffFormat(TextDiffFormat.Compact);
-    }
-
     public static async Task<int> Main(string[] args)
     {
         if (args is ["benchmark", ..])

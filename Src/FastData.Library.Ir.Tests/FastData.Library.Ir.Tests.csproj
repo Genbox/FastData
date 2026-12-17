@@ -1,12 +1,12 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Genbox.Sdk.Test">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <IncludeVerify>true</IncludeVerify>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Z3" PrivateAssets="all" />
-    <Compile Include="..\..\Misc\TestSupport\IrTestPrograms.cs" Link="Fixtures\IrTestPrograms.cs" />
+    <PackageReference Include="Microsoft.Z3" Version="4.11.2" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Genbox.FastData.Library.Benchmarking;
 
 /// <summary>
@@ -18,6 +20,8 @@ internal sealed class CompiledBenchmarkCache(int capacity = 8) : IDisposable
         _entries.Clear();
     }
 
+    [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP015:Member should not return created and cached instance", Justification = "The cache owns every program it returns, and callers never dispose them.")]
+    [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP007:Don't dispose injected", Justification = "The cache owns the evicted program.")]
     internal CompiledBenchmark<T> GetOrCompile<T>(BenchmarkExecutionRequest request, CancellationToken token)
     {
         CacheKey key = new CacheKey(typeof(T), request.Source, request.LookupTypeName, request.HashTarget);

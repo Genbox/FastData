@@ -1,10 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <Import Project="../../Imports/Library.props" />
+<Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <IsPackable>false</IsPackable>
+    <!--Ships inside the source generator package.-->
+    <EnablePackaging>false</EnablePackaging>
+    <IncludeMinVer>true</IncludeMinVer>
     <DefineConstants>$(DefineConstants);SourceGen</DefineConstants>
   </PropertyGroup>
 

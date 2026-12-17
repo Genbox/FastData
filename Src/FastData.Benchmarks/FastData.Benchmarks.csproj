@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Genbox.Sdk.Benchmark">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -6,16 +6,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Genbox.FastFilter" />
-    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+    <PackageReference Include="Genbox.FastFilter" Version="1.0.0-alpha.1" />
+    <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FastData.Generator.CSharp\FastData.Generator.CSharp.csproj" />
     <ProjectReference Include="..\FastData.Library.Testing\FastData.Library.Testing.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="../FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
   </ItemGroup>
 

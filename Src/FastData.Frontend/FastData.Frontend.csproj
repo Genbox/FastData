@@ -1,14 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <Import Project="../../Imports/Library.props" />
+<Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <IsPackable>false</IsPackable>
+    <!--Ships inside the CLI tool, the source generator worker and the PowerShell module.-->
+    <EnablePackaging>false</EnablePackaging>
+    <IncludeMinVer>true</IncludeMinVer>
   </PropertyGroup>
-
-  <ItemGroup>
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FastData\FastData.csproj" />
