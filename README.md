@@ -137,11 +137,11 @@ For more details about the data structures, see [data structures](Docs/Architect
 
 FastData supports several output programming languages.
 
-* C#: `FastData csharp <input-file>`
-* C++20 (portable IR backend): `FastData cpp <input-file>`
-* Rust: `FastData rust <input-file>`
+* C#: `fastdata csharp <input-file>`
+* C++20 (portable IR backend): `fastdata cpp <input-file>`
+* Rust: `fastdata rust <input-file>`
 
-Each output language has different settings. Run `FastData <lang> --help` to see the options.
+Each output language has different settings. Run `fastdata <lang> --help` to see the options.
 
 Common CLI options include:
 
