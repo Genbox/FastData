@@ -44,7 +44,7 @@ public abstract class GenerationInfo
     public IReadOnlyDictionary<string, long> Dimensions { get; internal init; } = new ReadOnlyDictionary<string, long>(new Dictionary<string, long>(StringComparer.Ordinal));
 
     internal Func<StructureType, CancellationToken, GenerationInfo> AnalyzeCandidate { get; init; } = null!;
-    internal Func<ICodeGenerator, string> Render { get; init; } = null!;
+    internal Func<ICodeGenerator, CancellationToken, string> Render { get; init; } = null!;
 }
 
 /// <summary>Analysis of a key set whose storage is owned by FastData.</summary>

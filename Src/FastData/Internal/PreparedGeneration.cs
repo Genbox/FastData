@@ -8,17 +8,25 @@ namespace Genbox.FastData.Internal;
 
 internal sealed class PreparedGeneration<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, GeneratorConfigBase configuration, StructureInfo info, IContext? context, string[] earlyExitNames, string? stringHashName, IStructure<TKey, TValue, IContext> structure, KeyStorageInfo keyStorage)
 {
-    private readonly Lazy<IContext> _context = new Lazy<IContext>(() => context ?? structure.Create(keys, values, CancellationToken.None) ?? throw new InvalidOperationException($"Could not construct the requested structure {configuration.StructureType}."));
+    private readonly Lock _contextLock = new Lock();
+    private IContext? _context = context;
     internal GeneratorConfigBase Configuration => configuration;
     internal string[] EarlyExitNames => earlyExitNames;
     internal string? StringHashName => stringHashName;
 
-    internal string Render(ICodeGenerator generator)
+    internal string Render(ICodeGenerator generator, CancellationToken token)
     {
         if (configuration is StringGeneratorConfig strings && generator.Encoding != strings.Encoding)
             throw new InvalidOperationException("The generator encoding must match the encoding used to analyze the keys.");
 
-        return generator.Generate<TKey, TValue>(configuration, _context.Value);
+        return generator.Generate<TKey, TValue>(configuration, GetContext(token));
+    }
+
+    // A cancelled construction caches nothing, so the next caller builds the structure again.
+    private IContext GetContext(CancellationToken token)
+    {
+        lock (_contextLock)
+            return _context ??= structure.Create(keys, values, token) ?? throw new InvalidOperationException($"Could not construct the requested structure {configuration.StructureType}.");
     }
 
     internal GenerationInfo<TKey> ToInfo(Func<StructureType, CancellationToken, GenerationInfo> analyzeCandidate, KeyAnalysis<TKey> analysis)

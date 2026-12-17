@@ -20,7 +20,7 @@ public class GenerationInfoTests
         int[] keys = [1, 65, 130, 194, 256];
         GenerationInfo<int> info = FastDataGenerator.Analyze(keys, new NumericDataConfig { StructureTypeOverride = structure, AllowApproximation = structure == StructureType.BloomFilter });
         CapturingGenerator generator = new CapturingGenerator();
-        GenerationResult result = FastDataGenerator.Generate(info, generator);
+        GenerationResult result = FastDataGenerator.Generate(info, generator, TestContext.Current.CancellationToken);
 
         Assert.Same(info, result.Info);
         Assert.Equal(structure, info.Structure);
@@ -55,15 +55,15 @@ public class GenerationInfoTests
         GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable }, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         CapturingGenerator first = new CapturingGenerator();
         CapturingGenerator second = new CapturingGenerator();
-        FastDataGenerator.Generate(info, first);
-        FastDataGenerator.Generate(info, second);
+        FastDataGenerator.Generate(info, first, TestContext.Current.CancellationToken);
+        FastDataGenerator.Generate(info, second, TestContext.Current.CancellationToken);
         StringGeneratorConfig firstConfig = Assert.IsType<StringGeneratorConfig>(first.Configuration);
         StringGeneratorConfig secondConfig = Assert.IsType<StringGeneratorConfig>(second.Configuration);
         Assert.Same(firstConfig.HashInfo, secondConfig.HashInfo);
         Assert.Same(first.Context, second.Context);
         GenerationInfo<string> compact = FastDataGenerator.Analyze(info, StructureType.HashTableCompact, token: TestContext.Current.CancellationToken);
         CapturingGenerator third = new CapturingGenerator();
-        FastDataGenerator.Generate(compact, third);
+        FastDataGenerator.Generate(compact, third, TestContext.Current.CancellationToken);
         Assert.Same(firstConfig.HashInfo, Assert.IsType<StringGeneratorConfig>(third.Configuration).HashInfo);
     }
 
@@ -82,8 +82,24 @@ public class GenerationInfoTests
         Assert.Equal(3, hash.Dimensions["buckets"]);
         Assert.Equal(300, larger.Dimensions["buckets"]);
         CapturingGenerator generator = new CapturingGenerator();
-        FastDataGenerator.Generate(info, generator);
+        FastDataGenerator.Generate(info, generator, TestContext.Current.CancellationToken);
         Assert.Equal(new[] { 1, 2, 3 }, Assert.IsType<ArrayContext<int, byte>>(generator.Context).Keys.ToArray());
+    }
+
+    [Fact]
+    public void GenerationObservesCancellationWhileConstructingAndRetriesAfterwards()
+    {
+        GenerationInfo<int> info = FastDataGenerator.Analyze(new[] { 1, 2, 3 }, new NumericDataConfig { StructureTypeOverride = StructureType.Array });
+        GenerationInfo<int> hyble = FastDataGenerator.Analyze(info, StructureType.Hyble, token: TestContext.Current.CancellationToken);
+        using CancellationTokenSource cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        CapturingGenerator generator = new CapturingGenerator();
+        Assert.Throws<OperationCanceledException>(() => FastDataGenerator.Generate(hyble, generator, cancelled.Token));
+        Assert.Null(generator.Context);
+
+        FastDataGenerator.Generate(hyble, generator, TestContext.Current.CancellationToken);
+        Assert.NotNull(generator.Context);
     }
 
     [Fact]
@@ -136,7 +152,7 @@ public class GenerationInfoTests
             StringDataConfig config = new StringDataConfig();
             GenerationInfo<string> info = FastDataGenerator.Analyze(keys, config, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
             Assert.Equal(FastDataGenerator.Generate(keys, config, new CapturingGenerator()).StructureType, info.Structure);
-            FastDataGenerator.Generate(info, new CapturingGenerator());
+            FastDataGenerator.Generate(info, new CapturingGenerator(), TestContext.Current.CancellationToken);
         }
 
         int[][] numericSets = [[1, 2, 3], [1, 65, 130, 194, 256], [5, 1000, 70000, 9000000, 123456789], Enumerable.Range(0, 1000).Select(x => x * 7).ToArray()];
@@ -146,7 +162,7 @@ public class GenerationInfoTests
             NumericDataConfig config = new NumericDataConfig();
             GenerationInfo<int> info = FastDataGenerator.Analyze(keys, config);
             Assert.Equal(FastDataGenerator.Generate(keys, config, new CapturingGenerator()).StructureType, info.Structure);
-            FastDataGenerator.Generate(info, new CapturingGenerator());
+            FastDataGenerator.Generate(info, new CapturingGenerator(), TestContext.Current.CancellationToken);
         }
     }
 

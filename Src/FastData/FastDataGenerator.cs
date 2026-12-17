@@ -174,7 +174,7 @@ public static partial class FastDataGenerator
     private static StringGenerationResult GenerateStringInternal<TValue>(ReadOnlyMemory<string> keys, ReadOnlyMemory<TValue> values, bool hasValues, StringDataConfig cfg, ICodeGenerator generator, ILoggerFactory? factory = null)
     {
         PreparedGeneration<string, TValue> prepared = PrepareString(keys, values, hasValues, cfg, generator.Encoding, factory, token: CancellationToken.None);
-        return new StringGenerationResult(prepared.Render(generator), prepared.EarlyExitNames, prepared.StringHashName, prepared.Configuration.StructureType);
+        return new StringGenerationResult(prepared.Render(generator, CancellationToken.None), prepared.EarlyExitNames, prepared.StringHashName, prepared.Configuration.StructureType);
     }
 
     private static PreparedGeneration<string, TValue> PrepareString<TValue>(ReadOnlyMemory<string> keys, ReadOnlyMemory<TValue> values, bool hasValues, StringDataConfig cfg, GeneratorEncoding encoding, ILoggerFactory? factory = null, StringAnalysis? analysis = null, CancellationToken token = default)
@@ -394,7 +394,7 @@ public static partial class FastDataGenerator
     private static NumericGenerationResult GenerateNumericInternal<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ICodeGenerator generator, ILoggerFactory? factory = null) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
     {
         PreparedGeneration<TKey, TValue> prepared = PrepareNumeric(keys, values, hasValues, cfg, factory, token: CancellationToken.None);
-        return new NumericGenerationResult(prepared.Render(generator), prepared.EarlyExitNames, prepared.Configuration.StructureType);
+        return new NumericGenerationResult(prepared.Render(generator, CancellationToken.None), prepared.EarlyExitNames, prepared.Configuration.StructureType);
     }
 
     private static PreparedGeneration<TKey, TValue> PrepareNumeric<TKey, TValue>(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values, bool hasValues, NumericDataConfig cfg, ILoggerFactory? factory = null, NumericAnalysis<TKey>? analysis = null, CancellationToken token = default) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>

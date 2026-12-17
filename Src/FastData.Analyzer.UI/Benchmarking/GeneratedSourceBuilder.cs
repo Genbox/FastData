@@ -24,7 +24,7 @@ internal static class GeneratedSourceBuilder
         {
             GenerationInfo info = dataset.Analyze(structure, generator.Encoding, token);
             token.ThrowIfCancellationRequested();
-            generated = FastDataGenerator.Generate(info, generator);
+            generated = FastDataGenerator.Generate(info, generator, token);
         }
         catch (InvalidOperationException exception)
         {

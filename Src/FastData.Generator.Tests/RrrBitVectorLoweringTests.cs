@@ -65,7 +65,7 @@ public class RrrBitVectorLoweringTests
         NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.RrrBitVector, TypeReductionEnabled = reduce, EarlyExitConfig = new EarlyExitConfig { Disabled = true } };
         GenerationInfo<TKey> info = FastDataGenerator.Analyze(set.Keys, config);
         PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
-        FastDataGenerator.Generate(info, generator);
+        FastDataGenerator.Generate(info, generator, TestContext.Current.CancellationToken);
         FastDataProgram lookup = generator.Lookup.Lookup;
         IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
 

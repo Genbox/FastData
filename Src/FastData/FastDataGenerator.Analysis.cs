@@ -91,10 +91,13 @@ public static partial class FastDataGenerator
     public static GenerationInfo<TKey> Analyze<TKey>(GenerationInfo<TKey> info, StructureType structure, CancellationToken token) => (GenerationInfo<TKey>)info.AnalyzeCandidate(structure, token);
 
     /// <summary>Generates a membership lookup using prepared analysis. Repeated calls reuse constructed tables.</summary>
-    public static GenerationResult Generate(GenerationInfo info, ICodeGenerator generator)
+    public static GenerationResult Generate(GenerationInfo info, ICodeGenerator generator) => Generate(info, generator, CancellationToken.None);
+
+    /// <summary>Generates a membership lookup using prepared analysis, observing cancellation while the structure is constructed.</summary>
+    public static GenerationResult Generate(GenerationInfo info, ICodeGenerator generator, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(generator);
-        return new GenerationResult(info.Render(generator), info);
+        return new GenerationResult(info.Render(generator, token), info);
     }
 }
