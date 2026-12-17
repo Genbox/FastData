@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
-    "FastData.P5JsDemo": {
+    "FastData.Visualizer": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,
