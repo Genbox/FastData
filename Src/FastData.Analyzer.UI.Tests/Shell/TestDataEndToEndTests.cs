@@ -29,7 +29,6 @@ public sealed class TestDataEndToEndTests(HeadlessSessionFixture fixture)
         return new[] { "Integers/sparse.txt", "FloatingPoint/mixed.txt", "Strings/unicode.txt" }.Select(name => new object[] { Path.Combine(root, name) });
     }
 
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test starts planning and source loading on this UI context.")]
     [SuppressMessage("Correctness", "IDISP001:Dispose created", Justification = "GeneratedCodeWindow owns and disposes the code view model when closed.")]
     [Theory]
     [MemberData(nameof(Files))]

@@ -148,7 +148,6 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
     public bool HasRecommendations => RecommendationsView.Count > 0;
     public bool CanBenchmarkAll => !IsPlanning && !IsBenchmarking && Recommendations.Count > 0;
 
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "Exposes the planning task this view model started so tests can await its completion.")]
     internal Task PlanningTask { get; private set; } = Task.CompletedTask;
 
     /// <summary>Invoked with a code view model when the user asks to see generated source.</summary>

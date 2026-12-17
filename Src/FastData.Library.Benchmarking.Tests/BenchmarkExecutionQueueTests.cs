@@ -5,7 +5,6 @@ namespace Genbox.FastData.Library.Benchmarking.Tests;
 public class BenchmarkExecutionQueueTests
 {
     [Fact]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The assertion observes a queued task created and canceled by this test; the queue runs on the thread pool.")]
     public async Task ExecuteAsync_SerializesWorkAndSkipsCanceledQueuedRequests()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
@@ -65,7 +64,6 @@ public class BenchmarkExecutionQueueTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test awaits work owned by its background queue.")]
     [SuppressMessage("Usage", "MA0042:Use an asynchronous method instead", Justification = "Exercises synchronous disposal used by desktop host shutdown.")]
     public async Task Cancellation_StopsActiveExecutionBeforeCompleting(bool shutdown)
     {

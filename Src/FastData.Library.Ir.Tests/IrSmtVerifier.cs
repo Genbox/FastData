@@ -690,7 +690,6 @@ internal static class IrSmtVerifier
         return inconclusive ?? new Result(Status.UNSATISFIABLE, string.Empty);
     }
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Major Code Smell", "S3871:Exception types should be public", Justification = "This exception identifies a failed replay contract within this test helper.")]
     private sealed class ReplayContractException(string message, Exception? inner = null) : Exception(message, inner);
 
     internal readonly record struct Result(Status Status, string Diagnostic);

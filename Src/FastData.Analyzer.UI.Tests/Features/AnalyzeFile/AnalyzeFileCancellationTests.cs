@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Library.Analysis.Orchestration;
 using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
@@ -14,7 +13,6 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.AnalyzeFile;
 public class AnalyzeFileCancellationTests
 {
     [Fact]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test owns the TaskCompletionSource or task being awaited; awaiting it is how the test sequences the operation.")]
     public async Task NewSelectionAndCancel_CancelOwnedScanOperations()
     {
         using TempFile file = TempFile.Create("1\n2\n");
@@ -138,7 +136,6 @@ public class AnalyzeFileCancellationTests
     {
         private readonly TaskCompletionSource<bool> _parseStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test owns the TaskCompletionSource or task being awaited; awaiting it is how the test sequences the operation.")]
         public Task ParseStarted => _parseStarted.Task;
 
         public void Dispose() => _parseStarted.TrySetCanceled(TestContext.Current.CancellationToken);

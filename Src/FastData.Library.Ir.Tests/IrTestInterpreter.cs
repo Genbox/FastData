@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -91,6 +90,5 @@ internal sealed class IrTestInterpreter
     }
 
     // This is a harness failure, never an IR trap or evidence of equivalence.
-    [SuppressMessage("Major Code Smell", "S3871", Justification = "The test verifier catches this fuel limit separately from traps produced by the program.")]
     internal sealed class BudgetExceededException(int budget) : Exception($"Reference execution exceeded {budget} control-flow steps (function entries, loop iterations, breaks and continues); execution incomplete, not a program trap.");
 }

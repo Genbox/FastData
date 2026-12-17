@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Features.AnalyzeFile;
@@ -102,7 +101,6 @@ public class MainWindowViewModelTests
 
         public AppSettings Load() => new AppSettings();
 
-        [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test owns the TaskCompletionSource or task being awaited; awaiting it is how the test sequences the operation.")]
         public Task SaveAsync(AppSettings settings, CancellationToken token = default)
         {
             Started.TrySetResult();

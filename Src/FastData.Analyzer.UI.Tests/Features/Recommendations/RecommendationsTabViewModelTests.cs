@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Library.Analysis.Enums;
 using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Library.Analysis.Orchestration;
@@ -18,7 +17,6 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.Recommendations;
 public class RecommendationsTabViewModelTests
 {
     [Fact]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test owns the tasks used to sequence incremental publication.")]
     public async Task Apply_PublishesRowsWhilePlanningAndPreservesSelection()
     {
         TaskCompletionSource candidateStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -178,7 +176,6 @@ public class RecommendationsTabViewModelTests
     }
 
     [Fact]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test owns the TaskCompletionSource or task being awaited; awaiting it is how the test sequences the operation.")]
     public async Task Apply_NewerDatasetCancelsOldPlanningAndRejectsStalePublication()
     {
         TaskCompletionSource firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

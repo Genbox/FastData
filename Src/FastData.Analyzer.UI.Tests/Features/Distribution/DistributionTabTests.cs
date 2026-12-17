@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
 using Genbox.FastData.Analyzer.UI.Shell;
@@ -9,7 +8,6 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.Distribution;
 public class DistributionTabTests
 {
     [Fact]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test starts the refresh on this context and awaits its completion.")]
     public async Task AutomaticBucketCount_ShowsCalculatedCountAndLatestManualRefresh()
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 8));

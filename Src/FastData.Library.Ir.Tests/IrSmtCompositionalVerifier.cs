@@ -316,7 +316,6 @@ internal sealed class IrSmtCompositionalVerifier
     private sealed record Pair(Transition A, Transition B);
     private sealed record Piece(IrBlock Straight, IrStatement? Control);
 
-    [SuppressMessage("Major Code Smell", "S3871", Justification = "This private exception transports a proof result through recursive stages; it is caught at the verifier boundary.")]
     [SuppressMessage("Design", "CA1032", Justification = "The private proof-abort signal always requires a typed proof result.")]
     private sealed class ProofFailureException(Result result) : Exception(result.Diagnostic)
     {

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -33,7 +32,6 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test awaits the benchmark it starts in the headless window.")]
     public Task MainWindow_CancelOrCloseStopsActiveBenchmark(bool close) => fixture.RunAsync(async () =>
     {
         using TempFile file = TempFile.Create([1, 3, 5, 7]);
@@ -151,10 +149,8 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     public Task GeneratedCodeWindow_SwitchesLanguagesAndShowsTheSource() => fixture.RunAsync(async () =>
     {
         TaskCompletionSource<string> generated = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-#pragma warning disable VSTHRD003 // The test completes this source after observing the loading UI.
         using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.HashTable, async (language, _) =>
             new GeneratedFastDataSource(language == GeneratedLanguage.CSharp ? await generated.Task : $"// {language} source", new BenchmarkPlanResult(StructureType.HashTable, StructureType.HashTable, null, [])));
-#pragma warning restore VSTHRD003
         GeneratedCodeWindow window = new GeneratedCodeWindow { DataContext = viewModel };
 
         try
@@ -359,7 +355,6 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test starts planning and code loading on this UI context.")]
     public Task RecommendationsTable_ViewCodeButtonUsesTheWorker() => fixture.RunAsync(async () =>
     {
         using TempFile file = TempFile.Create([1, 3, 5, 7]);

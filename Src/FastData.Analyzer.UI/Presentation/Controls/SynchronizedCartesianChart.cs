@@ -17,9 +17,8 @@ internal sealed class SynchronizedCartesianChart : CartesianChart
             return;
         }
 
-#pragma warning disable MT1000 // This must be the same lock LiveCharts uses in DrawFrame.
+        // This must be the same lock LiveCharts uses in DrawFrame.
         lock (canvas.CanvasCore.Sync)
             base.OnPropertyChanged(change);
-#pragma warning restore MT1000
     }
 }

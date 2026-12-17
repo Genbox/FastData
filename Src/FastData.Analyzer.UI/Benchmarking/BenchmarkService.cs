@@ -7,7 +7,6 @@ namespace Genbox.FastData.Analyzer.UI.Benchmarking;
 /// <summary>Prepares and retains generated programs in the Analyzer; the runner only executes supplied C#.</summary>
 /// <remarks>The generation gate owns no wait handle, so disposal only cancels outstanding work.</remarks>
 [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP002:Dispose member", Justification = "Outstanding requests still release the gate and link the shutdown token after disposal; neither owns unmanaged resources.")]
-[SuppressMessage("Major Code Smell", "S2930:Dispose IDisposables", Justification = "Outstanding requests still link the shutdown token after disposal.")]
 internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDataset, StructureType, GeneratedLanguage, CancellationToken, GeneratedFastDataSource>? generate = null) : IBenchmarkService, IDisposable
 {
     private readonly Func<BenchmarkDataset, StructureType, GeneratedLanguage, CancellationToken, GeneratedFastDataSource> _generate = generate ?? GeneratedSourceBuilder.Build;

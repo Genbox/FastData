@@ -39,7 +39,6 @@ public class GeneratedCodeViewModelTests
 
     [Fact]
     [SuppressMessage("Correctness", "IDISP013:Await in using", Justification = "The view model invokes the loader delegate only while the test's using scope keeps it alive.")]
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test owns the TaskCompletionSource or task being awaited; awaiting it is how the test sequences the operation.")]
     public async Task SelectedLanguage_CancelsThePreviousRequest()
     {
         TaskCompletionSource<GeneratedFastDataSource> first = new TaskCompletionSource<GeneratedFastDataSource>(TaskCreationOptions.RunContinuationsAsynchronously);

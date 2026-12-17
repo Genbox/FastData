@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System;
 
 namespace Genbox.FastData.Library.Ir.Tests;
@@ -16,5 +15,4 @@ internal sealed class IrSmtEncodingWork
     }
 }
 
-[SuppressMessage("Major Code Smell", "S3871", Justification = "The internal verifier catches this signal to distinguish exhausted encoding work from a solver result.")]
 internal sealed class IrSmtResourceLimitException(string message) : Exception(message);

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -105,7 +104,6 @@ internal static class IrOptimizerSnapshotFormatter
         }
     }
 
-    [SuppressMessage("Major Code Smell", "S3871", Justification = "Only the snapshot formatter catches this signal to truncate a diagnostic.")]
     private sealed class SnapshotLimitException : Exception;
 
     private sealed class Writer(IrProgram? program = null, IrFunction? function = null, Budget? budget = null)
