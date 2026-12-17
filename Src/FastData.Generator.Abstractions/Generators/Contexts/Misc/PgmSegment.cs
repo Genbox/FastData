@@ -5,7 +5,7 @@ namespace Genbox.FastData.Generators.Contexts.Misc;
 /// Construction stores a binary32 slope and a nonnegative integer intercept. Floating-point keys
 /// use ordered bit coordinates for prediction. IR lowering encodes the slope as a Q0.64 coefficient.
 /// </remarks>
-public readonly struct PgmSegment<T>
+public readonly record struct PgmSegment<T>
 {
     /// <summary>Gets the first key that this segment indexes.</summary>
     public T Key { get; }

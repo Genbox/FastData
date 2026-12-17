@@ -62,7 +62,7 @@ public class IntegerEncodingTests(ITestOutputHelper output)
         ulong.MaxValue
     ];
 
-    internal static TheoryData<IIntegerEncoding, ulong, string> GetKnownVectors() => new TheoryData<IIntegerEncoding, ulong, string>
+    public static TheoryData<IIntegerEncoding, ulong, string> GetKnownVectors() => new TheoryData<IIntegerEncoding, ulong, string>
     {
         // LEB128 / Protocol Buffers unsigned base-128 varint examples.
         { Leb128Encoding.Instance, 0, "00" },
@@ -247,7 +247,7 @@ public class IntegerEncodingTests(ITestOutputHelper output)
         { GitPackEncoding.Instance, 2_113_664, "80808000" }
     };
 
-    internal static TheoryData<uint, string> GetVu128UInt32Vectors() => new TheoryData<uint, string>
+    public static TheoryData<uint, string> GetVu128UInt32Vectors() => new TheoryData<uint, string>
     {
         { 0xABCDE, "DEE655" },
         { 0x00000000, "00" },
@@ -262,7 +262,7 @@ public class IntegerEncodingTests(ITestOutputHelper output)
         { 0xFFFFFFFF, "F3FFFFFFFF" }
     };
 
-    internal static TheoryData<uint, string> GetBijou32Vectors() => new TheoryData<uint, string>
+    public static TheoryData<uint, string> GetBijou32Vectors() => new TheoryData<uint, string>
     {
         { 0, "00" },
         { 1, "01" },
@@ -280,13 +280,13 @@ public class IntegerEncodingTests(ITestOutputHelper output)
         { uint.MaxValue, "FFFEFEFE03" }
     };
 
-    internal static TheoryData<float, string> GetVu128SingleVectors() => new TheoryData<float, string>
+    public static TheoryData<float, string> GetVu128SingleVectors() => new TheoryData<float, string>
     {
         { 0.0f, "00" },
         { -0.0f, "8002" }
     };
 
-    internal static TheoryData<double, string> GetVu128DoubleVectors() => new TheoryData<double, string>
+    public static TheoryData<double, string> GetVu128DoubleVectors() => new TheoryData<double, string>
     {
         { 0.0, "00" },
         { -0.0, "8002" }

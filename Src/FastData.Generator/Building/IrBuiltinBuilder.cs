@@ -133,8 +133,8 @@ public sealed class IrBuiltinBuilder
         IrVariableId carry = function.Local("carry", IrType.U64);
 
         // 32-bit limbs; every partial product and sum fits in U64.
-        IrExpression Low(IrExpression value) => And(value, U64(Low32Mask));
-        IrExpression High(IrExpression value) => ShiftRight(value, I32(32));
+        static IrExpression Low(IrExpression value) => And(value, U64(Low32Mask));
+        static IrExpression High(IrExpression value) => ShiftRight(value, I32(32));
 
         IrExpression middleSum = Add(Add(High(Read(p00)), Low(Read(p01))), Low(Read(p10)));
         IrExpression highWord = Add(Add(Add(Read(p11), High(Read(p01))), High(Read(p10))), Read(carry));

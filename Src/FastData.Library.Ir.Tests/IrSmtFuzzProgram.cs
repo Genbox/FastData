@@ -170,7 +170,7 @@ internal static class IrSmtFuzzProgram
 
     internal static IrFunction Perturb(IrFunction function)
     {
-        IrBlock Change(IrBlock block) => new IrBlock(block.Statements.Select(statement => statement switch
+        static IrBlock Change(IrBlock block) => new IrBlock(block.Statements.Select(statement => statement switch
         {
             IrReturnStatement returned => (IrStatement)IfElse(Read(new IrVariableId(4, IrType.Bool)),
                 Block(Return(Xor(returned.Value, U32(1)))), Block(Return(returned.Value))),

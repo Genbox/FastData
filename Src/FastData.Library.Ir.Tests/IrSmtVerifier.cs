@@ -276,7 +276,7 @@ internal static class IrSmtVerifier
         // checked by the caller, with all unselected inputs still symbolic.
         // Exact cuts retain their relationship to integer inputs and external
         // environments: Check also asserts each original predicate's chosen value.
-        BoolExpr[] refinements = state.Decisions!.Distinct().Take(4).ToArray();
+        BoolExpr[] refinements = state.Decisions.Distinct().Take(4).ToArray();
         Result CheckGoal(BoolExpr goal, string witness)
         {
             if (IrSmtQueryAbstraction.Check(context, [.. inputs.Assumptions, goal], IrSmtSolver.TimeoutMilliseconds, state.Definitions,

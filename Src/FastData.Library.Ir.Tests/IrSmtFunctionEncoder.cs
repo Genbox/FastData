@@ -164,7 +164,7 @@ internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs,
                     return summary.Value.Value;
                 }
 
-                IrSmtExternalModel.Region? inherited = region != null && owner._externalModel!.IsReadOnly(defined, owner._program!) ? region : null;
+                IrSmtExternalModel.Region? inherited = region != null && owner._externalModel!.IsReadOnly(defined, owner._program) ? region : null;
                 return owner.Execute(defined, values, callPath, inherited).Value;
             }
 

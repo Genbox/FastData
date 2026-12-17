@@ -313,7 +313,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
 
         internal void Set(IrVariableId id, IrValueRange range) => Set(id, new ValueFact(range));
 
-        internal void Forget(IReadOnlySet<int> assigned)
+        internal void Forget(ImmutableHashSet<int> assigned)
         {
             if (assigned.Count != 0)
                 Update(_values.RemoveRange(_values.Keys.Where(id => assigned.Contains(id.Value))));

@@ -7,6 +7,10 @@ namespace Genbox.FastData.Generator.CSharp.TestHarness;
 
 public class BackendApiTests
 {
+    private static readonly int[] Keys = [2, 5, 9];
+    private static readonly int[] Values = [20, 50, 90];
+    private static readonly int[] EnumKeys = [2, 5];
+
     [Theory]
     [InlineData(ClassType.Static, ClassVisibility.Public)]
     [InlineData(ClassType.Instance, ClassVisibility.Public)]
@@ -18,7 +22,7 @@ public class BackendApiTests
             Namespace = "Generated", ClassType = shape, ClassVisibility = visibility
         });
 
-        string source = FastDataGenerator.GenerateKeyed(new[] { 2, 5, 9 }, new[] { 20, 50, 90 },
+        string source = FastDataGenerator.GenerateKeyed(Keys, Values,
             new NumericDataConfig { StructureTypeOverride = StructureType.Conditional }, generator).Source;
 
         Type type = CompilationHelper.GetAssembly(source, true).GetType("Generated.Lookup")!;
@@ -39,7 +43,7 @@ public class BackendApiTests
     public void HashEntriesUseContiguousValueStorage()
     {
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
-        string source = FastDataGenerator.GenerateKeyed(new[] { 2, 5, 9 }, new[] { 20, 50, 90 },
+        string source = FastDataGenerator.GenerateKeyed(Keys, Values,
             new NumericDataConfig { StructureTypeOverride = StructureType.HashTable }, generator).Source;
 
         Type type = CompilationHelper.GetAssembly(source, true).GetType("Lookup")!;
@@ -57,7 +61,7 @@ public class BackendApiTests
     public void ArrayBackedEnumValuesKeepTheirUnderlyingValues()
     {
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
-        string source = FastDataGenerator.GenerateKeyed(new[] { 2, 5 }, new[] { DayOfWeek.Monday, DayOfWeek.Friday },
+        string source = FastDataGenerator.GenerateKeyed(EnumKeys, new[] { DayOfWeek.Monday, DayOfWeek.Friday },
             new NumericDataConfig { StructureTypeOverride = StructureType.Array }, generator).Source;
         Type type = CompilationHelper.GetAssembly(source, true).GetType("Lookup")!;
         object?[] arguments = [5, null];

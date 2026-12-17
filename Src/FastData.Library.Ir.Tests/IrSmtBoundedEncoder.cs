@@ -264,7 +264,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                 if (owner._program!.ResolveCallable(id) is IrFunction defined)
                 {
                     Expr previous = effects?.Trace ?? context.MkInt(0);
-                    IrSmtExternalModel.Region? inherited = region != null && owner._externals!.IsReadOnly(defined, owner._program!) ? region : null;
+                    IrSmtExternalModel.Region? inherited = region != null && owner._externals!.IsReadOnly(defined, owner._program) ? region : null;
                     IrSmtFunctionEncoder.Outcome called = owner.Execute(defined, values, callPath, previous, inherited);
                     // The callee's cutoff already includes its actual global call
                     // guard, including short-circuit and argument evaluation order.

@@ -239,7 +239,7 @@ public sealed class IrOptimizerInductiveSmtTests
         IrLoopStatement outer = function.Body.Statements.OfType<IrLoopStatement>().Single();
         IrLoopStatement inner = outer.Body.Statements.OfType<IrLoopStatement>().Single();
 
-        IrSmtCompositionalVerifier.Certificate Counter(int index) => new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
+        static IrSmtCompositionalVerifier.Certificate Counter(int index) => new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
                 context.MkAnd(EqualState(context, a, b), context.MkBVULE((BitVecExpr)a[index], context.MkBV(2, 32))),
             (context, a, _) => context.MkBVSub(context.MkBV(2, 32), (BitVecExpr)a[index]));
 

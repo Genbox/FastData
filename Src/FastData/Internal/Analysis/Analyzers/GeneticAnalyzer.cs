@@ -154,7 +154,7 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
     private GeneticStringHash CreateHash(GeneticSimulationKey key) => new GeneticStringHash(key.Segment,
         key.MixerSeed, key.MixerIterations, key.AvalancheSeed, key.AvalancheIterations, ignoreCase, sim.UnitSize);
 
-    private static GeneticSimulationKey GetSimulationKey(in Entity entity) => new GeneticSimulationKey(((ArraySegmentGene)entity.Genes[0]).Value,
+    private static GeneticSimulationKey GetSimulationKey(Entity entity) => new GeneticSimulationKey(((ArraySegmentGene)entity.Genes[0]).Value,
         ((IntGene)entity.Genes[1]).Value,
         ((IntGene)entity.Genes[2]).Value,
         ((IntGene)entity.Genes[3]).Value,

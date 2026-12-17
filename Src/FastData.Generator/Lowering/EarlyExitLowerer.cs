@@ -82,7 +82,7 @@ internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExit
         return (minimum == 0 || surviving.Min >= minimum) && surviving.Max <= maximum;
     }
 
-    private IrExpression Cache(string name, IrExpression value)
+    private IrVariableExpression Cache(string name, IrExpression value)
     {
         IrVariableId variable = builder.FindLocal(name, value.Type);
         body.Add(Assign(variable, value));

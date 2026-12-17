@@ -215,11 +215,8 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
             return Binary(canonical, b, a);
 
         // A literal operand is on the right from here on, so only the right-hand forms of the rules below can apply.
-        if (a.Type == IrType.Bool && op is BinaryOperation.Equal or BinaryOperation.NotEqual)
-        {
-            if (b is IrBoolLiteral bb)
-                return op == BinaryOperation.Equal == bb.Value ? a : Negate(a);
-        }
+        if (a.Type == IrType.Bool && op is BinaryOperation.Equal or BinaryOperation.NotEqual && b is IrBoolLiteral bb)
+            return op == BinaryOperation.Equal == bb.Value ? a : Negate(a);
 
         if (op.IsComparison())
             return Comparison(binary);
@@ -332,11 +329,8 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
 
         // Only modular unsigned arithmetic is associative under the IR contract.
         if (a.Type.IsUnsignedIntegral && b is IrLiteral constant && a is IrBinaryExpression innerBinary && innerBinary.Operation == op
-            && op is BinaryOperation.Add or BinaryOperation.Subtract or BinaryOperation.Multiply)
-        {
-            if (innerBinary.Right is IrLiteral innerConstant)
-                return Binary(op, innerBinary.Left, IrOperations.Binary(op == BinaryOperation.Subtract ? BinaryOperation.Add : op, innerConstant, constant, context.Encoding));
-        }
+            && op is BinaryOperation.Add or BinaryOperation.Subtract or BinaryOperation.Multiply && innerBinary.Right is IrLiteral innerConstant)
+            return Binary(op, innerBinary.Left, IrOperations.Binary(op == BinaryOperation.Subtract ? BinaryOperation.Add : op, innerConstant, constant, context.Encoding));
 
         return expression;
     }

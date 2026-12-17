@@ -82,7 +82,7 @@ internal static class RrrBitVector<TKey, TValue>
         IrVariableId bit = lowering.Builder.FindLocal("bit", IrType.I32);
         IrVariableId combination = lowering.Builder.FindLocal("combination", IrType.U64);
 
-        IrExpression WidthOf(IrExpression blockClass) => And(ShiftRight(U64(RrrBitVectorContext.OffsetWidths), Multiply(blockClass, I32(ClassBits))), U64(ClassMask));
+        static IrExpression WidthOf(IrExpression blockClass) => And(ShiftRight(U64(RrrBitVectorContext.OffsetWidths), Multiply(blockClass, I32(ClassBits))), U64(ClassMask));
 
         lowering.Body.AddRange([
             // The pointer locates the superblock's first offset. Skip the offsets of the blocks before this one.

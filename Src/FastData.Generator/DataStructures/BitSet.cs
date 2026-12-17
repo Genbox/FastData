@@ -30,7 +30,7 @@ internal static class BitSet<TKey, TValue>
             IrExpression withinWord = And(bit, U64(63));
             // A one-word array covers the low six bits. Encode that bound even for raw cursor calls.
             IrExpression wordIndex = Int(ShiftRight(singleWord ? withinWord : bit, I32(6)));
-            IrExpression word = Index(bits!, wordIndex);
+            IrExpression word = Index(bits, wordIndex);
             return NotEqual(And(word, ShiftLeft(U64(1), Int(withinWord))), U64(0));
         }
 

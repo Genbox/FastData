@@ -43,7 +43,7 @@ public class LookupStringEqualityTests
     [InlineData('{', '{')]
     public void AsciiFoldLowersOnlyTheUppercaseRange(char unit, char expected)
     {
-        IrLiteral Fold(IrLiteral value, IrTextEncoding encoding) => LookupTestPrograms.Evaluate(IrType.String, value.Type, x => Call(x.Keys.FoldFunctionId!.Value, value), encoding, LookupText.CreateAsciiFold);
+        static IrLiteral Fold(IrLiteral value, IrTextEncoding encoding) => LookupTestPrograms.Evaluate(IrType.String, value.Type, x => Call(x.Keys.FoldFunctionId!.Value, value), encoding, LookupText.CreateAsciiFold);
 
         Assert.Equal(new IrU8Literal((byte)expected), Fold(new IrU8Literal((byte)unit), IrTextEncoding.Utf8));
         Assert.Equal(new IrU16Literal(expected), Fold(new IrU16Literal(unit), IrTextEncoding.Utf16));

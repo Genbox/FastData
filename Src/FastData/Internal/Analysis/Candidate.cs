@@ -7,14 +7,16 @@ namespace Genbox.FastData.Internal.Analysis;
 internal sealed class Candidate(IStringHash stringHash, double fitness, int collisions, HashProgram? program = null, StringHashFunc? function = null, object? compiledScoreOwner = null)
 {
     private readonly object? _compiledScoreOwner = compiledScoreOwner;
+    private HashProgram? _program = program;
+    private StringHashFunc? _function = function;
 
     internal double Fitness { get; } = fitness;
     internal int Collisions { get; } = collisions;
     internal IStringHash StringHash { get; } = stringHash;
     internal double Time { get; set; }
     internal double Cost { get; set; }
-    internal HashProgram Program => program ??= StringHash.GetProgram();
-    internal StringHashFunc GetHashFunc() => function ??= Program.Compile();
+    internal HashProgram Program => _program ??= StringHash.GetProgram();
+    internal StringHashFunc GetHashFunc() => _function ??= Program.Compile();
     internal bool HasCompiledScoreFrom(object owner) => ReferenceEquals(_compiledScoreOwner, owner);
 
     /// <summary>Keeps a score tied to the original hash and simulator while allowing the code to be rebuilt lazily.</summary>

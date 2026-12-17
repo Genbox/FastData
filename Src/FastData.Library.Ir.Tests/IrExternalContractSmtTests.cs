@@ -27,7 +27,7 @@ public sealed class IrExternalContractSmtTests
         IrProgram before = new IrProgram([declaration, declaration, function]);
         IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => effects };
         IrExternalSlotHandler handler = (id, _, arguments) => AddSlot(id, arguments);
-        IrLiteral AddSlot(IrFunctionId id, IReadOnlyList<IrLiteral> arguments) => U32(((IrU32Literal)arguments[0]).Value + (uint)id.Value);
+        static IrLiteral AddSlot(IrFunctionId id, IReadOnlyList<IrLiteral> arguments) => U32(((IrU32Literal)arguments[0]).Value + (uint)id.Value);
 
         IrProgram once = IrOptimizer.Optimize(before, options);
         IrProgram twice = IrOptimizer.Optimize(once, options);
@@ -106,7 +106,7 @@ public sealed class IrExternalContractSmtTests
         IrSmtVerifier.AssertBoundedEquivalent(original, grouped, 0, before, after, options);
         foreach (IrProgram program in new[] { before, after })
         {
-            IrExternalHandler Handler()
+            static IrExternalHandler Handler()
             {
                 uint memory = 7;
                 return (function, _) => function.Symbol == "Read" ? U32(memory) : U32(++memory);

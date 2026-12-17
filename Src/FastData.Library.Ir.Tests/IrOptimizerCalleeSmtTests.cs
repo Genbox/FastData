@@ -61,7 +61,7 @@ public sealed class IrOptimizerCalleeSmtTests
             return Assert.IsType<IrVariableExpression>(Assert.IsType<IrBinaryExpression>(add.Value).Right).VariableId.Value;
         }
 
-        Certificate Make(int counter, int limit, int temp) => new Certificate((context, left, right) => context.MkAnd(EqualState(context, left, right, 6),
+        static Certificate Make(int counter, int limit, int temp) => new Certificate((context, left, right) => context.MkAnd(EqualState(context, left, right, 6),
                 context.MkBVULE((BitVecExpr)left[counter], (BitVecExpr)left[limit]),
                 context.MkEq(right[temp], context.MkBVXOR(context.MkBVMul((BitVecExpr)right[2], context.MkBV(3, 32)), context.MkBV(7, 32)))),
             (context, left, _) => Remaining(context, left, limit, counter));

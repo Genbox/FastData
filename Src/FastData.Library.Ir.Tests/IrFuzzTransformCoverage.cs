@@ -12,9 +12,9 @@ internal static class IrFuzzTransformCoverage
     internal static void Run(int seed)
     {
         Random random = new Random(seed);
+        Span<byte> bytes = stackalloc byte[8];
         foreach (IrType type in new[] { IrType.U8, IrType.U16, IrType.U32, IrType.U64, IrType.I8, IrType.I16, IrType.I32, IrType.I64 })
         {
-            Span<byte> bytes = stackalloc byte[8];
             random.NextBytes(bytes);
             ulong bits = System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes);
             ulong mask = type.BitWidth == 64 ? ulong.MaxValue : (1UL << type.BitWidth) - 1;

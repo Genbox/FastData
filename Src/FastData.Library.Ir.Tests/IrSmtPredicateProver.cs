@@ -16,7 +16,7 @@ internal sealed class IrSmtPredicateProver(Context context)
     private const int CacheCapacity = 4096;
     private const int CacheCharacters = 8 * 1024 * 1024;
     private static int _cachedCharacters;
-    private static readonly object CacheGate = new object();
+    private static readonly Lock CacheGate = new Lock();
 
     private static void Remember(string key, int result)
     {
@@ -72,7 +72,7 @@ internal sealed class IrSmtPredicateProver(Context context)
     {
         Dictionary<Expr, int> depths = new Dictionary<Expr, int>();
         HashSet<Expr> cuts = new HashSet<Expr>();
-        bool Shell(Expr expression)
+        static bool Shell(Expr expression)
         {
             if (!expression.IsApp)
                 return false;
@@ -128,9 +128,9 @@ internal sealed class IrSmtPredicateProver(Context context)
             if (!expression.IsApp || expression.IsConst)
                 return expression;
 
-            Expr result = expression.FuncDecl.Apply(expression.Args.Select(Abstract).ToArray());
-            rebuilt.Add(expression, result);
-            return result;
+            Expr abstracted = expression.FuncDecl.Apply(expression.Args.Select(Abstract).ToArray());
+            rebuilt.Add(expression, abstracted);
+            return abstracted;
         }
 
         // Cut the same subexpression at EVERY occurrence, even at different

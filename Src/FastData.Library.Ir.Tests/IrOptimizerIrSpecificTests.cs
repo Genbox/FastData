@@ -38,7 +38,7 @@ public sealed class IrOptimizerIrSpecificTests
         IrFunction function = new IrFunction("All", IrType.Bool, parameters, [], Block(Return(expression)));
         IrFunction optimized = IrOptimizer.Optimize(function);
         IrExpression result = Assert.IsType<IrReturnStatement>(Assert.Single(optimized.Body.Statements)).Value;
-        int Depth(IrExpression value) => value is IrLogicalExpression logical ? 1 + Math.Max(Depth(logical.Left), Depth(logical.Right)) : 0;
+        static int Depth(IrExpression value) => value is IrLogicalExpression logical ? 1 + Math.Max(Depth(logical.Left), Depth(logical.Right)) : 0;
         Assert.Equal(4, Depth(result));
         IrInterpreter interpreter = new IrInterpreter(new IrProgram([optimized]));
         Assert.Equal(Bool(true), interpreter.Invoke(new IrFunctionId(0, IrType.Bool), Enumerable.Repeat<IrLiteral>(Bool(true), 16).ToArray()));

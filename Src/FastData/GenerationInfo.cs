@@ -41,7 +41,7 @@ public abstract class GenerationInfo
     public GenerationMemoryInfo MemoryUsage { get; internal init; } = null!;
 
     /// <summary>Gets structure dimensions such as word and entry counts.</summary>
-    public IReadOnlyDictionary<string, long> Dimensions { get; internal init; } = new ReadOnlyDictionary<string, long>(new Dictionary<string, long>());
+    public IReadOnlyDictionary<string, long> Dimensions { get; internal init; } = new ReadOnlyDictionary<string, long>(new Dictionary<string, long>(StringComparer.Ordinal));
 
     internal Func<StructureType, CancellationToken, GenerationInfo> AnalyzeCandidate { get; init; } = null!;
     internal Func<ICodeGenerator, string> Render { get; init; } = null!;

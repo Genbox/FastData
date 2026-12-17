@@ -243,7 +243,7 @@ public sealed class IrOptimizerBooleanTests
             expression = rightDeep ? Join(variables[^(i + 1)], expression) : Join(expression, variables[i]);
 
         IrExpression optimized = IrOptimizer.Simplify(expression);
-        int Depth(IrExpression value) => value is IrLogicalExpression logical ? 1 + Math.Max(Depth(logical.Left), Depth(logical.Right)) : 0;
+        static int Depth(IrExpression value) => value is IrLogicalExpression logical ? 1 + Math.Max(Depth(logical.Left), Depth(logical.Right)) : 0;
 
         Assert.Equal(3, Depth(optimized));
         await AssertBooleanOptimizedAsync(expression, optimized, (and ? "And" : "Or") + (rightDeep ? "_RightDeep" : "_LeftDeep"));

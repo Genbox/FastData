@@ -113,7 +113,7 @@ internal static class IrSmtSemanticFuzzCases
                 IrLiteral Handler(IrFunctionId id, IrExternalFunction _, IReadOnlyList<IrLiteral> arguments)
                 {
                     if (id == failA) throw new InvalidOperationException("oracle A");
-                    if (id == failB) throw new ArgumentException("oracle B");
+                    if (id == failB) throw new ArgumentException("oracle B", nameof(arguments));
                     uint value = ((IrU32Literal)arguments[0]).Value;
                     observed.Add(value);
                     return U32(value + (uint)environment);
