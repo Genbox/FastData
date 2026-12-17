@@ -1,5 +1,5 @@
 using Genbox.FastData.Library.Testing;
-using static Genbox.FastData.Internal.Helpers.PerfectHashHelper;
+using static Genbox.FastData.Library.Testing.Helpers.PerfectHashHelper;
 
 namespace Genbox.FastData.Tests;
 

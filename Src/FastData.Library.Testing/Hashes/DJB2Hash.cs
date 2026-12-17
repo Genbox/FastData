@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Genbox.FastData.Internal.Hashes;
+namespace Genbox.FastData.Library.Testing.Hashes;
 
 internal static class DJB2Hash
 {

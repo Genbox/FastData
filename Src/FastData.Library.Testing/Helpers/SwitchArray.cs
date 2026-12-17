@@ -1,4 +1,4 @@
-namespace Genbox.FastData.Internal.Helpers;
+namespace Genbox.FastData.Library.Testing.Helpers;
 
 internal sealed class SwitchArray(uint capacity)
 {

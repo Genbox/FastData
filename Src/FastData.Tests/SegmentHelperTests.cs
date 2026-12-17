@@ -1,5 +1,5 @@
 using Genbox.FastData.Internal.Enums;
-using Genbox.FastData.Internal.Helpers;
+using Genbox.FastData.Library.Testing.Helpers;
 using Genbox.FastData.Internal.Misc;
 
 namespace Genbox.FastData.Tests;

@@ -1,4 +1,4 @@
-using Genbox.FastData.Internal.Analysis.Data;
+using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.Tests;
 

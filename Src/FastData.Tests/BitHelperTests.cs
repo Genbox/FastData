@@ -1,4 +1,4 @@
-using static Genbox.FastData.Internal.Helpers.BitHelper;
+using static Genbox.FastData.Library.Testing.Helpers.BitHelper;
 
 namespace Genbox.FastData.Tests;
 

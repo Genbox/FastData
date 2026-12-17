@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BenchmarkDotNet.Order;
-using Genbox.FastData.Internal.Hashes;
+using Genbox.FastData.Library.Testing.Hashes;
 using static System.Numerics.BitOperations;
 
 namespace Genbox.FastData.Benchmarks;

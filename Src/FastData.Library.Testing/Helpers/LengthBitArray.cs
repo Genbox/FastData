@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using Genbox.FastData.Internal.Misc;
 
-namespace Genbox.FastData.Internal.Analysis.Data;
+namespace Genbox.FastData.Library.Testing.Helpers;
 
 internal sealed class LengthBitArray(int length = 64)
 {

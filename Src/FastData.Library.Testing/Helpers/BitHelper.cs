@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Genbox.FastData.Internal.Helpers;
+namespace Genbox.FastData.Library.Testing.Helpers;
 
 internal static class BitHelper
 {

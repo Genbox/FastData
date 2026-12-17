@@ -1,5 +1,5 @@
 using System.Text;
-using Genbox.FastData.Internal.Hashes;
+using Genbox.FastData.Library.Testing.Hashes;
 
 namespace Genbox.FastData.Tests;
 

@@ -2,7 +2,7 @@ using System.Text;
 using Genbox.FastData.Internal.Enums;
 using Genbox.FastData.Internal.Misc;
 
-namespace Genbox.FastData.Internal.Helpers;
+namespace Genbox.FastData.Library.Testing.Helpers;
 
 internal static class SegmentHelper
 {
