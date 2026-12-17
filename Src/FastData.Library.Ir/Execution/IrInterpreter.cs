@@ -49,7 +49,7 @@ public sealed class IrInterpreter
                 }
                 catch (IrValidationException exception)
                 {
-                    throw new ArgumentException($"Argument {i} is incompatible with this program: {exception.Message}", nameof(arguments));
+                    throw new ArgumentException($"Argument {i} is incompatible with this program: {exception.Message}", nameof(arguments), exception);
                 }
             }
 
