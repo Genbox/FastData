@@ -72,12 +72,30 @@ public class PgmTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(10)]
+    public void PgmSegment_EvaluateSaturatesLargePositions(int intercept)
+    {
+        Assert.Equal(int.MaxValue, new PgmSegment<uint>(0, 1f, intercept).Evaluate(uint.MaxValue));
+        Assert.Equal(int.MaxValue, new PgmSegment<long>(long.MinValue, 1f, intercept).Evaluate(long.MaxValue));
+        Assert.Equal(intercept + 1000, new PgmSegment<int>(-1000, 1f, intercept).Evaluate(0));
+    }
+
+    [Theory]
     [InlineData(65536)] // The square wraps to zero in 32 bits
     [InlineData(int.MaxValue)]
     public void PgmStructure_AcceptsLargeEpsilonWithChunkedInput(int epsilon)
     {
         PgmContext<int, byte> context = new PgmStructure<int, byte>(epsilon).Create(Enumerable.Range(0, 1 << 16).ToArray(), ReadOnlyMemory<byte>.Empty);
         Assert.NotEmpty(context.Segments);
+    }
+
+    [Fact]
+    public void PgmStructure_DenseKeysNeedOneSegment()
+    {
+        // The model already predicts past the last key near the sentinel, so upstream adds no tail segment.
+        Assert.Equal(1, new PgmStructure<int, byte>().Create(Enumerable.Range(0, 1000).ToArray(), ReadOnlyMemory<byte>.Empty).SegmentCount);
+        Assert.Equal(1, new PgmStructure<ulong, byte>().Create(Enumerable.Range(0, 1000).Select(static x => (ulong)x).ToArray(), ReadOnlyMemory<byte>.Empty).SegmentCount);
     }
 
     [Fact]

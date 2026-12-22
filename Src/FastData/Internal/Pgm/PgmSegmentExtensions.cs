@@ -33,8 +33,9 @@ public static class PgmSegmentExtensions
             else
                 difference = long.CreateTruncating(key) - long.CreateTruncating(segment.Key);
 
-            // Truncate the product before adding the intercept, matching the generated lookup.
-            return (int)(long)(segment.Slope * difference) + segment.Intercept;
+            // Truncate the product before adding the intercept, and saturate like the generated lookup.
+            double product = segment.Slope * difference;
+            return product >= int.MaxValue - segment.Intercept ? int.MaxValue : (int)product + segment.Intercept;
         }
     }
 }
