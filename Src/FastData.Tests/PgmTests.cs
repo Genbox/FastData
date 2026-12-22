@@ -32,6 +32,45 @@ public class PgmTests
         return Array.BinarySearch(keys, lo, hi - lo, key, Comparer<T>.Default) >= 0;
     }
 
+    [Fact]
+    public void OptimalPiecewiseLinearModel_FloatSlopeStaysWithinWindowForLargeRanks()
+    {
+        const int epsilon = 4;
+        const int count = 40_000_000;
+
+        // The steepest valid slope ends just above halfway between two floats, where rounding moves it the most.
+        double step = (count + epsilon) / (0.5 * (1 + (0.9 * Math.Pow(2, -24)))) / count;
+        OptimalPiecewiseLinearModel<uint> model = new OptimalPiecewiseLinearModel<uint>(epsilon, 16);
+        List<(uint Key, int Rank)> points = [];
+
+        for (int rank = 0; rank <= count; rank += 1000)
+        {
+            uint key = (uint)(rank * step);
+
+            if (!model.AddPoint(key, rank))
+            {
+                AssertWithinWindow();
+                points.Clear();
+                Assert.True(model.AddPoint(key, rank));
+            }
+
+            points.Add((key, rank));
+        }
+
+        AssertWithinWindow();
+
+        void AssertWithinWindow()
+        {
+            PgmSegment<uint> segment = PgmSegmentExtensions.Create(model.GetSegment());
+
+            foreach ((uint key, int rank) in points)
+            {
+                int predicted = segment.Evaluate(key);
+                Assert.InRange(rank, predicted - epsilon - 1, predicted + epsilon + 2);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(65536)] // The square wraps to zero in 32 bits
     [InlineData(int.MaxValue)]

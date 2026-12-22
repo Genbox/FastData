@@ -7,11 +7,16 @@ namespace Genbox.FastData.Internal.Pgm;
 /// <remarks>Floating-point keys are mapped to ordered ulong coordinates before model construction.</remarks>
 internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) where T : INumber<T>, IMinMaxValue<T>
 {
+    // Slopes are stored as float, whose rounding moves a position by up to 2^-24 of the ranks a segment spans.
+    // This limit keeps that below the rounding margin of the generated search window.
+    private const int MaxRankSpan = 1 << 22;
+
     private readonly int _epsilon = epsilon;
     private readonly List<Point> _lower = new List<Point>(capacity);
     private readonly Point[] _rectangle = new Point[4];
     private readonly List<Point> _upper = new List<Point>(capacity);
     private Int128 _firstX;
+    private int _firstY;
     private Int128 _lastX;
     private int _lowerStart;
     private int _pointsInHull;
@@ -34,6 +39,7 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
         if (_pointsInHull == 0)
         {
             _firstX = x;
+            _firstY = y;
             _rectangle[0] = p1;
             _rectangle[1] = p2;
             _upper.Clear();
@@ -44,6 +50,12 @@ internal sealed class OptimalPiecewiseLinearModel<T>(int epsilon, int capacity) 
             _lowerStart = 0;
             _pointsInHull++;
             return true;
+        }
+
+        if (y - _firstY > MaxRankSpan)
+        {
+            _pointsInHull = 0;
+            return false;
         }
 
         if (_pointsInHull == 1)
