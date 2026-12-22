@@ -1,6 +1,6 @@
 # Project Structure
 
-This repository keeps production code under `Src/`, documentation under `Docs/`, scripts under `Scripts/`, repository MSBuild settings under `Locals/`, and the PowerShell module under `Misc/PowerShell/`. `Build.cs` configures the build, tests and packages.
+This repository keeps production code under `Src/`, documentation under `Docs/`, scripts under `Scripts/`, repository MSBuild settings in `Src/Directory.Build.props`, and the PowerShell module under `Misc/PowerShell/`. `Build.cs` configures the build, tests and packages.
 
 ## Projects
 
@@ -25,7 +25,7 @@ This repository keeps production code under `Src/`, documentation under `Docs/`,
 * `Src/FastData.Generator`: Structure-context and built-in early-exit lowering, integer storage selection, backend preparation, and shared IR source emission.
 * `Src/FastData.Generator.CSharp`, `Src/FastData.Generator.CPlusPlus`, `Src/FastData.Generator.Rust`, and `Src/FastData.Generator.Python`: The only language backends, targeting .NET 10 C#, C++20, Rust 2021, and Python 3.10 (optionally compiled with Cython) respectively.
 * `Src/FastData.Generator.Harness`: Shared harness base: IR feature programs, the native case catalog, Docker management, the abstract snapshot and native tests, and the benchmark controller.
-* `Src/FastData.Generator.*.TestHarness`: One xUnit project per language. Each links `Src/FastData.Generator.Harness/Entry/Program.cs` (see `Locals/Test.props`), so it runs its tests under `dotnet test` and its benchmarks with `dotnet run -- benchmark`.
+* `Src/FastData.Generator.*.TestHarness`: One xUnit project per language. Each links `Src/FastData.Generator.Harness/Entry/Program.cs` (see `Src/Directory.Build.props`), so it runs its tests under `dotnet test` and its benchmarks with `dotnet run -- benchmark`.
 * `Src/FastData.SourceGenerator`: .NET Standard 2.0 Roslyn incremental frontend; reads attributes and invokes the embedded worker.
 * `Src/FastData.SourceGenerator.Worker`: .NET 10 generation executable. A binary request preserves typed keys, values, and configuration; generated source is returned on stdout and errors on stderr.
 * `Src/FastData.SourceGenerator.Attributes`: Assembly-level attribute API consumed by the source generator. Its enums are linked from `FastData.Generator.Abstractions`, `FastData.Frontend`, and `FastData.Generator.CSharp`; the `SourceGen` symbol moves them into the attributes namespace.
@@ -49,8 +49,8 @@ The IR generator references `FastData.Generator.Abstractions` and `FastData.Libr
 
 ## Supporting Folders
 
-* `Locals/`: Repository settings that the Genbox.Sdk roles import: NuGet auditing, the library annotations, and the language harness setup in `Test.props`. `Directory.Build.props` also turns on ConfigureAwait.Fody for every project except the Test-role projects; `FastData.Analyzer.UI` opts out because UI code must resume on the UI thread. Do not commit secrets or environment-specific values.
+* `Src/Directory.Build.props` configures NuGet auditing, library annotations and the language harnesses. It enables ConfigureAwait.Fody outside the Test role. `FastData.Analyzer.UI` opts out because UI code must resume on the UI thread. Do not commit secrets or environment-specific values.
 * `Misc/PowerShell/`: The `Genbox.FastData` PowerShell module (`Genbox.FastData/`) and the smoke test that Builder runs when it packs the module.
 * `Scripts/`: `GenerateAnalyzerTestData.ps1`, which regenerates the analyzer datasets in `TestData/`.
 * `TestData/`: Sample datasets, stored in Git LFS. The analyzer UI tests read some of them.
-* `.github/`: The CI, CodeQL and NuGet release workflows.
+* `.github/`: The CI and NuGet release workflows.

@@ -34,7 +34,7 @@ Each language has an xUnit harness project, `Src/FastData.Generator.<Language>.T
 public sealed class RustHarnessTests(NativeHarnessFixture fixture) : HarnessTests<RustHarnessBackend>(fixture);
 ```
 
-Create it with the `Genbox.Sdk.Test` SDK and give it the `.TestHarness` suffix: `Locals/Test.props` then enables Verify, references the shared base, and links the shared entry point in `Src/FastData.Generator.Harness/Entry/Program.cs`.
+Create it with the `Genbox.Sdk.Test` SDK and give it the `.TestHarness` suffix: `Src/Directory.Build.props` then enables Verify, references the shared base, and links the shared entry point in `Src/FastData.Generator.Harness/Entry/Program.cs`.
 
 ```powershell
 dotnet Build.cs -- test --configuration Debug

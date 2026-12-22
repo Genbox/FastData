@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!--Ships inside the CLI tool.-->
-    <EnablePackaging>false</EnablePackaging>
+    <IsPackable>false</IsPackable>
     <IncludeMinVer>true</IncludeMinVer>
   </PropertyGroup>
 

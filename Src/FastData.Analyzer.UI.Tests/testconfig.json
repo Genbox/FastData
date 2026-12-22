@@ -20,10 +20,5 @@
         }
       }
     }
-  },
-  "commandLineOptions": {
-    "coverage": true,
-    "coverage-output-format": "cobertura",
-    "report-trx": true
   }
 }

@@ -24,11 +24,11 @@ To skip the Docker-based native harness tests, append `-- --filter-not-trait "Re
 
 ## Project Configuration
 
-Each project selects a Genbox.Sdk role, such as `Genbox.Sdk.Library` or `Genbox.Sdk.Test`, in its `Sdk` attribute. Repository-specific settings live in `Locals/` (`Directory.Build.props`, and `<Role>.props` per role) and analyzer severities in `Src/.editorconfig`. See [Configure a Genbox.Sdk project](https://github.com/Genbox/Sdk/blob/main/Docs/Project-Configuration.md).
+Each project selects a Genbox.Sdk role, such as `Genbox.Sdk.Library` or `Genbox.Sdk.Test`, in its `Sdk` attribute. Repository-specific settings live in `Src/Directory.Build.props` and analyzer severities in `Src/.editorconfig`. See [Configure a Genbox.Sdk project](https://github.com/Genbox/Sdk/blob/main/Docs/Project-Configuration.md).
 
 Package versions are set on each `PackageReference`. After changing one, run `dotnet restore FastData.slnx --force-evaluate` and commit every changed `packages.lock.json`.
 
-Name test projects `<BaseProject>.Tests`, benchmark projects `<BaseProject>.Benchmarks` and examples `<BaseProject>.Examples`: the Test, Benchmark and Example roles then reference `<BaseProject>`, and libraries expose their internals to the matching test and benchmark assemblies. Do not make production types or members public solely to access them from tests or benchmarks. Language harnesses use the `.TestHarness` suffix, which `Locals/Test.props` recognizes. The IR fuzz tests use the `.FuzzTests` suffix, so that the `*.Tests` wildcard in `Build.cs` leaves them out of the default tests.
+Name test projects `<BaseProject>.Tests`, benchmark projects `<BaseProject>.Benchmarks` and examples `<BaseProject>.Examples`: the Test, Benchmark and Example roles then reference `<BaseProject>`, and libraries expose their internals to the matching test and benchmark assemblies. Do not make production types or members public solely to access them from tests or benchmarks. Language harnesses use the `.TestHarness` suffix, which `Src/Directory.Build.props` recognizes. The IR fuzz tests use the `.FuzzTests` suffix, so that the `*.Tests` wildcard in `Build.cs` leaves them out of the default tests.
 
 Run benchmarks in Release:
 

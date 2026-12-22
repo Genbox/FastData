@@ -1,12 +1,12 @@
 <Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
-    <EnablePackaging>false</EnablePackaging>
+    <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
-    <!--Every *.TestHarness project compiles the shared entry point (see Locals/Test.props).-->
+    <!--Every *.TestHarness project compiles the shared entry point (see Src/Directory.Build.props).-->
     <Compile Remove="Entry/**" />
     <None Include="Entry/**" />
   </ItemGroup>

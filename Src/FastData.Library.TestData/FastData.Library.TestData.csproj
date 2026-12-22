@@ -1,7 +1,7 @@
 <Project Sdk="Genbox.Sdk.Library">
 
   <PropertyGroup>
-    <EnablePackaging>false</EnablePackaging>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>

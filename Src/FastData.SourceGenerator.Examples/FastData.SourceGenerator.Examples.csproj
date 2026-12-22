@@ -1,7 +1,7 @@
 <Project Sdk="Genbox.Sdk.Example">
 
   <ItemGroup>
-    <SourceGeneratorReference Include="../FastData.SourceGenerator/FastData.SourceGenerator.csproj" />
+    <ProjectReference Include="../FastData.SourceGenerator/FastData.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="../FastData.SourceGenerator.Attributes/FastData.SourceGenerator.Attributes.csproj" />
   </ItemGroup>
 

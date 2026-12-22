@@ -32,7 +32,7 @@
   <!-- The SDK packs the generator. Roslyn also loads the attribute assembly beside it, and consumers compile against its lib/ copy. -->
   <Target Name="CollectAnalyzerPackageFiles" BeforeTargets="_GetPackageFiles">
     <ItemGroup>
-      <None Include="$(TargetDir)$(TargetName).pdb;$(TargetDir)$(AssemblyName).Attributes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+      <None Include="$(TargetDir)$(AssemblyName).Attributes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
       <None Include="$(TargetDir)$(AssemblyName).Attributes.dll;$(TargetDir)$(AssemblyName).Attributes.xml" Pack="true" PackagePath="lib/netstandard2.0" Visible="false" />
     </ItemGroup>
   </Target>

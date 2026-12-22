@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!--Ships inside the CLI tool, the source generator worker and the PowerShell module.-->
-    <EnablePackaging>false</EnablePackaging>
+    <IsPackable>false</IsPackable>
     <IncludeMinVer>true</IncludeMinVer>
   </PropertyGroup>
 

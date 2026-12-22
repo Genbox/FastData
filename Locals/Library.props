@@ -1,8 +1,0 @@
-<Project>
-
-  <PropertyGroup>
-    <!--The libraries mark their API with JetBrains annotations such as [PublicAPI].-->
-    <IncludeJetBrainsAnnotations>true</IncludeJetBrainsAnnotations>
-  </PropertyGroup>
-
-</Project>

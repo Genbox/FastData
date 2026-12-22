@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <!--Ships inside the source generator package.-->
-    <EnablePackaging>false</EnablePackaging>
+    <IsPackable>false</IsPackable>
     <IncludeMinVer>true</IncludeMinVer>
     <DefineConstants>$(DefineConstants);SourceGen</DefineConstants>
   </PropertyGroup>
