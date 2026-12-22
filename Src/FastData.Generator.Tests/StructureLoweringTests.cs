@@ -14,6 +14,14 @@ namespace Genbox.FastData.Generator.Tests;
 
 public class StructureLoweringTests
 {
+    private static IrLiteral StoredValue(FastDataProgram lookup, int slot)
+    {
+        LookupValues storage = lookup.Contract.Values!;
+        IrArrayLiteralBase array = (IrArrayLiteralBase)lookup.Program.Resolve(storage.DataId).Value;
+        IrLiteral value = array.ElementAt(slot);
+        return storage.FieldId is {} field ? ((IrRecordLiteral)value).Fields[field.Value] : value;
+    }
+
     [Theory]
     [InlineData(63, 0)]
     [InlineData(64, 1)]
@@ -268,6 +276,29 @@ public class StructureLoweringTests
         Assert.Equal(actualKeys.Cast<IrI32Literal>().Select(key => new IrStringLiteral($"value{key.Value}")), enumeration.EnumerateValues(interpreter));
     }
 
+    // Windows larger than the data used to overflow the emitted I32 bounds.
+    [Theory]
+    [InlineData(int.MaxValue, 4)]
+    [InlineData(int.MaxValue - 3, 4)]
+    [InlineData(1, int.MaxValue)]
+    [InlineData(int.MaxValue, int.MaxValue)]
+    public void PgmFindsKeysWithVeryLargeEpsilons(int epsilon, int epsilonRecursive)
+    {
+        int[] keys = Enumerable.Range(1, 200).Select(static i => i * i * 3).ToArray();
+        PreparingGenerator generator = new PreparingGenerator();
+        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.Pgm, StructureSettings = StructureSettings.Default with { PgmEpsilon = epsilon, PgmEpsilonRecursive = epsilonRecursive } }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        foreach (int key in keys)
+        {
+            Assert.True(Find(key) >= 0);
+            Assert.Equal(-1, Find(key + 1));
+        }
+
+        int Find(int key) => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value;
+    }
+
     [Fact]
     public void RangesEnumerateEveryKeyInOrder()
     {
@@ -318,13 +349,5 @@ public class StructureLoweringTests
 
         foreach (ulong key in new ulong[] { 1, 13, 16, (1UL << 63) - 1, ulong.MaxValue - 1 })
             Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
-    }
-
-    private static IrLiteral StoredValue(FastDataProgram lookup, int slot)
-    {
-        LookupValues storage = lookup.Contract.Values!;
-        IrArrayLiteralBase array = (IrArrayLiteralBase)lookup.Program.Resolve(storage.DataId).Value;
-        IrLiteral value = array.ElementAt(slot);
-        return storage.FieldId is {} field ? ((IrRecordLiteral)value).Fields[field.Value] : value;
     }
 }

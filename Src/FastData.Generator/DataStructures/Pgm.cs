@@ -10,6 +10,9 @@ namespace Genbox.FastData.Generator.DataStructures;
 
 internal static class Pgm<TKey, TValue>
 {
+    // No position exceeds the key count, so a larger window finds nothing more and would overflow the I32 bounds.
+    private const int MaxEpsilon = 1 << 30;
+
     public static void Lower(LoweringContext<TKey, TValue> lowering, PgmContext<TKey, TValue> context)
     {
         IrDataId keys = lowering.ArrayLookup(GetArray(context.Keys), context.Values);
@@ -74,7 +77,7 @@ internal static class Pgm<TKey, TValue>
             {
                 int begin = context.LevelsOffsets[level];
                 int size = context.LevelsOffsets[level + 1] - begin - 1;
-                int epsilon = context.EpsilonRecursive + 1;
+                int epsilon = Math.Min(context.EpsilonRecursive, MaxEpsilon) + 1;
                 Predict();
                 lowering.Body.Add(Assign(low, Subtract(Read(position), I32(epsilon + 1))));
                 lowering.Body.Add(If(Less(Read(low), I32(0)), Assign(low, I32(0))));
@@ -102,10 +105,11 @@ internal static class Pgm<TKey, TValue>
             SearchSegments();
         }
 
+        int window = Math.Min(context.Epsilon, MaxEpsilon);
         Predict();
-        lowering.Body.Add(Assign(low, Subtract(Read(position), I32(context.Epsilon + 1))));
+        lowering.Body.Add(Assign(low, Subtract(Read(position), I32(window + 1))));
         lowering.Body.Add(If(Less(Read(low), I32(0)), Assign(low, I32(0))));
-        lowering.Body.Add(Assign(high, Add(Read(position), I32(context.Epsilon + 3))));
+        lowering.Body.Add(Assign(high, Add(Read(position), I32(window + 3))));
         lowering.Body.Add(If(Greater(Read(high), I32(context.Keys.Length)), Assign(high, I32(context.Keys.Length))));
         lowering.Body.Add(While(Less(Read(low), Read(high)),
             Assign(middle, Add(Read(low), HalveNonNegative(Subtract(Read(high), Read(low))))),

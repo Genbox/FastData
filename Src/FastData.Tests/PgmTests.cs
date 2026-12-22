@@ -8,6 +8,39 @@ namespace Genbox.FastData.Tests;
 
 public class PgmTests
 {
+    private static bool Contains<T>(T[] keys, int epsilon, T key) where T : INumber<T>, IMinMaxValue<T>
+    {
+        PgmStructure<T, byte> structure = new PgmStructure<T, byte>(epsilon);
+        PgmContext<T, byte> ctx = structure.Create(keys, Array.Empty<byte>());
+        PgmSegment<T>[] segments = ctx.Segments;
+
+        int seg = 0;
+        int segHi = segments.Length - 1;
+
+        while (seg < segHi)
+        {
+            int mid = seg + ((segHi - seg) >> 1);
+            if (Comparer<T>.Default.Compare(segments[mid + 1].Key, key) <= 0)
+                seg = mid + 1;
+            else
+                segHi = mid;
+        }
+
+        int pos = segments[seg].Evaluate(key);
+        int lo = Math.Max(0, pos - epsilon);
+        int hi = Math.Min(keys.Length, pos + epsilon + 2);
+        return Array.BinarySearch(keys, lo, hi - lo, key, Comparer<T>.Default) >= 0;
+    }
+
+    [Theory]
+    [InlineData(65536)] // The square wraps to zero in 32 bits
+    [InlineData(int.MaxValue)]
+    public void PgmStructure_AcceptsLargeEpsilonWithChunkedInput(int epsilon)
+    {
+        PgmContext<int, byte> context = new PgmStructure<int, byte>(epsilon).Create(Enumerable.Range(0, 1 << 16).ToArray(), ReadOnlyMemory<byte>.Empty);
+        Assert.NotEmpty(context.Segments);
+    }
+
     [Fact]
     public void PgmStructure_FindsDuplicateInt32Keys()
     {
@@ -93,29 +126,5 @@ public class PgmTests
         PgmStructure<int, byte> structure = new PgmStructure<int, byte>();
 
         Assert.False(structure.GetInfo(new[] { 1, 3, int.MaxValue }).IsSuccess);
-    }
-
-    private static bool Contains<T>(T[] keys, int epsilon, T key) where T : INumber<T>, IMinMaxValue<T>
-    {
-        PgmStructure<T, byte> structure = new PgmStructure<T, byte>(epsilon);
-        PgmContext<T, byte> ctx = structure.Create(keys, Array.Empty<byte>());
-        PgmSegment<T>[] segments = ctx.Segments;
-
-        int seg = 0;
-        int segHi = segments.Length - 1;
-
-        while (seg < segHi)
-        {
-            int mid = seg + ((segHi - seg) >> 1);
-            if (Comparer<T>.Default.Compare(segments[mid + 1].Key, key) <= 0)
-                seg = mid + 1;
-            else
-                segHi = mid;
-        }
-
-        int pos = segments[seg].Evaluate(key);
-        int lo = Math.Max(0, pos - epsilon);
-        int hi = Math.Min(keys.Length, pos + epsilon + 2);
-        return Array.BinarySearch(keys, lo, hi - lo, key, Comparer<T>.Default) >= 0;
     }
 }

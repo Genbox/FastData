@@ -109,7 +109,7 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
 
         int BuildLevel(int eps, Func<int, TKey> input, int lastN)
         {
-            int nSegments = MakeSegmentationPar(lastN, eps, input, segment => segments.Add(PgmSegmentExtensions.Create<TKey>(segment)));
+            int nSegments = MakeSegmentationPar(lastN, eps, input, segment => segments.Add(PgmSegmentExtensions.Create(segment)));
 
             if (segments.Count > 0 && segments[segments.Count - 1].Key == Sentinel)
                 nSegments--;
@@ -215,7 +215,7 @@ internal sealed class PgmStructure<TKey, TValue> : IStructure<TKey, TValue, PgmC
                     return;
             }
 
-            List<OptimalPiecewiseLinearModel<TKey>.CanonicalSegment> local = new List<OptimalPiecewiseLinearModel<TKey>.CanonicalSegment>(chunkSize / (epsilon * epsilon));
+            List<OptimalPiecewiseLinearModel<TKey>.CanonicalSegment> local = new List<OptimalPiecewiseLinearModel<TKey>.CanonicalSegment>((int)(chunkSize / ((long)epsilon * epsilon)));
             results[i] = local;
             counts[i] = MakeSegmentation(n, first, last, epsilon, input, local.Add);
         });
