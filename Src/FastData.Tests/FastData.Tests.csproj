@@ -5,4 +5,8 @@
     <ProjectReference Include="../FastData.Generator/FastData.Generator.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Vectors/*.txt" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

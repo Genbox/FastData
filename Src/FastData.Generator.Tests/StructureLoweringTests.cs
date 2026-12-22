@@ -350,4 +350,31 @@ public class StructureLoweringTests
         foreach (ulong key in new ulong[] { 1, 13, 16, (1UL << 63) - 1, ulong.MaxValue - 1 })
             Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
     }
+
+    // Enough irregular keys for several buckets, segment levels, select samples and values that span two words.
+    [Theory]
+    [InlineData(StructureType.EliasFano)]
+    [InlineData(StructureType.RrrBitVector)]
+    [InlineData(StructureType.Hyble)]
+    [InlineData(StructureType.ConstMap)]
+    [InlineData(StructureType.Pgm)]
+    public void UpstreamStructuresFindExactlyTheStoredKeys(StructureType structure)
+    {
+        long[] keys = [.. Enumerable.Range(-300, 600).Select(static i => (long)i), .. Enumerable.Range(1, 1500).Select(static i => 1000 + ((long)i * i * 37) + (i % 7))];
+        HashSet<long> stored = [.. keys];
+        NumericDataConfig config = new NumericDataConfig
+        {
+            StructureTypeOverride = structure,
+            EarlyExitConfig = new EarlyExitConfig { Disabled = true },
+            StructureSettings = StructureSettings.Default with { PgmEpsilon = 1, PgmEpsilonRecursive = 1 }
+        };
+
+        PreparingGenerator generator = new PreparingGenerator();
+        FastDataGenerator.Generate(keys, config, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        foreach (long key in keys.SelectMany(static key => new[] { key - 1, key, key + 1 }).Append(long.MinValue).Append(long.MaxValue))
+            Assert.Equal(stored.Contains(key), ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI64Literal(key))).Value >= 0);
+    }
 }
