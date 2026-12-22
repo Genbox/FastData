@@ -46,6 +46,8 @@ internal static class FloatModelScorer
         return new FloatModelFits(linear, exponential, powerLaw, uniformRandom);
     }
 
+    public static double CalculatePowerLawScore(double exponent, CurveResidualStats residuals) => CurveFitHelper.ResidualQuality(residuals) * MathHelper.Clamp01(Math.Abs(exponent - 1.0d) / FullCurveStrength);
+
     private static ModelFit CalculateExponentialFit(in FloatCurveEvidence evidence, CurveResidualStats residuals)
     {
         if (evidence.ExponentialSampleCount < 3 || residuals.SampleCount == 0)
@@ -64,6 +66,4 @@ internal static class FloatModelScorer
         double score = CalculatePowerLawScore(evidence.PowerLawExponent, residuals);
         return ModelFitHelper.Create(ModelType.PowerLaw, score, evidence.ObservationCount);
     }
-
-    public static double CalculatePowerLawScore(double exponent, CurveResidualStats residuals) => CurveFitHelper.ResidualQuality(residuals) * MathHelper.Clamp01(Math.Abs(exponent - 1.0d) / FullCurveStrength);
 }

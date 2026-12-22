@@ -61,6 +61,16 @@ internal sealed record GeneticStringHash : IStringHash
 
     private Avalanche GetAvalanche() => hash => CreateMixer(AvalancheIterations, new Random(AvalancheSeed), hash);
 
+    public override string ToString() => $"""
+                                          {nameof(Segment)} = {Segment.ToString()}
+                                          {nameof(MixerSeed)} = {MixerSeed}
+                                          {nameof(MixerIterations)} = {MixerIterations}
+                                          {nameof(AvalancheSeed)} = {AvalancheSeed}
+                                          {nameof(AvalancheIterations)} = {AvalancheIterations}
+                                          Mixer = {Print(GetMixer())}
+                                          Avalanche = {Print(GetAvalanche())}
+                                          """;
+
     private static IrExpression CreateMixer(int iterations, Random rng, IrExpression value)
     {
         for (int i = 0; i < iterations; i++)
@@ -88,14 +98,4 @@ internal sealed record GeneticStringHash : IStringHash
         4 => Xor(hash, read),
         _ => throw new InvalidOperationException("Value out of range")
     };
-
-    public override string ToString() => $"""
-                                          {nameof(Segment)} = {Segment.ToString()}
-                                          {nameof(MixerSeed)} = {MixerSeed}
-                                          {nameof(MixerIterations)} = {MixerIterations}
-                                          {nameof(AvalancheSeed)} = {AvalancheSeed}
-                                          {nameof(AvalancheIterations)} = {AvalancheIterations}
-                                          Mixer = {Print(GetMixer())}
-                                          Avalanche = {Print(GetAvalanche())}
-                                          """;
 }

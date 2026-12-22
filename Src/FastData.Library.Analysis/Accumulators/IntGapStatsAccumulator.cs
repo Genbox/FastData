@@ -127,18 +127,6 @@ internal sealed class IntGapStatsAccumulator
         recentGaps[gapIndex & indexMask] = gapSize;
     }
 
-    private static uint MatchRecentGaps(ulong[] recentGaps, ulong gapSize)
-    {
-        Vector256<ulong> target = Vector256.Create(gapSize);
-        ReadOnlySpan<ulong> ring = recentGaps;
-        uint matches = 0;
-
-        for (int i = 0; i < AnalysisConstants.MaxGapCyclePeriod; i += Vector256<ulong>.Count)
-            matches |= Vector256.Equals(Vector256.Create(ring.Slice(i)), target).ExtractMostSignificantBits() << i;
-
-        return matches;
-    }
-
     private void AccumulateMonotonicRunMatches()
     {
         int maxPeriod = Math.Min(AnalysisConstants.MaxGapCyclePeriod, _activeRunLength - 1);
@@ -225,5 +213,17 @@ internal sealed class IntGapStatsAccumulator
         double mean = _gapSum / (double)_gapCount;
         double m2 = (double)centeredSumSquaresNumerator / _gapCount;
         return (mean, m2);
+    }
+
+    private static uint MatchRecentGaps(ulong[] recentGaps, ulong gapSize)
+    {
+        Vector256<ulong> target = Vector256.Create(gapSize);
+        ReadOnlySpan<ulong> ring = recentGaps;
+        uint matches = 0;
+
+        for (int i = 0; i < AnalysisConstants.MaxGapCyclePeriod; i += Vector256<ulong>.Count)
+            matches |= Vector256.Equals(Vector256.Create(ring.Slice(i)), target).ExtractMostSignificantBits() << i;
+
+        return matches;
     }
 }

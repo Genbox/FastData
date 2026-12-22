@@ -1,5 +1,4 @@
-function Invoke-FastData
-{
+function Invoke-FastData {
     param (
         [Parameter(Mandatory = $true)][ValidateSet("csharp", "cpp", "rust")] [string]$Command,
         [string]$OutputFile,
@@ -17,12 +16,10 @@ function Invoke-FastData
         [System.Reflection.Assembly]::LoadFrom($_.FullName) | Out-Null
     }
 
-    function Get-DataTypeInfo
-    {
+    function Get-DataTypeInfo {
         param ([string]$Name)
 
-        switch ($Name)
-        {
+        switch ($Name) {
             "string" { return [string], { param ($value) [string]$value } }
             "char" { return [char], { param ($value) if ($value.Length -ne 1) { throw "Invalid char value: '$value'" } [char]$value[0] } }
             "int8" { return [sbyte], { param ($value) [sbyte]::Parse($value, [Globalization.CultureInfo]::InvariantCulture) } }
@@ -45,47 +42,35 @@ function Invoke-FastData
     $lines = @(Get-Content -Path $InputFile)
     $data = [Array]::CreateInstance($keyType, $lines.Count)
 
-    for ($i = 0; $i -lt $lines.Count; $i++)
-    {
+    for ($i = 0; $i -lt $lines.Count; $i++) {
         $data.SetValue((& $converter $lines[$i]), $i)
     }
 
-    if ($keyType -eq [string])
-    {
+    if ($keyType -eq [string]) {
         $config = [Genbox.FastData.Config.StringDataConfig]::new()
-    }
-    else
-    {
+    } else {
         $config = [Genbox.FastData.Config.NumericDataConfig]::new()
     }
 
     $config.StructureTypeOverride = [System.Enum]::Parse([Genbox.FastData.Enums.StructureType], $StructureType)
 
-    if ($Command -eq "csharp")
-    {
+    if ($Command -eq "csharp") {
         $cfg = [Genbox.FastData.Generator.CSharp.CSharpCodeGeneratorConfig]::new($ClassName)
         $cfg.Namespace = $Namespace
         $generator = [Genbox.FastData.Generator.CSharp.CSharpCodeGenerator]::new($cfg)
-    }
-    elseif ($Command -eq "cpp")
-    {
+    } elseif ($Command -eq "cpp") {
         $cfg = [Genbox.FastData.Generator.CodeGeneratorConfig]::new($ClassName, [Genbox.FastData.Enums.GeneratorEncoding]::Utf8Bytes)
         $generator = [Genbox.FastData.Generator.CPlusPlus.CPlusPlusCodeGenerator]::new($cfg)
-    }
-    elseif ($Command -eq "rust")
-    {
+    } elseif ($Command -eq "rust") {
         $cfg = [Genbox.FastData.Generator.CodeGeneratorConfig]::new($ClassName, [Genbox.FastData.Enums.GeneratorEncoding]::Utf8Bytes)
         $generator = [Genbox.FastData.Generator.Rust.RustCodeGenerator]::new($cfg)
     }
 
     $source = [Genbox.FastData.Frontend.FrontendGenerator]::Generate($data, $null, $config, $generator, $null)
 
-    if ($OutputFile)
-    {
+    if ($OutputFile) {
         $source | Out-File -Encoding UTF8 -FilePath $OutputFile
-    }
-    else
-    {
+    } else {
         Write-Output $source
     }
 }

@@ -30,6 +30,7 @@ internal static class IrBooleanReduction
             return left;
 
         bool discardable = context.Discardable(expression);
+
         if (discardable)
         {
             // Factoring is independent of the decision diagram's variable order.
@@ -40,6 +41,7 @@ internal static class IrBooleanReduction
 
         IrExpression balanced = expression;
         List<IrExpression>? terms = Flatten(expression, sharedChains);
+
         if (terms != null)
         {
             int originalCount = terms.Count;
@@ -58,27 +60,6 @@ internal static class IrBooleanReduction
         DecisionDiagram diagram = new DecisionDiagram(context);
         IrExpression minimized = diagram.Minimize(balanced);
         return context.Cost.Size(minimized) < context.Cost.Size(balanced) ? minimized : balanced;
-    }
-
-    private static IrLogicalExpression Gather(IrLogicalExpression expression)
-    {
-        if (expression.Left is not IrLogicalExpression left || expression.Right is not IrLogicalExpression right
-                                                            || left.Operation != right.Operation || left.Operation == expression.Operation)
-            return expression;
-
-        if (ReferenceEquals(left.Left, right.Left))
-            return new IrLogicalExpression(left.Operation, left.Left, new IrLogicalExpression(expression.Operation, left.Right, right.Right));
-
-        if (ReferenceEquals(left.Left, right.Right))
-            return new IrLogicalExpression(left.Operation, left.Left, new IrLogicalExpression(expression.Operation, left.Right, right.Left));
-
-        if (ReferenceEquals(left.Right, right.Left))
-            return new IrLogicalExpression(left.Operation, left.Right, new IrLogicalExpression(expression.Operation, left.Left, right.Right));
-
-        if (ReferenceEquals(left.Right, right.Right))
-            return new IrLogicalExpression(left.Operation, left.Right, new IrLogicalExpression(expression.Operation, left.Left, right.Left));
-
-        return expression;
     }
 
     // A shared logical node denotes repeated evaluation. Keep its compact representation instead of expanding it into terms.
@@ -119,6 +100,34 @@ internal static class IrBooleanReduction
         return new IrLogicalExpression(operation, Balance(terms, operation, start, half), Balance(terms, operation, start + half, count - half));
     }
 
+    internal static BinaryOperation Reverse(BinaryOperation operation) => operation switch
+    {
+        BinaryOperation.LessThan => BinaryOperation.GreaterThan, BinaryOperation.LessThanOrEqual => BinaryOperation.GreaterThanOrEqual,
+        BinaryOperation.GreaterThan => BinaryOperation.LessThan, BinaryOperation.GreaterThanOrEqual => BinaryOperation.LessThanOrEqual,
+        _ => operation
+    };
+
+    private static IrLogicalExpression Gather(IrLogicalExpression expression)
+    {
+        if (expression.Left is not IrLogicalExpression left || expression.Right is not IrLogicalExpression right
+                                                            || left.Operation != right.Operation || left.Operation == expression.Operation)
+            return expression;
+
+        if (ReferenceEquals(left.Left, right.Left))
+            return new IrLogicalExpression(left.Operation, left.Left, new IrLogicalExpression(expression.Operation, left.Right, right.Right));
+
+        if (ReferenceEquals(left.Left, right.Right))
+            return new IrLogicalExpression(left.Operation, left.Left, new IrLogicalExpression(expression.Operation, left.Right, right.Left));
+
+        if (ReferenceEquals(left.Right, right.Left))
+            return new IrLogicalExpression(left.Operation, left.Right, new IrLogicalExpression(expression.Operation, left.Left, right.Right));
+
+        if (ReferenceEquals(left.Right, right.Right))
+            return new IrLogicalExpression(left.Operation, left.Right, new IrLogicalExpression(expression.Operation, left.Left, right.Left));
+
+        return expression;
+    }
+
     private static List<IrExpression> MergeComparisons(List<IrExpression> terms, bool and, IrOptimizationContext context)
     {
         // Combine comparisons of the same operand pair at the position of the first comparison.
@@ -128,6 +137,7 @@ internal static class IrBooleanReduction
         foreach (IrExpression term in terms)
         {
             IrBinaryExpression? comparison = OrderedDomainComparison(term);
+
             if (comparison == null)
             {
                 merged.Add(term);
@@ -135,6 +145,7 @@ internal static class IrBooleanReduction
             }
 
             (IrExpression, IrExpression) key = (comparison.Left, comparison.Right);
+
             if (pairs.TryAdd(key, merged.Count))
             {
                 merged.Add(comparison);
@@ -166,6 +177,7 @@ internal static class IrBooleanReduction
             }
 
             (IrExpression, BinaryOperation) key = (comparison.Left, comparison.Operation);
+
             if (bounds.TryAdd(key, result.Count))
             {
                 result.Add(comparison);
@@ -198,6 +210,7 @@ internal static class IrBooleanReduction
         // interval and bitmap candidates, so ordinary equality chains never enter a pairwise search.
         Dictionary<IrExpression, List<int>> groups = new Dictionary<IrExpression, List<int>>(ReferenceEqualityComparer.Instance);
         bool[] removed = new bool[terms.Count];
+
         for (int i = 0; i < terms.Count; i++)
         {
             if (terms[i] is not IrBinaryExpression { Right: IrLiteral } comparison || !comparison.Left.Type.IsIntegral || IntegralTestInput(comparison, and) is not {} input)
@@ -210,6 +223,7 @@ internal static class IrBooleanReduction
             }
 
             bool merged = false;
+
             for (int j = 0; j < previous.Count; j++)
             {
                 int index = previous[j];
@@ -227,6 +241,7 @@ internal static class IrBooleanReduction
         }
 
         int count = 0;
+
         for (int i = 0; i < terms.Count; i++)
         {
             if (!removed[i])
@@ -243,6 +258,7 @@ internal static class IrBooleanReduction
             return bitmap.Input;
 
         IrExpression left = comparison.Left;
+
         if (comparison.Right is IrU32Literal { Value: < 64 } && comparison.Operation is BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan)
         {
             IrExpression index = left is IrBinaryExpression { Operation: BinaryOperation.Subtract, Right: IrU32Literal } subtraction ? subtraction.Left : left;
@@ -324,9 +340,6 @@ internal static class IrBooleanReduction
         return null;
     }
 
-    [StructLayout(LayoutKind.Auto)]
-    private readonly record struct MaskedTest(IrExpression Value, ulong BitMask, ulong Expected);
-
     private static int Mask(BinaryOperation operation) => operation switch
     {
         BinaryOperation.LessThan => 1, BinaryOperation.Equal => 2, BinaryOperation.LessThanOrEqual => 3,
@@ -341,12 +354,8 @@ internal static class IrBooleanReduction
         _ => throw new InvalidOperationException("The comparison mask must describe a nonconstant relation.")
     };
 
-    internal static BinaryOperation Reverse(BinaryOperation operation) => operation switch
-    {
-        BinaryOperation.LessThan => BinaryOperation.GreaterThan, BinaryOperation.LessThanOrEqual => BinaryOperation.GreaterThanOrEqual,
-        BinaryOperation.GreaterThan => BinaryOperation.LessThan, BinaryOperation.GreaterThanOrEqual => BinaryOperation.LessThanOrEqual,
-        _ => operation
-    };
+    [StructLayout(LayoutKind.Auto)]
+    private readonly record struct MaskedTest(IrExpression Value, ulong BitMask, ulong Expected);
 
     private sealed class DecisionDiagram(IrOptimizationContext context)
     {
@@ -399,20 +408,6 @@ internal static class IrBooleanReduction
             }
 
             return candidate;
-        }
-
-        private static IrExpression Join(bool and, IrExpression a, IrExpression b)
-        {
-            if (a is IrBoolLiteral al)
-                return al.Value == and ? b : a;
-
-            if (b is IrBoolLiteral bl)
-                return bl.Value == and ? a : b;
-
-            if (ReferenceEquals(a, b))
-                return a;
-
-            return new IrLogicalExpression(and ? LogicalOperation.AndAlso : LogicalOperation.OrElse, a, b);
         }
 
         private int Build(IrExpression expression)
@@ -524,6 +519,20 @@ internal static class IrBooleanReduction
             int result = Make(variable, low, high);
             _applied.Add((and, left, right), result);
             return result;
+        }
+
+        private static IrExpression Join(bool and, IrExpression a, IrExpression b)
+        {
+            if (a is IrBoolLiteral al)
+                return al.Value == and ? b : a;
+
+            if (b is IrBoolLiteral bl)
+                return bl.Value == and ? a : b;
+
+            if (ReferenceEquals(a, b))
+                return a;
+
+            return new IrLogicalExpression(and ? LogicalOperation.AndAlso : LogicalOperation.OrElse, a, b);
         }
 
         [StructLayout(LayoutKind.Auto)]

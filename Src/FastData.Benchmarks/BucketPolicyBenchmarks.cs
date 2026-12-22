@@ -53,5 +53,5 @@ public class BucketPolicyBenchmarks
     public int Score() => HashScoring.Count(_encoded, _buckets, new DelegateHashEvaluator(static (data, _) => BitConverter.ToUInt32(data)));
 
     [Benchmark]
-    public object Layout() => HashData.FromHashCodes(_hashes, PowerOfTwo ? 1 : 1.01f, false, false, 0, token: CancellationToken.None);
+    public object Layout() => HashData.FromHashCodes(_hashes, PowerOfTwo ? 1 : 1.01f, false, false, 0, CancellationToken.None);
 }

@@ -1,15 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Avalonia;
-using Genbox.FastData.Library.Benchmarking;
-using Genbox.FastData.Library.Analysis.Orchestration;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Features.AnalyzeFile;
 using Genbox.FastData.Analyzer.UI.Importing;
 using Genbox.FastData.Analyzer.UI.Settings;
 using Genbox.FastData.Analyzer.UI.Shell;
+using Genbox.FastData.Library.Analysis.Orchestration;
+using Genbox.FastData.Library.Analysis.Segments;
+using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Library.Import;
 using Genbox.FastData.Library.Import.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -68,6 +68,7 @@ internal static class AnalyzerUiHost
         AddStrictOptions<SegmentAnalysisConfig>(services, configuration, "SegmentAnalysis")
             .Validate(static options => options.SegmentSize <= SegmentPlanner.MaximumSegmentSize,
                 $"SegmentSize must be less than or equal to {SegmentPlanner.MaximumSegmentSize}.");
+
         AddStrictOptions<SegmentMergeConfig>(services, configuration, "SegmentMerge");
         AddStrictOptions<BenchmarkExecutionOptions>(services, configuration, BenchmarkExecutionOptions.SectionName);
         AddStrictOptions<AnalyzerUiOptions>(services, configuration, AnalyzerUiOptions.SectionName);

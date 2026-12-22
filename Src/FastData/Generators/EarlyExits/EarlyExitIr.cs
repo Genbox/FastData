@@ -13,7 +13,6 @@ internal static class EarlyExitIr
 {
     internal static IrLiteral Constant(object value, IrType type) => IrClrConverter.FromValue(value, type);
     internal static IrExpression SignedSubtract(IrExpression left, IrExpression right) => Convert(left.Type, Subtract(Convert(IrType.UnsignedOf(left.Type), left), Convert(IrType.UnsignedOf(right.Type), right)));
-    private static IrBinaryExpression Bit(IrExpression shift) => ShiftLeft(U64(1), And(shift, I32(63)));
 
     internal static IrExpression LengthBitmap(IrExpression length, ulong bits) => Equal(And(U64(bits), Bit(SignedSubtract(length, I32(1)))), U64(0));
 
@@ -28,12 +27,6 @@ internal static class EarlyExitIr
 
         IrExpression highMask = Subtract(U64(0), Convert(IrType.U64, ShiftRight(unit, I32(6))));
         return Equal(Or(And(And(U64(low), bit), Complement(highMask)), And(And(U64(high), bit), highMask)), U64(0));
-    }
-
-    private static (IrExpression Difference, IrLiteral Range) Range(IrExpression key, ulong start, ulong range)
-    {
-        IrType type = key.Type.BitWidth == 64 ? IrType.U64 : IrType.U32;
-        return (Subtract(Convert(type, key), IntegerBits(type, start)), IntegerBits(type, range));
     }
 
     internal static IrExpression OutsideRange<T>(IrExpression key, T min, T max) where T : INumber<T>
@@ -104,6 +97,14 @@ internal static class EarlyExitIr
         IrExpression index = Convert(IrType.I32, ShiftRight(bucket, I32(6)));
         IrExpression bit = ShiftLeft(U64(1), Convert(IrType.I32, And(bucket, U32(63))));
         return Equal(And(Index(new IrPackedArrayLiteral<ulong>(words.ToArray()), index), bit), U64(0));
+    }
+
+    private static IrBinaryExpression Bit(IrExpression shift) => ShiftLeft(U64(1), And(shift, I32(63)));
+
+    private static (IrExpression Difference, IrLiteral Range) Range(IrExpression key, ulong start, ulong range)
+    {
+        IrType type = key.Type.BitWidth == 64 ? IrType.U64 : IrType.U32;
+        return (Subtract(Convert(type, key), IntegerBits(type, start)), IntegerBits(type, range));
     }
 
     private static IrBinaryExpression LowByte(IrExpression key)

@@ -27,14 +27,6 @@ public class RrrBitVectorLoweringTests
         Check(RrrTestData.HalfFullInt32, reduce);
     }
 
-    [Fact]
-    public void SparseLayoutsFindTheirKeysAndRejectTheirNeighbours()
-    {
-        Check(RrrTestData.SparseRrrInt64, true);
-        Check(RrrTestData.SparseRrrUInt64, true);
-        Check(RrrTestData.VerySparseUInt32, true);
-    }
-
     // Small and very sparse sets are smaller as raw masks than as classes and offsets.
     [Fact]
     public void RawMaskLayoutsMatchTheirKeys()
@@ -47,8 +39,15 @@ public class RrrBitVectorLoweringTests
         Check(RrrTestData.HalfFullInt32, true);
         Check(RrrTestData.VerySparseUInt32, true);
 
-        static bool UsesMasks<TKey>(RrrTestSet<TKey> set) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> =>
-            FastDataGenerator.Analyze(set.Keys, new NumericDataConfig { StructureTypeOverride = StructureType.RrrBitVector }).Dimensions.ContainsKey("masks");
+        static bool UsesMasks<TKey>(RrrTestSet<TKey> set) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => FastDataGenerator.Analyze(set.Keys, new NumericDataConfig { StructureTypeOverride = StructureType.RrrBitVector }).Dimensions.ContainsKey("masks");
+    }
+
+    [Fact]
+    public void SparseLayoutsFindTheirKeysAndRejectTheirNeighbours()
+    {
+        Check(RrrTestData.SparseRrrInt64, true);
+        Check(RrrTestData.SparseRrrUInt64, true);
+        Check(RrrTestData.VerySparseUInt32, true);
     }
 
     // Disabling type reduction widens the directory and the pointers.

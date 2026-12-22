@@ -92,151 +92,6 @@ public sealed class IrOptimizerCalleeSmtTests
     }
 
     [Fact]
-    public void CallerRanksUseProvedReturnPredicatesAndOriginalCalleeArguments()
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder callee = builder.Function("CountDown", IrType.U32);
-        IrVariableId remaining = callee.Parameter("remaining", IrType.U32);
-        IrVariableId result = callee.Local("result", IrType.U32);
-        IrVariableId saved = callee.Local("saved", IrType.U32);
-        IrLoopStatement countdown = While(Greater(Read(remaining), U32(0)), Assign(remaining, Subtract(Read(remaining), U32(1))), Assign(result, Add(Read(result), U32(1))));
-        callee.Define(Block(Assign(saved, Read(remaining)), Assign(result, U32(0)), countdown, Return(Read(result))));
-        IrFunctionBuilder root = builder.Function("Caller", IrType.U32);
-        IrVariableId n = root.Parameter("n", IrType.U32);
-        IrVariableId i = root.Local("i", IrType.U32);
-        IrVariableId sum = root.Local("sum", IrType.U32);
-        IrLoopStatement outer = While(Less(Read(i), Read(n)), Assign(sum, Add(Read(sum), Call(callee.Id, U32(1)))), Assign(i, Add(Read(i), U32(1))));
-        root.Define(Block(Assign(i, U32(0)), Assign(sum, U32(0)), outer, Return(Read(sum))));
-        IrProgram program = builder.Build();
-        Certificate countdownCertificate = new Certificate((context, a, b) => context.MkAnd(EqualState(context, a, b, 3),
-                context.MkEq(context.MkBVAdd(context.MkZeroExt(1, (BitVecExpr)a[0]), context.MkZeroExt(1, (BitVecExpr)a[1])), context.MkZeroExt(1, (BitVecExpr)a[2]))),
-            (_, a, _) => a[0], (context, a, b) => context.MkAnd(EqualState(context, a, b, 3), context.MkEq(a[0], context.MkBV(0, 32)), context.MkEq(a[1], a[2])));
-
-        Certificate callerCertificate = new Certificate((context, a, b) => context.MkAnd(EqualState(context, a, b, 3),
-                context.MkBVULE((BitVecExpr)a[1], (BitVecExpr)a[0]), context.MkEq(a[2], a[1])),
-            (context, a, _) => Remaining(context, a, 0, 1));
-
-        LoopPair[] pairs = [new LoopPair(outer, outer, callerCertificate), new LoopPair(countdown, countdown, countdownCertificate)];
-        Result missing = IrSmtVerifier.CheckInductiveEquivalent(program.Resolve(root.Id), program.Resolve(root.Id), new Plan(pairs), program, program);
-        Assert.Equal(ProofStatus.Inconclusive, missing.Status);
-        Assert.Contains("invariant preservation", missing.Diagnostic, StringComparison.Ordinal);
-        Plan wrong = new Plan(pairs, [new CallCertificate(callee.Id, (context, arguments, value) => context.MkEq(value, context.MkBVAdd((BitVecExpr)arguments[0], context.MkBV(1, 32))))]);
-        Result invalid = IrSmtVerifier.CheckInductiveEquivalent(program.Resolve(root.Id), program.Resolve(root.Id), wrong, program, program);
-        Assert.Equal(ProofStatus.Inconclusive, invalid.Status);
-        Assert.Contains("callee return summary", invalid.Diagnostic, StringComparison.Ordinal);
-        Plan plan = new Plan(pairs, [new CallCertificate(callee.Id, (context, arguments, value) => context.MkEq(value, arguments[0]))]);
-        IrSmtVerifier.AssertInductiveEquivalent(program.Resolve(root.Id), program.Resolve(root.Id), plan, program, program);
-
-        foreach (uint count in new[] { 0U, 1U, 4U })
-        {
-            Assert.Equal(U32(count), new IrInterpreter(program).Invoke(root.Id, U32(count)));
-            Assert.Equal(U32(count), new IrInterpreter(program).Invoke(callee.Id, U32(count)));
-        }
-    }
-
-    [Fact]
-    public void LoopingCalleesCanCallOtherLoopingCallees()
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder leaf = builder.Function("Leaf", IrType.U32);
-        IrVariableId n = leaf.Parameter("n", IrType.U32);
-        IrVariableId i = leaf.Local("i", IrType.U32);
-        IrLoopStatement inner = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))));
-        leaf.Define(Block(Assign(i, U32(0)), inner, Return(Read(i))));
-        IrFunctionBuilder middle = builder.Function("Middle", IrType.U32);
-        IrVariableId limit = middle.Parameter("limit", IrType.U32);
-        IrVariableId j = middle.Local("i", IrType.U32);
-        IrVariableId sum = middle.Local("sum", IrType.U32);
-        IrLoopStatement outer = While(Less(Read(j), Read(limit)), Assign(sum, Add(Read(sum), Call(leaf.Id, U32(1)))), Assign(j, Add(Read(j), U32(1))));
-        middle.Define(Block(Assign(j, U32(0)), Assign(sum, U32(0)), outer, Return(Read(sum))));
-        IrFunctionBuilder root = builder.Function("Root", IrType.U32);
-        IrVariableId input = root.Parameter("input", IrType.U32);
-        root.Define(Block(Return(Call(middle.Id, Read(input)))));
-        IrProgram before = builder.Build();
-        IrProgram after = IrOptimizer.Optimize(before);
-        IrLoopStatement a = after.Resolve(leaf.Id).Body.Statements.OfType<IrLoopStatement>().Single();
-        IrLoopStatement b = after.Resolve(middle.Id).Body.Statements.OfType<IrLoopStatement>().Single();
-        Certificate middleCertificate = new Certificate((context, left, right) => context.MkAnd(EqualState(context, left, right, 3),
-                context.MkBVULE((BitVecExpr)left[1], (BitVecExpr)left[0]), context.MkEq(left[2], left[1])),
-            (context, left, _) => Remaining(context, left, 0, 1),
-            (context, left, right) => context.MkAnd(EqualState(context, left, right, 3), context.MkEq(left[1], left[0]), context.MkEq(left[2], left[0])));
-
-        Plan plan = new Plan([new LoopPair(inner, a, Counter(2, 0, 1)), new LoopPair(outer, b, middleCertificate)],
-        [
-            new CallCertificate(leaf.Id, (context, arguments, value) => context.MkEq(value, arguments[0])),
-            new CallCertificate(middle.Id, (context, arguments, value) => context.MkEq(value, arguments[0]))
-        ]);
-
-        Result proof = IrSmtVerifier.CheckInductiveEquivalent(before.Resolve(root.Id), after.Resolve(root.Id), plan, before, after);
-        Assert.Equal(ProofStatus.ProvenEquivalent, proof.Status);
-        Assert.Contains("2 certified defined callees", proof.Diagnostic, StringComparison.Ordinal);
-        Assert.Equal(U32(5), new IrInterpreter(after).Invoke(root.Id, U32(5)));
-    }
-
-    [Fact]
-    public void LoopConditionsCanCallCertifiedLoopingPredicates()
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder predicate = builder.Function("Predicate", IrType.Bool);
-        IrVariableId n = predicate.Parameter("n", IrType.U32);
-        IrVariableId position = predicate.Parameter("position", IrType.U32);
-        IrVariableId i = predicate.Local("i", IrType.U32);
-        IrLoopStatement spin = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))));
-        predicate.Define(Block(Assign(i, U32(0)), spin, Return(Less(Read(position), Read(n)))));
-        IrFunctionBuilder root = builder.Function("Root", IrType.U32);
-        IrVariableId limit = root.Parameter("limit", IrType.U32);
-        IrVariableId counter = root.Local("i", IrType.U32);
-        IrLoopStatement loop = While(Call(predicate.Id, Read(limit), Read(counter)), Assign(counter, Add(Read(counter), U32(1))));
-        root.Define(Block(Assign(counter, U32(0)), loop, Return(Read(counter))));
-        IrProgram before = builder.Build();
-        IrProgram after = IrOptimizer.Optimize(before);
-        IrLoopStatement spinAfter = after.Resolve(predicate.Id).Body.Statements.OfType<IrLoopStatement>().Single();
-        IrLoopStatement loopAfter = after.Resolve(root.Id).Body.Statements.OfType<IrLoopStatement>().Single();
-        Plan plan = new Plan([new LoopPair(spin, spinAfter, Counter(3, 0, 2)), new LoopPair(loop, loopAfter, Counter(2, 0, 1))],
-            [new CallCertificate(predicate.Id, (context, arguments, value) => context.MkEq(value, context.MkBVULT((BitVecExpr)arguments[1], (BitVecExpr)arguments[0])))]);
-
-        IrSmtVerifier.AssertInductiveEquivalent(before.Resolve(root.Id), after.Resolve(root.Id), plan, before, after);
-
-        foreach (uint count in new[] { 0U, 1U, 3U })
-            Assert.Equal(U32(count), new IrInterpreter(after).Invoke(root.Id, U32(count)));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void EffectfulCalleeInvocationsCannotBeMergedOrReordered(bool reorder)
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId next = builder.ExternalFunction("Next", new IrFunctionSignature(IrType.U32, [IrType.U32]));
-        IrFunctionBuilder callee = builder.Function("Effect", IrType.U32);
-        IrVariableId n = callee.Parameter("n", IrType.U32);
-        IrVariableId tag = callee.Parameter("tag", IrType.U32);
-        IrVariableId i = callee.Local("i", IrType.U32);
-        IrVariableId value = callee.Local("value", IrType.U32);
-        IrLoopStatement loop = While(Less(Read(i), Read(n)), Assign(value, Call(next, Read(tag))), Assign(i, Add(Read(i), U32(1))));
-        callee.Define(Block(Assign(i, U32(0)), Assign(value, Read(tag)), loop, Return(Read(value))));
-        IrFunctionBuilder root = builder.Function("Root", IrType.U32);
-        IrVariableId saved = root.Local("saved", IrType.U32);
-        IrExpression first = Call(callee.Id, U32(1), U32(11));
-        IrExpression second = Call(callee.Id, U32(1), U32(reorder ? 22U : 11U));
-        root.Define(Block(Return(reorder ? Add(first, second) : Xor(first, second))));
-        IrProgram before = builder.Build();
-        IrBlock changed = reorder ? Block(Return(Add(second, first))) : Block(Assign(saved, first), Return(Xor(Read(saved), Read(saved))));
-        IrProgram after = WithBody(before, root.Id, changed);
-        Plan plan = new Plan([new LoopPair(loop, loop, Counter(4, 0, 2))]);
-        IrSmtVerifier.AssertInductiveEquivalent(before.Resolve(root.Id), before.Resolve(root.Id), plan, before, before);
-        Result proof = IrSmtVerifier.CheckInductiveEquivalent(before.Resolve(root.Id), after.Resolve(root.Id), plan, before, after);
-        Assert.Equal(ProofStatus.Inconclusive, proof.Status);
-        Assert.Contains("function exit", proof.Diagnostic, StringComparison.Ordinal);
-
-        foreach (IrProgram program in new[] { before, after })
-        {
-            uint count = 0;
-            IrSmtVerifier.AssertMatchesInterpreter(program, root.Id, [], 1, (_, _) => U32(count++));
-        }
-    }
-
-    [Fact]
     public void ArgumentTrapsSuppressLaterArgumentsAndUnreachableInfiniteCallees()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
@@ -347,6 +202,151 @@ public sealed class IrOptimizerCalleeSmtTests
 
         foreach (ulong pattern in new[] { 0UL, 0x8000000000000000UL, 0x7FF0123456789ABCUL, 0xFFF8123456789ABCUL })
             Assert.Equal(new IrU64Literal(pattern), new IrInterpreter(after).Invoke(root.Id, U32(3), new IrU64Literal(pattern)));
+    }
+
+    [Fact]
+    public void CallerRanksUseProvedReturnPredicatesAndOriginalCalleeArguments()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionBuilder callee = builder.Function("CountDown", IrType.U32);
+        IrVariableId remaining = callee.Parameter("remaining", IrType.U32);
+        IrVariableId result = callee.Local("result", IrType.U32);
+        IrVariableId saved = callee.Local("saved", IrType.U32);
+        IrLoopStatement countdown = While(Greater(Read(remaining), U32(0)), Assign(remaining, Subtract(Read(remaining), U32(1))), Assign(result, Add(Read(result), U32(1))));
+        callee.Define(Block(Assign(saved, Read(remaining)), Assign(result, U32(0)), countdown, Return(Read(result))));
+        IrFunctionBuilder root = builder.Function("Caller", IrType.U32);
+        IrVariableId n = root.Parameter("n", IrType.U32);
+        IrVariableId i = root.Local("i", IrType.U32);
+        IrVariableId sum = root.Local("sum", IrType.U32);
+        IrLoopStatement outer = While(Less(Read(i), Read(n)), Assign(sum, Add(Read(sum), Call(callee.Id, U32(1)))), Assign(i, Add(Read(i), U32(1))));
+        root.Define(Block(Assign(i, U32(0)), Assign(sum, U32(0)), outer, Return(Read(sum))));
+        IrProgram program = builder.Build();
+        Certificate countdownCertificate = new Certificate((context, a, b) => context.MkAnd(EqualState(context, a, b, 3),
+                context.MkEq(context.MkBVAdd(context.MkZeroExt(1, (BitVecExpr)a[0]), context.MkZeroExt(1, (BitVecExpr)a[1])), context.MkZeroExt(1, (BitVecExpr)a[2]))),
+            (_, a, _) => a[0], (context, a, b) => context.MkAnd(EqualState(context, a, b, 3), context.MkEq(a[0], context.MkBV(0, 32)), context.MkEq(a[1], a[2])));
+
+        Certificate callerCertificate = new Certificate((context, a, b) => context.MkAnd(EqualState(context, a, b, 3),
+                context.MkBVULE((BitVecExpr)a[1], (BitVecExpr)a[0]), context.MkEq(a[2], a[1])),
+            (context, a, _) => Remaining(context, a, 0, 1));
+
+        LoopPair[] pairs = [new LoopPair(outer, outer, callerCertificate), new LoopPair(countdown, countdown, countdownCertificate)];
+        Result missing = IrSmtVerifier.CheckInductiveEquivalent(program.Resolve(root.Id), program.Resolve(root.Id), new Plan(pairs), program, program);
+        Assert.Equal(ProofStatus.Inconclusive, missing.Status);
+        Assert.Contains("invariant preservation", missing.Diagnostic, StringComparison.Ordinal);
+        Plan wrong = new Plan(pairs, [new CallCertificate(callee.Id, (context, arguments, value) => context.MkEq(value, context.MkBVAdd((BitVecExpr)arguments[0], context.MkBV(1, 32))))]);
+        Result invalid = IrSmtVerifier.CheckInductiveEquivalent(program.Resolve(root.Id), program.Resolve(root.Id), wrong, program, program);
+        Assert.Equal(ProofStatus.Inconclusive, invalid.Status);
+        Assert.Contains("callee return summary", invalid.Diagnostic, StringComparison.Ordinal);
+        Plan plan = new Plan(pairs, [new CallCertificate(callee.Id, (context, arguments, value) => context.MkEq(value, arguments[0]))]);
+        IrSmtVerifier.AssertInductiveEquivalent(program.Resolve(root.Id), program.Resolve(root.Id), plan, program, program);
+
+        foreach (uint count in new[] { 0U, 1U, 4U })
+        {
+            Assert.Equal(U32(count), new IrInterpreter(program).Invoke(root.Id, U32(count)));
+            Assert.Equal(U32(count), new IrInterpreter(program).Invoke(callee.Id, U32(count)));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EffectfulCalleeInvocationsCannotBeMergedOrReordered(bool reorder)
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId next = builder.ExternalFunction("Next", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        IrFunctionBuilder callee = builder.Function("Effect", IrType.U32);
+        IrVariableId n = callee.Parameter("n", IrType.U32);
+        IrVariableId tag = callee.Parameter("tag", IrType.U32);
+        IrVariableId i = callee.Local("i", IrType.U32);
+        IrVariableId value = callee.Local("value", IrType.U32);
+        IrLoopStatement loop = While(Less(Read(i), Read(n)), Assign(value, Call(next, Read(tag))), Assign(i, Add(Read(i), U32(1))));
+        callee.Define(Block(Assign(i, U32(0)), Assign(value, Read(tag)), loop, Return(Read(value))));
+        IrFunctionBuilder root = builder.Function("Root", IrType.U32);
+        IrVariableId saved = root.Local("saved", IrType.U32);
+        IrExpression first = Call(callee.Id, U32(1), U32(11));
+        IrExpression second = Call(callee.Id, U32(1), U32(reorder ? 22U : 11U));
+        root.Define(Block(Return(reorder ? Add(first, second) : Xor(first, second))));
+        IrProgram before = builder.Build();
+        IrBlock changed = reorder ? Block(Return(Add(second, first))) : Block(Assign(saved, first), Return(Xor(Read(saved), Read(saved))));
+        IrProgram after = WithBody(before, root.Id, changed);
+        Plan plan = new Plan([new LoopPair(loop, loop, Counter(4, 0, 2))]);
+        IrSmtVerifier.AssertInductiveEquivalent(before.Resolve(root.Id), before.Resolve(root.Id), plan, before, before);
+        Result proof = IrSmtVerifier.CheckInductiveEquivalent(before.Resolve(root.Id), after.Resolve(root.Id), plan, before, after);
+        Assert.Equal(ProofStatus.Inconclusive, proof.Status);
+        Assert.Contains("function exit", proof.Diagnostic, StringComparison.Ordinal);
+
+        foreach (IrProgram program in new[] { before, after })
+        {
+            uint count = 0;
+            IrSmtVerifier.AssertMatchesInterpreter(program, root.Id, [], 1, (_, _) => U32(count++));
+        }
+    }
+
+    [Fact]
+    public void LoopConditionsCanCallCertifiedLoopingPredicates()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionBuilder predicate = builder.Function("Predicate", IrType.Bool);
+        IrVariableId n = predicate.Parameter("n", IrType.U32);
+        IrVariableId position = predicate.Parameter("position", IrType.U32);
+        IrVariableId i = predicate.Local("i", IrType.U32);
+        IrLoopStatement spin = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))));
+        predicate.Define(Block(Assign(i, U32(0)), spin, Return(Less(Read(position), Read(n)))));
+        IrFunctionBuilder root = builder.Function("Root", IrType.U32);
+        IrVariableId limit = root.Parameter("limit", IrType.U32);
+        IrVariableId counter = root.Local("i", IrType.U32);
+        IrLoopStatement loop = While(Call(predicate.Id, Read(limit), Read(counter)), Assign(counter, Add(Read(counter), U32(1))));
+        root.Define(Block(Assign(counter, U32(0)), loop, Return(Read(counter))));
+        IrProgram before = builder.Build();
+        IrProgram after = IrOptimizer.Optimize(before);
+        IrLoopStatement spinAfter = after.Resolve(predicate.Id).Body.Statements.OfType<IrLoopStatement>().Single();
+        IrLoopStatement loopAfter = after.Resolve(root.Id).Body.Statements.OfType<IrLoopStatement>().Single();
+        Plan plan = new Plan([new LoopPair(spin, spinAfter, Counter(3, 0, 2)), new LoopPair(loop, loopAfter, Counter(2, 0, 1))],
+            [new CallCertificate(predicate.Id, (context, arguments, value) => context.MkEq(value, context.MkBVULT((BitVecExpr)arguments[1], (BitVecExpr)arguments[0])))]);
+
+        IrSmtVerifier.AssertInductiveEquivalent(before.Resolve(root.Id), after.Resolve(root.Id), plan, before, after);
+
+        foreach (uint count in new[] { 0U, 1U, 3U })
+            Assert.Equal(U32(count), new IrInterpreter(after).Invoke(root.Id, U32(count)));
+    }
+
+    [Fact]
+    public void LoopingCalleesCanCallOtherLoopingCallees()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionBuilder leaf = builder.Function("Leaf", IrType.U32);
+        IrVariableId n = leaf.Parameter("n", IrType.U32);
+        IrVariableId i = leaf.Local("i", IrType.U32);
+        IrLoopStatement inner = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))));
+        leaf.Define(Block(Assign(i, U32(0)), inner, Return(Read(i))));
+        IrFunctionBuilder middle = builder.Function("Middle", IrType.U32);
+        IrVariableId limit = middle.Parameter("limit", IrType.U32);
+        IrVariableId j = middle.Local("i", IrType.U32);
+        IrVariableId sum = middle.Local("sum", IrType.U32);
+        IrLoopStatement outer = While(Less(Read(j), Read(limit)), Assign(sum, Add(Read(sum), Call(leaf.Id, U32(1)))), Assign(j, Add(Read(j), U32(1))));
+        middle.Define(Block(Assign(j, U32(0)), Assign(sum, U32(0)), outer, Return(Read(sum))));
+        IrFunctionBuilder root = builder.Function("Root", IrType.U32);
+        IrVariableId input = root.Parameter("input", IrType.U32);
+        root.Define(Block(Return(Call(middle.Id, Read(input)))));
+        IrProgram before = builder.Build();
+        IrProgram after = IrOptimizer.Optimize(before);
+        IrLoopStatement a = after.Resolve(leaf.Id).Body.Statements.OfType<IrLoopStatement>().Single();
+        IrLoopStatement b = after.Resolve(middle.Id).Body.Statements.OfType<IrLoopStatement>().Single();
+        Certificate middleCertificate = new Certificate((context, left, right) => context.MkAnd(EqualState(context, left, right, 3),
+                context.MkBVULE((BitVecExpr)left[1], (BitVecExpr)left[0]), context.MkEq(left[2], left[1])),
+            (context, left, _) => Remaining(context, left, 0, 1),
+            (context, left, right) => context.MkAnd(EqualState(context, left, right, 3), context.MkEq(left[1], left[0]), context.MkEq(left[2], left[0])));
+
+        Plan plan = new Plan([new LoopPair(inner, a, Counter(2, 0, 1)), new LoopPair(outer, b, middleCertificate)],
+        [
+            new CallCertificate(leaf.Id, (context, arguments, value) => context.MkEq(value, arguments[0])),
+            new CallCertificate(middle.Id, (context, arguments, value) => context.MkEq(value, arguments[0]))
+        ]);
+
+        Result proof = IrSmtVerifier.CheckInductiveEquivalent(before.Resolve(root.Id), after.Resolve(root.Id), plan, before, after);
+        Assert.Equal(ProofStatus.ProvenEquivalent, proof.Status);
+        Assert.Contains("2 certified defined callees", proof.Diagnostic, StringComparison.Ordinal);
+        Assert.Equal(U32(5), new IrInterpreter(after).Invoke(root.Id, U32(5)));
     }
 
     private static Certificate Counter(int count, int limit, int index) => new Certificate((context, a, b) =>

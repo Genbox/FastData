@@ -33,22 +33,24 @@ public class IrValidationTests
         () => new IrConversionExpression(IrType.U16, ConversionKind.Numeric, new IrCharLiteral(IrCharacterKind.Ascii, 0x61))
     };
 
-    [Theory]
-    [MemberData(nameof(InvalidOperations))]
-    public void OperandTypeRulesRejectInvalidOperations(Func<IrExpression> construct) => Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => construct()).Code);
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Utf8ProgramsRejectUnpairedSurrogatesInLiterals(bool nested)
+    [Fact]
+    public void AggregateEqualityRequiresANullOperand()
     {
-        IrLiteral text = new IrStringLiteral("\uD800");
-        IrProgramBuilder builder = new IrProgramBuilder(IrTextEncoding.Utf8);
-        IrRecordId record = builder.DeclareRecord("Entry");
-        builder.AddField(record, "text", IrType.String);
-        IrLiteral value = nested ? new IrRecordLiteral(record, [text]) : text;
-        builder.AddData("text", value);
-        Assert.Equal(IrDiagnosticCode.InvalidProgram, Assert.Throws<IrValidationException>(() => builder.Build()).Code);
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrType type = IrType.ArrayOf(IrType.I32);
+        IrFunctionBuilder function = builder.Function("Compare", IrType.Bool);
+        IrVariableId left = function.Parameter("left", type);
+        IrVariableId right = function.Parameter("right", type);
+        Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => Equal(Read(left), Read(right))).Code);
+    }
+
+    [Fact]
+    public void CallArgumentsMustMatchTheSignature()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId external = builder.ExternalFunction("test.value", new IrFunctionSignature(IrType.I32, [IrType.I32]));
+        builder.Function("Caller", IrType.I32).Define(Block(new IrReturnStatement(Call(external, Constant("wrong")))));
+        Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => builder.Build()).Code);
     }
 
     [Fact]
@@ -73,13 +75,12 @@ public class IrValidationTests
     }
 
     [Fact]
-    public void UnreachableCodeStillRequiresValidBindingsTypesAndBreakPlacement()
+    public void LoopExitsIntersectAssignmentsWithoutLeakingNestedOrUnreachableWrites()
     {
-        Check(Return(true), ReturnValue());
-        Assert.Equal(IrDiagnosticCode.TypeMismatch, Reject(Return(true), new IrReturnStatement(Constant(7))));
-        Assert.Equal(IrDiagnosticCode.MissingDeclaration, Reject(Return(true), new IrReturnStatement(new IrVariableExpression(new IrVariableId(2, IrType.Bool)))));
-        Assert.Equal(IrDiagnosticCode.MissingDeclaration, Reject(While(Constant(true)), new IrReturnStatement(new IrFunctionCallExpression(new IrFunctionId(1, IrType.Bool), []))));
-        Assert.Equal(IrDiagnosticCode.InvalidProgram, Reject(Return(true), new IrBreakStatement()));
+        Check(While(Constant(true), If(Read(_condition), Assign(7), new IrBreakStatement()), While(Constant(true), new IrBreakStatement()), Assign(8), new IrBreakStatement()), ReturnValue());
+        Assert.Equal(IrDiagnosticCode.UnassignedVariable, Reject(While(Constant(true), If(Read(_condition), new IrBreakStatement()), Assign(7), new IrBreakStatement()), ReturnValue()));
+        Assert.Equal(IrDiagnosticCode.UnassignedVariable, Reject(While(Constant(true), If(Read(_condition), Assign(7), new IrBreakStatement()), new IrBreakStatement()), ReturnValue()));
+        Assert.Equal(IrDiagnosticCode.UnassignedVariable, Reject(While(Constant(true), new IrBreakStatement(), Assign(7)), ReturnValue()));
     }
 
     [Fact]
@@ -90,33 +91,32 @@ public class IrValidationTests
         Assert.Equal(IrDiagnosticCode.UnassignedVariable, Reject(If(Read(_condition), Assign(7), Return(false)), ReturnValue()));
     }
 
-    [Fact]
-    public void LoopExitsIntersectAssignmentsWithoutLeakingNestedOrUnreachableWrites()
-    {
-        Check(While(Constant(true), If(Read(_condition), Assign(7), new IrBreakStatement()), While(Constant(true), new IrBreakStatement()), Assign(8), new IrBreakStatement()), ReturnValue());
-        Assert.Equal(IrDiagnosticCode.UnassignedVariable, Reject(While(Constant(true), If(Read(_condition), new IrBreakStatement()), Assign(7), new IrBreakStatement()), ReturnValue()));
-        Assert.Equal(IrDiagnosticCode.UnassignedVariable, Reject(While(Constant(true), If(Read(_condition), Assign(7), new IrBreakStatement()), new IrBreakStatement()), ReturnValue()));
-        Assert.Equal(IrDiagnosticCode.UnassignedVariable, Reject(While(Constant(true), new IrBreakStatement(), Assign(7)), ReturnValue()));
-    }
+    [Theory]
+    [MemberData(nameof(InvalidOperations))]
+    public void OperandTypeRulesRejectInvalidOperations(Func<IrExpression> construct) => Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => construct()).Code);
 
     [Fact]
-    public void AggregateEqualityRequiresANullOperand()
+    public void UnreachableCodeStillRequiresValidBindingsTypesAndBreakPlacement()
     {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrType type = IrType.ArrayOf(IrType.I32);
-        IrFunctionBuilder function = builder.Function("Compare", IrType.Bool);
-        IrVariableId left = function.Parameter("left", type);
-        IrVariableId right = function.Parameter("right", type);
-        Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => Equal(Read(left), Read(right))).Code);
+        Check(Return(true), ReturnValue());
+        Assert.Equal(IrDiagnosticCode.TypeMismatch, Reject(Return(true), new IrReturnStatement(Constant(7))));
+        Assert.Equal(IrDiagnosticCode.MissingDeclaration, Reject(Return(true), new IrReturnStatement(new IrVariableExpression(new IrVariableId(2, IrType.Bool)))));
+        Assert.Equal(IrDiagnosticCode.MissingDeclaration, Reject(While(Constant(true)), new IrReturnStatement(new IrFunctionCallExpression(new IrFunctionId(1, IrType.Bool), []))));
+        Assert.Equal(IrDiagnosticCode.InvalidProgram, Reject(Return(true), new IrBreakStatement()));
     }
 
-    [Fact]
-    public void CallArgumentsMustMatchTheSignature()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Utf8ProgramsRejectUnpairedSurrogatesInLiterals(bool nested)
     {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId external = builder.ExternalFunction("test.value", new IrFunctionSignature(IrType.I32, [IrType.I32]));
-        builder.Function("Caller", IrType.I32).Define(Block(new IrReturnStatement(Call(external, Constant("wrong")))));
-        Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => builder.Build()).Code);
+        IrLiteral text = new IrStringLiteral("\uD800");
+        IrProgramBuilder builder = new IrProgramBuilder(IrTextEncoding.Utf8);
+        IrRecordId record = builder.DeclareRecord("Entry");
+        builder.AddField(record, "text", IrType.String);
+        IrLiteral value = nested ? new IrRecordLiteral(record, [text]) : text;
+        builder.AddData("text", value);
+        Assert.Equal(IrDiagnosticCode.InvalidProgram, Assert.Throws<IrValidationException>(() => builder.Build()).Code);
     }
 
     private static IrReturnStatement Return(bool value) => new IrReturnStatement(Constant(value));

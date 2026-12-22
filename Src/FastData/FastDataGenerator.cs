@@ -294,6 +294,7 @@ public static partial class FastDataGenerator
             while (true)
             {
                 token.ThrowIfCancellationRequested();
+
                 // Hash metadata must only describe the hash used by the structure that is finally selected.
                 cacheHashInfo = null;
                 cacheHashExits = [];

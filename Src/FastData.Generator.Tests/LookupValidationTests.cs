@@ -14,6 +14,13 @@ namespace Genbox.FastData.Generator.Tests;
 public class LookupValidationTests
 {
     [Fact]
+    public void BuiltinSymbolsMustUseTheirCatalogSignature()
+    {
+        IrExternalFunction wrong = new IrExternalFunction(IrBuiltins.GetSymbol(IrBuiltinOperation.TextLength), new IrFunctionSignature(IrType.Bool, [IrType.String]));
+        Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => IrBuiltins.Validate(new IrProgram([wrong]))).Code);
+    }
+
+    [Fact]
     public void FoldFunctionsMustMapCodeUnitsToCodeUnits()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8, x =>
@@ -26,27 +33,6 @@ public class LookupValidationTests
 
         IrBlock body = Block(Return(Constant(-1)));
         Assert.Equal(IrDiagnosticCode.InvalidContract, Assert.Throws<IrValidationException>(() => builder.Build(body)).Code);
-    }
-
-    [Fact]
-    public void ValueFieldsMustBelongToTheStoredRecord()
-    {
-        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
-        IrRecordId stored = builder.Program.DeclareRecord("Stored");
-        builder.Program.AddField(stored, "value", IrType.I32);
-        IrRecordId other = builder.Program.DeclareRecord("Other");
-        IrFieldId field = builder.Program.AddField(other, "value", IrType.I32);
-        IrDataId values = builder.Program.AddData("values", new IrArrayLiteral(IrType.Record(stored), [new IrRecordLiteral(stored, [Constant(42)])]));
-        builder.Values = new LookupValues(values, field);
-        IrBlock body = Block(Return(Constant(0)));
-        Assert.Equal(IrDiagnosticCode.InvalidContract, Assert.Throws<IrValidationException>(() => builder.Build(body)).Code);
-    }
-
-    [Fact]
-    public void BuiltinSymbolsMustUseTheirCatalogSignature()
-    {
-        IrExternalFunction wrong = new IrExternalFunction(IrBuiltins.GetSymbol(IrBuiltinOperation.TextLength), new IrFunctionSignature(IrType.Bool, [IrType.String]));
-        Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => IrBuiltins.Validate(new IrProgram([wrong]))).Code);
     }
 
     [Fact]
@@ -68,5 +54,19 @@ public class LookupValidationTests
         element.Define(Block(Return(Constant(0))));
         builder.Enumeration = new LookupEnumeration(next.Id, element.Id, element.Id);
         Assert.Equal(IrDiagnosticCode.InvalidContract, Assert.Throws<IrValidationException>(() => builder.Build(Block(Return(Constant(-1))))).Code);
+    }
+
+    [Fact]
+    public void ValueFieldsMustBelongToTheStoredRecord()
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
+        IrRecordId stored = builder.Program.DeclareRecord("Stored");
+        builder.Program.AddField(stored, "value", IrType.I32);
+        IrRecordId other = builder.Program.DeclareRecord("Other");
+        IrFieldId field = builder.Program.AddField(other, "value", IrType.I32);
+        IrDataId values = builder.Program.AddData("values", new IrArrayLiteral(IrType.Record(stored), [new IrRecordLiteral(stored, [Constant(42)])]));
+        builder.Values = new LookupValues(values, field);
+        IrBlock body = Block(Return(Constant(0)));
+        Assert.Equal(IrDiagnosticCode.InvalidContract, Assert.Throws<IrValidationException>(() => builder.Build(body)).Code);
     }
 }

@@ -39,8 +39,7 @@ function Write-Sections([string]$Name, [object[]]$Sections) {
                 $first = $false
             }
         }
-    }
-    finally {
+    } finally {
         $writer.Dispose()
     }
 

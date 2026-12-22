@@ -64,7 +64,7 @@ internal static class StringEarlyExits
             if (config.IsEarlyExitEnabled(typeof(LengthBitmapEarlyExit)) && ranges.Ranges.Count > 1)
             {
                 LengthBitmapEarlyExit bitmap = new LengthBitmapEarlyExit(BuildLengthBitmap(ranges));
-                long span = (long)max - min + 1;
+                long span = ((long)max - min) + 1;
                 long rejected = bitmap.GetRejectedCount(min, span);
                 float density = (float)(span - rejected) / span;
                 if (rejected > 0 && config.CheckDensityLimits(typeof(LengthBitmapEarlyExit), density))
@@ -223,7 +223,7 @@ internal static class StringEarlyExits
     {
         int minLength = props.LengthData.LengthRanges.Min;
         int maxLength = props.LengthData.LengthRanges.Max;
-        long lengthSpan = (long)maxLength - minLength + 1;
+        long lengthSpan = ((long)maxLength - minLength) + 1;
         double firstSpan = GetAsciiSpan(props.CharacterData.FirstCharMap);
         double lastSpan = GetAsciiSpan(props.CharacterData.LastCharMap);
 
@@ -240,7 +240,7 @@ internal static class StringEarlyExits
     {
         int minLength = props.LengthData.LengthRanges.Min;
         int maxLength = props.LengthData.LengthRanges.Max;
-        long lengthSpan = (long)maxLength - minLength + 1;
+        long lengthSpan = ((long)maxLength - minLength) + 1;
         double firstSpan = GetAsciiSpan(props.CharacterData.FirstCharMap);
         double lastSpan = GetAsciiSpan(props.CharacterData.LastCharMap);
 

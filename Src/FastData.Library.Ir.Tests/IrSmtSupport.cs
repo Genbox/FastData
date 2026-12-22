@@ -1,6 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Collections.Generic;
-using System.Linq;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -13,10 +11,13 @@ internal sealed class IrSmtSupport(IrProgram? program)
 {
     private readonly Dictionary<IrType, byte> _types = new Dictionary<IrType, byte>(ReferenceEqualityComparer.Instance);
 
+    private bool AllowExternalCalls { get; set; }
+
     internal bool Type(IrType root)
     {
         Stack<(IrType Type, bool Exit)> pending = new Stack<(IrType, bool)>();
         pending.Push((root, false));
+
         while (pending.TryPop(out (IrType Type, bool Exit) item))
         {
             if (item.Exit)
@@ -36,6 +37,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
             IrType current = item.Type;
             _types.Add(current, 1);
             pending.Push((current, true));
+
             if (current.Kind == IrTypeKind.Array)
                 pending.Push((current.ElementType!, false));
             else if (current.Kind == IrTypeKind.Record)
@@ -49,6 +51,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
             else if (current != IrType.Bool && !current.IsIntegral && !current.IsFloatingPoint && current.Kind != IrTypeKind.Char && current != IrType.String)
                 return false;
         }
+
         return true;
     }
 
@@ -58,6 +61,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
     {
         HashSet<IrExpression> visited = new HashSet<IrExpression>(ReferenceEqualityComparer.Instance);
         Stack<IrExpression> pending = new Stack<IrExpression>(roots);
+
         while (pending.TryPop(out IrExpression? expression))
         {
             if (!visited.Add(expression))
@@ -71,6 +75,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
 
                     foreach (IrLiteral field in record.Fields)
                         pending.Push(field);
+
                     break;
                 case IrArrayLiteralBase array:
                     if (!Type(array.Type))
@@ -78,10 +83,12 @@ internal sealed class IrSmtSupport(IrProgram? program)
 
                     for (int i = 0; i < array.Count; i++)
                         pending.Push(array.ElementAt(i));
+
                     break;
                 case IrVariableExpression or IrLiteral:
                     if (!Type(expression.Type))
                         return false;
+
                     break;
                 case IrDataExpression data:
                     if (program == null)
@@ -115,6 +122,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
                         return false;
 
                     IrCallable callable = program.ResolveCallable(call.FunctionId);
+
                     if (callable is IrFunction function)
                         callees.Add(function);
                     else if (!AllowExternalCalls || !Type(callable.Signature.ReturnType))
@@ -130,15 +138,15 @@ internal sealed class IrSmtSupport(IrProgram? program)
 
                     foreach (IrExpression argument in call.Arguments)
                         pending.Push(argument);
+
                     break;
                 default:
                     return false;
             }
         }
+
         return true;
     }
-
-    private bool AllowExternalCalls { get; set; }
 
     [SuppressMessage("Usage", "SS004:ElementaryMethodsOfTypeInCollectionNotOverridden", Justification = "Graph discovery and cycle detection track function and block identity with explicit reference comparers.")]
     internal bool Function(IrFunction root, bool allowLoops, bool allowExternalCalls, bool allowRecursiveCalls)
@@ -147,6 +155,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
         Dictionary<IrFunction, List<IrFunction>> graph = new Dictionary<IrFunction, List<IrFunction>>(ReferenceEqualityComparer.Instance);
         Stack<IrFunction> pending = new Stack<IrFunction>();
         pending.Push(root);
+
         while (pending.TryPop(out IrFunction? function))
         {
             if (graph.ContainsKey(function))
@@ -165,6 +174,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
             HashSet<IrBlock> visited = new HashSet<IrBlock>(ReferenceEqualityComparer.Instance);
             Stack<IrBlock> blocks = new Stack<IrBlock>();
             blocks.Push(function.Body);
+
             while (blocks.TryPop(out IrBlock? block))
             {
                 if (!visited.Add(block))
@@ -174,20 +184,27 @@ internal sealed class IrSmtSupport(IrProgram? program)
                 {
                     switch (statement)
                     {
-                        case IrAssignmentStatement assignment: roots.Add(assignment.Value); break;
-                        case IrReturnStatement returned: roots.Add(returned.Value); break;
+                        case IrAssignmentStatement assignment:
+                            roots.Add(assignment.Value);
+                            break;
+                        case IrReturnStatement returned:
+                            roots.Add(returned.Value);
+                            break;
                         case IrIfStatement branch:
                             roots.Add(branch.Condition);
                             blocks.Push(branch.IfTrue);
                             if (branch.IfFalse != null)
                                 blocks.Push(branch.IfFalse);
+
                             break;
                         case IrLoopStatement loop when allowLoops:
                             roots.Add(loop.Condition);
                             blocks.Push(loop.Body);
                             break;
-                        case IrBreakStatement or IrContinueStatement when allowLoops: break;
-                        default: return false;
+                        case IrBreakStatement or IrContinueStatement when allowLoops:
+                            break;
+                        default:
+                            return false;
                     }
                 }
             }
@@ -207,6 +224,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
         Dictionary<IrFunction, byte> states = new Dictionary<IrFunction, byte>(ReferenceEqualityComparer.Instance);
         Stack<(IrFunction Function, bool Exit)> visits = new Stack<(IrFunction, bool)>();
         visits.Push((root, false));
+
         while (visits.TryPop(out (IrFunction Function, bool Exit) item))
         {
             if (item.Exit)
@@ -228,6 +246,7 @@ internal sealed class IrSmtSupport(IrProgram? program)
             foreach (IrFunction callee in graph[item.Function])
                 visits.Push((callee, false));
         }
+
         return true;
     }
 }

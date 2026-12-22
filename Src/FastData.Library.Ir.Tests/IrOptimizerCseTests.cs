@@ -12,6 +12,43 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerCseTests
 {
     [Fact]
+    public async Task BalancingRetainsShortCircuitReadOrder()
+    {
+        // Before: enabled && read(0) && ... && read(6), left-deep.
+        // After: a balanced chain with the same guard and read order.
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId read = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.Bool, [IrType.I32]));
+        IrFunctionBuilder function = builder.Function("All", IrType.Bool);
+        IrVariableId guard = function.Parameter("enabled", IrType.Bool);
+        IrExpression expression = Read(guard);
+
+        for (int i = 0; i < 7; i++)
+            expression = AndAlso(expression, Call(read, I32(i)));
+
+        function.Define(Block(Return(expression)));
+        IrProgram original = builder.Build();
+        IrProgram optimized = IrOptimizer.Optimize(original);
+        Check(false, 0);
+        Check(true, 3);
+
+        await VerifyProgramAsync(original, optimized);
+
+        void Check(bool enabled, int expectedCalls)
+        {
+            List<int> calls = new List<int>();
+            IrInterpreter interpreter = new IrInterpreter(optimized, (_, arguments) =>
+            {
+                int index = Assert.IsType<IrI32Literal>(arguments[0]).Value;
+                calls.Add(index);
+                return Bool(index < 2);
+            });
+
+            Assert.Equal(Bool(false), interpreter.Invoke(function.Id, Bool(enabled)));
+            Assert.Equal(Enumerable.Range(0, expectedCalls), calls);
+        }
+    }
+
+    [Fact]
     public async Task CseMaterializesStructurallyEqualPureCallsOnce()
     {
         // Before: (read() + 2) * (read() + 2)
@@ -35,24 +72,6 @@ public sealed class IrOptimizerCseTests
         Assert.Equal(1, calls);
         Assert.Single(optimized.Resolve(function.Id).Locals);
         await VerifyProgramAsync(original, optimized, options: options);
-    }
-
-    [Fact]
-    public async Task UnknownCallsKeepTheirIndependentEffects()
-    {
-        // Before: next() + next(), with unknown call effects
-        // After: retain both calls and their independent results.
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId next = builder.ExternalFunction("Next", new IrFunctionSignature(IrType.U64, []));
-        IrFunctionBuilder function = builder.Function("Sum", IrType.U64);
-        function.Define(Block(Return(Add(Call(next), Call(next)))));
-        int calls = 0;
-        IrProgram original = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(original);
-        IrInterpreter interpreter = new IrInterpreter(optimized, (_, _) => U64((ulong)++calls));
-        Assert.Equal(U64(3), interpreter.Invoke(function.Id));
-        Assert.Equal(2, calls);
-        await VerifyProgramAsync(original, optimized);
     }
 
     [Fact]
@@ -112,39 +131,20 @@ public sealed class IrOptimizerCseTests
     }
 
     [Fact]
-    public async Task BalancingRetainsShortCircuitReadOrder()
+    public async Task UnknownCallsKeepTheirIndependentEffects()
     {
-        // Before: enabled && read(0) && ... && read(6), left-deep.
-        // After: a balanced chain with the same guard and read order.
+        // Before: next() + next(), with unknown call effects
+        // After: retain both calls and their independent results.
         IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId read = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.Bool, [IrType.I32]));
-        IrFunctionBuilder function = builder.Function("All", IrType.Bool);
-        IrVariableId guard = function.Parameter("enabled", IrType.Bool);
-        IrExpression expression = Read(guard);
-
-        for (int i = 0; i < 7; i++)
-            expression = AndAlso(expression, Call(read, I32(i)));
-
-        function.Define(Block(Return(expression)));
+        IrFunctionId next = builder.ExternalFunction("Next", new IrFunctionSignature(IrType.U64, []));
+        IrFunctionBuilder function = builder.Function("Sum", IrType.U64);
+        function.Define(Block(Return(Add(Call(next), Call(next)))));
+        int calls = 0;
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
-        Check(false, 0);
-        Check(true, 3);
-
+        IrInterpreter interpreter = new IrInterpreter(optimized, (_, _) => U64((ulong)++calls));
+        Assert.Equal(U64(3), interpreter.Invoke(function.Id));
+        Assert.Equal(2, calls);
         await VerifyProgramAsync(original, optimized);
-
-        void Check(bool enabled, int expectedCalls)
-        {
-            List<int> calls = new List<int>();
-            IrInterpreter interpreter = new IrInterpreter(optimized, (_, arguments) =>
-            {
-                int index = Assert.IsType<IrI32Literal>(arguments[0]).Value;
-                calls.Add(index);
-                return Bool(index < 2);
-            });
-
-            Assert.Equal(Bool(false), interpreter.Invoke(function.Id, Bool(enabled)));
-            Assert.Equal(Enumerable.Range(0, expectedCalls), calls);
-        }
     }
 }

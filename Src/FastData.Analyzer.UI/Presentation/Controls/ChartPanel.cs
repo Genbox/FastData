@@ -101,15 +101,18 @@ internal sealed class ChartPanel : TemplatedControl
 
         if (_dataList != null)
             _dataList.RemoveHandler(KeyDownEvent, OnDataListKeyDown);
+
         _dataList = e.NameScope.Find<ListBox>(PartDataList);
         if (_dataList != null)
             _dataList.AddHandler(KeyDownEvent, OnDataListKeyDown, RoutingStrategies.Tunnel);
 
         if (_chartHost != null)
             _chartHost.LayoutUpdated -= OnChartHostLayoutUpdated;
+
         _chartHost = e.NameScope.Find<ContentControl>(PartChartHost);
         if (_chartHost != null)
             _chartHost.LayoutUpdated += OnChartHostLayoutUpdated;
+
         _hoveredPoint = null;
         _chartView = null;
         _resetButton = e.NameScope.Find<Button>(PartResetButton);
@@ -187,12 +190,14 @@ internal sealed class ChartPanel : TemplatedControl
         _pointToolTip.IsVisible = true;
         if (pointChanged || !_pointToolTip.IsMeasureValid)
             _pointToolTip.Measure(Size.Infinity);
+
         Size size = _pointToolTip.DesiredSize;
 
         // Right of the pointer, or left when that would leave the chart; vertically centered and kept inside it.
         double x = position.X + ToolTipOffset;
         if (x + size.Width > _chartView.Bounds.Width)
             x = Math.Max(0.0d, position.X - ToolTipOffset - size.Width);
+
         double y = Math.Clamp(position.Y - (size.Height / 2.0d), 0.0d, Math.Max(0.0d, _chartView.Bounds.Height - size.Height));
         Canvas.SetLeft(_pointToolTip, x);
         Canvas.SetTop(_pointToolTip, y);

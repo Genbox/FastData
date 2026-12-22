@@ -14,6 +14,20 @@ namespace Genbox.FastData.Tests;
 
 public class HashMetadataTests
 {
+    [Theory]
+    [InlineData(1, false, 1)]
+    [InlineData(1L, false, 1)]
+    [InlineData(1f, false, 3)]
+    [InlineData(1f, true, 10)]
+    [InlineData(1d, false, 2)]
+    [InlineData(1d, true, 9)]
+    public void DefaultNumericHash_ProvidesFixedInstructionCount(object key, bool hasZero, int expected)
+    {
+        NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.HashTable, 1, key, key, new EarlyExitPlan([]), false, hasZero, StructureCapability.Membership);
+
+        Assert.Equal(expected, config.HashFunction!.HashInstructionCount);
+    }
+
     [Fact]
     public void ExpressionOperations_CountCalculationsInsteadOfParametersAndConstants()
     {
@@ -28,20 +42,6 @@ public class HashMetadataTests
         Assert.Equal("Length plus one", simple.Name);
         Assert.Equal(2, simple.HashInstructionCount);
         Assert.Equal(3, mixed.HashInstructionCount);
-    }
-
-    [Theory]
-    [InlineData(1, false, 1)]
-    [InlineData(1L, false, 1)]
-    [InlineData(1f, false, 3)]
-    [InlineData(1f, true, 10)]
-    [InlineData(1d, false, 2)]
-    [InlineData(1d, true, 9)]
-    public void DefaultNumericHash_ProvidesFixedInstructionCount(object key, bool hasZero, int expected)
-    {
-        NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.HashTable, 1, key, key, new EarlyExitPlan([]), false, hasZero, StructureCapability.Membership);
-
-        Assert.Equal(expected, config.HashFunction!.HashInstructionCount);
     }
 
     [Theory]

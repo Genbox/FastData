@@ -44,7 +44,7 @@ internal static class RrrBlockCodec
             table[n * Columns] = 1;
 
             for (int k = 1; k <= n; k++)
-                table[(n * Columns) + k] = (ushort)(table[((n - 1) * Columns) + k - 1] + table[((n - 1) * Columns) + k]);
+                table[(n * Columns) + k] = (ushort)(table[(((n - 1) * Columns) + k) - 1] + table[((n - 1) * Columns) + k]);
         }
 
         return table;

@@ -1,33 +1,52 @@
 using Avalonia;
-using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Features.AnalyzeFile;
-using Genbox.FastData.Analyzer.UI.Features.Recommendations;
 using Genbox.FastData.Analyzer.UI.Settings;
 using Genbox.FastData.Analyzer.UI.Shell;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
-using Genbox.FastData.Library.Import.Enums;
-using Genbox.FastData.Library.Import.Models;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
 
 public class MainWindowViewModelTests
 {
     [Fact]
-    public async Task ShowView_SwitchesOnlyToViewsTheDataTypeShows()
+    public async Task Analysis_PublishesWhileRecentFilePersistenceIsPending()
     {
-        using TempFile file = TempFile.Create("alpha\nbeta\ngamma\n");
-        using MainWindowViewModel viewModel = ViewModels.CreateMain();
-        await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
-        await viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
+        using TempFile file = TempFile.Create("1\n2\n3");
+        DeferredSettingsStore store = new DeferredSettingsStore();
+        using AppPreferencesService service = new AppPreferencesService(new Application(), store);
+        using MainWindowViewModel viewModel = ViewModels.CreateMain(themeService: service);
 
-        viewModel.ShowViewCommand.Execute(1);
-        Assert.Equal(0, viewModel.SelectedTabIndex);
-        viewModel.ShowViewCommand.Execute(3);
-        Assert.Equal(0, viewModel.SelectedTabIndex);
-        viewModel.ShowViewCommand.Execute(2);
-        Assert.Equal(2, viewModel.SelectedTabIndex);
-        viewModel.ShowViewCommand.Execute(4);
-        Assert.Equal(4, viewModel.SelectedTabIndex);
+        try
+        {
+            await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+            Task analysis = viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
+            await store.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+            await analysis.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+            Assert.True(viewModel.HasAnalysisResult);
+            Assert.Equal(AnalysisRunState.Succeeded, viewModel.AnalyzeFile.AnalysisState);
+            Assert.Equal(file.FilePath, Assert.Single(service.RecentFiles));
+            Assert.False(viewModel.RecentFileSaveTask.IsCompleted);
+        }
+        finally
+        {
+            store.Complete.TrySetResult();
+            await viewModel.RecentFileSaveTask;
+        }
+    }
+
+    [Fact]
+    public async Task OpenFilePathAsync_ShowsTheDialogWithTheFileScanned()
+    {
+        using TempFile file = TempFile.Create("1\n2");
+        RecordingWindowService windows = new RecordingWindowService();
+        using MainWindowViewModel viewModel = ViewModels.CreateMain(windowService: windows);
+
+        await viewModel.OpenFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, windows.AnalyzeFileShown);
+        Assert.Equal(file.FilePath, viewModel.AnalyzeFile.SelectedFilePath);
+        Assert.True(viewModel.AnalyzeFile.HasPendingAnalysis);
     }
 
     [Fact]
@@ -54,44 +73,21 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task OpenFilePathAsync_ShowsTheDialogWithTheFileScanned()
+    public async Task ShowView_SwitchesOnlyToViewsTheDataTypeShows()
     {
-        using TempFile file = TempFile.Create("1\n2");
-        RecordingWindowService windows = new RecordingWindowService();
-        using MainWindowViewModel viewModel = ViewModels.CreateMain(windowService: windows);
+        using TempFile file = TempFile.Create("alpha\nbeta\ngamma\n");
+        using MainWindowViewModel viewModel = ViewModels.CreateMain();
+        await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+        await viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
 
-        await viewModel.OpenFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, windows.AnalyzeFileShown);
-        Assert.Equal(file.FilePath, viewModel.AnalyzeFile.SelectedFilePath);
-        Assert.True(viewModel.AnalyzeFile.HasPendingAnalysis);
-    }
-
-    [Fact]
-    public async Task Analysis_PublishesWhileRecentFilePersistenceIsPending()
-    {
-        using TempFile file = TempFile.Create("1\n2\n3");
-        DeferredSettingsStore store = new DeferredSettingsStore();
-        using AppPreferencesService service = new AppPreferencesService(new Application(), store);
-        using MainWindowViewModel viewModel = ViewModels.CreateMain(themeService: service);
-
-        try
-        {
-            await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
-            Task analysis = viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
-            await store.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
-            await analysis.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-
-            Assert.True(viewModel.HasAnalysisResult);
-            Assert.Equal(AnalysisRunState.Succeeded, viewModel.AnalyzeFile.AnalysisState);
-            Assert.Equal(file.FilePath, Assert.Single(service.RecentFiles));
-            Assert.False(viewModel.RecentFileSaveTask.IsCompleted);
-        }
-        finally
-        {
-            store.Complete.TrySetResult();
-            await viewModel.RecentFileSaveTask;
-        }
+        viewModel.ShowViewCommand.Execute(1);
+        Assert.Equal(0, viewModel.SelectedTabIndex);
+        viewModel.ShowViewCommand.Execute(3);
+        Assert.Equal(0, viewModel.SelectedTabIndex);
+        viewModel.ShowViewCommand.Execute(2);
+        Assert.Equal(2, viewModel.SelectedTabIndex);
+        viewModel.ShowViewCommand.Execute(4);
+        Assert.Equal(4, viewModel.SelectedTabIndex);
     }
 
     private sealed class DeferredSettingsStore : IAppSettingsStore

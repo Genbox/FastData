@@ -9,7 +9,7 @@ public sealed record EarlyExitConfig
 {
     private HashSet<Type> DisabledTypes { get; init; } = new HashSet<Type>();
     private HashSet<StructureType> DisabledStructures { get; init; } = new HashSet<StructureType>();
-    private Dictionary<Type, List<ILimit>> Limits { get; init; } = new Dictionary<Type, List<ILimit>>();
+    private Dictionary<Type, List<ILimit>> Limits { get; } = new Dictionary<Type, List<ILimit>>();
 
     /// <summary>Gets the default early-exit configuration.</summary>
     public static EarlyExitConfig Default { get; } = CreateDefault();
@@ -28,22 +28,6 @@ public sealed record EarlyExitConfig
 
     /// <summary>Gets or sets the minimum fraction of the measured key or hash space an early exit must reject to be kept.</summary>
     public float MinRejectionRatio { get; init; }
-
-    private static EarlyExitConfig CreateDefault()
-    {
-        EarlyExitConfig cfg = new EarlyExitConfig { MinItemCount = 3, MaxCandidates = 4, Optimize = true, MinRejectionRatio = 0.05f };
-
-        // These don't support early exits
-        cfg.DisabledStructures.Add(StructureType.Range);
-        cfg.DisabledStructures.Add(StructureType.SingleValue);
-
-        cfg.Limits[typeof(ValueBitMaskEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.25f)];
-        cfg.Limits[typeof(ValueLowByteBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.50f)];
-        cfg.Limits[typeof(LengthBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.45f)];
-        cfg.Limits[typeof(UnitAtBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.45f)];
-
-        return cfg;
-    }
 
     /// <summary>Returns a configuration with a specific early-exit type disabled.</summary>
     /// <param name="earlyExitType">The early-exit type to disable.</param>
@@ -78,5 +62,21 @@ public sealed record EarlyExitConfig
                     yield return typed;
             }
         }
+    }
+
+    private static EarlyExitConfig CreateDefault()
+    {
+        EarlyExitConfig cfg = new EarlyExitConfig { MinItemCount = 3, MaxCandidates = 4, Optimize = true, MinRejectionRatio = 0.05f };
+
+        // These don't support early exits
+        cfg.DisabledStructures.Add(StructureType.Range);
+        cfg.DisabledStructures.Add(StructureType.SingleValue);
+
+        cfg.Limits[typeof(ValueBitMaskEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.25f)];
+        cfg.Limits[typeof(ValueLowByteBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.50f)];
+        cfg.Limits[typeof(LengthBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.45f)];
+        cfg.Limits[typeof(UnitAtBitmapEarlyExit)] = [new ValueDensityMinMaxLimit(0, 0.45f)];
+
+        return cfg;
     }
 }

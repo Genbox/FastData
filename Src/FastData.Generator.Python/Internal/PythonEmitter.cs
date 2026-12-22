@@ -16,8 +16,6 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
     // Python floats are doubles, so float32 keys are rounded at the API boundary.
     protected override string ApiKey => Lookup.Lookup.KeyType == IrType.F32 ? "_fd_round32(key)" : "key";
 
-    private static string Member(CodeGeneratorConfig config, string name) => $"_fd_{config.ClassName}_{name}";
-
     public override string MemberReference(string name) => Member(config, name);
 
     // Companion programs, such as test drivers, share the lookup's module.
@@ -26,6 +24,7 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
     protected override string EmitSource()
     {
         SourceWriter exports = new SourceWriter();
+
         foreach (PreparedData data in Lookup.EmissionPlan.Data)
         {
             if (data.Exported)
@@ -155,14 +154,15 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
 
     // A separate presence flag distinguishes a stored None from a missing key.
     protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) => LookupMethod("try_lookup", "(False, None)", $"""
-        slot = {api.Find}
-        return (True, {value.Expression}) if {api.Found} else (False, None)
-        """);
+                                                                                                                                          slot = {api.Find}
+                                                                                                                                          return (True, {value.Expression}) if {api.Found} else (False, None)
+                                                                                                                                          """);
 
     private string LookupMethod(string name, string miss, string body)
     {
         // IR arithmetic can discard high bits. Reject Python integers outside the key type before executing Find.
         IrType type = Lookup.Lookup.KeyType;
+
         if (type.IsIntegral || type.CharacterKind != null)
         {
             int bits = type.CharacterKind switch
@@ -171,6 +171,7 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
                 IrCharacterKind.Utf16CodeUnit => 16,
                 _ => type.IsSignedIntegral ? type.BitWidth - 1 : type.BitWidth
             };
+
             Int128 limit = Int128.One << bits;
             Int128 minimum = type.IsSignedIntegral ? -limit : 0;
             body = $"if not {InvariantNumber(minimum)} <= key < {InvariantNumber(limit)}:\n    return {miss}\n{body}";
@@ -180,21 +181,21 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
     }
 
     protected override string Slice(bool keys, RenderedLookupValue slice) => $"""
-                                                                               @_fd_staticmethod
-                                                                               def {(keys ? "key_slice" : "value_slice")}():
-                                                                                   return {slice.Expression}
-                                                                               """;
+                                                                              @_fd_staticmethod
+                                                                              def {(keys ? "key_slice" : "value_slice")}():
+                                                                                  return {slice.Expression}
+                                                                              """;
 
     protected override string Enumeration(RenderedEnumeration enumeration) => $"""
-                                                                                @_fd_staticmethod
-                                                                                def {enumeration.Name.ToLowerInvariant()}():
-                                                                                    position = {enumeration.InitialPosition}
-                                                                                    while True:
-                                                                                        position = {enumeration.Advance}
-                                                                                        if not {enumeration.HasCurrent}:
-                                                                                            return
-                                                                                        yield {enumeration.Current}
-                                                                                """;
+                                                                               @_fd_staticmethod
+                                                                               def {enumeration.Name.ToLowerInvariant()}():
+                                                                                   position = {enumeration.InitialPosition}
+                                                                                   while True:
+                                                                                       position = {enumeration.Advance}
+                                                                                       if not {enumeration.HasCurrent}:
+                                                                                           return
+                                                                                       yield {enumeration.Current}
+                                                                               """;
 
     protected override string IndexAccess(string collection, string index) => $"{collection}[{index}]";
     protected override string FieldAccess(string receiver, IrFieldId field) => $"{receiver}[{InvariantNumber(field.Value)}]";
@@ -209,6 +210,8 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
         IrBinaryExpression binary => Binary(binary, render),
         _ => throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'.")
     };
+
+    private static string Member(CodeGeneratorConfig config, string name) => $"_fd_{config.ClassName}_{name}";
 
     private static string Binary(IrBinaryExpression binary, Func<IrExpression, string> render, bool wrap = true)
     {

@@ -16,7 +16,7 @@ internal static class StringStructures
         if (config.IsEnabled(StructureType.BloomFilter) && allowApproximate && !hasValues)
             return StructureType.BloomFilter;
 
-        float density = lengths.DistinctLengthCount / (lengths.LengthRanges.Max - lengths.LengthRanges.Min + 1f);
+        float density = lengths.DistinctLengthCount / ((lengths.LengthRanges.Max - lengths.LengthRanges.Min) + 1f);
 
         if (config.IsEnabled(StructureType.KeyLength) && lengths.UniqueLengths && config.CheckDensityLimits(StructureType.KeyLength, density))
             return StructureType.KeyLength;

@@ -57,9 +57,9 @@ internal sealed class ResultStore(string resultsDirectory)
         await File.AppendAllTextAsync(GetResultPath(benchmarkName), json + System.Environment.NewLine, token);
     }
 
-    private static ResultEntry? DeserializeEntry(string json) => JsonSerializer.Deserialize<ResultEntry>(json, JsonOptions);
-
     private string GetResultPath(string benchmarkName) => Path.Combine(resultsDirectory, SanitizeFileName(benchmarkName) + ".jsonl");
+
+    private static ResultEntry? DeserializeEntry(string json) => JsonSerializer.Deserialize<ResultEntry>(json, JsonOptions);
 
     private static string SanitizeFileName(string benchmarkName)
     {

@@ -85,6 +85,7 @@ internal sealed partial class ChartViewModel : ObservableObject
             {
                 if (value is ChartToolTipPoint point)
                     items.Add(new ChartDataItem(item.Name, point, index));
+
                 index++;
             }
         }

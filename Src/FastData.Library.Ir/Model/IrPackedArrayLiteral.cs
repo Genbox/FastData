@@ -48,6 +48,9 @@ public sealed record IrPackedArrayLiteral<T> : IrArrayLiteralBase where T : stru
     public override int Count => _values.Length;
     public override IrType Type { get; }
 
+    public ReadOnlySpan<T> AsSpan() => _values;
+    public override IrLiteral ElementAt(int index) => IrClrConverter.FromValue(_values[index], ElementType);
+
     private static IrType Check(IrType elementType)
     {
         if (!IrPrimitiveTypes.IsPayloadOf<T>(elementType))
@@ -55,7 +58,4 @@ public sealed record IrPackedArrayLiteral<T> : IrArrayLiteralBase where T : stru
 
         return elementType;
     }
-
-    public ReadOnlySpan<T> AsSpan() => _values;
-    public override IrLiteral ElementAt(int index) => IrClrConverter.FromValue(_values[index], ElementType);
 }

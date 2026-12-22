@@ -77,6 +77,7 @@ public sealed class IrObjectConverter(IrProgramBuilder? program, IReadOnlyDictio
                 throw new NotSupportedException("Only one-dimensional, zero-based CLR arrays can be captured.");
 
             Type elementType = type.GetElementType()!;
+
             if (elementType.IsEnum)
             {
                 Type underlying = Enum.GetUnderlyingType(elementType);

@@ -4,6 +4,48 @@ namespace Genbox.FastData.Library.Benchmarking.Tests;
 
 public class BenchmarkExecutionQueueTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [SuppressMessage("Usage", "MA0042:Use an asynchronous method instead", Justification = "Exercises synchronous disposal used by desktop host shutdown.")]
+    public async Task Cancellation_StopsActiveExecutionBeforeCompleting(bool shutdown)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool stopped = false;
+        using ManualResetEventSlim wait = new ManualResetEventSlim();
+        await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue((_, cancellation) =>
+        {
+            started.SetResult();
+
+            try
+            {
+                wait.Wait(cancellation);
+                throw new InvalidOperationException("Execution should be canceled.");
+            }
+            finally
+            {
+                stopped = true;
+            }
+        });
+
+        using CancellationTokenSource operation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        Task<BenchmarkExecutionResult> running = queue.ExecuteAsync(CreateRequest("Active"), operation.Token);
+        await started.Task.WaitAsync(token);
+        Task<BenchmarkExecutionResult>? pending = shutdown ? queue.ExecuteAsync(CreateRequest("Pending"), token) : null;
+
+        if (shutdown)
+            queue.Dispose();
+        else
+            await operation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+        Assert.True(stopped);
+
+        if (pending != null)
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+    }
+
     [Fact]
     public async Task ExecuteAsync_SerializesWorkAndSkipsCanceledQueuedRequests()
     {
@@ -59,48 +101,6 @@ public class BenchmarkExecutionQueueTests
         {
             releaseFirst.Set();
         }
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    [SuppressMessage("Usage", "MA0042:Use an asynchronous method instead", Justification = "Exercises synchronous disposal used by desktop host shutdown.")]
-    public async Task Cancellation_StopsActiveExecutionBeforeCompleting(bool shutdown)
-    {
-        CancellationToken token = TestContext.Current.CancellationToken;
-        TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        bool stopped = false;
-        using ManualResetEventSlim wait = new ManualResetEventSlim();
-        await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue((_, cancellation) =>
-        {
-            started.SetResult();
-
-            try
-            {
-                wait.Wait(cancellation);
-                throw new InvalidOperationException("Execution should be canceled.");
-            }
-            finally
-            {
-                stopped = true;
-            }
-        });
-
-        using CancellationTokenSource operation = CancellationTokenSource.CreateLinkedTokenSource(token);
-        Task<BenchmarkExecutionResult> running = queue.ExecuteAsync(CreateRequest("Active"), operation.Token);
-        await started.Task.WaitAsync(token);
-        Task<BenchmarkExecutionResult>? pending = shutdown ? queue.ExecuteAsync(CreateRequest("Pending"), token) : null;
-
-        if (shutdown)
-            queue.Dispose();
-        else
-            await operation.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
-        Assert.True(stopped);
-
-        if (pending != null)
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
     }
 
     private static BenchmarkExecutionRequest CreateRequest(string name) => new BenchmarkExecutionRequest("source", name, new[] { 1 }, [true], false, new BenchmarkRunSettings(1, 1, 1));

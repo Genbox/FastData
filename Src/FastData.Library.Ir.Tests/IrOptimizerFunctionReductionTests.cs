@@ -9,69 +9,6 @@ using static IrOptimizerTestHelper;
 
 public sealed class IrOptimizerFunctionReductionTests
 {
-    [Fact]
-    public async Task SimplifiesConditionalToTest()
-    {
-        // Before: x > 0 ? true : false
-        // After: x > 0
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
-        IrExpression test = Greater(parameter, I32(0));
-        IrFunction function = new IrFunction("Select", IrType.Bool, [new IrVariable("x", IrType.I32)], [], Block(new IrIfStatement(test, Block(Return(Bool(true))), Block(Return(Bool(false))))));
-
-        await AssertFunctionOptimizedAsync(function, test);
-    }
-
-    [Fact]
-    public async Task SimplifiesConditionalWithSameBranches()
-    {
-        // Before: g ? x : x
-        // After: x
-        IrVariableExpression guard = Read(new IrVariableId(0, IrType.Bool));
-        IrVariableExpression parameter = Read(new IrVariableId(1, IrType.I32));
-        IrFunction function = new IrFunction("Select", IrType.I32, [new IrVariable("g", IrType.Bool), new IrVariable("x", IrType.I32)], [], Block(new IrIfStatement(guard, Block(Return(parameter)), Block(Return(parameter)))));
-
-        await AssertFunctionOptimizedAsync(function, parameter);
-    }
-
-    [Fact]
-    public async Task SimplifiesConditionalToNegatedTest()
-    {
-        // Before: g ? false : true
-        // After: !g
-        IrVariableExpression guard = Read(new IrVariableId(0, IrType.Bool));
-        IrFunction function = new IrFunction("Select", IrType.Bool, [new IrVariable("g", IrType.Bool)], [], Block(new IrIfStatement(guard, Block(Return(Bool(false))), Block(Return(Bool(true))))));
-
-        await AssertFunctionOptimizedAsync(function, Not(guard));
-    }
-
-    [Fact]
-    public async Task SimplifiesConditionalToOrElse()
-    {
-        // Before: g ? true : b
-        // After: g || b
-        IrVariableExpression guard = Read(new IrVariableId(0, IrType.Bool));
-        IrVariableExpression b = Read(new IrVariableId(1, IrType.Bool));
-        IrFunction function = new IrFunction("Select", IrType.Bool, [new IrVariable("g", IrType.Bool), new IrVariable("b", IrType.Bool)], [], Block(new IrIfStatement(guard, Block(Return(Bool(true))), Block(Return(b)))));
-
-        await AssertFunctionOptimizedAsync(function, OrElse(guard, b));
-    }
-
-    [Fact]
-    public async Task SimplifiesConditionalToAndAlso()
-    {
-        // Before: g ? b : false
-        // After: g && b
-        IrVariableExpression guard = Read(new IrVariableId(0, IrType.Bool));
-        IrVariableExpression b = Read(new IrVariableId(1, IrType.Bool));
-        IrFunction function = new IrFunction("Select", IrType.Bool, [new IrVariable("g", IrType.Bool), new IrVariable("b", IrType.Bool)], [], Block(new IrIfStatement(guard, Block(Return(b)), Block(Return(Bool(false))))));
-
-        await AssertFunctionOptimizedAsync(function, AndAlso(guard, b));
-    }
-
-    [Theory]
-    [MemberData(nameof(GetSemiComplexExpressions))]
-    public async Task OptimizesSemiComplexExpressions(string name, IrFunction function, IrExpression expected) => await AssertFunctionOptimizedAsync(function, expected, name);
-
     public static TheoryData<string, IrFunction, IrExpression> GetSemiComplexExpressions()
     {
         IrVariableExpression x = Read(new IrVariableId(0, IrType.U32));
@@ -114,5 +51,68 @@ public sealed class IrOptimizerFunctionReductionTests
         IrExpression expression = Call(function, Add(I32(2), I32(3)), AndAlso(b, Bool(true)));
 
         await AssertOptimizedAsync(expression, Call(function, I32(5), b));
+    }
+
+    [Theory]
+    [MemberData(nameof(GetSemiComplexExpressions))]
+    public async Task OptimizesSemiComplexExpressions(string name, IrFunction function, IrExpression expected) => await AssertFunctionOptimizedAsync(function, expected, name);
+
+    [Fact]
+    public async Task SimplifiesConditionalToAndAlso()
+    {
+        // Before: g ? b : false
+        // After: g && b
+        IrVariableExpression guard = Read(new IrVariableId(0, IrType.Bool));
+        IrVariableExpression b = Read(new IrVariableId(1, IrType.Bool));
+        IrFunction function = new IrFunction("Select", IrType.Bool, [new IrVariable("g", IrType.Bool), new IrVariable("b", IrType.Bool)], [], Block(new IrIfStatement(guard, Block(Return(b)), Block(Return(Bool(false))))));
+
+        await AssertFunctionOptimizedAsync(function, AndAlso(guard, b));
+    }
+
+    [Fact]
+    public async Task SimplifiesConditionalToNegatedTest()
+    {
+        // Before: g ? false : true
+        // After: !g
+        IrVariableExpression guard = Read(new IrVariableId(0, IrType.Bool));
+        IrFunction function = new IrFunction("Select", IrType.Bool, [new IrVariable("g", IrType.Bool)], [], Block(new IrIfStatement(guard, Block(Return(Bool(false))), Block(Return(Bool(true))))));
+
+        await AssertFunctionOptimizedAsync(function, Not(guard));
+    }
+
+    [Fact]
+    public async Task SimplifiesConditionalToOrElse()
+    {
+        // Before: g ? true : b
+        // After: g || b
+        IrVariableExpression guard = Read(new IrVariableId(0, IrType.Bool));
+        IrVariableExpression b = Read(new IrVariableId(1, IrType.Bool));
+        IrFunction function = new IrFunction("Select", IrType.Bool, [new IrVariable("g", IrType.Bool), new IrVariable("b", IrType.Bool)], [], Block(new IrIfStatement(guard, Block(Return(Bool(true))), Block(Return(b)))));
+
+        await AssertFunctionOptimizedAsync(function, OrElse(guard, b));
+    }
+
+    [Fact]
+    public async Task SimplifiesConditionalToTest()
+    {
+        // Before: x > 0 ? true : false
+        // After: x > 0
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
+        IrExpression test = Greater(parameter, I32(0));
+        IrFunction function = new IrFunction("Select", IrType.Bool, [new IrVariable("x", IrType.I32)], [], Block(new IrIfStatement(test, Block(Return(Bool(true))), Block(Return(Bool(false))))));
+
+        await AssertFunctionOptimizedAsync(function, test);
+    }
+
+    [Fact]
+    public async Task SimplifiesConditionalWithSameBranches()
+    {
+        // Before: g ? x : x
+        // After: x
+        IrVariableExpression guard = Read(new IrVariableId(0, IrType.Bool));
+        IrVariableExpression parameter = Read(new IrVariableId(1, IrType.I32));
+        IrFunction function = new IrFunction("Select", IrType.I32, [new IrVariable("g", IrType.Bool), new IrVariable("x", IrType.I32)], [], Block(new IrIfStatement(guard, Block(Return(parameter)), Block(Return(parameter)))));
+
+        await AssertFunctionOptimizedAsync(function, parameter);
     }
 }

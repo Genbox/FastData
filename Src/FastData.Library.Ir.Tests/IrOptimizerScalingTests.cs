@@ -14,25 +14,26 @@ public sealed class IrOptimizerScalingTests
     // Left-deep chains this long previously took minutes and overflowed the stack.
     private const int Terms = 5000;
 
-    [Fact(Timeout = 30000)]
-    public async Task LongEqualityChainIsReducedQuickly()
+    [Fact]
+    public void ChainDropsTermsAfterAnnihilator()
     {
-        // Before: x == 0 || x == 1 || ... (left-deep)
-        // After: a balanced chain with the same truth table
+        // Before: f(x) && x != 0 && x != 1 && ... && x != 31 && false && g(x) (left-deep)
+        // After: f(x) && false, since the comparisons cannot change the result and g is never called
         IrVariableExpression x = Read(new IrVariableId(0, IrType.U32));
-        IrExpression chain = Equal(x, U32(0));
-        for (uint i = 1; i < Terms; i++)
-            chain = OrElse(chain, Equal(x, U32(i * 2)));
+        IrExpression f = Call(new IrFunctionId(1, IrType.Bool), x);
+        IrExpression g = Call(new IrFunctionId(2, IrType.Bool), x);
+        IrExpression expression = f;
+        for (uint i = 0; i < 32; i++)
+            expression = AndAlso(expression, NotEqual(x, U32(i)));
 
-        IrFunction optimized = await Task.Run(() => Optimize(chain, IrType.U32), TestContext.Current.CancellationToken);
-        IrInterpreter interpreter = new IrInterpreter(new IrProgram([optimized]));
-        IrFunctionId id = new IrFunctionId(0, IrType.Bool);
+        expression = AndAlso(AndAlso(expression, Bool(false)), g);
 
-        Assert.Equal(Bool(true), interpreter.Invoke(id, U32(0)));
-        Assert.Equal(Bool(true), interpreter.Invoke(id, U32((Terms - 1) * 2)));
-        Assert.Equal(Bool(false), interpreter.Invoke(id, U32(1)));
-        Assert.Equal(Bool(false), interpreter.Invoke(id, U32(Terms * 2)));
-        Assert.True(Depth(Value(optimized)) < 64);
+        IrExpression optimized = IrOptimizer.Simplify(expression);
+
+        IrLogicalExpression logical = Assert.IsType<IrLogicalExpression>(optimized);
+        Assert.Equal(LogicalOperation.AndAlso, logical.Operation);
+        Assert.Same(f, logical.Left);
+        Assert.Equal(Bool(false), logical.Right);
     }
 
     [Fact(Timeout = 30000)]
@@ -62,26 +63,25 @@ public sealed class IrOptimizerScalingTests
         Assert.True(Depth(Value(optimized)) < 64);
     }
 
-    [Fact]
-    public void ChainDropsTermsAfterAnnihilator()
+    [Fact(Timeout = 30000)]
+    public async Task LongEqualityChainIsReducedQuickly()
     {
-        // Before: f(x) && x != 0 && x != 1 && ... && x != 31 && false && g(x) (left-deep)
-        // After: f(x) && false, since the comparisons cannot change the result and g is never called
+        // Before: x == 0 || x == 1 || ... (left-deep)
+        // After: a balanced chain with the same truth table
         IrVariableExpression x = Read(new IrVariableId(0, IrType.U32));
-        IrExpression f = Call(new IrFunctionId(1, IrType.Bool), x);
-        IrExpression g = Call(new IrFunctionId(2, IrType.Bool), x);
-        IrExpression expression = f;
-        for (uint i = 0; i < 32; i++)
-            expression = AndAlso(expression, NotEqual(x, U32(i)));
+        IrExpression chain = Equal(x, U32(0));
+        for (uint i = 1; i < Terms; i++)
+            chain = OrElse(chain, Equal(x, U32(i * 2)));
 
-        expression = AndAlso(AndAlso(expression, Bool(false)), g);
+        IrFunction optimized = await Task.Run(() => Optimize(chain, IrType.U32), TestContext.Current.CancellationToken);
+        IrInterpreter interpreter = new IrInterpreter(new IrProgram([optimized]));
+        IrFunctionId id = new IrFunctionId(0, IrType.Bool);
 
-        IrExpression optimized = IrOptimizer.Simplify(expression);
-
-        IrLogicalExpression logical = Assert.IsType<IrLogicalExpression>(optimized);
-        Assert.Equal(LogicalOperation.AndAlso, logical.Operation);
-        Assert.Same(f, logical.Left);
-        Assert.Equal(Bool(false), logical.Right);
+        Assert.Equal(Bool(true), interpreter.Invoke(id, U32(0)));
+        Assert.Equal(Bool(true), interpreter.Invoke(id, U32((Terms - 1) * 2)));
+        Assert.Equal(Bool(false), interpreter.Invoke(id, U32(1)));
+        Assert.Equal(Bool(false), interpreter.Invoke(id, U32(Terms * 2)));
+        Assert.True(Depth(Value(optimized)) < 64);
     }
 
     private static IrFunction Optimize(IrExpression value, IrType parameter) => IrOptimizer.Optimize(new IrFunction("Evaluate", value.Type, [new IrVariable("x", parameter)], [], Block(Return(value))));

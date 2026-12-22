@@ -12,13 +12,27 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerEdgeCaseTests
 {
     [Fact]
-    public async Task NaNEqualityFoldsToFalse()
+    public async Task ConditionalWithConstantFalseReturnsFalseBranch()
     {
-        // Before: NaN == NaN
-        // After: false
-        IrExpression expression = Equal(IrF64Literal.FromValue(double.NaN), IrF64Literal.FromValue(double.NaN));
+        // Before: false ? 1 : x
+        // After: x
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
+        IrFunction function = new IrFunction("Select", IrType.I32, [new IrVariable("x", IrType.I32)], [],
+            Block(new IrIfStatement(Bool(false), Block(Return(I32(1))), Block(Return(parameter)))));
 
-        await AssertOptimizedAsync(expression, Bool(false));
+        await AssertFunctionOptimizedAsync(function, parameter);
+    }
+
+    [Fact]
+    public async Task ConditionalWithConstantTrueReturnsTrueBranch()
+    {
+        // Before: true ? x : 1
+        // After: x
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
+        IrFunction function = new IrFunction("Select", IrType.I32, [new IrVariable("x", IrType.I32)], [],
+            Block(new IrIfStatement(Bool(true), Block(Return(parameter)), Block(Return(I32(1))))));
+
+        await AssertFunctionOptimizedAsync(function, parameter);
     }
 
     [Fact]
@@ -37,6 +51,37 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
+    public async Task IndexOnConstantArrayFoldsToConstant()
+    {
+        // Before: [7, 42][1]
+        // After: 42
+        IrExpression expression = Index(new IrPackedArrayLiteral<int>([7, 42]), I32(1));
+
+        await AssertOptimizedAsync(expression, I32(42));
+    }
+
+    [Fact]
+    public async Task MemberAccessOnConstantRecordFoldsToConstant()
+    {
+        // Before: record.Value, where the immutable Value field is 13
+        // After: 13
+        IrRecordId record = new IrRecordId(0);
+        IrExpression expression = Field(new IrRecordLiteral(record, [I32(13)]), new IrFieldId(record, 0, IrType.I32));
+
+        await AssertOptimizedAsync(expression, I32(13));
+    }
+
+    [Fact]
+    public async Task NaNEqualityFoldsToFalse()
+    {
+        // Before: NaN == NaN
+        // After: false
+        IrExpression expression = Equal(IrF64Literal.FromValue(double.NaN), IrF64Literal.FromValue(double.NaN));
+
+        await AssertOptimizedAsync(expression, Bool(false));
+    }
+
+    [Fact]
     public async Task NestedAddWithLeftConstantPreservesParameter()
     {
         // Before: (2U + x) + 3U
@@ -45,17 +90,6 @@ public sealed class IrOptimizerEdgeCaseTests
         IrExpression expression = Add(Add(U32(2), parameter), U32(3));
 
         await AssertOptimizedAsync(expression, Add(parameter, U32(5)));
-    }
-
-    [Fact]
-    public async Task NestedSubtractWithSubtractInnerPreservesSemantics()
-    {
-        // Before: (x - 2U) - 3U
-        // After: x - 5U
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.U32));
-        IrExpression expression = Subtract(Subtract(parameter, U32(2)), U32(3));
-
-        await AssertOptimizedAsync(expression, Subtract(parameter, U32(5)));
     }
 
     [Fact]
@@ -70,27 +104,14 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task ConditionalWithConstantTrueReturnsTrueBranch()
+    public async Task NestedSubtractWithSubtractInnerPreservesSemantics()
     {
-        // Before: true ? x : 1
-        // After: x
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
-        IrFunction function = new IrFunction("Select", IrType.I32, [new IrVariable("x", IrType.I32)], [],
-            Block(new IrIfStatement(Bool(true), Block(Return(parameter)), Block(Return(I32(1))))));
+        // Before: (x - 2U) - 3U
+        // After: x - 5U
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.U32));
+        IrExpression expression = Subtract(Subtract(parameter, U32(2)), U32(3));
 
-        await AssertFunctionOptimizedAsync(function, parameter);
-    }
-
-    [Fact]
-    public async Task ConditionalWithConstantFalseReturnsFalseBranch()
-    {
-        // Before: false ? 1 : x
-        // After: x
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
-        IrFunction function = new IrFunction("Select", IrType.I32, [new IrVariable("x", IrType.I32)], [],
-            Block(new IrIfStatement(Bool(false), Block(Return(I32(1))), Block(Return(parameter)))));
-
-        await AssertFunctionOptimizedAsync(function, parameter);
+        await AssertOptimizedAsync(expression, Subtract(parameter, U32(5)));
     }
 
     [Fact]
@@ -111,26 +132,5 @@ public sealed class IrOptimizerEdgeCaseTests
         IrExpression expression = Not(Bool(true));
 
         await AssertOptimizedAsync(expression, Bool(false));
-    }
-
-    [Fact]
-    public async Task MemberAccessOnConstantRecordFoldsToConstant()
-    {
-        // Before: record.Value, where the immutable Value field is 13
-        // After: 13
-        IrRecordId record = new IrRecordId(0);
-        IrExpression expression = Field(new IrRecordLiteral(record, [I32(13)]), new IrFieldId(record, 0, IrType.I32));
-
-        await AssertOptimizedAsync(expression, I32(13));
-    }
-
-    [Fact]
-    public async Task IndexOnConstantArrayFoldsToConstant()
-    {
-        // Before: [7, 42][1]
-        // After: 42
-        IrExpression expression = Index(new IrPackedArrayLiteral<int>([7, 42]), I32(1));
-
-        await AssertOptimizedAsync(expression, I32(42));
     }
 }

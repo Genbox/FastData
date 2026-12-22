@@ -12,10 +12,12 @@ internal static class IrAdjacentReturnFusion
     {
         IReadOnlyList<IrStatement> statements = body.Statements;
         List<IrStatement>? result = null;
+
         for (int i = 1; i < statements.Count; i++)
         {
             IrStatement previous = result == null ? statements[i - 1] : result[^1];
             IrStatement current = statements[i];
+
             if (previous is IrIfStatement { IfFalse: null, IfTrue.Statements: [IrReturnStatement { Value: IrI32Literal first }] } left && current is IrIfStatement { IfFalse: null, IfTrue.Statements: [IrReturnStatement { Value: IrI32Literal second }] } right && first.Value == second.Value)
             {
                 // Adjacent terminal branches need a short-circuit OR to keep

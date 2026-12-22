@@ -61,6 +61,7 @@ internal sealed class BusySpinner : Control
         _visibilityAncestors = this.GetVisualAncestors().ToArray();
         foreach (Visual ancestor in _visibilityAncestors)
             ancestor.PropertyChanged += OnAncestorPropertyChanged;
+
         UpdateAnimation();
     }
 
@@ -68,6 +69,7 @@ internal sealed class BusySpinner : Control
     {
         foreach (Visual ancestor in _visibilityAncestors)
             ancestor.PropertyChanged -= OnAncestorPropertyChanged;
+
         _visibilityAncestors = [];
         StopAnimation();
         base.OnDetachedFromVisualTree(e);

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
@@ -21,25 +19,31 @@ internal static class IrSmtFuzzArithmetic
         bool quotientWitness = false;
         bool sameInputWitness = false;
         bool powerWitness = false;
+
         for (uint left = 0; left < 4; left++)
         for (uint right = 0; right < 4; right++)
         {
             uint leftPower = left;
             uint rightPower = right;
+
             for (int power = 0; power < 6; power++)
             {
                 leftPower = unchecked(leftPower * leftPower);
                 rightPower = unchecked(rightPower * rightPower);
             }
+
             quotientWitness |= right != 0 && left / right > left;
             sameInputWitness |= left == right && leftPower != rightPower;
             powerWitness |= leftPower != rightPower;
         }
+
         string identity = $"Arithmetic verifier fuzz seed={seed}";
         checks.Compare(context, [domain, context.MkNot(context.MkEq(y, context.MkBV(0, 32))), largerQuotient], quotientWitness,
             identity + ", quotient range", definitions);
+
         checks.Compare(context, [domain, context.MkEq(x, y), unequalPowers], sameInputWitness,
             identity + ", congruent deep products", definitions);
+
         checks.Compare(context, [domain, unequalPowers], powerWitness,
             identity + ", distinct deep products", definitions);
     }

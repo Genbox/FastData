@@ -8,17 +8,6 @@ namespace Genbox.FastData.Benchmarks;
 
 internal static class Program
 {
-    private static void Main(string[] args)
-    {
-        if (args is ["--generate-lookups", string directory])
-        {
-            GenerateFiles(directory);
-            return;
-        }
-
-        BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
-    }
-
     public static void GenerateFiles(string directory)
     {
         // This code is used to generate the files in the Generated folder.
@@ -32,6 +21,17 @@ internal static class Program
             foreach (int size in sizes)
                 DoStructure(type, size, directory);
         }
+    }
+
+    private static void Main(string[] args)
+    {
+        if (args is ["--generate-lookups", string directory])
+        {
+            GenerateFiles(directory);
+            return;
+        }
+
+        BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
     }
 
     private static void DoStructure(StructureType type, int size, string directory)

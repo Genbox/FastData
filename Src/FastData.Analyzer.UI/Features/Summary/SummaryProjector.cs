@@ -1,10 +1,10 @@
 using System.Numerics;
+using Genbox.FastData.Analyzer.UI.Analysis;
+using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
 using Genbox.FastData.Library.Analysis.Enums;
 using Genbox.FastData.Library.Analysis.Modeling;
 using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Stats;
-using Genbox.FastData.Analyzer.UI.Analysis;
-using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
 using Microsoft.CodeAnalysis.CSharp;
 using static Genbox.FastData.Analyzer.UI.Presentation.Charts.AnalyzerChartFactory;
 
@@ -25,6 +25,7 @@ internal static class SummaryProjector
             Compact((double)analysis.Values.Mean, analysis.Values.Mean.ToInvariant("N2")),
             Compact((double)analysis.Values.Median, analysis.Values.Median.ToInvariant("N2")),
             GetPosition((double)analysis.Values.Mean, minimum, span), GetPosition((double)analysis.Values.Median, minimum, span));
+
         SummaryStatGroupViewModel[] groups = CreateSummaryStatGroups(analysis);
         return new SummaryTabData(groups, cards, [groups[1].Stats[0], groups[0].Stats[0]], analysis.Models.SelectedModel.RecognitionScore);
     }
@@ -58,6 +59,7 @@ internal static class SummaryProjector
                 new SummaryStatViewModel("Randomness", analysis.Gaps.NormalizedEntropy.ToInvariant("P2"))
             ])
         ];
+
         double minimumValue = double.CreateTruncating(analysis.Values.Min);
         double spanValue = double.CreateTruncating(analysis.Values.Max) - minimumValue;
         SummaryCardViewModel[] cards = CreateNumericCards(uniqueCount, inputCount,
@@ -67,6 +69,7 @@ internal static class SummaryProjector
             Compact(double.CreateTruncating(analysis.Values.Mean), AnalyzerNumberFormat.FormatFloatingPoint(analysis.Values.Mean)),
             Compact(double.CreateTruncating(analysis.Values.Median), AnalyzerNumberFormat.FormatFloatingPoint(analysis.Values.Median)),
             GetPosition(double.CreateTruncating(analysis.Values.Mean), minimumValue, spanValue), GetPosition(double.CreateTruncating(analysis.Values.Median), minimumValue, spanValue));
+
         return new SummaryTabData(groups, cards, [groups[0].Stats[0]], selectedModel.RecognitionScore);
     }
 
@@ -93,6 +96,7 @@ internal static class SummaryProjector
                 new SummaryStatViewModel("Symbols", analysis.Characters.SymbolRatio.ToInvariant("P2"))
             ])
         ];
+
         SummaryCardViewModel[] cards = CreateStringCards(inputCount, values, analysis.Utf8Bytes);
         return new SummaryTabData(groups, cards, [])
         {
@@ -231,14 +235,13 @@ internal static class SummaryProjector
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown spatial spread type.")
     };
 
-    private static string CreateSpatialSpreadHelpText(double maximumQuantileDeviation, double occupancyDispersion) =>
-        $"""
-         Describes how evenly unique values occupy their numeric span.
+    private static string CreateSpatialSpreadHelpText(double maximumQuantileDeviation, double occupancyDispersion) => $"""
+                                                                                                                       Describes how evenly unique values occupy their numeric span.
 
-         Evidence:
-         Maximum quantile deviation: {maximumQuantileDeviation.ToInvariant("P2")}
-         Occupancy dispersion: {occupancyDispersion.ToInvariant("N2")}
-         """;
+                                                                                                                       Evidence:
+                                                                                                                       Maximum quantile deviation: {maximumQuantileDeviation.ToInvariant("P2")}
+                                                                                                                       Occupancy dispersion: {occupancyDispersion.ToInvariant("N2")}
+                                                                                                                       """;
 
     private static string FormatGapPattern(GapPatternType type, IntGapStats stats) => type switch
     {
@@ -249,14 +252,13 @@ internal static class SummaryProjector
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown gap pattern type.")
     };
 
-    private static string CreateGapPatternHelpText(IntGapStats stats) =>
-        $"""
-         Describes repetition and variation in adjacent value gaps.
+    private static string CreateGapPatternHelpText(IntGapStats stats) => $"""
+                                                                          Describes repetition and variation in adjacent value gaps.
 
-         Evidence:
-         Cycle match: {stats.CycleMatchRatio.ToInvariant("P2")}
-         Coefficient of variation: {stats.CoefficientOfVariation.ToInvariant("N2")}
-         """;
+                                                                          Evidence:
+                                                                          Cycle match: {stats.CycleMatchRatio.ToInvariant("P2")}
+                                                                          Coefficient of variation: {stats.CoefficientOfVariation.ToInvariant("N2")}
+                                                                          """;
 
     private static string FormatEntropyEstimationMode(EntropyEstimationMode mode) => mode switch
     {
@@ -273,14 +275,13 @@ internal static class SummaryProjector
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown range structure type.")
     };
 
-    private static string CreateRangeStructureHelpText(double multiValueRangeRatio, double averageRangeSize) =>
-        $"""
-         Describes how unique values form consecutive runs.
+    private static string CreateRangeStructureHelpText(double multiValueRangeRatio, double averageRangeSize) => $"""
+                                                                                                                 Describes how unique values form consecutive runs.
 
-         Evidence:
-         Multi-value range coverage: {multiValueRangeRatio.ToInvariant("P2")}
-         Average run length: {averageRangeSize.ToInvariant("N2")}
-         """;
+                                                                                                                 Evidence:
+                                                                                                                 Multi-value range coverage: {multiValueRangeRatio.ToInvariant("P2")}
+                                                                                                                 Average run length: {averageRangeSize.ToInvariant("N2")}
+                                                                                                                 """;
 
     private static string FormatBitStructure(BitStructureType type)
     {
@@ -301,15 +302,14 @@ internal static class SummaryProjector
         return string.Join(", ", labels);
     }
 
-    private static string CreateBitStructureHelpText(IntBitStats stats) =>
-        $"""
-         Describes independent alignment, fixed-bit, and low-bit patterns.
+    private static string CreateBitStructureHelpText(IntBitStats stats) => $"""
+                                                                            Describes independent alignment, fixed-bit, and low-bit patterns.
 
-         Evidence:
-         Trailing zero alignment: {stats.TrailingZeroAlignment.ToInvariant("N0")}
-         Constant-bit ratio: {stats.ConstantBitRatio.ToInvariant("P2")}
-         Low-bit randomness: {stats.NormalizedLowBitsEntropy.ToInvariant("P2")}
-         """;
+                                                                            Evidence:
+                                                                            Trailing zero alignment: {stats.TrailingZeroAlignment.ToInvariant("N0")}
+                                                                            Constant-bit ratio: {stats.ConstantBitRatio.ToInvariant("P2")}
+                                                                            Low-bit randomness: {stats.NormalizedLowBitsEntropy.ToInvariant("P2")}
+                                                                            """;
 
     private static string CreateModelHelpText<T>(IntAnalysisReport<T> analysis, ModelFit model)
     {
@@ -416,8 +416,7 @@ internal static class SummaryProjector
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown numeric model type.")
     };
 
-    private static string FormatLengthStats(StringLengthStats stats) =>
-        $"{stats.Min.ToInvariant("N0")} - {stats.Max.ToInvariant("N0")} (avg. {stats.Average.ToInvariant("N2")})";
+    private static string FormatLengthStats(StringLengthStats stats) => $"{stats.Min.ToInvariant("N0")} - {stats.Max.ToInvariant("N0")} (avg. {stats.Average.ToInvariant("N2")})";
 
     /// <summary>A number as shown on a card, with its full form for the tooltip when the two differ.</summary>
     private readonly record struct CardNumber(string Display, string Full)

@@ -7,8 +7,8 @@ namespace Genbox.FastData.Internal.Analysis;
 internal sealed class Candidate(IStringHash stringHash, double fitness, int collisions, HashProgram? program = null, StringHashFunc? function = null, object? compiledScoreOwner = null)
 {
     private readonly object? _compiledScoreOwner = compiledScoreOwner;
-    private HashProgram? _program = program;
     private StringHashFunc? _function = function;
+    private HashProgram? _program = program;
 
     internal double Fitness { get; } = fitness;
     internal int Collisions { get; } = collisions;

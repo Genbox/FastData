@@ -72,26 +72,6 @@ internal sealed class Plotter(PlotSettings settings)
         DrawPlot(plot, history.Entries, history.Entries.Length, plotWidth);
     }
 
-    private static void AddMedianSeries(Plot plot, History history, PointPen pen)
-    {
-        if (history.Entries.Length == 1)
-        {
-            double median = history.Entries[0].Median;
-            plot.AddSeries([1, 2], [median, median], pen);
-            return;
-        }
-
-        double[] xs = Enumerable.Range(1, history.Entries.Length).Select(x => (double)x).ToArray();
-        double[] medians = history.Entries.Select(x => x.Median).ToArray();
-        plot.AddSeries(xs, medians, pen);
-    }
-
-    private static (PointPen Pen, string Style) GetPlotPen(int index, IPointBrush brush)
-    {
-        (ConsoleColor plotColor, string style) = PlotColors[index % PlotColors.Length];
-        return (new PointPen(brush, plotColor), style);
-    }
-
     private void DrawPlot(Plot plot, IEnumerable<ResultEntry> entries, int maxDataPointCount, int plotWidth)
     {
         ResultEntry[] entryArray = entries.ToArray();
@@ -138,6 +118,26 @@ internal sealed class Plotter(PlotSettings settings)
         {
             return 100;
         }
+    }
+
+    private static void AddMedianSeries(Plot plot, History history, PointPen pen)
+    {
+        if (history.Entries.Length == 1)
+        {
+            double median = history.Entries[0].Median;
+            plot.AddSeries([1, 2], [median, median], pen);
+            return;
+        }
+
+        double[] xs = Enumerable.Range(1, history.Entries.Length).Select(x => (double)x).ToArray();
+        double[] medians = history.Entries.Select(x => x.Median).ToArray();
+        plot.AddSeries(xs, medians, pen);
+    }
+
+    private static (PointPen Pen, string Style) GetPlotPen(int index, IPointBrush brush)
+    {
+        (ConsoleColor plotColor, string style) = PlotColors[index % PlotColors.Length];
+        return (new PointPen(brush, plotColor), style);
     }
 
     private static string FormatTimestamp(DateTimeOffset timestamp) => timestamp.UtcDateTime.ToString("yyyy'-'MM'-'dd HH':'mm':'ss 'UTC'", CultureInfo.InvariantCulture);

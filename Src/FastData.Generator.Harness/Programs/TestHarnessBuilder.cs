@@ -9,8 +9,6 @@ namespace Genbox.FastData.Generator.Harness.Programs;
 
 internal static class TestHarnessBuilder
 {
-    private static IrReturnStatement Result(HarnessCheck check) => Return(I32((int)check));
-
     public static HarnessProgram Build(PreparedLookup lookup, IrArrayLiteralBase keys, IrArrayLiteralBase? values, IrArrayLiteralBase misses, IrArrayLiteralBase? alternateKeys = null)
     {
         HarnessProgram program = new HarnessProgram();
@@ -146,4 +144,6 @@ internal static class TestHarnessBuilder
             }
         }
     }
+
+    private static IrReturnStatement Result(HarnessCheck check) => Return(I32((int)check));
 }

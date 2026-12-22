@@ -13,19 +13,17 @@ namespace Genbox.FastData.Generator.Tests;
 public class LookupKeyTests
 {
     [Theory]
-    [InlineData(IrTypeKind.I32, "7", 7UL)]
-    [InlineData(IrTypeKind.I32, "-1", ulong.MaxValue)]
-    [InlineData(IrTypeKind.F32, "00000000", 0UL)]
-    [InlineData(IrTypeKind.F32, "80000000", 0UL)]
-    [InlineData(IrTypeKind.F32, "3FC00000", 0x3FC00000UL)]
-    [InlineData(IrTypeKind.F64, "0000000000000000", 0UL)]
-    [InlineData(IrTypeKind.F64, "8000000000000000", 0UL)]
-    [InlineData(IrTypeKind.F64, "BFF8000000000000", 0xBFF8000000000000UL)]
-    public void NumericHashNormalizesSignedZeroAndPreservesOtherBits(IrTypeKind kind, string key, ulong expected)
+    [InlineData(IrCharacterKind.Ascii)]
+    [InlineData(IrCharacterKind.Utf16CodeUnit)]
+    public void CharacterKeysHashAndCompareByCodeUnitValue(IrCharacterKind characterKind)
     {
-        IrType type = IrType.Scalar(kind);
-        IrLiteral hash = LookupTestPrograms.Evaluate(type, IrType.U64, x => Call(x.Keys.AddNumericHashHelper(), VectorLiteral(type, key)));
-        Assert.Equal(Constant(expected), hash);
+        IrType type = IrType.Char(characterKind);
+        IrCharLiteral low = new IrCharLiteral(characterKind, 0x41);
+        IrCharLiteral high = new IrCharLiteral(characterKind, 0x7A);
+
+        Assert.Equal(Constant(0x7AUL), LookupTestPrograms.Evaluate(type, IrType.U64, x => Call(x.Keys.AddNumericHashHelper(), high)));
+        Assert.Equal(Constant(-1), LookupTestPrograms.Evaluate(type, IrType.I32, x => x.Keys.Compare(low, high)));
+        Assert.Equal(Constant(0), LookupTestPrograms.Evaluate(type, IrType.I32, x => x.Keys.Compare(high, high)));
     }
 
     [Theory]
@@ -68,16 +66,18 @@ public class LookupKeyTests
     }
 
     [Theory]
-    [InlineData(IrCharacterKind.Ascii)]
-    [InlineData(IrCharacterKind.Utf16CodeUnit)]
-    public void CharacterKeysHashAndCompareByCodeUnitValue(IrCharacterKind characterKind)
+    [InlineData(IrTypeKind.I32, "7", 7UL)]
+    [InlineData(IrTypeKind.I32, "-1", ulong.MaxValue)]
+    [InlineData(IrTypeKind.F32, "00000000", 0UL)]
+    [InlineData(IrTypeKind.F32, "80000000", 0UL)]
+    [InlineData(IrTypeKind.F32, "3FC00000", 0x3FC00000UL)]
+    [InlineData(IrTypeKind.F64, "0000000000000000", 0UL)]
+    [InlineData(IrTypeKind.F64, "8000000000000000", 0UL)]
+    [InlineData(IrTypeKind.F64, "BFF8000000000000", 0xBFF8000000000000UL)]
+    public void NumericHashNormalizesSignedZeroAndPreservesOtherBits(IrTypeKind kind, string key, ulong expected)
     {
-        IrType type = IrType.Char(characterKind);
-        IrCharLiteral low = new IrCharLiteral(characterKind, 0x41);
-        IrCharLiteral high = new IrCharLiteral(characterKind, 0x7A);
-
-        Assert.Equal(Constant(0x7AUL), LookupTestPrograms.Evaluate(type, IrType.U64, x => Call(x.Keys.AddNumericHashHelper(), high)));
-        Assert.Equal(Constant(-1), LookupTestPrograms.Evaluate(type, IrType.I32, x => x.Keys.Compare(low, high)));
-        Assert.Equal(Constant(0), LookupTestPrograms.Evaluate(type, IrType.I32, x => x.Keys.Compare(high, high)));
+        IrType type = IrType.Scalar(kind);
+        IrLiteral hash = LookupTestPrograms.Evaluate(type, IrType.U64, x => Call(x.Keys.AddNumericHashHelper(), VectorLiteral(type, key)));
+        Assert.Equal(Constant(expected), hash);
     }
 }

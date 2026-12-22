@@ -21,9 +21,6 @@ public sealed class RustHarnessBackend : HarnessBackend
 
     public override string RunCommand(string id, string arguments) => $"./{id} {arguments}";
 
-    // Stored text is optional; public keys take the underlying encoded reference.
-    private static string Key(IrType keyType, string expression) => keyType == IrType.String ? $"({expression}).unwrap()" : expression;
-
     protected override string Wrap(string members, bool benchmark) => $$"""
                                                                         struct Harness;
                                                                         impl Harness
@@ -93,18 +90,6 @@ public sealed class RustHarnessBackend : HarnessBackend
         return writer.ToString();
     }
 
-    private static bool ReferenceValue(IrType type) => type.Kind is IrTypeKind.String or IrTypeKind.Record or IrTypeKind.Array;
-    private static bool FlatValues(SourceEmitter emitter) => emitter.Lookup.Lookup.ValueType is {} type && ReferenceValue(type) && !emitter.Lookup.ValuesMayBeNull;
-
-    // Collects an enumeration once so the checks can index it.
-    private static string Snapshot(string name, string type, bool flat) => $$"""
-                                                                             fn actual_{{name}}() -> &'static Vec<{{type}}>
-                                                                             {
-                                                                                 static DATA: std::sync::OnceLock<Vec<{{type}}>> = std::sync::OnceLock::new();
-                                                                                 DATA.get_or_init(|| LookupTable::{{name}}(){{(flat ? ".map(Some)" : "")}}.collect())
-                                                                             }
-                                                                             """;
-
     protected override string Runtime() => """
                                            fn clock() -> i64
                                            {
@@ -118,4 +103,19 @@ public sealed class RustHarnessBackend : HarnessBackend
                                                0
                                            }
                                            """;
+
+    // Stored text is optional; public keys take the underlying encoded reference.
+    private static string Key(IrType keyType, string expression) => keyType == IrType.String ? $"({expression}).unwrap()" : expression;
+
+    private static bool ReferenceValue(IrType type) => type.Kind is IrTypeKind.String or IrTypeKind.Record or IrTypeKind.Array;
+    private static bool FlatValues(SourceEmitter emitter) => emitter.Lookup.Lookup.ValueType is {} type && ReferenceValue(type) && !emitter.Lookup.ValuesMayBeNull;
+
+    // Collects an enumeration once so the checks can index it.
+    private static string Snapshot(string name, string type, bool flat) => $$"""
+                                                                             fn actual_{{name}}() -> &'static Vec<{{type}}>
+                                                                             {
+                                                                                 static DATA: std::sync::OnceLock<Vec<{{type}}>> = std::sync::OnceLock::new();
+                                                                                 DATA.get_or_init(|| LookupTable::{{name}}(){{(flat ? ".map(Some)" : "")}}.collect())
+                                                                             }
+                                                                             """;
 }

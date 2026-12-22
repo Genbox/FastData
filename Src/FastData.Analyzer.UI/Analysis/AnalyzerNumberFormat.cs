@@ -30,6 +30,7 @@ internal static class AnalyzerNumberFormat
                 >= 10.0d => "0.#",
                 _ => "0.##"
             };
+
             string text = scaled.ToInvariant(format);
 
             // 999.6M rounds to "1000M", which belongs in the next unit; past trillions use E-notation.

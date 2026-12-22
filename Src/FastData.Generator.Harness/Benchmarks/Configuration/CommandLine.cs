@@ -157,6 +157,17 @@ internal sealed class CommandLine(string[] languageNames)
             settings.Environment.PowerPlan = powerPlan;
     }
 
+    private bool IsLanguageName(string value) => languageNames.Any(x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase));
+
+    private void ValidateLanguages(Settings settings)
+    {
+        foreach (string language in settings.Languages)
+        {
+            if (!IsLanguageName(language))
+                throw new InvalidOperationException($"Language '{language}' is invalid. Use {string.Join(", ", languageNames)}.");
+        }
+    }
+
     private static void ApplyInt(ParseResult parseResult, Option<int?> option, Action<int> apply)
     {
         if (HasOption(parseResult, option) && parseResult.GetValue(option) is {} value)
@@ -170,15 +181,4 @@ internal sealed class CommandLine(string[] languageNames)
     }
 
     private static bool HasOption<T>(ParseResult parseResult, Option<T> option) => parseResult.GetResult(option) != null;
-
-    private bool IsLanguageName(string value) => languageNames.Any(x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase));
-
-    private void ValidateLanguages(Settings settings)
-    {
-        foreach (string language in settings.Languages)
-        {
-            if (!IsLanguageName(language))
-                throw new InvalidOperationException($"Language '{language}' is invalid. Use {string.Join(", ", languageNames)}.");
-        }
-    }
 }

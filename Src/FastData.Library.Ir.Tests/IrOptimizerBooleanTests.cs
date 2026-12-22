@@ -11,98 +11,6 @@ using static IrOptimizerTestHelper;
 
 public sealed class IrOptimizerBooleanTests
 {
-    [Fact]
-    public async Task OptimizerKeepsNestedAndAlsoSiblingPredicate()
-    {
-        // Before: a && (a && b)
-        // After: a && b
-        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
-        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
-        IrExpression a = Greater(x, I32(0));
-        IrExpression b = Greater(y, I32(0));
-        IrExpression expression = AndAlso(a, AndAlso(a, b));
-
-        await AssertOptimizedAsync(expression, AndAlso(a, b));
-    }
-
-    [Fact]
-    public async Task OptimizerKeepsNestedOrElseSiblingPredicate()
-    {
-        // Before: a || (a || b)
-        // After: a || b
-        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
-        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
-        IrExpression a = Greater(x, I32(0));
-        IrExpression b = Greater(y, I32(0));
-        IrExpression expression = OrElse(a, OrElse(a, b));
-
-        await AssertOptimizedAsync(expression, OrElse(a, b));
-    }
-
-    [Fact]
-    public async Task FactorComplementReducesPAndQOrNotPAndQ()
-    {
-        // Before: (P && Q) || (!P && Q)
-        // After: Q
-        IrVariableExpression paramP = Read(new IrVariableId(0, IrType.Bool));
-        IrVariableExpression paramQ = Read(new IrVariableId(1, IrType.Bool));
-        IrExpression notP = Not(paramP);
-        IrExpression pAndQ = AndAlso(paramP, paramQ);
-        IrExpression notPAndQ = AndAlso(notP, paramQ);
-        IrExpression test = OrElse(pAndQ, notPAndQ);
-
-        await AssertOptimizedAsync(test, paramQ);
-    }
-
-    [Fact]
-    public async Task FactorComplementReducesQAndPOrQAndNotP()
-    {
-        // Before: (Q && P) || (Q && !P)
-        // After: Q
-        IrVariableExpression paramP = Read(new IrVariableId(0, IrType.Bool));
-        IrVariableExpression paramQ = Read(new IrVariableId(1, IrType.Bool));
-        IrExpression notP = Not(paramP);
-        IrExpression qAndP = AndAlso(paramQ, paramP);
-        IrExpression qAndNotP = AndAlso(paramQ, notP);
-        IrExpression test = OrElse(qAndP, qAndNotP);
-
-        await AssertOptimizedAsync(test, paramQ);
-    }
-
-    [Fact]
-    public async Task FactorComplementReducesNotPAndROrPAndR()
-    {
-        // Before: (!P && R) || (P && R)
-        // After: R
-        IrVariableExpression paramP = Read(new IrVariableId(0, IrType.Bool));
-        IrVariableExpression paramR = Read(new IrVariableId(1, IrType.Bool));
-        IrExpression notP = Not(paramP);
-        IrExpression notPAndR = AndAlso(notP, paramR);
-        IrExpression pAndR = AndAlso(paramP, paramR);
-        IrExpression test = OrElse(notPAndR, pAndR);
-
-        await AssertOptimizedAsync(test, paramR);
-    }
-
-    [Fact]
-    public async Task FactorComplementReducesRAndNotQOrRAndQ()
-    {
-        // Before: (R && !Q) || (R && Q)
-        // After: R
-        IrVariableExpression paramQ = Read(new IrVariableId(0, IrType.Bool));
-        IrVariableExpression paramR = Read(new IrVariableId(1, IrType.Bool));
-        IrExpression notQ = Not(paramQ);
-        IrExpression rAndNotQ = AndAlso(paramR, notQ);
-        IrExpression rAndQ = AndAlso(paramR, paramQ);
-        IrExpression test = OrElse(rAndNotQ, rAndQ);
-
-        await AssertOptimizedAsync(test, paramR);
-    }
-
-    [Theory]
-    [MemberData(nameof(GetBooleanAlgebraExpressions))]
-    public async Task BooleanAlgebraEquivalence(string name, IrExpression expression, IrExpression expected) => await AssertBooleanOptimizedAsync(expression, expected, name);
-
     public static TheoryData<string, IrExpression, IrExpression> GetBooleanAlgebraExpressions()
     {
         IrVariableExpression a = Read(new IrVariableId(0, IrType.Bool));
@@ -247,6 +155,98 @@ public sealed class IrOptimizerBooleanTests
 
         Assert.Equal(3, Depth(optimized));
         await AssertBooleanOptimizedAsync(expression, optimized, (and ? "And" : "Or") + (rightDeep ? "_RightDeep" : "_LeftDeep"));
+    }
+
+    [Theory]
+    [MemberData(nameof(GetBooleanAlgebraExpressions))]
+    public async Task BooleanAlgebraEquivalence(string name, IrExpression expression, IrExpression expected) => await AssertBooleanOptimizedAsync(expression, expected, name);
+
+    [Fact]
+    public async Task FactorComplementReducesNotPAndROrPAndR()
+    {
+        // Before: (!P && R) || (P && R)
+        // After: R
+        IrVariableExpression paramP = Read(new IrVariableId(0, IrType.Bool));
+        IrVariableExpression paramR = Read(new IrVariableId(1, IrType.Bool));
+        IrExpression notP = Not(paramP);
+        IrExpression notPAndR = AndAlso(notP, paramR);
+        IrExpression pAndR = AndAlso(paramP, paramR);
+        IrExpression test = OrElse(notPAndR, pAndR);
+
+        await AssertOptimizedAsync(test, paramR);
+    }
+
+    [Fact]
+    public async Task FactorComplementReducesPAndQOrNotPAndQ()
+    {
+        // Before: (P && Q) || (!P && Q)
+        // After: Q
+        IrVariableExpression paramP = Read(new IrVariableId(0, IrType.Bool));
+        IrVariableExpression paramQ = Read(new IrVariableId(1, IrType.Bool));
+        IrExpression notP = Not(paramP);
+        IrExpression pAndQ = AndAlso(paramP, paramQ);
+        IrExpression notPAndQ = AndAlso(notP, paramQ);
+        IrExpression test = OrElse(pAndQ, notPAndQ);
+
+        await AssertOptimizedAsync(test, paramQ);
+    }
+
+    [Fact]
+    public async Task FactorComplementReducesQAndPOrQAndNotP()
+    {
+        // Before: (Q && P) || (Q && !P)
+        // After: Q
+        IrVariableExpression paramP = Read(new IrVariableId(0, IrType.Bool));
+        IrVariableExpression paramQ = Read(new IrVariableId(1, IrType.Bool));
+        IrExpression notP = Not(paramP);
+        IrExpression qAndP = AndAlso(paramQ, paramP);
+        IrExpression qAndNotP = AndAlso(paramQ, notP);
+        IrExpression test = OrElse(qAndP, qAndNotP);
+
+        await AssertOptimizedAsync(test, paramQ);
+    }
+
+    [Fact]
+    public async Task FactorComplementReducesRAndNotQOrRAndQ()
+    {
+        // Before: (R && !Q) || (R && Q)
+        // After: R
+        IrVariableExpression paramQ = Read(new IrVariableId(0, IrType.Bool));
+        IrVariableExpression paramR = Read(new IrVariableId(1, IrType.Bool));
+        IrExpression notQ = Not(paramQ);
+        IrExpression rAndNotQ = AndAlso(paramR, notQ);
+        IrExpression rAndQ = AndAlso(paramR, paramQ);
+        IrExpression test = OrElse(rAndNotQ, rAndQ);
+
+        await AssertOptimizedAsync(test, paramR);
+    }
+
+    [Fact]
+    public async Task OptimizerKeepsNestedAndAlsoSiblingPredicate()
+    {
+        // Before: a && (a && b)
+        // After: a && b
+        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
+        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
+        IrExpression a = Greater(x, I32(0));
+        IrExpression b = Greater(y, I32(0));
+        IrExpression expression = AndAlso(a, AndAlso(a, b));
+
+        await AssertOptimizedAsync(expression, AndAlso(a, b));
+    }
+
+    [Fact]
+    public async Task OptimizerKeepsNestedOrElseSiblingPredicate()
+    {
+        // Before: a || (a || b)
+        // After: a || b
+        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
+        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
+        IrExpression a = Greater(x, I32(0));
+        IrExpression b = Greater(y, I32(0));
+        IrExpression expression = OrElse(a, OrElse(a, b));
+
+        await AssertOptimizedAsync(expression, OrElse(a, b));
     }
 
     [Theory]

@@ -15,6 +15,7 @@ internal static class IrFixedLengthHash
     {
         IrFunction finder = program.Resolve(lookupId);
         IReadOnlyList<IrStatement> statements = finder.Body.Statements;
+
         for (int i = 0; i < statements.Count; i++)
         {
             // Frontend lookups compute the imported hash once and reuse the stored result.
@@ -29,7 +30,7 @@ internal static class IrFixedLengthHash
                 return program;
 
             // Keeping the former length parameter as the first local preserves all variable IDs in the copy.
-            IrFunction clone = new IrFunction("HashFixedLength", hash.ReturnType, [text], [byteLength, ..hash.Locals], new IrBlock([Assign(new IrVariableId(1, IrType.I32), length), ..hash.Body.Statements]));
+            IrFunction clone = new IrFunction("HashFixedLength", hash.ReturnType, [text], [byteLength, .. hash.Locals], new IrBlock([Assign(new IrVariableId(1, IrType.I32), length), .. hash.Body.Statements]));
             IrOptimizationContext context = new IrOptimizationContext(options, program.TextEncoding, program);
             IrFunction constant = new IrFunctionOptimizer(context, clone).Optimize();
             IrFunction seeded = IrCountedLoopExit.Seed(constant);
@@ -43,7 +44,7 @@ internal static class IrFixedLengthHash
             IrFunctionId specializedId = new IrFunctionId(program.Callables.Count, specialized.ReturnType);
             IrStatement[] rewritten = statements.ToArray();
             rewritten[i] = Assign(assignment.VariableId, Call(specializedId, key));
-            IrCallable[] callables = [..program.Callables, specialized];
+            IrCallable[] callables = [.. program.Callables, specialized];
             callables[lookupId.Value] = new IrFunction(finder.Name, finder.ReturnType, finder.Parameters, finder.Locals, new IrBlock(rewritten));
             return new IrProgram(callables, program.Data, program.Records, program.TextEncoding);
         }
@@ -54,6 +55,7 @@ internal static class IrFixedLengthHash
     private static int CountCalls(IrProgram program, IrFunctionId target)
     {
         CostVisitor references = new CostVisitor(target);
+
         foreach (IrCallable callable in program.Callables)
         {
             if (callable is IrFunction function)

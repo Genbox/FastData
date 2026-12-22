@@ -10,6 +10,28 @@ using static IrFactory;
 public sealed class IrSmtPredicateProverTests
 {
     [Fact]
+    public void ConstantPredicateResultsRetainOperandTrapsAndShortCircuitEffects()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.Bool, []));
+        IrFunctionBuilder function = builder.Function("Guard", IrType.Bool);
+        IrVariableId value = function.Parameter("value", IrType.U64);
+        IrVariableId divisor = function.Parameter("divisor", IrType.U64);
+        IrExpression predicate = LessOrEqual(And(Divide(Read(value), Read(divisor)), U64(1)), U64(9));
+        function.Define(Block(Return(OrElse(predicate, Call(mark)))));
+        IrProgram program = builder.Build();
+        IrLiteral[][] cases = [[U64(7), U64(0)], [U64(7), U64(2)], [U64(ulong.MaxValue), U64(1)]];
+        int calls = 0;
+        IrSmtVerifier.AssertMatchesInterpreterCases(program, function.Id, cases, 0, (_, _) =>
+        {
+            calls++;
+            return Bool(false);
+        });
+
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
     public void ProvesPredicatesOverArbitraryIntermediateBitVectorValues()
     {
         using Context context = new Context();
@@ -28,26 +50,5 @@ public sealed class IrSmtPredicateProverTests
         Assert.True(prover.Reduce(context.MkEq(exact, context.MkSignExt(32, product))).IsTrue);
         BoolExpr independent = prover.Reduce(context.MkEq(x, y));
         Assert.False(independent.IsTrue || independent.IsFalse);
-    }
-
-    [Fact]
-    public void ConstantPredicateResultsRetainOperandTrapsAndShortCircuitEffects()
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.Bool, []));
-        IrFunctionBuilder function = builder.Function("Guard", IrType.Bool);
-        IrVariableId value = function.Parameter("value", IrType.U64);
-        IrVariableId divisor = function.Parameter("divisor", IrType.U64);
-        IrExpression predicate = LessOrEqual(And(Divide(Read(value), Read(divisor)), U64(1)), U64(9));
-        function.Define(Block(Return(OrElse(predicate, Call(mark)))));
-        IrProgram program = builder.Build();
-        IrLiteral[][] cases = [[U64(7), U64(0)], [U64(7), U64(2)], [U64(ulong.MaxValue), U64(1)]];
-        int calls = 0;
-        IrSmtVerifier.AssertMatchesInterpreterCases(program, function.Id, cases, 0, handler: (_, _) =>
-        {
-            calls++;
-            return Bool(false);
-        });
-        Assert.Equal(0, calls);
     }
 }

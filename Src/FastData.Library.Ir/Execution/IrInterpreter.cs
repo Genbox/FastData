@@ -13,12 +13,12 @@ namespace Genbox.FastData.Library.Ir.Execution;
 /// </remarks>
 public sealed class IrInterpreter
 {
-    private readonly IrExternalHandler? _externals;
     private readonly IrExternalSlotHandler? _externalSlots;
+    private readonly IrExternalHandler? _externals;
     private readonly IrProgram _program;
 
     /// <summary>Creates an interpreter; <paramref name="externals" /> executes calls to external functions.</summary>
-    public IrInterpreter(IrProgram program, IrExternalHandler? externals = null) : this(program, externals, null) { }
+    public IrInterpreter(IrProgram program, IrExternalHandler? externals = null) : this(program, externals, null) {}
 
     /// <summary>Creates an interpreter with a slot-aware external handler, which takes precedence over the declaration-only handler.</summary>
     public IrInterpreter(IrProgram program, IrExternalHandler? externals, IrExternalSlotHandler? externalSlots)
@@ -175,6 +175,8 @@ public sealed class IrInterpreter
         return handler(external, arguments);
     }
 
+    private bool IsTrue(IrExpression condition, Frame frame) => ((IrBoolLiteral)Evaluate(condition, frame)).Value;
+
     private static IrLiteral Element(IrLiteral collection, IrLiteral position)
     {
         int index = ((IrI32Literal)position).Value;
@@ -186,8 +188,6 @@ public sealed class IrInterpreter
             _ => throw new IrExecutionException($"Index {index} is outside the array.")
         };
     }
-
-    private bool IsTrue(IrExpression condition, Frame frame) => ((IrBoolLiteral)Evaluate(condition, frame)).Value;
 
     private enum Completion
     {

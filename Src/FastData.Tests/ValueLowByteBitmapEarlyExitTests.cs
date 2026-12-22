@@ -13,6 +13,21 @@ public class ValueLowByteBitmapEarlyExitTests
     private static readonly int[] DenseValues = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
     [Fact]
+    public void AutoSelectionUsesConditionalWithLowByteEarlyExitForCharKeyedSparseSets()
+    {
+        NumericDataConfig config = new NumericDataConfig();
+        CapturingGenerator generator = new CapturingGenerator();
+
+        FastDataGenerator.GenerateKeyed(SparseKeys, DenseValues, config, generator);
+
+        ConditionalContext<char, int> context = Assert.IsType<ConditionalContext<char, int>>(generator.Context);
+        Assert.True(context.Keys.Span.SequenceEqual(SparseKeys));
+        Assert.True(context.Values.Span.SequenceEqual(DenseValues));
+        Assert.Equal(StructureType.Conditional, generator.Config?.StructureType);
+        Assert.NotEmpty(generator.Config?.EarlyExits.Exits ?? []);
+    }
+
+    [Fact]
     public void RejectsMissingLowByteButKeepsCollisions()
     {
         ValueLowByteBitmapEarlyExit earlyExit = new ValueLowByteBitmapEarlyExit(0UL, 0b10UL, 0UL, 0UL);
@@ -33,21 +48,6 @@ public class ValueLowByteBitmapEarlyExitTests
         Assert.False(compiled(256));
         Assert.False(compiled(-256));
         Assert.True(compiled(1));
-    }
-
-    [Fact]
-    public void AutoSelectionUsesConditionalWithLowByteEarlyExitForCharKeyedSparseSets()
-    {
-        NumericDataConfig config = new NumericDataConfig();
-        CapturingGenerator generator = new CapturingGenerator();
-
-        FastDataGenerator.GenerateKeyed(SparseKeys, DenseValues, config, generator);
-
-        ConditionalContext<char, int> context = Assert.IsType<ConditionalContext<char, int>>(generator.Context);
-        Assert.True(context.Keys.Span.SequenceEqual(SparseKeys));
-        Assert.True(context.Values.Span.SequenceEqual(DenseValues));
-        Assert.Equal(StructureType.Conditional, generator.Config?.StructureType);
-        Assert.NotEmpty(generator.Config?.EarlyExits.Exits ?? []);
     }
 
     private sealed class CapturingGenerator : ICodeGenerator

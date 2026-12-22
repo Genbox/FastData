@@ -1,13 +1,30 @@
-using Genbox.FastData.Library.Analysis.Orchestration;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Features.Summary;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
+using Genbox.FastData.Library.Analysis.Segments;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Features.Summary;
 
 public class SummaryCardTests
 {
+    [Fact]
+    public async Task IntegerCards_ShortenLargeValuesAndKeepTheFullValueForHover()
+    {
+        SummaryTabData summary = await AnalyzeAsync([0, 5_000_000, 9_871_552]);
+        SummaryCardViewModel range = Assert.Single(summary.Cards, static card => card.Name == "Range");
+        SummaryCardViewModel average = Assert.Single(summary.Cards, static card => card.Name == "Average");
+
+        Assert.Equal("0 – 9.87M", range.Value);
+        Assert.Equal("0 – 9,871,552", range.ValueToolTip);
+        Assert.Equal("Span 9.87M", range.Detail);
+        Assert.Equal("Span 9,871,552", range.DetailToolTip);
+        Assert.Equal("4.96M", average.Value);
+        Assert.Equal("4,957,184.00", average.ValueToolTip);
+        Assert.Equal("9.87M", average.RangeEnd);
+        Assert.Equal("9,871,552", average.RangeEndToolTip);
+        Assert.Null(average.RangeStartToolTip);
+    }
+
     [Fact]
     public async Task IntegerCards_ShowSharesRangeAndCenterWithoutTooltipsForSmallValues()
     {
@@ -40,24 +57,6 @@ public class SummaryCardTests
         Assert.InRange(average.SecondaryMarker!.Value, 0.0d, 1.0d);
         Assert.Equal("1", average.RangeStart);
         Assert.Equal("3", average.RangeEnd);
-    }
-
-    [Fact]
-    public async Task IntegerCards_ShortenLargeValuesAndKeepTheFullValueForHover()
-    {
-        SummaryTabData summary = await AnalyzeAsync([0, 5_000_000, 9_871_552]);
-        SummaryCardViewModel range = Assert.Single(summary.Cards, static card => card.Name == "Range");
-        SummaryCardViewModel average = Assert.Single(summary.Cards, static card => card.Name == "Average");
-
-        Assert.Equal("0 – 9.87M", range.Value);
-        Assert.Equal("0 – 9,871,552", range.ValueToolTip);
-        Assert.Equal("Span 9.87M", range.Detail);
-        Assert.Equal("Span 9,871,552", range.DetailToolTip);
-        Assert.Equal("4.96M", average.Value);
-        Assert.Equal("4,957,184.00", average.ValueToolTip);
-        Assert.Equal("9.87M", average.RangeEnd);
-        Assert.Equal("9,871,552", average.RangeEndToolTip);
-        Assert.Null(average.RangeStartToolTip);
     }
 
     private static async Task<SummaryTabData> AnalyzeAsync(int[] values)

@@ -57,26 +57,6 @@ internal sealed class Application(BenchmarkCatalog catalog)
         return 0;
     }
 
-    private static int Plot(Settings settings, ResultStore resultStore, bool individual)
-    {
-        History[] histories = BenchmarkCatalog.GetHistories(settings, resultStore).ToArray();
-
-        if (histories.Length == 0)
-        {
-            ConsoleOutput.WriteError($"No benchmark results matched filter(s): {FormatFilters(settings)}");
-            return 1;
-        }
-
-        Plotter plotter = new Plotter(settings.Plot);
-
-        if (individual)
-            plotter.PlotIndividual(histories);
-        else
-            plotter.PlotCombined(histories);
-
-        return 0;
-    }
-
     private async Task<int> RunBenchmarksAsync(ITestData[] benchmarkData, Settings settings, ResultStore resultStore, CancellationToken token)
     {
         Selection[] selections = catalog.Select(benchmarkData, settings);
@@ -146,6 +126,26 @@ internal sealed class Application(BenchmarkCatalog catalog)
         }
 
         return failures == 0 ? 0 : 1;
+    }
+
+    private static int Plot(Settings settings, ResultStore resultStore, bool individual)
+    {
+        History[] histories = BenchmarkCatalog.GetHistories(settings, resultStore).ToArray();
+
+        if (histories.Length == 0)
+        {
+            ConsoleOutput.WriteError($"No benchmark results matched filter(s): {FormatFilters(settings)}");
+            return 1;
+        }
+
+        Plotter plotter = new Plotter(settings.Plot);
+
+        if (individual)
+            plotter.PlotIndividual(histories);
+        else
+            plotter.PlotCombined(histories);
+
+        return 0;
     }
 
     private static (string Label, string Value)[] GetExtraRows(Settings settings)

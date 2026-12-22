@@ -10,6 +10,20 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 public class IrPackedStringArrayTests
 {
+    [Fact]
+    public void EmptyAndNonNullArraysOmitTheNullBitmap()
+    {
+        IrPackedStringArrayLiteral empty = new IrText(IrTextEncoding.Utf16).PackStrings([]);
+        Assert.Equal(0, empty.Count);
+        Assert.Equal([0], empty.Offsets);
+        Assert.Empty(empty.Data);
+        Assert.Empty(empty.NullBitmap);
+        IrPackedStringArrayLiteral strings = new IrText(IrTextEncoding.Utf16).PackStrings(["", "a"]);
+        Assert.Empty(strings.NullBitmap);
+        Assert.Equal(new IrStringLiteral(""), strings.ElementAt(0));
+        Assert.Equal(new IrStringLiteral("a"), strings.ElementAt(1));
+    }
+
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
@@ -32,20 +46,6 @@ public class IrPackedStringArrayTests
         }
 
         Assert.Equal(encoding == IrTextEncoding.Utf8 ? [0xC3, 0xA9, 0xF0, 0x9F, 0x98, 0x80] : [0xE9, 0, 0x3D, 0xD8, 0, 0xDE], packed.GetBytes(3).ToArray());
-    }
-
-    [Fact]
-    public void EmptyAndNonNullArraysOmitTheNullBitmap()
-    {
-        IrPackedStringArrayLiteral empty = new IrText(IrTextEncoding.Utf16).PackStrings([]);
-        Assert.Equal(0, empty.Count);
-        Assert.Equal([0], empty.Offsets);
-        Assert.Empty(empty.Data);
-        Assert.Empty(empty.NullBitmap);
-        IrPackedStringArrayLiteral strings = new IrText(IrTextEncoding.Utf16).PackStrings(["", "a"]);
-        Assert.Empty(strings.NullBitmap);
-        Assert.Equal(new IrStringLiteral(""), strings.ElementAt(0));
-        Assert.Equal(new IrStringLiteral("a"), strings.ElementAt(1));
     }
 
     [Fact]

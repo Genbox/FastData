@@ -54,8 +54,6 @@ public sealed class PythonHarnessBackend : HarnessBackend
         return type.IsFloatingPoint ? $"({Bits(type, left)} == {Bits(type, right)})" : base.ValueEquals(emitter, type, left, right);
     }
 
-    private static string Bits(IrType type, string value) => $"_fd_bits{LiteralFormatter.InvariantNumber(type.BitWidth)}({value})";
-
     protected override string ApiAdapters(SourceEmitter emitter)
     {
         ArgumentNullException.ThrowIfNull(emitter);
@@ -100,4 +98,6 @@ public sealed class PythonHarnessBackend : HarnessBackend
                                                print('sample', elapsed, found)
                                                return 0
                                            """;
+
+    private static string Bits(IrType type, string value) => $"_fd_bits{LiteralFormatter.InvariantNumber(type.BitWidth)}({value})";
 }

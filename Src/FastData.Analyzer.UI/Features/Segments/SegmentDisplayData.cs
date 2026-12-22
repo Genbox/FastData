@@ -1,9 +1,9 @@
-using Genbox.FastData.Library.Analysis.Reports;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Presentation;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
+using Genbox.FastData.Library.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Segments;
 
 namespace Genbox.FastData.Analyzer.UI.Features.Segments;
 

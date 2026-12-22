@@ -41,35 +41,6 @@ internal sealed class HashCompiler
         return (T)method.CreateDelegate(typeof(T), data);
     }
 
-    private static Type ClrType(IrType type)
-    {
-        if (type == IrType.ArrayOf(IrType.U8))
-            return typeof(byte[]);
-
-        if (type == IrType.ArrayOf(IrType.I32))
-            return typeof(int[]);
-
-        if (type == IrType.U64)
-            return typeof(ulong);
-
-        if (type == IrType.U32)
-            return typeof(uint);
-
-        if (type == IrType.U16)
-            return typeof(ushort);
-
-        if (type == IrType.U8)
-            return typeof(byte);
-
-        if (type == IrType.I32)
-            return typeof(int);
-
-        if (type == IrType.Bool)
-            return typeof(bool);
-
-        throw new NotSupportedException($"Unsupported hash type: {type}.");
-    }
-
     private void Block(IrBlock block)
     {
         foreach (IrStatement statement in block.Statements)
@@ -244,5 +215,34 @@ internal sealed class HashCompiler
             default:
                 throw new NotSupportedException($"Unsupported hash value: {expression.GetType().Name}.");
         }
+    }
+
+    private static Type ClrType(IrType type)
+    {
+        if (type == IrType.ArrayOf(IrType.U8))
+            return typeof(byte[]);
+
+        if (type == IrType.ArrayOf(IrType.I32))
+            return typeof(int[]);
+
+        if (type == IrType.U64)
+            return typeof(ulong);
+
+        if (type == IrType.U32)
+            return typeof(uint);
+
+        if (type == IrType.U16)
+            return typeof(ushort);
+
+        if (type == IrType.U8)
+            return typeof(byte);
+
+        if (type == IrType.I32)
+            return typeof(int);
+
+        if (type == IrType.Bool)
+            return typeof(bool);
+
+        throw new NotSupportedException($"Unsupported hash type: {type}.");
     }
 }

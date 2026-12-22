@@ -9,32 +9,21 @@ public class GeneratedCodeViewModelTests
 {
     [Fact]
     [SuppressMessage("Correctness", "IDISP013:Await in using", Justification = "The view model invokes the loader delegate only while the test's using scope keeps it alive.")]
-    public async Task SelectedLanguage_LoadsEachLanguageOnceAndReportsErrors()
+    public async Task MarkCopied_ConfirmsUntilTheSourceChanges()
     {
-        List<GeneratedLanguage> requests = new List<GeneratedLanguage>();
-        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, (language, _) =>
-        {
-            requests.Add(language);
-            if (language == GeneratedLanguage.Rust)
-                return Task.FromException<GeneratedFastDataSource>(new InvalidOperationException("no rust"));
-
-            return Task.FromResult(Generated($"line1\nline2 {language}"));
-        });
-
+        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, static (language, _) => Task.FromResult(Generated($"// {language}")));
         await viewModel.LoadSelectedAsync();
-        Assert.Equal("line1\nline2 CSharp", viewModel.Source);
-        Assert.Equal("2 lines", viewModel.LineCountText);
-        Assert.Equal("Generated code · Array", viewModel.Title);
-        Assert.Equal("FastDataLookup.cs", viewModel.SuggestedFileName);
+        viewModel.FileError = "Could not save";
 
-        viewModel.SelectedLanguage = GeneratedCodeViewModel.Languages[2];
-        Assert.True(viewModel.HasError);
-        Assert.Contains("no rust", viewModel.Error, StringComparison.Ordinal);
-        Assert.False(viewModel.HasSource);
+        viewModel.MarkCopied();
+        Assert.Equal("Copied", viewModel.CopyText);
+        Assert.False(viewModel.HasFileError);
 
-        viewModel.SelectedLanguage = GeneratedCodeViewModel.Languages[0];
-        Assert.False(viewModel.HasError);
-        Assert.Equal([GeneratedLanguage.CSharp, GeneratedLanguage.Rust], requests);
+        viewModel.FileError = "Could not save";
+        viewModel.SelectedLanguage = GeneratedCodeViewModel.Languages[1];
+        await viewModel.LoadingTask;
+        Assert.Equal("Copy", viewModel.CopyText);
+        Assert.False(viewModel.HasFileError);
     }
 
     [Fact]
@@ -68,23 +57,33 @@ public class GeneratedCodeViewModelTests
 
     [Fact]
     [SuppressMessage("Correctness", "IDISP013:Await in using", Justification = "The view model invokes the loader delegate only while the test's using scope keeps it alive.")]
-    public async Task MarkCopied_ConfirmsUntilTheSourceChanges()
+    public async Task SelectedLanguage_LoadsEachLanguageOnceAndReportsErrors()
     {
-        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, static (language, _) => Task.FromResult(Generated($"// {language}")));
+        List<GeneratedLanguage> requests = new List<GeneratedLanguage>();
+        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, (language, _) =>
+        {
+            requests.Add(language);
+            if (language == GeneratedLanguage.Rust)
+                return Task.FromException<GeneratedFastDataSource>(new InvalidOperationException("no rust"));
+
+            return Task.FromResult(Generated($"line1\nline2 {language}"));
+        });
+
         await viewModel.LoadSelectedAsync();
-        viewModel.FileError = "Could not save";
+        Assert.Equal("line1\nline2 CSharp", viewModel.Source);
+        Assert.Equal("2 lines", viewModel.LineCountText);
+        Assert.Equal("Generated code · Array", viewModel.Title);
+        Assert.Equal("FastDataLookup.cs", viewModel.SuggestedFileName);
 
-        viewModel.MarkCopied();
-        Assert.Equal("Copied", viewModel.CopyText);
-        Assert.False(viewModel.HasFileError);
+        viewModel.SelectedLanguage = GeneratedCodeViewModel.Languages[2];
+        Assert.True(viewModel.HasError);
+        Assert.Contains("no rust", viewModel.Error, StringComparison.Ordinal);
+        Assert.False(viewModel.HasSource);
 
-        viewModel.FileError = "Could not save";
-        viewModel.SelectedLanguage = GeneratedCodeViewModel.Languages[1];
-        await viewModel.LoadingTask;
-        Assert.Equal("Copy", viewModel.CopyText);
-        Assert.False(viewModel.HasFileError);
+        viewModel.SelectedLanguage = GeneratedCodeViewModel.Languages[0];
+        Assert.False(viewModel.HasError);
+        Assert.Equal([GeneratedLanguage.CSharp, GeneratedLanguage.Rust], requests);
     }
 
-    private static GeneratedFastDataSource Generated(string source) =>
-        new GeneratedFastDataSource(source, new BenchmarkPlanResult(StructureType.Auto, StructureType.Array, null, []));
+    private static GeneratedFastDataSource Generated(string source) => new GeneratedFastDataSource(source, new BenchmarkPlanResult(StructureType.Auto, StructureType.Array, null, []));
 }

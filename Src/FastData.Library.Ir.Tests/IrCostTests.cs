@@ -14,17 +14,6 @@ public sealed class IrCostTests
     private static IrVariableExpression X => Read(new IrVariableId(0, IrType.U32));
 
     [Fact]
-    public void LeavesHaveSizeOneAndNoWork()
-    {
-        IrCost cost = new IrCost();
-        IrExpression x = X;
-
-        Assert.Equal(1, cost.Size(x));
-        Assert.Equal(0, cost.Work(x));
-        Assert.Equal(0, cost.LogicalDepth(x));
-    }
-
-    [Fact]
     public void ArithmeticCountsEveryNode()
     {
         IrCost cost = new IrCost();
@@ -33,6 +22,27 @@ public sealed class IrCostTests
         Assert.Equal(3, cost.Size(sum));
         Assert.Equal(1, cost.Work(sum));
         Assert.Equal(0, cost.LogicalDepth(sum));
+    }
+
+    [Fact]
+    public void ConversionsAreFreeButStillCountAsNodes()
+    {
+        IrCost cost = new IrCost();
+        IrExpression conversion = new IrConversionExpression(IrType.U64, ConversionKind.Numeric, X);
+
+        Assert.Equal(2, cost.Size(conversion));
+        Assert.Equal(0, cost.Work(conversion));
+    }
+
+    [Fact]
+    public void LeavesHaveSizeOneAndNoWork()
+    {
+        IrCost cost = new IrCost();
+        IrExpression x = X;
+
+        Assert.Equal(1, cost.Size(x));
+        Assert.Equal(0, cost.Work(x));
+        Assert.Equal(0, cost.LogicalDepth(x));
     }
 
     [Fact]
@@ -47,27 +57,6 @@ public sealed class IrCostTests
         Assert.Equal(7, cost.Size(inner));
         Assert.Equal(11, cost.Size(outer));
         Assert.Equal(5, cost.Work(outer));
-    }
-
-    [Fact]
-    public void WorkOfSharedSubtreesIsCountedPerOccurrence()
-    {
-        IrCost cost = new IrCost();
-        IrExpression shared = Add(X, U32(1));
-        IrExpression twice = Multiply(shared, shared);
-
-        Assert.Equal(7, cost.Size(twice));
-        Assert.Equal(3, cost.Work(twice));
-    }
-
-    [Fact]
-    public void ConversionsAreFreeButStillCountAsNodes()
-    {
-        IrCost cost = new IrCost();
-        IrExpression conversion = new IrConversionExpression(IrType.U64, ConversionKind.Numeric, X);
-
-        Assert.Equal(2, cost.Size(conversion));
-        Assert.Equal(0, cost.Work(conversion));
     }
 
     [Fact]
@@ -88,5 +77,16 @@ public sealed class IrCostTests
         Assert.Equal((terms * 3) + (terms - 1), cost.Size(chain));
 
         Assert.True(watch.ElapsedMilliseconds < 2000, $"Took {watch.ElapsedMilliseconds} ms");
+    }
+
+    [Fact]
+    public void WorkOfSharedSubtreesIsCountedPerOccurrence()
+    {
+        IrCost cost = new IrCost();
+        IrExpression shared = Add(X, U32(1));
+        IrExpression twice = Multiply(shared, shared);
+
+        Assert.Equal(7, cost.Size(twice));
+        Assert.Equal(3, cost.Work(twice));
     }
 }

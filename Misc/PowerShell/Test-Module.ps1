@@ -11,19 +11,15 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $inputFile = Join-Path ([System.IO.Path]::GetTempPath()) "FastData-SmokeTest-$([guid]::NewGuid()).txt"
-try
-{
+try {
     Set-Content -LiteralPath $inputFile -Value @('Labrador', 'German Shepherd', 'Golden Retriever')
     $source = (Invoke-FastData -Command csharp -InputFile $inputFile -ClassName 'Dogs' -StructureType HashTable) -join "`n"
 
-    if ($source -notmatch '\bclass Dogs\b')
-    {
+    if ($source -notmatch '\bclass Dogs\b') {
         throw "Invoke-FastData produced no Dogs class. Output:`n$source"
     }
 
     Write-Host 'Invoke-FastData generated the Dogs class.'
-}
-finally
-{
+} finally {
     Remove-Item -LiteralPath $inputFile -ErrorAction SilentlyContinue
 }

@@ -16,20 +16,6 @@ public sealed class IrDepthGuardTests
     // Fixed stack size, so the outcome does not depend on the test runner's thread.
     private const int StackSize = 1024 * 1024;
 
-    // Built iteratively: x + x + x + ... (left-deep).
-    private static IrExpression DeepSum()
-    {
-        IrVariableExpression x = Read(new IrVariableId(0, IrType.U32));
-        IrExpression sum = x;
-
-        for (int i = 1; i < Depth; i++)
-            sum = Add(sum, x);
-
-        return sum;
-    }
-
-    private static IrFunction DeepFunction() => new IrFunction("Evaluate", IrType.U32, [new IrVariable("x", IrType.U32)], [], Block(Return(DeepSum())));
-
     internal static void AssertCompletesOrGuards(Action action)
     {
         Exception? error = null;
@@ -53,20 +39,6 @@ public sealed class IrDepthGuardTests
     }
 
     [Fact]
-    public void SimplifyOfDeepExpressionCompletesOrThrowsCatchably()
-    {
-        IrExpression expression = DeepSum();
-        AssertCompletesOrGuards(() => IrOptimizer.Simplify(expression));
-    }
-
-    [Fact]
-    public void OptimizeOfDeepFunctionCompletesOrThrowsCatchably()
-    {
-        IrFunction function = DeepFunction();
-        AssertCompletesOrGuards(() => IrOptimizer.Optimize(function));
-    }
-
-    [Fact]
     public void InterpreterOfDeepExpressionCompletesOrThrowsCatchably()
     {
         IrFunction function = DeepFunction();
@@ -76,6 +48,13 @@ public sealed class IrDepthGuardTests
             IrInterpreter interpreter = new IrInterpreter(new IrProgram([function]));
             interpreter.Invoke(new IrFunctionId(0, IrType.U32), U32(1));
         });
+    }
+
+    [Fact]
+    public void OptimizeOfDeepFunctionCompletesOrThrowsCatchably()
+    {
+        IrFunction function = DeepFunction();
+        AssertCompletesOrGuards(() => IrOptimizer.Optimize(function));
     }
 
     [Fact]
@@ -102,4 +81,25 @@ public sealed class IrDepthGuardTests
 
         Assert.Equal(U32(1000), result);
     }
+
+    [Fact]
+    public void SimplifyOfDeepExpressionCompletesOrThrowsCatchably()
+    {
+        IrExpression expression = DeepSum();
+        AssertCompletesOrGuards(() => IrOptimizer.Simplify(expression));
+    }
+
+    // Built iteratively: x + x + x + ... (left-deep).
+    private static IrExpression DeepSum()
+    {
+        IrVariableExpression x = Read(new IrVariableId(0, IrType.U32));
+        IrExpression sum = x;
+
+        for (int i = 1; i < Depth; i++)
+            sum = Add(sum, x);
+
+        return sum;
+    }
+
+    private static IrFunction DeepFunction() => new IrFunction("Evaluate", IrType.U32, [new IrVariable("x", IrType.U32)], [], Block(Return(DeepSum())));
 }

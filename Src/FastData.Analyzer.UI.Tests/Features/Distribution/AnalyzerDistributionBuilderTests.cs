@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Numerics;
-using Genbox.FastData.Library.Analysis.Stats;
-using Genbox.FastData.Library.Analysis.Data;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
+using Genbox.FastData.Library.Analysis.Data;
+using Genbox.FastData.Library.Analysis.Stats;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Features.Distribution;
 
@@ -21,6 +21,7 @@ public class AnalyzerDistributionBuilderTests
             bucket => AssertBucket(bucket, "0 - 6,148,914,691,236,517,205", 1),
             bucket => AssertBucket(bucket, "6,148,914,691,236,517,206 - 12,297,829,382,473,034,410", 0),
             bucket => AssertBucket(bucket, "12,297,829,382,473,034,411 - 18,446,744,073,709,551,615", 1));
+
         Assert.Equal("0 - 6.15E+18", displayData.Buckets[0].Range);
     }
 
@@ -117,7 +118,6 @@ public class AnalyzerDistributionBuilderTests
 
             foreach (T value in uniqueValues)
                 counts[(int)(((BigInteger.CreateChecked(value) - minimum) * bucketCount) / domainSize)]++;
-
 
             for (int i = 0; i < bucketCount; i++)
             {

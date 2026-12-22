@@ -15,6 +15,7 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
     internal IrOptimizerOptions Options => options;
     internal IrTextEncoding Encoding => encoding;
     internal IrLiteral? GetDataValue(IrDataId id) => program?.Resolve(id).Value;
+
     internal IrExpression Intern(IrExpression expression)
     {
         if (_interned.TryGetValue(expression, out IrExpression? existing))
@@ -32,14 +33,6 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
         _interned.Add(expression, expression);
         return expression;
     }
-
-    // Floating-point arithmetic is excluded, but floating-point equality is symmetric.
-    private static bool IsCommutative(IrBinaryExpression binary) => binary.Operation switch
-    {
-        BinaryOperation.Equal or BinaryOperation.NotEqual => true,
-        BinaryOperation.Add or BinaryOperation.Multiply or BinaryOperation.And or BinaryOperation.Or or BinaryOperation.ExclusiveOr => binary.Left.Type.IsIntegral,
-        _ => false
-    };
 
     internal bool Reusable(IrExpression expression) => (Effects(expression) & IrFunctionEffects.Pure) != IrFunctionEffects.None;
     internal bool Discardable(IrExpression expression) => Effects(expression) == (IrFunctionEffects.Pure | IrFunctionEffects.Total);
@@ -158,5 +151,13 @@ internal sealed class IrOptimizationContext(IrOptimizerOptions options, IrTextEn
         IrFieldExpression field => [field.Receiver],
         IrFunctionCallExpression call => call.Arguments,
         _ => []
+    };
+
+    // Floating-point arithmetic is excluded, but floating-point equality is symmetric.
+    private static bool IsCommutative(IrBinaryExpression binary) => binary.Operation switch
+    {
+        BinaryOperation.Equal or BinaryOperation.NotEqual => true,
+        BinaryOperation.Add or BinaryOperation.Multiply or BinaryOperation.And or BinaryOperation.Or or BinaryOperation.ExclusiveOr => binary.Left.Type.IsIntegral,
+        _ => false
     };
 }

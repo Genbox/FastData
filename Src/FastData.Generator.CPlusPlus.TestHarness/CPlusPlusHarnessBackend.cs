@@ -24,9 +24,6 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
 
     public override string RunCommand(string id, string arguments) => $"./{id} {arguments}";
 
-    // Stored text is optional; public keys take the underlying encoded view.
-    private static string Key(IrType keyType, string expression) => keyType == IrType.String ? $"*({expression})" : expression;
-
     protected override string Wrap(string members, bool benchmark) => $$"""
                                                                         #include <vector>
                                                                         #include <chrono>
@@ -82,8 +79,6 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
         return type.Kind == IrTypeKind.Record ? $"((!({left}) || !({right})) ? ({left}) == ({right}) : *({left}) == *({right}))" : base.ValueEquals(emitter, type, left, right);
     }
 
-    private static string FloatingBits(IrType type, string value) => $"std::bit_cast<std::uint{type.BitWidth}_t>({value})";
-
     protected override string ApiAdapters(SourceEmitter emitter)
     {
         ArgumentNullException.ThrowIfNull(emitter);
@@ -127,21 +122,6 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
         return writer.ToString();
     }
 
-    // Collects an enumeration once so the checks can index it.
-    private static string Snapshot(string name, string type) => $$"""
-                                                                  static const std::vector<{{type}}>& actual{{name}}()
-                                                                  {
-                                                                      static const auto data = []
-                                                                      {
-                                                                          std::vector<{{type}}> items;
-                                                                          for (auto value : LookupTable::{{name}}())
-                                                                              items.push_back(value);
-                                                                          return items;
-                                                                      }();
-                                                                      return data;
-                                                                  }
-                                                                  """;
-
     // The empty asm statements are optimizer barriers: Opaque hides a value's origin and Consume forces it to be materialized.
     protected override string Runtime() => """
                                            template<class T> static T Opaque(T value)
@@ -169,4 +149,24 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
                                                return 0;
                                            }
                                            """;
+
+    // Stored text is optional; public keys take the underlying encoded view.
+    private static string Key(IrType keyType, string expression) => keyType == IrType.String ? $"*({expression})" : expression;
+
+    private static string FloatingBits(IrType type, string value) => $"std::bit_cast<std::uint{type.BitWidth}_t>({value})";
+
+    // Collects an enumeration once so the checks can index it.
+    private static string Snapshot(string name, string type) => $$"""
+                                                                  static const std::vector<{{type}}>& actual{{name}}()
+                                                                  {
+                                                                      static const auto data = []
+                                                                      {
+                                                                          std::vector<{{type}}> items;
+                                                                          for (auto value : LookupTable::{{name}}())
+                                                                              items.push_back(value);
+                                                                          return items;
+                                                                      }();
+                                                                      return data;
+                                                                  }
+                                                                  """;
 }

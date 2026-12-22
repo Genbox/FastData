@@ -28,26 +28,14 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void ValueInRangeEarlyExit_KeyspaceAndWorseThan()
+    public void UnitAtInRangeEarlyExit_EmptyGapAlwaysRejectsNothing()
     {
-        ValueInRangeEarlyExit<int> outer = new ValueInRangeEarlyExit<int>(10, 20);
-        ValueInRangeEarlyExit<int> inner = new ValueInRangeEarlyExit<int>(12, 15);
+        UnitAtInRangeEarlyExit exit = new UnitAtInRangeEarlyExit('a', 'b');
+        Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
 
-        Assert.False(outer.IsWorseThan(inner));
-        Assert.True(inner.IsWorseThan(outer));
-        Assert.Equal(9UL, outer.KeyspaceSize);
-    }
-
-    [Fact]
-    public void ValueInRangeEarlyExit_PredicateIsExclusive()
-    {
-        ValueInRangeEarlyExit<int> exit = new ValueInRangeEarlyExit<int>(10, 20);
-        Func<int, bool> func = EarlyExitTestEvaluator.Create<int>(exit);
-
-        Assert.False(func(10));
-        Assert.True(func(11));
-        Assert.True(func(19));
-        Assert.False(func(20));
+        Assert.Equal(0UL, exit.KeyspaceSize);
+        Assert.False(func("apple"));
+        Assert.False(func("banana"));
     }
 
     [Fact]
@@ -88,13 +76,25 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void UnitAtInRangeEarlyExit_EmptyGapAlwaysRejectsNothing()
+    public void ValueInRangeEarlyExit_KeyspaceAndWorseThan()
     {
-        UnitAtInRangeEarlyExit exit = new UnitAtInRangeEarlyExit('a', 'b');
-        Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
+        ValueInRangeEarlyExit<int> outer = new ValueInRangeEarlyExit<int>(10, 20);
+        ValueInRangeEarlyExit<int> inner = new ValueInRangeEarlyExit<int>(12, 15);
 
-        Assert.Equal(0UL, exit.KeyspaceSize);
-        Assert.False(func("apple"));
-        Assert.False(func("banana"));
+        Assert.False(outer.IsWorseThan(inner));
+        Assert.True(inner.IsWorseThan(outer));
+        Assert.Equal(9UL, outer.KeyspaceSize);
+    }
+
+    [Fact]
+    public void ValueInRangeEarlyExit_PredicateIsExclusive()
+    {
+        ValueInRangeEarlyExit<int> exit = new ValueInRangeEarlyExit<int>(10, 20);
+        Func<int, bool> func = EarlyExitTestEvaluator.Create<int>(exit);
+
+        Assert.False(func(10));
+        Assert.True(func(11));
+        Assert.True(func(19));
+        Assert.False(func(20));
     }
 }

@@ -4,36 +4,6 @@ namespace Genbox.FastData.Generator.Tests;
 
 public class IntegralValueConverterTests
 {
-    [Theory]
-    [MemberData(nameof(GetSuccessfulConversions))]
-    public void ConvertCheckedReturnsExactTargetBoxType(object value, Type targetType, object expected)
-    {
-        object result = IntegralValueConverter.ConvertChecked(value, targetType);
-
-        Assert.Equal(targetType, result.GetType());
-        Assert.Equal(expected, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(GetOverflowConversions))]
-    public void ConvertCheckedThrowsOnOverflow(object value, Type targetType) => Assert.Throws<OverflowException>(() => IntegralValueConverter.ConvertChecked(value, targetType));
-
-    [Theory]
-    [InlineData(typeof(byte))]
-    [InlineData(typeof(uint))]
-    [InlineData(typeof(ulong))]
-    public void ConvertCheckedRejectsNegativeValuesForUnsignedTargets(Type targetType) => Assert.Throws<OverflowException>(() => IntegralValueConverter.ConvertChecked(-1, targetType));
-
-    [Theory]
-    [MemberData(nameof(GetUnsupportedSourceValues))]
-    internal void ConvertCheckedRejectsUnsupportedSource(object value) => Assert.Throws<ArgumentException>(() => IntegralValueConverter.ConvertChecked(value, typeof(int)));
-
-    [Fact]
-    public void ConvertCheckedRejectsNullValue() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(null!, typeof(int)));
-
-    [Fact]
-    public void ConvertCheckedRejectsNullTargetType() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(1, null!));
-
     public static TheoryData<object, Type, object> GetSuccessfulConversions() => new TheoryData<object, Type, object>
     {
         { (sbyte)-1, typeof(short), (short)-1 },
@@ -64,6 +34,36 @@ public class IntegralValueConverterTests
         SampleEnum.Value,
         (nint)1
     ];
+
+    [Theory]
+    [InlineData(typeof(byte))]
+    [InlineData(typeof(uint))]
+    [InlineData(typeof(ulong))]
+    public void ConvertCheckedRejectsNegativeValuesForUnsignedTargets(Type targetType) => Assert.Throws<OverflowException>(() => IntegralValueConverter.ConvertChecked(-1, targetType));
+
+    [Fact]
+    public void ConvertCheckedRejectsNullTargetType() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(1, null!));
+
+    [Fact]
+    public void ConvertCheckedRejectsNullValue() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(null!, typeof(int)));
+
+    [Theory]
+    [MemberData(nameof(GetUnsupportedSourceValues))]
+    internal void ConvertCheckedRejectsUnsupportedSource(object value) => Assert.Throws<ArgumentException>(() => IntegralValueConverter.ConvertChecked(value, typeof(int)));
+
+    [Theory]
+    [MemberData(nameof(GetSuccessfulConversions))]
+    public void ConvertCheckedReturnsExactTargetBoxType(object value, Type targetType, object expected)
+    {
+        object result = IntegralValueConverter.ConvertChecked(value, targetType);
+
+        Assert.Equal(targetType, result.GetType());
+        Assert.Equal(expected, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(GetOverflowConversions))]
+    public void ConvertCheckedThrowsOnOverflow(object value, Type targetType) => Assert.Throws<OverflowException>(() => IntegralValueConverter.ConvertChecked(value, targetType));
 
     private enum SampleEnum
     {

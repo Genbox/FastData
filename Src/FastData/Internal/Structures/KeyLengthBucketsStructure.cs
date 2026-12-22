@@ -12,7 +12,7 @@ internal sealed class KeyLengthBucketsStructure<TValue>(int minLength, int maxLe
 {
     public StructureInfo GetInfo(ReadOnlyMemory<string> keys)
     {
-        long bucketCount = (long)maxLength - minLength + 1;
+        long bucketCount = ((long)maxLength - minLength) + 1;
         IEarlyExit[] exits = minLength == 0
             ? [new LengthGreaterThanEarlyExit(maxLength)]
             : [new LengthLessThanEarlyExit(minLength), new LengthGreaterThanEarlyExit(maxLength)];
@@ -35,7 +35,7 @@ internal sealed class KeyLengthBucketsStructure<TValue>(int minLength, int maxLe
 
     public KeyLengthBucketsContext<string, TValue> Create(ReadOnlyMemory<string> keys, ReadOnlyMemory<TValue> values)
     {
-        int bucketCount = maxLength - minLength + 1;
+        int bucketCount = (maxLength - minLength) + 1;
         int[] bucketStarts = new int[bucketCount + 1];
         Func<string, int> getLength = StringHelper.GetLengthFunc(encoding);
         ReadOnlySpan<string> keySpan = keys.Span;
@@ -52,6 +52,7 @@ internal sealed class KeyLengthBucketsStructure<TValue>(int minLength, int maxLe
 
         string[] sortedKeys = new string[keySpan.Length];
         TValue[] sortedValues = new TValue[valueSpan.Length];
+
         // Filling backwards preserves input order within each bucket and leaves its start offset.
         for (int i = keySpan.Length - 1; i >= 0; i--)
         {

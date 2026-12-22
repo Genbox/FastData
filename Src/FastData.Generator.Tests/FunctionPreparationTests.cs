@@ -55,18 +55,6 @@ public class FunctionPreparationTests
     }
 
     [Fact]
-    public void UnsignedMultiplicationPreservesItsType()
-    {
-        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.U16);
-        IrBinaryExpression product = Multiply(Read(builder.KeyParameterId), new IrU16Literal(65535));
-        FastDataProgram lookup = builder.Build(Block(Return(Convert(IrType.I32, product))));
-        PreparedFunction function = new PreparingGenerator().Prepare(lookup).Functions[0];
-
-        Assert.Equal(IrType.U16, product.Type);
-        Assert.Same(lookup.Program.Resolve(builder.FindFunctionId), function.Function);
-    }
-
-    [Fact]
     public void NestedArithmeticPreservesEachOperationsType()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.U8);
@@ -104,5 +92,17 @@ public class FunctionPreparationTests
         Assert.Equal(IrType.String, prepared.Lookup.ValueType);
         Assert.Equal(values, prepared.Lookup.Contract.Values!.DataId);
         Assert.Equal(field, prepared.Lookup.Contract.Values.FieldId);
+    }
+
+    [Fact]
+    public void UnsignedMultiplicationPreservesItsType()
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.U16);
+        IrBinaryExpression product = Multiply(Read(builder.KeyParameterId), new IrU16Literal(65535));
+        FastDataProgram lookup = builder.Build(Block(Return(Convert(IrType.I32, product))));
+        PreparedFunction function = new PreparingGenerator().Prepare(lookup).Functions[0];
+
+        Assert.Equal(IrType.U16, product.Type);
+        Assert.Same(lookup.Program.Resolve(builder.FindFunctionId), function.Function);
     }
 }

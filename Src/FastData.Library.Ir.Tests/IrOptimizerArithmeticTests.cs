@@ -10,10 +10,6 @@ using static IrOptimizerTestHelper;
 
 public sealed class IrOptimizerArithmeticTests
 {
-    [Theory]
-    [MemberData(nameof(GetArithmeticReductions))]
-    public Task OptimizesArithmeticExpression(string name, IrExpression expression, IrExpression expected) => AssertOptimizedAsync(expression, expected, testName: name);
-
     public static TheoryData<string, IrExpression, IrExpression> GetArithmeticReductions()
     {
         IrVariableExpression signed = Read(new IrVariableId(0, IrType.I32));
@@ -44,6 +40,7 @@ public sealed class IrOptimizerArithmeticTests
 
             { "SimplifiesLeftShiftByZero", ShiftLeft(unsigned, I32(0)), unsigned },
             { "SimplifiesRightShiftByZero", ShiftRight(unsigned, I32(0)), unsigned },
+
             // An out-of-range shift still traps when the shifted value is zero.
             { "KeepsZeroLeftShiftWithUnboundedCount", unboundedLeftShift, unboundedLeftShift },
             { "KeepsZeroRightShiftWithUnboundedCount", unboundedRightShift, unboundedRightShift },
@@ -56,45 +53,6 @@ public sealed class IrOptimizerArithmeticTests
             { "SimplifiesMultiplyByMinusOne", Multiply(signed, I32(-1)), Subtract(I32(0), signed) },
             { "SimplifiesMultiplyByMinusOneLeft", Multiply(I32(-1), signed), Subtract(I32(0), signed) }
         };
-    }
-
-    [Fact]
-    public async Task SimplifiesXorCancellationLeft()
-    {
-        // Before: (x ^ y) ^ x
-        // After: y
-        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
-        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
-        IrExpression inner = Xor(x, y);
-        IrExpression expression = Xor(inner, x);
-
-        await AssertOptimizedAsync(expression, y);
-    }
-
-    [Fact]
-    public async Task SimplifiesXorCancellationRight()
-    {
-        // Before: x ^ (y ^ x)
-        // After: y
-        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
-        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
-        IrExpression inner = Xor(y, x);
-        IrExpression expression = Xor(x, inner);
-
-        await AssertOptimizedAsync(expression, y);
-    }
-
-    [Fact]
-    public async Task SimplifiesXorCancellationAlternative()
-    {
-        // Before: (x ^ y) ^ y
-        // After: x
-        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
-        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
-        IrExpression inner = Xor(x, y);
-        IrExpression expression = Xor(inner, y);
-
-        await AssertOptimizedAsync(expression, x);
     }
 
     [Theory]
@@ -112,21 +70,8 @@ public sealed class IrOptimizerArithmeticTests
     }
 
     [Theory]
-    [InlineData(BinaryOperation.And, false)]
-    [InlineData(BinaryOperation.And, true)]
-    [InlineData(BinaryOperation.Or, false)]
-    [InlineData(BinaryOperation.Or, true)]
-    [InlineData(BinaryOperation.ExclusiveOr, false)]
-    [InlineData(BinaryOperation.ExclusiveOr, true)]
-    public void SimplifiesBitwiseZero(BinaryOperation operation, bool constantOnLeft)
-    {
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
-        IrI32Literal zero = I32(0);
-        IrExpression expression = constantOnLeft ? Binary(operation, zero, parameter) : Binary(operation, parameter, zero);
-        IrExpression expected = operation == BinaryOperation.And ? zero : parameter;
-
-        AssertReduced(expression, expected);
-    }
+    [MemberData(nameof(GetArithmeticReductions))]
+    public Task OptimizesArithmeticExpression(string name, IrExpression expression, IrExpression expected) => AssertOptimizedAsync(expression, expected, testName: name);
 
     [Theory]
     [InlineData(BinaryOperation.And, false, false)]
@@ -154,5 +99,61 @@ public sealed class IrOptimizerArithmeticTests
         };
 
         AssertReduced(expression, expected);
+    }
+
+    [Theory]
+    [InlineData(BinaryOperation.And, false)]
+    [InlineData(BinaryOperation.And, true)]
+    [InlineData(BinaryOperation.Or, false)]
+    [InlineData(BinaryOperation.Or, true)]
+    [InlineData(BinaryOperation.ExclusiveOr, false)]
+    [InlineData(BinaryOperation.ExclusiveOr, true)]
+    public void SimplifiesBitwiseZero(BinaryOperation operation, bool constantOnLeft)
+    {
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
+        IrI32Literal zero = I32(0);
+        IrExpression expression = constantOnLeft ? Binary(operation, zero, parameter) : Binary(operation, parameter, zero);
+        IrExpression expected = operation == BinaryOperation.And ? zero : parameter;
+
+        AssertReduced(expression, expected);
+    }
+
+    [Fact]
+    public async Task SimplifiesXorCancellationAlternative()
+    {
+        // Before: (x ^ y) ^ y
+        // After: x
+        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
+        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
+        IrExpression inner = Xor(x, y);
+        IrExpression expression = Xor(inner, y);
+
+        await AssertOptimizedAsync(expression, x);
+    }
+
+    [Fact]
+    public async Task SimplifiesXorCancellationLeft()
+    {
+        // Before: (x ^ y) ^ x
+        // After: y
+        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
+        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
+        IrExpression inner = Xor(x, y);
+        IrExpression expression = Xor(inner, x);
+
+        await AssertOptimizedAsync(expression, y);
+    }
+
+    [Fact]
+    public async Task SimplifiesXorCancellationRight()
+    {
+        // Before: x ^ (y ^ x)
+        // After: y
+        IrVariableExpression x = Read(new IrVariableId(0, IrType.I32));
+        IrVariableExpression y = Read(new IrVariableId(1, IrType.I32));
+        IrExpression inner = Xor(y, x);
+        IrExpression expression = Xor(x, inner);
+
+        await AssertOptimizedAsync(expression, y);
     }
 }

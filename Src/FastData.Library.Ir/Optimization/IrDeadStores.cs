@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
@@ -12,9 +11,9 @@ namespace Genbox.FastData.Library.Ir.Optimization;
 /// <remarks>Resolves reaching definitions through joins and preserves parameter stores, effects, and traps.</remarks>
 internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummaries blocks, int parameterCount)
 {
-    private readonly Dictionary<IrExpression, int[]> _reads = new Dictionary<IrExpression, int[]>(ReferenceEqualityComparer.Instance);
-    private readonly Stack<Statement> _liveStatements = new Stack<Statement>();
     private readonly Stack<(Join Join, int Variable)> _liveInputs = new Stack<(Join Join, int Variable)>();
+    private readonly Stack<Statement> _liveStatements = new Stack<Statement>();
+    private readonly Dictionary<IrExpression, int[]> _reads = new Dictionary<IrExpression, int[]>(ReferenceEqualityComparer.Instance);
 
     internal IrBlock Run(IrBlock block)
     {
@@ -89,7 +88,7 @@ internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummari
                     BindReads(statement, loop.Condition, head);
                     Keep(statement);
 
-                    State bodyEntry = new State(head, trackLoopChanges: true);
+                    State bodyEntry = new State(head, true);
                     statement.Body = Build(loop.Body, bodyEntry, statement, (follow, reentry), out State? bodyExit);
                     reentry.AddChanges(bodyExit);
                     reentry.Complete();
@@ -132,10 +131,12 @@ internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummari
         // Reads of variables outside this set use the incoming definition directly.
         Join? join = null;
         State state = entry;
+
         foreach (int variable in writes)
         {
             IDefinition? left = ifTrue.Definitions.GetValueOrDefault(variable);
             IDefinition? right = ifFalse.Definitions.GetValueOrDefault(variable);
+
             if (ReferenceEquals(left, right))
             {
                 if (left != null)
@@ -151,18 +152,6 @@ internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummari
         }
 
         return state;
-    }
-
-    private static ImmutableDictionary<int, IDefinition> ApplyJoin(ImmutableDictionary<int, IDefinition> state, IReadOnlySet<int> writes, Join join)
-    {
-        if (writes.Count == 0)
-            return state;
-
-        ImmutableDictionary<int, IDefinition>.Builder result = state.ToBuilder();
-        foreach (int variable in writes)
-            result[variable] = join;
-
-        return result.ToImmutable();
     }
 
     private void BindReads(Statement statement, IrExpression expression, ImmutableDictionary<int, IDefinition> state)
@@ -213,6 +202,18 @@ internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummari
         }
     }
 
+    private static ImmutableDictionary<int, IDefinition> ApplyJoin(ImmutableDictionary<int, IDefinition> state, IReadOnlySet<int> writes, Join join)
+    {
+        if (writes.Count == 0)
+            return state;
+
+        ImmutableDictionary<int, IDefinition>.Builder result = state.ToBuilder();
+        foreach (int variable in writes)
+            result[variable] = join;
+
+        return result.ToImmutable();
+    }
+
     private static IrBlock Rewrite(Block block)
     {
         List<IrStatement> statements = new List<IrStatement>(block.Statements.Count);
@@ -227,6 +228,7 @@ internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummari
             }
 
             IrStatement result = statement.Source;
+
             if (result is IrIfStatement branch)
             {
                 IrBlock ifTrue = Rewrite(statement.Body!);
@@ -284,9 +286,11 @@ internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummari
 
             uint difference = unchecked((uint)(variable ^ root.Representative));
             uint splitBit = difference == 0 ? 0 : 1U << BitOperations.Log2(difference);
+
             if (splitBit > root.SplitBit)
             {
                 DeltaLeaf leaf = new DeltaLeaf(variable, definition);
+
                 // The new key differs above this subtree's split, so the whole subtree stays shared.
                 return HasBit(variable, splitBit) ? new DeltaBranch(splitBit, root, leaf) : new DeltaBranch(splitBit, leaf, root);
             }
@@ -332,11 +336,18 @@ internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummari
 
     private sealed class Join(ImmutableDictionary<int, IDefinition>? defaults = null) : IDefinition
     {
+        private readonly Dictionary<int, HashSet<IDefinition>> _changes = new Dictionary<int, HashSet<IDefinition>>();
         private HashSet<int>? _incoming;
         private HashSet<DeltaNode>? _recordedChanges;
-        private readonly Dictionary<int, HashSet<IDefinition>> _changes = new Dictionary<int, HashSet<IDefinition>>();
 
         internal IEnumerable<int> ChangedVariables => _changes.Keys;
+
+        void IDefinition.Require(int variable, IrDeadStores analysis)
+        {
+            if ((_incoming ??= new HashSet<int>()).Add(variable))
+                analysis._liveInputs.Push((this, variable));
+        }
+
         internal bool HasChanges(int variable) => _changes.ContainsKey(variable);
 
         internal void AddChanges(State? state)
@@ -382,17 +393,12 @@ internal sealed class IrDeadStores(IrOptimizationContext context, IrBlockSummari
         internal void Resolve(int variable, IrDeadStores analysis)
         {
             defaults?.GetValueOrDefault(variable)?.Require(variable, analysis);
+
             if (_changes.TryGetValue(variable, out HashSet<IDefinition>? definitions))
             {
                 foreach (IDefinition definition in definitions)
                     definition.Require(variable, analysis);
             }
-        }
-
-        void IDefinition.Require(int variable, IrDeadStores analysis)
-        {
-            if ((_incoming ??= new HashSet<int>()).Add(variable))
-                analysis._liveInputs.Push((this, variable));
         }
     }
 }

@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Building;
@@ -205,64 +204,6 @@ internal sealed class IrFunctionOptimizer
         return Finish(block, result);
     }
 
-    [Flags]
-    private enum Flow
-    {
-        None = 0,
-        FallThrough = 1,
-        Break = 2
-    }
-
-    // Prune unreachable statements before CSE and hoisting can move their reads.
-    // A nested loop consumes its own breaks; continue never reaches the next
-    // statement in its block. Only a literal true guard excludes a loop exit.
-    private static Flow Completion(IrStatement statement) => statement switch
-    {
-        IrReturnStatement or IrContinueStatement => Flow.None,
-        IrBreakStatement => Flow.Break,
-        IrIfStatement branch => Completion(branch.IfTrue) | (branch.IfFalse == null ? Flow.FallThrough : Completion(branch.IfFalse)),
-        IrLoopStatement loop => loop.Condition is IrBoolLiteral { Value: true } && (Completion(loop.Body) & Flow.Break) == Flow.None ? Flow.None : Flow.FallThrough,
-        _ => Flow.FallThrough
-    };
-
-    private static Flow Completion(IrBlock block)
-    {
-        Flow flow = Flow.FallThrough;
-        foreach (IrStatement statement in block.Statements)
-        {
-            if ((flow & Flow.FallThrough) == Flow.None)
-                break;
-
-            flow = (flow & Flow.Break) | Completion(statement);
-        }
-        return flow;
-    }
-
-    private static IrBlock Finish(IrBlock source, List<IrStatement> statements)
-    {
-        bool same = statements.Count == source.Statements.Count;
-
-        for (int i = 0; i < statements.Count && i < source.Statements.Count; i++)
-        {
-            IrStatement original = source.Statements[i];
-            bool unchanged = (original, statements[i]) switch
-            {
-                (IrAssignmentStatement a, IrAssignmentStatement b) => a.VariableId == b.VariableId && ReferenceEquals(a.Value, b.Value),
-                (IrReturnStatement a, IrReturnStatement b) => ReferenceEquals(a.Value, b.Value),
-                (IrIfStatement a, IrIfStatement b) => ReferenceEquals(a.Condition, b.Condition) && ReferenceEquals(a.IfTrue, b.IfTrue) && ReferenceEquals(a.IfFalse, b.IfFalse),
-                (IrLoopStatement a, IrLoopStatement b) => ReferenceEquals(a.Condition, b.Condition) && ReferenceEquals(a.Body, b.Body),
-                _ => ReferenceEquals(original, statements[i])
-            };
-
-            if (unchanged)
-                statements[i] = original;
-            else
-                same = false;
-        }
-
-        return same ? source : new IrBlock(statements.ToArray());
-    }
-
     private IrExpression? Conditional(IrExpression condition, IrExpression yes, IrExpression no)
     {
         if (ReferenceEquals(yes, no) && _context.Discardable(condition))
@@ -388,5 +329,65 @@ internal sealed class IrFunctionOptimizer
         IrExpression condition = logical.Operation == LogicalOperation.AndAlso ? temporary : IrExpressionReducer.Negate(temporary);
         statements.Add(new IrIfStatement(condition, new IrBlock(rightStatements.ToArray())));
         return temporary;
+    }
+
+    // Prune unreachable statements before CSE and hoisting can move their reads.
+    // A nested loop consumes its own breaks; continue never reaches the next
+    // statement in its block. Only a literal true guard excludes a loop exit.
+    private static Flow Completion(IrStatement statement) => statement switch
+    {
+        IrReturnStatement or IrContinueStatement => Flow.None,
+        IrBreakStatement => Flow.Break,
+        IrIfStatement branch => Completion(branch.IfTrue) | (branch.IfFalse == null ? Flow.FallThrough : Completion(branch.IfFalse)),
+        IrLoopStatement loop => loop.Condition is IrBoolLiteral { Value: true } && (Completion(loop.Body) & Flow.Break) == Flow.None ? Flow.None : Flow.FallThrough,
+        _ => Flow.FallThrough
+    };
+
+    private static Flow Completion(IrBlock block)
+    {
+        Flow flow = Flow.FallThrough;
+
+        foreach (IrStatement statement in block.Statements)
+        {
+            if ((flow & Flow.FallThrough) == Flow.None)
+                break;
+
+            flow = (flow & Flow.Break) | Completion(statement);
+        }
+
+        return flow;
+    }
+
+    private static IrBlock Finish(IrBlock source, List<IrStatement> statements)
+    {
+        bool same = statements.Count == source.Statements.Count;
+
+        for (int i = 0; i < statements.Count && i < source.Statements.Count; i++)
+        {
+            IrStatement original = source.Statements[i];
+            bool unchanged = (original, statements[i]) switch
+            {
+                (IrAssignmentStatement a, IrAssignmentStatement b) => a.VariableId == b.VariableId && ReferenceEquals(a.Value, b.Value),
+                (IrReturnStatement a, IrReturnStatement b) => ReferenceEquals(a.Value, b.Value),
+                (IrIfStatement a, IrIfStatement b) => ReferenceEquals(a.Condition, b.Condition) && ReferenceEquals(a.IfTrue, b.IfTrue) && ReferenceEquals(a.IfFalse, b.IfFalse),
+                (IrLoopStatement a, IrLoopStatement b) => ReferenceEquals(a.Condition, b.Condition) && ReferenceEquals(a.Body, b.Body),
+                _ => ReferenceEquals(original, statements[i])
+            };
+
+            if (unchanged)
+                statements[i] = original;
+            else
+                same = false;
+        }
+
+        return same ? source : new IrBlock(statements.ToArray());
+    }
+
+    [Flags]
+    private enum Flow
+    {
+        None = 0,
+        FallThrough = 1,
+        Break = 2
     }
 }

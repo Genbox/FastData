@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Genbox.FastData.Library.Ir.Model;
-using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Optimization;
 using Microsoft.Z3;
 
@@ -96,6 +95,7 @@ internal sealed class IrSmtExternalModel
         HashSet<object> visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         Stack<IrBlock> pending = new Stack<IrBlock>();
         pending.Push(function.Body);
+
         while (pending.TryPop(out IrBlock? body))
         {
             foreach (IrFunctionCallExpression call in IrSmtTraversal.Nodes(body, visited: visited).OfType<IrFunctionCallExpression>())

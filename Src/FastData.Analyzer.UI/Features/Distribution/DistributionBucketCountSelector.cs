@@ -13,6 +13,7 @@ internal static class DistributionBucketCountSelector
         int domainLimit = domainCardinality > UInt128.CreateChecked(int.MaxValue)
             ? int.MaxValue
             : int.CreateChecked(domainCardinality);
+
         int selectedBucketCount;
 
         if (requestedBucketCount.HasValue)

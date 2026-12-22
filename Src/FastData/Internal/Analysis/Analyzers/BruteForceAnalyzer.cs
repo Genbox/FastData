@@ -51,6 +51,7 @@ internal sealed partial class BruteForceAnalyzer(StringKeyProperties props, Brut
                 foreach ((ArraySegment segment, double maxExtraFitness) in segments)
                 {
                     int collisions = sim.CountCollisions(evaluatorFactory(segment));
+
                     if (collisions == 0 || heap.CanAccept(sim.GetFitness(collisions, maxExtraFitness)))
                     {
                         BruteForceStringHash spec = new BruteForceStringHash(segment, mixer, avalanche, sim.UnitSize) { IgnoreCase = ignoreCase };

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;

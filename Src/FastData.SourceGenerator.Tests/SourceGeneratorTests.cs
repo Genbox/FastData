@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using Genbox.FastData.Library.Testing.Helpers;
 using Genbox.FastData.SourceGenerator.Attributes;
@@ -9,60 +10,81 @@ namespace Genbox.FastData.SourceGenerator.Tests;
 public class SourceGeneratorTests
 {
     [Theory]
-    [InlineData("Catalog", "A", "Catalog", "B")]
-    [InlineData("Catalog", "A", "catalog", "A")]
-    [InlineData("@class", "A", "Catalog", "A")]
-    public void QualifiedIdentifiersProduceDistinctUsableTypes(string first, string firstNamespace, string second, string secondNamespace)
+    [InlineData(AnalysisLevel.Disabled)]
+    [InlineData(AnalysisLevel.Fast)]
+    [InlineData(AnalysisLevel.Balanced)]
+    [InlineData(AnalysisLevel.Aggressive)]
+    public void AnalysisLevelTest(AnalysisLevel al)
     {
-        string input = $$"""
+        string source = $"""
                          using Genbox.FastData.SourceGenerator.Attributes;
-                         [assembly: FastData<int>("{{first}}", [1], Namespace = "{{firstNamespace}}")]
-                         [assembly: FastData<int>("{{second}}", [2], Namespace = "{{secondNamespace}}")]
-                         public static class Consumer
-                         {
-                             public static bool Read() => {{firstNamespace}}.{{first}}.Contains(1) && {{secondNamespace}}.{{second}}.Contains(2);
-                         }
+
+                         [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], AnalysisLevel = AnalysisLevel.{al})]
                          """;
-        string source = SourceGenHelper.RunSourceGenerator<FastDataSourceGenerator>(input, true, out Diagnostic[] compiler, out Diagnostic[] generator);
-        Assert.Empty(generator);
-        Assert.DoesNotContain(compiler, diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
-        Assert.Contains("class " + first, source, StringComparison.Ordinal);
-        Assert.Contains("class " + second, source, StringComparison.Ordinal);
+
+        string output = RunGenerator(source);
+
+        Func<string, bool> contains = CompilationHelper.GetDelegate<Func<string, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains"), false);
+        Assert.True(contains("item1"));
+        Assert.True(contains("item2"));
+        Assert.True(contains("item3"));
+        Assert.False(contains("dontexist"));
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void IncrementalGenerationPreservesAttributeCodeUnits(bool characterValues)
+    [InlineData(ClassType.Static)]
+    [InlineData(ClassType.Instance)]
+    [InlineData(ClassType.Struct)]
+    public async Task ClassTypeTest(ClassType type)
     {
-        string[] values = characterValues
-            ? ["\ud800", "\ud801", "\udc00", "\udc01", "\ufffd", "\ud800"]
-            : ["\ud800", "\ud801", "\udc00", "\udc01", "\ufffd", "\ud83d\ude00", "a\0b", "\ud800"];
-        string Source(string value)
-        {
-            string escaped = string.Concat(value.Select(character => "\\u" + ((int)character).ToString("X4", CultureInfo.InvariantCulture)));
-            string literal = characterValues ? "'" + escaped + "'" : "\"" + escaped + "\"";
-            return $$"""
-                     using Genbox.FastData.SourceGenerator.Attributes;
-                     [assembly: FastDataKeyValue<int, {{(characterValues ? "char" : "string")}}>("IncrementalLookup", [1], [{{literal}}], StructureType = StructureType.Array)]
-                     """;
-        }
+        string source = $"""
+                         using Genbox.FastData.SourceGenerator.Attributes;
 
-        CSharpCompilation compilation = CompilationHelper.CreateCompilation(Source(values[0]), false, typeof(FastDataSourceGenerator));
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new FastDataSourceGenerator());
-        foreach (string value in values)
-        {
-            compilation = compilation.ReplaceSyntaxTree(Assert.Single(compilation.SyntaxTrees), CSharpSyntaxTree.ParseText(Source(value), cancellationToken: TestContext.Current.CancellationToken));
-            driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out System.Collections.Immutable.ImmutableArray<Diagnostic> diagnostics,
-                TestContext.Current.CancellationToken);
-            Assert.Empty(diagnostics);
-            Assert.DoesNotContain(output.GetDiagnostics(TestContext.Current.CancellationToken), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
-            string source = Assert.Single(Assert.Single(driver.GetRunResult().Results).GeneratedSources).SourceText.ToString();
-            Type type = CompilationHelper.GetAssembly(source, false).GetType("IncrementalLookup")!;
-            object?[] arguments = [1, null];
-            Assert.True((bool)type.GetMethod("TryLookup")!.Invoke(null, arguments)!);
-            Assert.Equal(characterValues ? (object)value[0] : value, arguments[1]);
-        }
+                         [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], ClassType = ClassType.{type}, AnalysisLevel = AnalysisLevel.Disabled)]
+                         """;
+
+        string output = RunGenerator(source);
+
+        await Verify(output)
+              .UseFileName($"{nameof(ClassTypeTest)}-{type}")
+              .UseDirectory("Verify");
+    }
+
+    [Theory]
+    [InlineData(ClassVisibility.Internal)]
+    [InlineData(ClassVisibility.Public)]
+    public async Task ClassVisibilityTest(ClassVisibility visibility)
+    {
+        string source = $"""
+                         using Genbox.FastData.SourceGenerator.Attributes;
+
+                         [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], ClassVisibility = ClassVisibility.{visibility}, AnalysisLevel = AnalysisLevel.Disabled)]
+                         """;
+
+        string output = RunGenerator(source);
+
+        await Verify(output)
+              .UseFileName($"{nameof(ClassVisibilityTest)}-{visibility}")
+              .UseDirectory("Verify");
+    }
+
+    [Theory]
+    [InlineData(StructureType.Array)]
+    [InlineData(StructureType.Conditional)]
+    [InlineData(StructureType.BinarySearch)]
+    [InlineData(StructureType.HashTable)]
+    public async Task DataStructureTest(StructureType ds)
+    {
+        string source = $"""
+                         using Genbox.FastData.SourceGenerator.Attributes;
+
+                         [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], StructureType = StructureType.{ds}, AnalysisLevel = AnalysisLevel.Disabled)]
+                         """;
+
+        string output = RunGenerator(source);
+        await Verify(output)
+              .UseFileName($"{nameof(DataStructureTest)}-{ds}")
+              .UseDirectory("Verify");
     }
 
     // C# attributes are limited constants of the types included in .NET runtime.
@@ -86,6 +108,97 @@ public class SourceGeneratorTests
         Assert.True(func("item2"));
         Assert.True(func("item3"));
         Assert.False(func("dontexist"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IncrementalGenerationPreservesAttributeCodeUnits(bool characterValues)
+    {
+        string[] values = characterValues
+            ? ["\ud800", "\ud801", "\udc00", "\udc01", "\ufffd", "\ud800"]
+            : ["\ud800", "\ud801", "\udc00", "\udc01", "\ufffd", "\ud83d\ude00", "a\0b", "\ud800"];
+
+        string Source(string value)
+        {
+            string escaped = string.Concat(value.Select(character => "\\u" + ((int)character).ToString("X4", CultureInfo.InvariantCulture)));
+            string literal = characterValues ? "'" + escaped + "'" : "\"" + escaped + "\"";
+            return $$"""
+                     using Genbox.FastData.SourceGenerator.Attributes;
+                     [assembly: FastDataKeyValue<int, {{(characterValues ? "char" : "string")}}>("IncrementalLookup", [1], [{{literal}}], StructureType = StructureType.Array)]
+                     """;
+        }
+
+        CSharpCompilation compilation = CompilationHelper.CreateCompilation(Source(values[0]), false, typeof(FastDataSourceGenerator));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new FastDataSourceGenerator());
+
+        foreach (string value in values)
+        {
+            compilation = compilation.ReplaceSyntaxTree(Assert.Single(compilation.SyntaxTrees), CSharpSyntaxTree.ParseText(Source(value), cancellationToken: TestContext.Current.CancellationToken));
+            driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> diagnostics,
+                TestContext.Current.CancellationToken);
+
+            Assert.Empty(diagnostics);
+            Assert.DoesNotContain(output.GetDiagnostics(TestContext.Current.CancellationToken), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+            string source = Assert.Single(Assert.Single(driver.GetRunResult().Results).GeneratedSources).SourceText.ToString();
+            Type type = CompilationHelper.GetAssembly(source, false).GetType("IncrementalLookup")!;
+            object?[] arguments = [1, null];
+            Assert.True((bool)type.GetMethod("TryLookup")!.Invoke(null, arguments)!);
+            Assert.Equal(characterValues ? value[0] : value, arguments[1]);
+        }
+    }
+
+    [Fact]
+    public async Task NamespaceTest()
+    {
+        const string source = """
+                              using Genbox.FastData.SourceGenerator.Attributes;
+
+                              [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], Namespace = "MyNamespace", AnalysisLevel = AnalysisLevel.Disabled)]
+                              """;
+
+        string output = RunGenerator(source);
+        await Verify(output)
+              .UseFileName(nameof(NamespaceTest))
+              .UseDirectory("Verify");
+    }
+
+    [Theory]
+    [InlineData("Catalog", "A", "Catalog", "B")]
+    [InlineData("Catalog", "A", "catalog", "A")]
+    [InlineData("@class", "A", "Catalog", "A")]
+    public void QualifiedIdentifiersProduceDistinctUsableTypes(string first, string firstNamespace, string second, string secondNamespace)
+    {
+        string input = $$"""
+                         using Genbox.FastData.SourceGenerator.Attributes;
+                         [assembly: FastData<int>("{{first}}", [1], Namespace = "{{firstNamespace}}")]
+                         [assembly: FastData<int>("{{second}}", [2], Namespace = "{{secondNamespace}}")]
+                         public static class Consumer
+                         {
+                             public static bool Read() => {{firstNamespace}}.{{first}}.Contains(1) && {{secondNamespace}}.{{second}}.Contains(2);
+                         }
+                         """;
+
+        string source = SourceGenHelper.RunSourceGenerator<FastDataSourceGenerator>(input, true, out Diagnostic[] compiler, out Diagnostic[] generator);
+        Assert.Empty(generator);
+        Assert.DoesNotContain(compiler, diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.Contains("class " + first, source, StringComparison.Ordinal);
+        Assert.Contains("class " + second, source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UnsupportedValueTypeReportsDiagnostic()
+    {
+        const string source = """
+                              using Genbox.FastData.SourceGenerator.Attributes;
+
+                              [assembly: FastDataKeyValue<string, object>("StaticData", ["item1", "item2"], [1, 2])]
+                              """;
+
+        SourceGenHelper.RunSourceGenerator<FastDataSourceGenerator>(source, false, out _, out Diagnostic[] codeGenDiagnostics);
+
+        Diagnostic diagnostic = Assert.Single(codeGenDiagnostics);
+        Assert.Contains("does not support 'object' as value type", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -116,114 +229,6 @@ public class SourceGeneratorTests
         Assert.Equal(0, value);
         Assert.False(tryLookup(null, out value));
         Assert.Equal(0, value);
-    }
-
-    [Theory]
-    [InlineData(StructureType.Array)]
-    [InlineData(StructureType.Conditional)]
-    [InlineData(StructureType.BinarySearch)]
-    [InlineData(StructureType.HashTable)]
-    public async Task DataStructureTest(StructureType ds)
-    {
-        string source = $"""
-                         using Genbox.FastData.SourceGenerator.Attributes;
-
-                         [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], StructureType = StructureType.{ds}, AnalysisLevel = AnalysisLevel.Disabled)]
-                         """;
-
-        string output = RunGenerator(source);
-        await Verify(output)
-              .UseFileName($"{nameof(DataStructureTest)}-{ds}")
-              .UseDirectory("Verify");
-    }
-
-    [Fact]
-    public async Task NamespaceTest()
-    {
-        const string source = """
-                              using Genbox.FastData.SourceGenerator.Attributes;
-
-                              [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], Namespace = "MyNamespace", AnalysisLevel = AnalysisLevel.Disabled)]
-                              """;
-
-        string output = RunGenerator(source);
-        await Verify(output)
-              .UseFileName(nameof(NamespaceTest))
-              .UseDirectory("Verify");
-    }
-
-    [Theory]
-    [InlineData(ClassVisibility.Internal)]
-    [InlineData(ClassVisibility.Public)]
-    public async Task ClassVisibilityTest(ClassVisibility visibility)
-    {
-        string source = $"""
-                         using Genbox.FastData.SourceGenerator.Attributes;
-
-                         [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], ClassVisibility = ClassVisibility.{visibility}, AnalysisLevel = AnalysisLevel.Disabled)]
-                         """;
-
-        string output = RunGenerator(source);
-
-        await Verify(output)
-              .UseFileName($"{nameof(ClassVisibilityTest)}-{visibility}")
-              .UseDirectory("Verify");
-    }
-
-    [Theory]
-    [InlineData(ClassType.Static)]
-    [InlineData(ClassType.Instance)]
-    [InlineData(ClassType.Struct)]
-    public async Task ClassTypeTest(ClassType type)
-    {
-        string source = $"""
-                         using Genbox.FastData.SourceGenerator.Attributes;
-
-                         [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], ClassType = ClassType.{type}, AnalysisLevel = AnalysisLevel.Disabled)]
-                         """;
-
-        string output = RunGenerator(source);
-
-        await Verify(output)
-              .UseFileName($"{nameof(ClassTypeTest)}-{type}")
-              .UseDirectory("Verify");
-    }
-
-    [Theory]
-    [InlineData(AnalysisLevel.Disabled)]
-    [InlineData(AnalysisLevel.Fast)]
-    [InlineData(AnalysisLevel.Balanced)]
-    [InlineData(AnalysisLevel.Aggressive)]
-    public void AnalysisLevelTest(AnalysisLevel al)
-    {
-        string source = $"""
-                         using Genbox.FastData.SourceGenerator.Attributes;
-
-                         [assembly: FastData<string>("StaticData", ["item1", "item2", "item3"], AnalysisLevel = AnalysisLevel.{al})]
-                         """;
-
-        string output = RunGenerator(source);
-
-        Func<string, bool> contains = CompilationHelper.GetDelegate<Func<string, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains"), false);
-        Assert.True(contains("item1"));
-        Assert.True(contains("item2"));
-        Assert.True(contains("item3"));
-        Assert.False(contains("dontexist"));
-    }
-
-    [Fact]
-    public void UnsupportedValueTypeReportsDiagnostic()
-    {
-        const string source = """
-                              using Genbox.FastData.SourceGenerator.Attributes;
-
-                              [assembly: FastDataKeyValue<string, object>("StaticData", ["item1", "item2"], [1, 2])]
-                              """;
-
-        SourceGenHelper.RunSourceGenerator<FastDataSourceGenerator>(source, false, out _, out Diagnostic[] codeGenDiagnostics);
-
-        Diagnostic diagnostic = Assert.Single(codeGenDiagnostics);
-        Assert.Contains("does not support 'object' as value type", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     private static string RunGenerator(string source)

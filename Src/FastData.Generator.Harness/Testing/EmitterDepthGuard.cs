@@ -19,20 +19,6 @@ internal static class EmitterDepthGuard
     private const int PrepareStackSize = 256 * 1024 * 1024;
     private const int EmitStackSize = 1024 * 1024;
 
-    private static FastDataProgram BuildDeepProgram(IrTextEncoding encoding)
-    {
-        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.U32, encoding);
-        IrExpression key = Read(builder.KeyParameterId);
-
-        // Built iteratively: ((key + key) * key + key) * key ... (left-deep). Not reducible to a shallow form.
-        IrExpression value = key;
-
-        for (int i = 0; i < Depth / 2; i++)
-            value = Add(Multiply(value, key), key);
-
-        return builder.Build(Block(new IrIfStatement(Equal(value, U32(0)), Block(Return(I32(0))), Block(Return(I32(-1))))));
-    }
-
     internal static void AssertCompletesOrGuards(CodeGenerator generator)
     {
         FastDataProgram program = BuildDeepProgram(FeatureProgramCase.Encoding(generator));
@@ -46,6 +32,20 @@ internal static class EmitterDepthGuard
 
         if (error != null)
             Assert.IsType<InsufficientExecutionStackException>(error);
+    }
+
+    private static FastDataProgram BuildDeepProgram(IrTextEncoding encoding)
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.U32, encoding);
+        IrExpression key = Read(builder.KeyParameterId);
+
+        // Built iteratively: ((key + key) * key + key) * key ... (left-deep). Not reducible to a shallow form.
+        IrExpression value = key;
+
+        for (int i = 0; i < Depth / 2; i++)
+            value = Add(Multiply(value, key), key);
+
+        return builder.Build(Block(new IrIfStatement(Equal(value, U32(0)), Block(Return(I32(0))), Block(Return(I32(-1))))));
     }
 
     private static void Run(Action action, int stackSize, ref Exception? error)

@@ -292,119 +292,19 @@ public class IntegerEncodingTests(ITestOutputHelper output)
         { -0.0, "8002" }
     };
 
-    [Theory]
-    [MemberData(nameof(GetKnownVectors))]
-    internal void KnownVectorMatches(IIntegerEncoding encoding, ulong value, string expectedHex)
-    {
-        Span<byte> buffer = new byte[encoding.MaxEncodedLength];
-        int length = encoding.Encode(value, buffer);
-
-        Assert.Equal(expectedHex, ToHex(buffer[..length]));
-        Assert.True(encoding.TryDecode(buffer[..length], out ulong decoded, out int bytesRead));
-        Assert.Equal(value, decoded);
-        Assert.Equal(length, bytesRead);
-    }
-
-    [Theory]
-    [MemberData(nameof(GetBijou32Vectors))]
-    internal void Bijou32KnownVectorMatches(uint value, string expectedHex)
-    {
-        Span<byte> buffer = new byte[Bijou32Encoding.Instance.MaxEncodedLength];
-        int length = Bijou32Encoding.Instance.Encode(value, buffer);
-
-        Assert.Equal(expectedHex, ToHex(buffer[..length]));
-        Assert.Equal(Bijou32Encoding.Instance.GetEncodedLength(value), length);
-        Assert.True(Bijou32Encoding.Instance.TryDecode(buffer[..length], out uint decoded, out int bytesRead));
-        Assert.Equal(value, decoded);
-        Assert.Equal(length, bytesRead);
-    }
-
-    [Theory]
-    [MemberData(nameof(GetVu128UInt32Vectors))]
-    internal void Vu128UInt32KnownVectorMatches(uint value, string expectedHex)
-    {
-        Span<byte> buffer = stackalloc byte[Vu128Encoding.MaxUInt32EncodedLength];
-        int length = Vu128Encoding.Instance.Encode(value, buffer);
-
-        Assert.Equal(expectedHex, ToHex(buffer[..length]));
-        Assert.Equal(Vu128Encoding.Instance.GetEncodedLength(value), length);
-        Assert.True(Vu128Encoding.Instance.TryDecode(buffer[..length], out uint decoded, out int bytesRead));
-        Assert.Equal(value, decoded);
-        Assert.Equal(length, bytesRead);
-    }
-
     [Fact]
-    internal void Vu128UInt32DecodeIgnoresBytesAfterDeclaredBinaryPayload()
+    public void AllEncodingsRejectTruncatedInputs()
     {
-        Assert.True(Vu128Encoding.Instance.TryDecode(FromHex("F101020304"), out uint decoded, out int bytesRead));
-        Assert.Equal(0x0201U, decoded);
-        Assert.Equal(3, bytesRead);
-    }
+        foreach (IIntegerEncoding encoding in Encodings)
+        {
+            Span<byte> buffer = new byte[encoding.MaxEncodedLength];
+            ulong value = encoding == QuicEncoding.Instance ? 15_293UL : 16_384UL;
+            int length = encoding.Encode(value, buffer);
 
-    [Theory]
-    [InlineData("F005FFFFFFFFFFFFFF", 0x05UL, 2)]
-    [InlineData("F10102", 0x0201UL, 3)]
-    [InlineData("F2010203", 0x030201UL, 4)]
-    internal void Vu128UInt64DecodesShortBinaryPayloads(string hex, ulong expected, int expectedLength)
-    {
-        Assert.True(Vu128Encoding.Instance.TryDecode(FromHex(hex), out ulong decoded, out int bytesRead));
-        Assert.Equal(expected, decoded);
-        Assert.Equal(expectedLength, bytesRead);
-    }
-
-    [Fact]
-    internal void GitPackRejectsOffsetsThatOverflow()
-    {
-        //The 9-byte prefix decodes to 2^57-1; one more byte would need (2^57 << 7), which does not fit
-        byte[] buffer = new byte[GitPackEncoding.Instance.MaxEncodedLength];
-        int length = GitPackEncoding.Instance.Encode((1UL << 57) - 1, buffer);
-        Assert.Equal(9, length);
-        buffer[8] |= 0x80;
-
-        Assert.False(GitPackEncoding.Instance.TryDecode(buffer, out ulong value, out int bytesRead));
-        Assert.Equal(0UL, value);
-        Assert.Equal(0, bytesRead);
-    }
-
-    [Fact]
-    internal void Vu128EncodeDoesNotOverwriteAfterReturnedLength()
-    {
-        Span<byte> buffer = new byte[Vu128Encoding.Instance.MaxEncodedLength];
-        buffer.Fill(0xcc);
-
-        int length = Vu128Encoding.Instance.Encode(0x10000000UL, buffer);
-
-        Assert.Equal(5, length);
-        for (int i = length; i < buffer.Length; i++)
-            Assert.Equal(0xcc, buffer[i]);
-    }
-
-    [Theory]
-    [MemberData(nameof(GetVu128SingleVectors))]
-    internal void Vu128SingleKnownVectorMatches(float value, string expectedHex)
-    {
-        Span<byte> buffer = stackalloc byte[Vu128Encoding.MaxUInt32EncodedLength];
-        int length = Vu128Encoding.Instance.Encode(value, buffer);
-
-        Assert.Equal(expectedHex, ToHex(buffer[..length]));
-        Assert.Equal(Vu128Encoding.Instance.GetEncodedLength(value), length);
-        Assert.True(Vu128Encoding.Instance.TryDecode(buffer[..length], out float decoded, out int bytesRead));
-        Assert.Equal(BitConverter.SingleToInt32Bits(value), BitConverter.SingleToInt32Bits(decoded));
-        Assert.Equal(length, bytesRead);
-    }
-
-    [Theory]
-    [MemberData(nameof(GetVu128DoubleVectors))]
-    internal void Vu128DoubleKnownVectorMatches(double value, string expectedHex)
-    {
-        Span<byte> buffer = new byte[Vu128Encoding.Instance.MaxEncodedLength];
-        int length = Vu128Encoding.Instance.Encode(value, buffer);
-
-        Assert.Equal(expectedHex, ToHex(buffer[..length]));
-        Assert.Equal(Vu128Encoding.Instance.GetEncodedLength(value), length);
-        Assert.True(Vu128Encoding.Instance.TryDecode(buffer[..length], out double decoded, out int bytesRead));
-        Assert.Equal(BitConverter.DoubleToInt64Bits(value), BitConverter.DoubleToInt64Bits(decoded));
-        Assert.Equal(length, bytesRead);
+            Assert.False(encoding.TryDecode(ReadOnlySpan<byte>.Empty, out _, out _));
+            if (length > 1)
+                Assert.False(encoding.TryDecode(buffer.Slice(0, length - 1), out _, out _), encoding.GetType().Name + " accepted a truncated input.");
+        }
     }
 
     [Fact]
@@ -429,18 +329,34 @@ public class IntegerEncodingTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void AllEncodingsRejectTruncatedInputs()
+    public void Base128OverflowFailureClearsOutputs()
     {
-        foreach (IIntegerEncoding encoding in Encodings)
-        {
-            Span<byte> buffer = new byte[encoding.MaxEncodedLength];
-            ulong value = encoding == QuicEncoding.Instance ? 15_293UL : 16_384UL;
-            int length = encoding.Encode(value, buffer);
+        Assert.False(Leb128Encoding.Instance.TryDecode(FromHex("80808080808080808002"), out ulong value, out int bytesRead));
+        Assert.Equal(0UL, value);
+        Assert.Equal(0, bytesRead);
+    }
 
-            Assert.False(encoding.TryDecode(ReadOnlySpan<byte>.Empty, out _, out _));
-            if (length > 1)
-                Assert.False(encoding.TryDecode(buffer.Slice(0, length - 1), out _, out _), encoding.GetType().Name + " accepted a truncated input.");
-        }
+    [Theory]
+    [MemberData(nameof(GetBijou32Vectors))]
+    internal void Bijou32KnownVectorMatches(uint value, string expectedHex)
+    {
+        Span<byte> buffer = new byte[Bijou32Encoding.Instance.MaxEncodedLength];
+        int length = Bijou32Encoding.Instance.Encode(value, buffer);
+
+        Assert.Equal(expectedHex, ToHex(buffer[..length]));
+        Assert.Equal(Bijou32Encoding.Instance.GetEncodedLength(value), length);
+        Assert.True(Bijou32Encoding.Instance.TryDecode(buffer[..length], out uint decoded, out int bytesRead));
+        Assert.Equal(value, decoded);
+        Assert.Equal(length, bytesRead);
+    }
+
+    [Fact]
+    public void Bijou32RejectsValuesOutsideItsDomain()
+    {
+        byte[] buffer = new byte[Bijou32Encoding.Instance.MaxEncodedLength];
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => Bijou32Encoding.Instance.GetEncodedLength((ulong)uint.MaxValue + 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Bijou32Encoding.Instance.Encode((ulong)uint.MaxValue + 1, buffer));
     }
 
     [Fact]
@@ -465,11 +381,30 @@ public class IntegerEncodingTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Base128OverflowFailureClearsOutputs()
+    internal void GitPackRejectsOffsetsThatOverflow()
     {
-        Assert.False(Leb128Encoding.Instance.TryDecode(FromHex("80808080808080808002"), out ulong value, out int bytesRead));
+        //The 9-byte prefix decodes to 2^57-1; one more byte would need (2^57 << 7), which does not fit
+        byte[] buffer = new byte[GitPackEncoding.Instance.MaxEncodedLength];
+        int length = GitPackEncoding.Instance.Encode((1UL << 57) - 1, buffer);
+        Assert.Equal(9, length);
+        buffer[8] |= 0x80;
+
+        Assert.False(GitPackEncoding.Instance.TryDecode(buffer, out ulong value, out int bytesRead));
         Assert.Equal(0UL, value);
         Assert.Equal(0, bytesRead);
+    }
+
+    [Theory]
+    [MemberData(nameof(GetKnownVectors))]
+    internal void KnownVectorMatches(IIntegerEncoding encoding, ulong value, string expectedHex)
+    {
+        Span<byte> buffer = new byte[encoding.MaxEncodedLength];
+        int length = encoding.Encode(value, buffer);
+
+        Assert.Equal(expectedHex, ToHex(buffer[..length]));
+        Assert.True(encoding.TryDecode(buffer[..length], out ulong decoded, out int bytesRead));
+        Assert.Equal(value, decoded);
+        Assert.Equal(length, bytesRead);
     }
 
     [Fact]
@@ -479,15 +414,6 @@ public class IntegerEncodingTests(ITestOutputHelper output)
 
         Assert.Throws<ArgumentOutOfRangeException>(() => QuicEncoding.Instance.GetEncodedLength(QuicEncoding.MaxValue + 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => QuicEncoding.Instance.Encode(QuicEncoding.MaxValue + 1, buffer));
-    }
-
-    [Fact]
-    public void Bijou32RejectsValuesOutsideItsDomain()
-    {
-        byte[] buffer = new byte[Bijou32Encoding.Instance.MaxEncodedLength];
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => Bijou32Encoding.Instance.GetEncodedLength((ulong)uint.MaxValue + 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Bijou32Encoding.Instance.Encode((ulong)uint.MaxValue + 1, buffer));
     }
 
     [Fact]
@@ -535,6 +461,80 @@ public class IntegerEncodingTests(ITestOutputHelper output)
             Assert.False(string.IsNullOrEmpty(best));
             Assert.True(bestPercent <= 100.0);
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(GetVu128DoubleVectors))]
+    internal void Vu128DoubleKnownVectorMatches(double value, string expectedHex)
+    {
+        Span<byte> buffer = new byte[Vu128Encoding.Instance.MaxEncodedLength];
+        int length = Vu128Encoding.Instance.Encode(value, buffer);
+
+        Assert.Equal(expectedHex, ToHex(buffer[..length]));
+        Assert.Equal(Vu128Encoding.Instance.GetEncodedLength(value), length);
+        Assert.True(Vu128Encoding.Instance.TryDecode(buffer[..length], out double decoded, out int bytesRead));
+        Assert.Equal(BitConverter.DoubleToInt64Bits(value), BitConverter.DoubleToInt64Bits(decoded));
+        Assert.Equal(length, bytesRead);
+    }
+
+    [Fact]
+    internal void Vu128EncodeDoesNotOverwriteAfterReturnedLength()
+    {
+        Span<byte> buffer = new byte[Vu128Encoding.Instance.MaxEncodedLength];
+        buffer.Fill(0xcc);
+
+        int length = Vu128Encoding.Instance.Encode(0x10000000UL, buffer);
+
+        Assert.Equal(5, length);
+        for (int i = length; i < buffer.Length; i++)
+            Assert.Equal(0xcc, buffer[i]);
+    }
+
+    [Theory]
+    [MemberData(nameof(GetVu128SingleVectors))]
+    internal void Vu128SingleKnownVectorMatches(float value, string expectedHex)
+    {
+        Span<byte> buffer = stackalloc byte[Vu128Encoding.MaxUInt32EncodedLength];
+        int length = Vu128Encoding.Instance.Encode(value, buffer);
+
+        Assert.Equal(expectedHex, ToHex(buffer[..length]));
+        Assert.Equal(Vu128Encoding.Instance.GetEncodedLength(value), length);
+        Assert.True(Vu128Encoding.Instance.TryDecode(buffer[..length], out float decoded, out int bytesRead));
+        Assert.Equal(BitConverter.SingleToInt32Bits(value), BitConverter.SingleToInt32Bits(decoded));
+        Assert.Equal(length, bytesRead);
+    }
+
+    [Fact]
+    internal void Vu128UInt32DecodeIgnoresBytesAfterDeclaredBinaryPayload()
+    {
+        Assert.True(Vu128Encoding.Instance.TryDecode(FromHex("F101020304"), out uint decoded, out int bytesRead));
+        Assert.Equal(0x0201U, decoded);
+        Assert.Equal(3, bytesRead);
+    }
+
+    [Theory]
+    [MemberData(nameof(GetVu128UInt32Vectors))]
+    internal void Vu128UInt32KnownVectorMatches(uint value, string expectedHex)
+    {
+        Span<byte> buffer = stackalloc byte[Vu128Encoding.MaxUInt32EncodedLength];
+        int length = Vu128Encoding.Instance.Encode(value, buffer);
+
+        Assert.Equal(expectedHex, ToHex(buffer[..length]));
+        Assert.Equal(Vu128Encoding.Instance.GetEncodedLength(value), length);
+        Assert.True(Vu128Encoding.Instance.TryDecode(buffer[..length], out uint decoded, out int bytesRead));
+        Assert.Equal(value, decoded);
+        Assert.Equal(length, bytesRead);
+    }
+
+    [Theory]
+    [InlineData("F005FFFFFFFFFFFFFF", 0x05UL, 2)]
+    [InlineData("F10102", 0x0201UL, 3)]
+    [InlineData("F2010203", 0x030201UL, 4)]
+    internal void Vu128UInt64DecodesShortBinaryPayloads(string hex, ulong expected, int expectedLength)
+    {
+        Assert.True(Vu128Encoding.Instance.TryDecode(FromHex(hex), out ulong decoded, out int bytesRead));
+        Assert.Equal(expected, decoded);
+        Assert.Equal(expectedLength, bytesRead);
     }
 
     private static string ToHex(ReadOnlySpan<byte> bytes)

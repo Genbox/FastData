@@ -128,6 +128,15 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
         return new EliasFanoContext(lowerBitCount, lowerMask, upperBits, lowerBits, upperBitLength, sampleRateShift, samplePositions, effectiveMinValue, max);
     }
 
+    internal static int GetLowerWordCount(int count, int lowerBitCount)
+    {
+        Debug.Assert(count >= 0, "EliasFanoStructure requires a non-negative item count.");
+        Debug.Assert(lowerBitCount is >= 0 and <= 63, "EliasFanoStructure requires a valid lower-bit count.");
+
+        ulong bitLength = (ulong)(uint)count * (uint)lowerBitCount;
+        return (int)((bitLength + 63) / 64);
+    }
+
     private static (long EffectiveMin, int LowerBits, ulong UpperBits, int LowerWords) GetLayout(int count, long min, long max)
     {
         long effectiveMin = Math.Min(min, 0);
@@ -136,15 +145,6 @@ internal sealed class EliasFanoStructure<TKey, TValue> : IStructure<TKey, TValue
         int lowerBits = factor == 0 ? 0 : BitOperations.Log2(factor);
         ulong upperBits = (uint)count + (normalizedMax >> lowerBits);
         return (effectiveMin, lowerBits, upperBits, GetLowerWordCount(count, lowerBits));
-    }
-
-    internal static int GetLowerWordCount(int count, int lowerBitCount)
-    {
-        Debug.Assert(count >= 0, "EliasFanoStructure requires a non-negative item count.");
-        Debug.Assert(lowerBitCount is >= 0 and <= 63, "EliasFanoStructure requires a valid lower-bit count.");
-
-        ulong bitLength = (ulong)(uint)count * (uint)lowerBitCount;
-        return (int)((bitLength + 63) / 64);
     }
 
     private static int[] BuildSamples(ulong[] words, int bitLength, int sampleRate)

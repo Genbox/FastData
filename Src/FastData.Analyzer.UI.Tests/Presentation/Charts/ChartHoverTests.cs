@@ -21,6 +21,53 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Presentation.Charts;
 [Collection(HeadlessCollection.Name)]
 public class ChartHoverTests(HeadlessSessionFixture fixture)
 {
+    [Fact]
+    public Task ChartData_ExposesPointValuesAndSupportsKeyboardSelection() => fixture.RunAsync(() =>
+    {
+        ChartViewModel model = new ChartViewModel();
+        model.Update([
+            new ColumnSeries<ObservablePoint>
+            {
+                Name = "Frequency",
+                Values =
+                [
+                    new ChartToolTipPoint(0, 2, "Bucket 1", [new ChartToolTipRow("Count", "2")]),
+                    new ChartToolTipPoint(1, 8, "Bucket 2", [new ChartToolTipRow("Count", "8")])
+                ]
+            }
+        ], [], []);
+
+        int selected = -1;
+        ChartPanel panel = new ChartPanel { Title = "Distribution", Chart = model, PointCommand = new RelayCommand<int>(index => selected = index) };
+        Window window = new Window { Width = 640, Height = 640, Content = panel };
+
+        try
+        {
+            ShowFocused(window);
+            Expander expander = panel.GetVisualDescendants().OfType<Expander>().Single();
+            Assert.True(expander.IsVisible);
+            expander.IsExpanded = true;
+            window.UpdateLayout();
+            ListBox list = FindNamed<ListBox>(panel, ChartPanel.PartDataList);
+            Assert.Equal(2, list.ItemCount);
+            list.SelectedIndex = 0;
+            window.UpdateLayout();
+            Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0)).Focus(NavigationMethod.Tab);
+            window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            ChartDataItem item = Assert.IsType<ChartDataItem>(list.SelectedItem);
+            Assert.Equal("Frequency: Bucket 2. Count: 8", item.AccessibleName);
+            ListBoxItem container = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(1));
+            Assert.Equal(item.AccessibleName, AutomationProperties.GetName(container));
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Assert.Equal(1, selected);
+        }
+        finally { window.Close(); }
+
+        return Task.CompletedTask;
+    });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -31,10 +78,12 @@ public class ChartHoverTests(HeadlessSessionFixture fixture)
             new ValueDistributionBucketViewModel(1, "0 - 9", 2, 0.2d),
             new ValueDistributionBucketViewModel(2, "10 - 19", 8, 0.8d)
         ];
+
         ChartViewModel model = new ChartViewModel();
         model.Update(AnalyzerChartFactory.CreateDistributionSeries(buckets, false, useLogScale, AnalyzerChartPalette.Light),
             AnalyzerChartFactory.CreateDistributionXAxes(buckets, AnalyzerChartPalette.Light),
             AnalyzerChartFactory.CreateDistributionYAxes(buckets, false, useLogScale, AnalyzerChartPalette.Light));
+
         ColumnSeries<ObservablePoint> columns = Assert.IsType<ColumnSeries<ObservablePoint>>(model.Series[0]);
         columns.AnimationsSpeed = TimeSpan.Zero;
         Assert.IsType<LineSeries<ObservablePoint>>(model.Series[1]).AnimationsSpeed = TimeSpan.Zero;
@@ -70,51 +119,5 @@ public class ChartHoverTests(HeadlessSessionFixture fixture)
             Assert.False(FindNamed<Border>(panel, ChartPanel.PartToolTip).IsVisible);
         }
         finally { window.Close(); }
-    });
-
-    [Fact]
-    public Task ChartData_ExposesPointValuesAndSupportsKeyboardSelection() => fixture.RunAsync(() =>
-    {
-        ChartViewModel model = new ChartViewModel();
-        model.Update([
-            new ColumnSeries<ObservablePoint>
-            {
-                Name = "Frequency",
-                Values =
-                [
-                    new ChartToolTipPoint(0, 2, "Bucket 1", [new ChartToolTipRow("Count", "2")]),
-                    new ChartToolTipPoint(1, 8, "Bucket 2", [new ChartToolTipRow("Count", "8")])
-                ]
-            }
-        ], [], []);
-        int selected = -1;
-        ChartPanel panel = new ChartPanel { Title = "Distribution", Chart = model, PointCommand = new RelayCommand<int>(index => selected = index) };
-        Window window = new Window { Width = 640, Height = 640, Content = panel };
-
-        try
-        {
-            ShowFocused(window);
-            Expander expander = panel.GetVisualDescendants().OfType<Expander>().Single();
-            Assert.True(expander.IsVisible);
-            expander.IsExpanded = true;
-            window.UpdateLayout();
-            ListBox list = FindNamed<ListBox>(panel, ChartPanel.PartDataList);
-            Assert.Equal(2, list.ItemCount);
-            list.SelectedIndex = 0;
-            window.UpdateLayout();
-            Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0)).Focus(NavigationMethod.Tab);
-            window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
-            window.KeyReleaseQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
-            ChartDataItem item = Assert.IsType<ChartDataItem>(list.SelectedItem);
-            Assert.Equal("Frequency: Bucket 2. Count: 8", item.AccessibleName);
-            ListBoxItem container = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(1));
-            Assert.Equal(item.AccessibleName, AutomationProperties.GetName(container));
-            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-            window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-            Assert.Equal(1, selected);
-        }
-        finally { window.Close(); }
-
-        return Task.CompletedTask;
     });
 }

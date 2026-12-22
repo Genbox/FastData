@@ -12,9 +12,9 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
 {
     private const int BlockSize = RrrBitVectorContext.BlockSize;
     private const int BlocksPerSuperblock = RrrBitVectorContext.BlocksPerSuperblock;
+    private readonly Layout _layout;
     private readonly TKey _maxValue;
     private readonly TKey _minValue;
-    private readonly Layout _layout;
 
     // allowMasks: false keeps the class/offset encoding even when raw masks are smaller.
     internal RrrBitVectorStructure(ReadOnlySpan<TKey> keys, bool typeReductionEnabled = true, bool allowMasks = true)
@@ -58,6 +58,12 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
         };
     }
 
+    public RrrBitVectorContext Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
+    {
+        Debug.Assert(!keys.IsEmpty, "RrrBitVectorStructure requires at least one key.");
+        return _layout.UsesMasks ? CreateMasks(keys.Span) : CreateEncoded(keys.Span);
+    }
+
     // Only the block classes determine the layout. Leave ranking and writing offsets to Create.
     private Layout Measure(ReadOnlySpan<TKey> keys, bool typeReductionEnabled, bool allowMasks)
     {
@@ -77,6 +83,7 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
             lastBlock = block;
 
             ulong superblock = block / BlocksPerSuperblock;
+
             if (superblock != previous)
             {
                 occupied++;
@@ -117,12 +124,6 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
 
         int maskSlots = sparseMasks ? occupiedBlocks : (int)blocks;
         return new Layout(sparseMasks, true, maskSlots, 0, 0, blockIndexBytes, (long)maskBytes);
-    }
-
-    public RrrBitVectorContext Create(ReadOnlyMemory<TKey> keys, ReadOnlyMemory<TValue> values)
-    {
-        Debug.Assert(!keys.IsEmpty, "RrrBitVectorStructure requires at least one key.");
-        return _layout.UsesMasks ? CreateMasks(keys.Span) : CreateEncoded(keys.Span);
     }
 
     private RrrBitVectorContext CreateMasks(ReadOnlySpan<TKey> keys)
@@ -177,9 +178,11 @@ internal sealed class RrrBitVectorStructure<TKey, TValue> : IStructure<TKey, TVa
         {
             ushort mask = ReadBlock(keys, min, ref keyIndex, out ulong block);
             ulong superblock = block / BlocksPerSuperblock;
+
             if (superblock != previous)
             {
                 previous = superblock;
+
                 if (_layout.IsSparse)
                 {
                     slot++;

@@ -32,14 +32,6 @@ public class IrArithmeticTests
         Assert.Equal(VectorLiteral(type, expected), Evaluate(type, expression));
     }
 
-    [Fact]
-    public void NegationAndComplementInvertTheirValues()
-    {
-        Assert.Equal(Constant(false), Evaluate(IrType.Bool, Not(Constant(true))));
-        Assert.Equal(Constant((byte)0x55), Evaluate(IrType.U8, Complement(Constant((byte)0xAA))));
-        Assert.Equal(Constant(-1), Evaluate(IrType.I32, Complement(Constant(0))));
-    }
-
     [Theory]
     [InlineData(LogicalOperation.AndAlso, false, true, false, 0)]
     [InlineData(LogicalOperation.AndAlso, true, false, false, 1)]
@@ -62,5 +54,13 @@ public class IrArithmeticTests
 
         Assert.Equal(Constant(expected), interpreter.Invoke(function.Id));
         Assert.Equal([1, rightCalls], calls);
+    }
+
+    [Fact]
+    public void NegationAndComplementInvertTheirValues()
+    {
+        Assert.Equal(Constant(false), Evaluate(IrType.Bool, Not(Constant(true))));
+        Assert.Equal(Constant((byte)0x55), Evaluate(IrType.U8, Complement(Constant((byte)0xAA))));
+        Assert.Equal(Constant(-1), Evaluate(IrType.I32, Complement(Constant(0))));
     }
 }

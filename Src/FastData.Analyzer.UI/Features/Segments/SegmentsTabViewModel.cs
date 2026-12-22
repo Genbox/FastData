@@ -1,13 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Presentation;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
 using Genbox.FastData.Analyzer.UI.Presentation.Tables;
 using Genbox.FastData.Analyzer.UI.Presentation.Validation;
+using Genbox.FastData.Library.Analysis.Segments;
 using static Genbox.FastData.Analyzer.UI.Presentation.Charts.AnalyzerChartFactory;
 
 namespace Genbox.FastData.Analyzer.UI.Features.Segments;
@@ -120,6 +120,7 @@ internal sealed partial class SegmentsTabViewModel : ValidatingViewModel, IDispo
     {
         if (_disposed)
             return;
+
         _palette = palette;
         ApplyChart();
     }
@@ -130,9 +131,11 @@ internal sealed partial class SegmentsTabViewModel : ValidatingViewModel, IDispo
 
         if (!IsValidMergeThreshold(value))
             return;
+
         double threshold = double.CreateChecked(value!.Value);
         if (MergeThresholdInput == decimal.CreateChecked(MergeThreshold))
             return;
+
         MergeThreshold = threshold;
         OnPropertyChanged(nameof(MergeThreshold));
         if (CanMergeSegments && _displayData?.Analysis.IntegerSegments is { Segments.Count: > 0 })
@@ -141,12 +144,11 @@ internal sealed partial class SegmentsTabViewModel : ValidatingViewModel, IDispo
 
     partial void OnCanMergeSegmentsChanged(bool value) => ValidateIf(value, MergeThresholdInput, nameof(MergeThresholdInput));
 
-    private static bool IsValidMergeThreshold(decimal? value) => value is >= 0m and <= 1m;
-
     private void QueueMergedSegmentRefresh()
     {
         if (_disposed || _displayData?.Analysis is not { IntegerSegments: not null } analysis)
             return;
+
         CancellationTokenSource operation = _refreshOperations.Begin(CancellationToken.None);
         RefreshTask = RefreshMergedSegmentsAsync(analysis, operation);
     }
@@ -201,4 +203,6 @@ internal sealed partial class SegmentsTabViewModel : ValidatingViewModel, IDispo
         else if (display.Analysis.IntegerSegments is {} integer && display.MergedSegments is {} merged)
             SegmentsChart.Update(CreateSegments(chart, merged, integer.Segments, _palette));
     }
+
+    private static bool IsValidMergeThreshold(decimal? value) => value is >= 0m and <= 1m;
 }

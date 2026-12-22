@@ -12,33 +12,37 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerCanonicalTests
 {
     [Fact]
-    public async Task LeftConstantAddMovesRight()
+    public async Task CommutativeAdditionsShareOneTemporary()
     {
-        // Before: 3U + x
-        // After: x + 3U
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.U32));
+        // Before: return (x * 3 + y) * (y + x * 3)
+        // After: temporary0 = x * 3 + y; return temporary0 * temporary0
+        IrVariableId x = new IrVariableId(0, IrType.U32);
+        IrVariableId y = new IrVariableId(1, IrType.U32);
+        IrExpression product = Multiply(Read(x), U32(3));
+        IrFunction function = new IrFunction("Square", IrType.U32, [new IrVariable("x", IrType.U32), new IrVariable("y", IrType.U32)], [],
+            Block(Return(Multiply(Add(product, Read(y)), Add(Read(y), Multiply(Read(x), U32(3)))))));
 
-        await AssertOptimizedAsync(Add(U32(3), parameter), Add(parameter, U32(3)));
+        IrFunction optimized = IrOptimizer.Optimize(function);
+
+        Assert.Single(optimized.Locals);
+        IrReturnStatement result = Assert.IsType<IrReturnStatement>(optimized.Body.Statements[^1]);
+        IrBinaryExpression square = Assert.IsType<IrBinaryExpression>(result.Value);
+        Assert.Same(square.Left, square.Right);
+        Assert.Equal(U32(49), new IrInterpreter(new IrProgram([optimized])).Invoke(new IrFunctionId(0, IrType.U32), U32(2), U32(1)));
+        await VerifyFunctionAsync(function, optimized);
     }
 
     [Fact]
-    public async Task LeftConstantOrderedComparisonSwapsAndReverses()
+    public void CommutativeOperandsShareOneNode()
     {
-        // Before: 5 < x
-        // After: x > 5
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
+        // Before: (x * 3 + y) * (y + x * 3)
+        // After: both additions are the same node.
+        IrVariableExpression x = Read(new IrVariableId(0, IrType.U32));
+        IrVariableExpression y = Read(new IrVariableId(1, IrType.U32));
+        IrExpression expression = Multiply(Add(Multiply(x, U32(3)), y), Add(y, Multiply(x, U32(3))));
 
-        await AssertOptimizedAsync(Less(I32(5), parameter), Greater(parameter, I32(5)));
-    }
-
-    [Fact]
-    public async Task LeftConstantEqualityMovesRight()
-    {
-        // Before: 7 == x
-        // After: x == 7
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
-
-        await AssertOptimizedAsync(Equal(I32(7), parameter), Equal(parameter, I32(7)));
+        IrBinaryExpression result = Assert.IsType<IrBinaryExpression>(IrOptimizer.Simplify(expression));
+        Assert.Same(result.Left, result.Right);
     }
 
     [Fact]
@@ -77,16 +81,33 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public void CommutativeOperandsShareOneNode()
+    public async Task LeftConstantAddMovesRight()
     {
-        // Before: (x * 3 + y) * (y + x * 3)
-        // After: both additions are the same node.
-        IrVariableExpression x = Read(new IrVariableId(0, IrType.U32));
-        IrVariableExpression y = Read(new IrVariableId(1, IrType.U32));
-        IrExpression expression = Multiply(Add(Multiply(x, U32(3)), y), Add(y, Multiply(x, U32(3))));
+        // Before: 3U + x
+        // After: x + 3U
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.U32));
 
-        IrBinaryExpression result = Assert.IsType<IrBinaryExpression>(IrOptimizer.Simplify(expression));
-        Assert.Same(result.Left, result.Right);
+        await AssertOptimizedAsync(Add(U32(3), parameter), Add(parameter, U32(3)));
+    }
+
+    [Fact]
+    public async Task LeftConstantEqualityMovesRight()
+    {
+        // Before: 7 == x
+        // After: x == 7
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
+
+        await AssertOptimizedAsync(Equal(I32(7), parameter), Equal(parameter, I32(7)));
+    }
+
+    [Fact]
+    public async Task LeftConstantOrderedComparisonSwapsAndReverses()
+    {
+        // Before: 5 < x
+        // After: x > 5
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
+
+        await AssertOptimizedAsync(Less(I32(5), parameter), Greater(parameter, I32(5)));
     }
 
     [Fact]
@@ -101,27 +122,6 @@ public sealed class IrOptimizerCanonicalTests
 
         IrBinaryExpression result = Assert.IsType<IrBinaryExpression>(IrOptimizer.Simplify(expression));
         Assert.NotSame(result.Left, result.Right);
-    }
-
-    [Fact]
-    public async Task CommutativeAdditionsShareOneTemporary()
-    {
-        // Before: return (x * 3 + y) * (y + x * 3)
-        // After: temporary0 = x * 3 + y; return temporary0 * temporary0
-        IrVariableId x = new IrVariableId(0, IrType.U32);
-        IrVariableId y = new IrVariableId(1, IrType.U32);
-        IrExpression product = Multiply(Read(x), U32(3));
-        IrFunction function = new IrFunction("Square", IrType.U32, [new IrVariable("x", IrType.U32), new IrVariable("y", IrType.U32)], [],
-            Block(Return(Multiply(Add(product, Read(y)), Add(Read(y), Multiply(Read(x), U32(3)))))));
-
-        IrFunction optimized = IrOptimizer.Optimize(function);
-
-        Assert.Single(optimized.Locals);
-        IrReturnStatement result = Assert.IsType<IrReturnStatement>(optimized.Body.Statements[^1]);
-        IrBinaryExpression square = Assert.IsType<IrBinaryExpression>(result.Value);
-        Assert.Same(square.Left, square.Right);
-        Assert.Equal(U32(49), new IrInterpreter(new IrProgram([optimized])).Invoke(new IrFunctionId(0, IrType.U32), U32(2), U32(1)));
-        await VerifyFunctionAsync(function, optimized);
     }
 
     [Fact]

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Genbox.FastData.Library.Ir.Building;
@@ -44,8 +42,9 @@ internal static class IrBitmapCursor
         int lastWord = (int)(last.Value >> 6);
         int lastBit = (int)(last.Value & 63);
         int positionsPerEntry = lastWord == 0 ? SingleWordPositionsPerEntry : MultiWordPositionsPerEntry;
+
         // A padded tail cannot return a slot past the cursor bound.
-        if (words == null || words.Count <= lastWord || (wraps && (words.Count != 1 || lastWord != 0)) || words.ElementAt(lastWord) is not IrU64Literal tail || (tail.Value >> lastBit) > 1 || !IsSparse(words, lastWord + 1, (int)((last.Value + 1) / positionsPerEntry)))
+        if (words == null || words.Count <= lastWord || (wraps && (words.Count != 1 || lastWord != 0)) || words.ElementAt(lastWord) is not IrU64Literal tail || tail.Value >> lastBit > 1 || !IsSparse(words, lastWord + 1, (int)((last.Value + 1) / positionsPerEntry)))
             return body;
 
         IrExpression offset = Convert(IrType.U64, position);
@@ -84,6 +83,7 @@ internal static class IrBitmapCursor
     {
         // Stop counting once the bitmap exceeds the population budget.
         ReadOnlySpan<ulong> packed = words is IrPackedArrayLiteral<ulong> literal ? literal.AsSpan() : [];
+
         for (int i = 0; i < count; i++)
         {
             ulong word = packed.IsEmpty ? ((IrU64Literal)words.ElementAt(i)).Value : packed[i];
@@ -97,7 +97,7 @@ internal static class IrBitmapCursor
 
     private static bool IsIncrement(IrAssignmentStatement assignment, IrVariableId position) => assignment.VariableId == position && assignment.Value is IrBinaryExpression { Operation: BinaryOperation.Add, Left: IrVariableExpression previous, Right: IrI64Literal { Value: 1 } } && previous.VariableId == position;
 
-    private static bool TryMatchWord(IrExpression occupied, IrVariableId position, [NotNullWhen(true)] out IrIndexExpression? word, out bool wraps)
+    private static bool TryMatchWord(IrExpression occupied, IrVariableId position, [NotNullWhen(true)]out IrIndexExpression? word, out bool wraps)
     {
         word = null;
         wraps = false;
@@ -108,11 +108,14 @@ internal static class IrBitmapCursor
                 Left: IrBinaryExpression
                 {
                     Operation: BinaryOperation.And,
-                    Left: IrIndexExpression { Type: var type, Index: IrConversionExpression
+                    Left: IrIndexExpression
                     {
-                        Conversion: ConversionKind.Numeric,
-                        Operand: IrBinaryExpression { Operation: BinaryOperation.ShiftRight, Left: var bucketOffset, Right: IrI32Literal { Value: 6 } }
-                    } } index,
+                        Type: var type, Index: IrConversionExpression
+                        {
+                            Conversion: ConversionKind.Numeric,
+                            Operand: IrBinaryExpression { Operation: BinaryOperation.ShiftRight, Left: var bucketOffset, Right: IrI32Literal { Value: 6 } }
+                        }
+                    } index,
                     Right: IrBinaryExpression
                     {
                         Operation: BinaryOperation.ShiftLeft,

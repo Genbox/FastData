@@ -9,6 +9,7 @@ internal sealed record RecommendationPlanDetails
     internal RecommendationPlanDetails(BenchmarkPlanResult source)
     {
         Source = source;
+
         if (source.MemoryUsage is {} memory)
         {
             string sizeText = AnalyzerNumberFormat.FormatBytes(memory.EstimatedDataBytes);
@@ -18,6 +19,7 @@ internal sealed record RecommendationPlanDetails
             string scope = isComplete
                 ? "Logical lookup-data accounting; runtime headers, alignment and generated code are excluded. Target layout can differ."
                 : "Partial logical lookup data; unknown components are excluded from the total. Excluded from Smallest and Pareto comparisons.";
+
             MemoryCaveat = string.IsNullOrWhiteSpace(memory.Note) ? scope : $"{scope} {memory.Note}";
             MemoryComponents = FormatMemoryComponents(memory);
         }
@@ -27,6 +29,7 @@ internal sealed record RecommendationPlanDetails
             MemoryCaveat = "No logical memory report is available for this candidate.";
             MemoryComponents = [];
         }
+
         EarlyExits = source.EarlyExits.Select(static exit => new RecommendationEarlyExitViewModel(AnalyzerNumberFormat.StripGenericArity(exit.Name), exit.OperationCount)).ToArray();
     }
 

@@ -9,14 +9,6 @@ namespace Genbox.FastData.Tests;
 public class PgmTests
 {
     [Fact]
-    public void PgmStructure_RejectsSentinelKey()
-    {
-        PgmStructure<int, byte> structure = new PgmStructure<int, byte>();
-
-        Assert.False(structure.GetInfo(new[] { 1, 3, int.MaxValue }).IsSuccess);
-    }
-
-    [Fact]
     public void PgmStructure_FindsDuplicateInt32Keys()
     {
         int[] keys = [1, 1, 2, 4, 4, 10, 100];
@@ -28,14 +20,14 @@ public class PgmTests
     }
 
     [Fact]
-    public void PgmStructure_FindsUnsignedLargeGapKeys()
+    public void PgmStructure_FindsFloatingPointKeys()
     {
-        ulong[] keys = [0ul, 1ul, 4_294_967_296ul, 9_223_372_036_854_775_808ul, ulong.MaxValue - 1];
+        float[] keys = [-10.5f, -1.25f, 0f, 0.5f, 100.25f];
 
-        Assert.True(Contains(keys, 8, 0ul));
-        Assert.True(Contains(keys, 8, 4_294_967_296ul));
-        Assert.True(Contains(keys, 8, ulong.MaxValue - 1));
-        Assert.False(Contains(keys, 8, 2ul));
+        Assert.True(Contains(keys, 4, -10.5f));
+        Assert.True(Contains(keys, 4, 0f));
+        Assert.True(Contains(keys, 4, 100.25f));
+        Assert.False(Contains(keys, 4, 1.5f));
     }
 
     [Fact]
@@ -50,14 +42,14 @@ public class PgmTests
     }
 
     [Fact]
-    public void PgmStructure_FindsFloatingPointKeys()
+    public void PgmStructure_FindsUnsignedLargeGapKeys()
     {
-        float[] keys = [-10.5f, -1.25f, 0f, 0.5f, 100.25f];
+        ulong[] keys = [0ul, 1ul, 4_294_967_296ul, 9_223_372_036_854_775_808ul, ulong.MaxValue - 1];
 
-        Assert.True(Contains(keys, 4, -10.5f));
-        Assert.True(Contains(keys, 4, 0f));
-        Assert.True(Contains(keys, 4, 100.25f));
-        Assert.False(Contains(keys, 4, 1.5f));
+        Assert.True(Contains(keys, 8, 0ul));
+        Assert.True(Contains(keys, 8, 4_294_967_296ul));
+        Assert.True(Contains(keys, 8, ulong.MaxValue - 1));
+        Assert.False(Contains(keys, 8, 2ul));
     }
 
     [Theory]
@@ -93,6 +85,14 @@ public class PgmTests
                 Assert.InRange(i, predicted - epsilon - (level == 0 ? 1 : 2), predicted + epsilon + 2);
             }
         }
+    }
+
+    [Fact]
+    public void PgmStructure_RejectsSentinelKey()
+    {
+        PgmStructure<int, byte> structure = new PgmStructure<int, byte>();
+
+        Assert.False(structure.GetInfo(new[] { 1, 3, int.MaxValue }).IsSuccess);
     }
 
     private static bool Contains<T>(T[] keys, int epsilon, T key) where T : INumber<T>, IMinMaxValue<T>

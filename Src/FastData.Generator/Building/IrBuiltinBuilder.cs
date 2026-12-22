@@ -57,7 +57,7 @@ public sealed class IrBuiltinBuilder
     private IrFunctionId DeclareFallback(IrBuiltinOperation operation) => operation switch
     {
         IrBuiltinOperation.TextEqualsAt => Text.AddEqualsAt(null),
-        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => Text.AddEqualsAt(null, asciiOnly: true),
+        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => Text.AddEqualsAt(null, true),
         IrBuiltinOperation.TextIsAscii => AddIsAscii(),
         IrBuiltinOperation.ReadU8 => AddRead(operation, 1),
         IrBuiltinOperation.ReadU16LittleEndian => AddRead(operation, 2),

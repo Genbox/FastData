@@ -1,5 +1,5 @@
-using System.Text;
 using System.Runtime.CompilerServices;
+using System.Text;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
@@ -11,19 +11,19 @@ namespace Genbox.FastData.Library.Ir.Tests;
 // unconstrained payload that could spuriously distinguish two null results.
 internal sealed class IrSmtAggregateModel
 {
+    private const int LayoutLimit = 4096;
     private static readonly UTF8Encoding _utf8 = new UTF8Encoding(false, true);
     private readonly HashSet<IrType> _building = new HashSet<IrType>();
     private readonly Context _context;
+    private readonly Dictionary<IrType, int> _layoutSizes = new Dictionary<IrType, int>();
     private readonly Dictionary<IrRecordId, IrType[]> _records = new Dictionary<IrRecordId, IrType[]>();
+    private readonly Dictionary<IrType, bool> _requiresWellFormed = new Dictionary<IrType, bool>();
+    private readonly HashSet<IrType> _sizing = new HashSet<IrType>();
     private readonly Dictionary<IrType, DatatypeSort> _sorts = new Dictionary<IrType, DatatypeSort>();
     private int _nextIndex;
     private int _nextSort;
     private ReExpr? _textDomain;
-    private readonly Dictionary<IrType, bool> _requiresWellFormed = new Dictionary<IrType, bool>();
     private int _wellFormedSteps;
-    private readonly Dictionary<IrType, int> _layoutSizes = new Dictionary<IrType, int>();
-    private readonly HashSet<IrType> _sizing = new HashSet<IrType>();
-    private const int LayoutLimit = 4096;
 
     internal IrSmtAggregateModel(Context context, IrTextEncoding encoding = IrTextEncoding.Utf16, IrProgram? program = null)
     {
@@ -98,6 +98,7 @@ internal sealed class IrSmtAggregateModel
         try
         {
             int size = 1;
+
             if (type.Kind == IrTypeKind.Array)
                 size = Math.Min(LayoutLimit + 1, size + LayoutSize(type.ElementType!));
             else if (type.Kind == IrTypeKind.Record)
@@ -105,6 +106,7 @@ internal sealed class IrSmtAggregateModel
                 foreach (IrType field in _records[type.RecordId!.Value])
                     size = Math.Min(LayoutLimit + 1, size + LayoutSize(field));
             }
+
             _layoutSizes.Add(type, size);
             return size;
         }
@@ -197,6 +199,7 @@ internal sealed class IrSmtAggregateModel
         else
         {
             SeqExpr sequence = (SeqExpr)Field(type, value, 0);
+
             // Packed String arrays require one terminal offset beyond the last
             // element; the offset buffer itself has an Int32 length.
             int maximumLength = type.Kind == IrTypeKind.Array && type.ElementType == IrType.String ? int.MaxValue - 1 : int.MaxValue;
@@ -209,6 +212,7 @@ internal sealed class IrSmtAggregateModel
                 // Concrete replay can check every element of this exact length.
                 // A quantified symbolic index into a literal sequence can yield UNKNOWN.
                 contents = _context.MkAnd(length, _context.MkEq(_context.MkLength(sequence), _context.MkInt(array.Count)));
+
                 if (RequiresWellFormed(array.ElementType))
                 {
                     BoolExpr[] elements = new BoolExpr[array.Count];
@@ -245,7 +249,8 @@ internal sealed class IrSmtAggregateModel
         // extra domain predicate: its datatype constructors already enforce its
         // shape. Determine that once per subtype, without unfolding field paths.
         result = type.Kind is IrTypeKind.Array or IrTypeKind.String || type.CharacterKind == IrCharacterKind.Ascii
-            || (type.Kind == IrTypeKind.Record && _records[type.RecordId!.Value].Any(RequiresWellFormed));
+                                                                    || (type.Kind == IrTypeKind.Record && _records[type.RecordId!.Value].Any(RequiresWellFormed));
+
         _requiresWellFormed.Add(type, result);
         return result;
     }

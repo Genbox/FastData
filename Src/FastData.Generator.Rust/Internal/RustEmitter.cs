@@ -19,16 +19,6 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
 
     public override string MemberReference(string name) => "Self::" + ExportName(name);
 
-    private static bool ReferenceValue(IrType type) => type.Kind is IrTypeKind.String or IrTypeKind.Array or IrTypeKind.Record;
-
-    private static string ExportName(string name) => name switch
-    {
-        "ItemCount" => "ITEM_COUNT", "MinKey" => "MIN_KEY", "MaxKey" => "MAX_KEY",
-        "MinKeyLength" => "MIN_KEY_LENGTH", "MaxKeyLength" => "MAX_KEY_LENGTH",
-        "HasNumber" => "HAS_NUMBER", "HasUppercase" => "HAS_UPPERCASE", "HasLowercase" => "HAS_LOWERCASE",
-        "HasSymbol" => "HAS_SYMBOL", "HasWhitespace" => "HAS_WHITESPACE", _ => name
-    };
-
     private bool PlainArray(string name) => (Lookup.KeyStorage is {} keys && Lookup.DataName(keys) == name && ReferenceValue(keys.Type.ElementType!))
                                             || (FlatValues && Lookup.ValueStorage is {} values && Lookup.DataName(values) == name);
 
@@ -202,6 +192,16 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
         IrBinaryExpression binary when binary.Left.Type != IrType.String => Arithmetic(binary, render),
         IrBinaryExpression comparison => $"({render(comparison.Left)} {CStyleOperators.Symbol(comparison.Operation)} {render(comparison.Right)})",
         _ => throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'.")
+    };
+
+    private static bool ReferenceValue(IrType type) => type.Kind is IrTypeKind.String or IrTypeKind.Array or IrTypeKind.Record;
+
+    private static string ExportName(string name) => name switch
+    {
+        "ItemCount" => "ITEM_COUNT", "MinKey" => "MIN_KEY", "MaxKey" => "MAX_KEY",
+        "MinKeyLength" => "MIN_KEY_LENGTH", "MaxKeyLength" => "MAX_KEY_LENGTH",
+        "HasNumber" => "HAS_NUMBER", "HasUppercase" => "HAS_UPPERCASE", "HasLowercase" => "HAS_LOWERCASE",
+        "HasSymbol" => "HAS_SYMBOL", "HasWhitespace" => "HAS_WHITESPACE", _ => name
     };
 
     private static string Arithmetic(IrBinaryExpression arithmetic, Func<IrExpression, string> render)

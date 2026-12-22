@@ -11,21 +11,6 @@ namespace Genbox.FastData.Generator.Tests;
 public class LookupTextTests
 {
     [Theory]
-    [InlineData(IrTextEncoding.Utf8, 3, 0xC3)]
-    [InlineData(IrTextEncoding.Utf16, 2, 0xE9)]
-    public void TextHelpersReadEncodedUnits(IrTextEncoding encoding, int length, int firstUnit)
-    {
-        IrLiteral Unit(int unit) => new IrText(encoding).Unit((uint)unit);
-        IrLiteral Run(IrType type, Func<FastDataProgramBuilder, IrExpression> expression) => LookupTestPrograms.Evaluate(IrType.String, type, expression, encoding, LookupText.CreateAsciiFold);
-
-        IrType unitType = Unit(0).Type;
-
-        Assert.Equal(Constant(length), Run(IrType.I32, x => x.Text.Length(Constant("éA"))));
-        Assert.Equal(Unit(firstUnit), Run(unitType, x => x.Text.UnitAt(Constant("éA"), Constant(0))));
-        Assert.Equal(Constant(true), Run(IrType.Bool, x => x.Text.EqualsAt(Constant("éA"), Constant(length - 1), Constant("a"), x.Keys.FoldFunctionId)));
-    }
-
-    [Theory]
     [InlineData(IrTextEncoding.Utf8, false)]
     [InlineData(IrTextEncoding.Utf16, false)]
     [InlineData(IrTextEncoding.Utf8, true)]
@@ -39,5 +24,20 @@ public class LookupTextTests
         Assert.Equal(Constant(false), EndsWith("a", "ba"));
         Assert.Equal(Constant(false), EndsWith("abc", "ab"));
         Assert.Equal(Constant(folded), EndsWith("xxAB", "ab"));
+    }
+
+    [Theory]
+    [InlineData(IrTextEncoding.Utf8, 3, 0xC3)]
+    [InlineData(IrTextEncoding.Utf16, 2, 0xE9)]
+    public void TextHelpersReadEncodedUnits(IrTextEncoding encoding, int length, int firstUnit)
+    {
+        IrLiteral Unit(int unit) => new IrText(encoding).Unit((uint)unit);
+        IrLiteral Run(IrType type, Func<FastDataProgramBuilder, IrExpression> expression) => LookupTestPrograms.Evaluate(IrType.String, type, expression, encoding, LookupText.CreateAsciiFold);
+
+        IrType unitType = Unit(0).Type;
+
+        Assert.Equal(Constant(length), Run(IrType.I32, x => x.Text.Length(Constant("éA"))));
+        Assert.Equal(Unit(firstUnit), Run(unitType, x => x.Text.UnitAt(Constant("éA"), Constant(0))));
+        Assert.Equal(Constant(true), Run(IrType.Bool, x => x.Text.EqualsAt(Constant("éA"), Constant(length - 1), Constant("a"), x.Keys.FoldFunctionId)));
     }
 }

@@ -15,13 +15,13 @@ public sealed class LookupText
     private readonly IrProgramBuilder _program;
     private IrFunctionId? _endsWith;
 
-    internal IrFunctionId? AsciiFoldFunctionId { private get; set; }
-
     internal LookupText(IrProgramBuilder program, IrBuiltinBuilder builtins)
     {
         _program = program;
         _builtins = builtins;
     }
+
+    internal IrFunctionId? AsciiFoldFunctionId { private get; set; }
 
     /// <summary>Counts encoded code units.</summary>
     public IrFunctionCallExpression Length(IrExpression text) => _builtins.Call(IrBuiltinOperation.TextLength, text);
@@ -115,6 +115,7 @@ public sealed class LookupText
             IrExpression lowerFragment = Or(Read(fragmentUnit), _program.Text.Unit(0x20));
             IrExpression sameLetter = AndAlso(Equal(lowerInput, lowerFragment),
                 AndAlso(GreaterOrEqual(lowerInput, _program.Text.Unit('a')), LessOrEqual(lowerInput, _program.Text.Unit('z'))));
+
             mismatch = OrElse(GreaterOrEqual(Read(fragmentUnit), _program.Text.Unit(128)),
                 AndAlso(NotEqual(Read(inputUnit), Read(fragmentUnit)), Not(sameLetter)));
         }

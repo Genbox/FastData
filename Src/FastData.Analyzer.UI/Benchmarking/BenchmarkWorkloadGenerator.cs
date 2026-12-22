@@ -183,6 +183,7 @@ internal static class BenchmarkWorkloadGenerator
             insideCount = count;
         else
             insideCount = (count + 1) / 2;
+
         T[] missing = new T[count];
         SampleMissingRanges(interior, missing.AsSpan(0, insideCount), random);
         SampleMissingRanges(exterior, missing.AsSpan(insideCount), random);
@@ -220,6 +221,7 @@ internal static class BenchmarkWorkloadGenerator
     {
         // An open interval can be empty in the target precision. Select only gaps containing a representable value.
         List<int> gaps = [];
+
         for (int i = 1; i < keys.Length; i++)
         {
             CancellationHelper.ThrowIfCancellationRequested(i, random.Token);
@@ -228,6 +230,7 @@ internal static class BenchmarkWorkloadGenerator
         }
 
         T[] missing = new T[count];
+
         if (gaps.Count == 0)
         {
             T below = T.BitDecrement(keys[0]);
@@ -279,6 +282,7 @@ internal static class BenchmarkWorkloadGenerator
     private static HashSet<T> IndexKeys<T>(T[] keys, CancellationToken token) where T : notnull
     {
         HashSet<T> index = new HashSet<T>(keys.Length);
+
         for (int i = 0; i < keys.Length; i++)
         {
             CancellationHelper.ThrowIfCancellationRequested(i, token);
@@ -288,22 +292,23 @@ internal static class BenchmarkWorkloadGenerator
         return index;
     }
 
-    private static string[] CreateRandomString(string[] keys, int count, DeterministicRandom random) =>
-        SampleStrings(keys, count, random, null).Values;
+    private static string[] CreateRandomString(string[] keys, int count, DeterministicRandom random) => SampleStrings(keys, count, random, null).Values;
 
-    private static (string[] Values, int Outside) CreateMissingString(string[] keys, int count, DeterministicRandom random) =>
-        SampleStrings(keys, count, random, IndexKeys(keys, random.Token));
+    private static (string[] Values, int Outside) CreateMissingString(string[] keys, int count, DeterministicRandom random) => SampleStrings(keys, count, random, IndexKeys(keys, random.Token));
 
     private static (string[] Values, int Outside) SampleStrings(string[] keys, int count, DeterministicRandom random, HashSet<string>? exclude)
     {
         HashSet<Rune> alphabet = [];
+
         // Track the latest valid miss for each observed UTF-16 length.
         Dictionary<int, string?> missesByLength = new Dictionary<int, string?>();
+
         foreach (string key in keys)
         {
             random.Token.ThrowIfCancellationRequested();
             missesByLength.TryAdd(key.Length, null);
             int index = 0;
+
             foreach (Rune scalar in key.AsSpan().EnumerateRunes())
             {
                 CancellationHelper.ThrowIfCancellationRequested(index++, random.Token);
@@ -330,6 +335,7 @@ internal static class BenchmarkWorkloadGenerator
 
             // Mutate one scalar first to exercise shared prefixes and length guards. Broaden the search for dense sets.
             string? query = null;
+
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 if (exclude != null && attempt < 4 && template.Length > 0)
@@ -338,6 +344,7 @@ internal static class BenchmarkWorkloadGenerator
                     int position = random.NextInt(template.Length);
                     if (char.IsLowSurrogate(template[position]))
                         position--;
+
                     Replace(position);
                 }
                 else
@@ -347,6 +354,7 @@ internal static class BenchmarkWorkloadGenerator
                 }
 
                 string candidate = new string(buffer, 0, template.Length);
+
                 if (exclude == null || !exclude.Contains(candidate))
                 {
                     query = candidate;
@@ -390,6 +398,7 @@ internal static class BenchmarkWorkloadGenerator
             int length = 1;
             while (missesByLength.ContainsKey(length))
                 length++;
+
             return new string('_', length);
         }
     }
@@ -399,8 +408,8 @@ internal static class BenchmarkWorkloadGenerator
 
     private sealed class DeterministicRandom(ulong seed, CancellationToken token)
     {
-        private ulong _state = seed;
         private int _draw;
+        private ulong _state = seed;
         public CancellationToken Token { get; } = token;
 
         public ulong NextUInt64()

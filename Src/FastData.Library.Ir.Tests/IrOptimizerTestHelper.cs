@@ -50,6 +50,38 @@ internal static class IrOptimizerTestHelper
         return VerifyChangeAsync(IrOptimizerSnapshotFormatter.Format(before), IrOptimizerSnapshotFormatter.Format(after), name, testName, sourceFile);
     }
 
+    internal static Task VerifyProgramAsync(IrProgram before, IrProgram after, string? name = null, [CallerMemberName]string testName = "", [CallerFilePath]string sourceFile = "", IrOptimizerOptions? options = null)
+    {
+        for (int i = 0; i < before.Callables.Count; i++)
+        {
+            if (before.Callables[i] is IrFunction function)
+                VerifySmtFunction(function, Assert.IsType<IrFunction>(after.Callables[i]), before, after, options);
+        }
+
+        return VerifyChangeAsync(IrOptimizerSnapshotFormatter.Format(before), IrOptimizerSnapshotFormatter.Format(after), name, testName, sourceFile);
+    }
+
+    internal static Task VerifySamplesAsync(IReadOnlyList<(IrExpression Before, IrExpression After)> samples, [CallerMemberName]string testName = "", [CallerFilePath]string sourceFile = "")
+    {
+        StringBuilder text = new StringBuilder("Seed: 42\nExpressions checked: 20000\nTruth-table rows per expression: 8\nShown: first 8 expressions\n");
+
+        for (int i = 0; i < samples.Count; i++)
+            text.Append(CultureInfo.InvariantCulture, $"\nSample {i + 1}\n\nBefore:\n{IrOptimizerSnapshotFormatter.Format(samples[i].Before)}\n\nAfter:\n{IrOptimizerSnapshotFormatter.Format(samples[i].After)}\n");
+
+        return VerifyTextAsync(text.ToString().TrimEnd('\n'), null, testName, sourceFile);
+    }
+
+    internal static bool EvaluateBoolean(IrExpression expression, int mask) => expression switch
+    {
+        IrVariableExpression variable => (mask & (1 << variable.VariableId.Value)) != 0,
+        IrBoolLiteral literal => literal.Value,
+        IrLogicalExpression { Operation: LogicalOperation.AndAlso } logical => EvaluateBoolean(logical.Left, mask) && EvaluateBoolean(logical.Right, mask),
+        IrLogicalExpression logical => EvaluateBoolean(logical.Left, mask) || EvaluateBoolean(logical.Right, mask),
+        IrBinaryExpression { Operation: BinaryOperation.Equal } binary => EvaluateBoolean(binary.Left, mask) == EvaluateBoolean(binary.Right, mask),
+        IrBinaryExpression { Operation: BinaryOperation.NotEqual } binary => EvaluateBoolean(binary.Left, mask) != EvaluateBoolean(binary.Right, mask),
+        _ => throw new InvalidOperationException("Unexpected Boolean expression: " + expression.GetType().Name)
+    };
+
     private static void VerifySmtFunction(IrFunction before, IrFunction after, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null)
     {
         if (IrSmtFunctionEncoder.Supports(before, beforeProgram, allowExternalCalls: true))
@@ -75,43 +107,11 @@ internal static class IrOptimizerTestHelper
             TestContext.Current.TestOutputHelper?.WriteLine("SMT verification unsupported for this expression; structural and existing semantic assertions still apply.");
     }
 
-    internal static Task VerifyProgramAsync(IrProgram before, IrProgram after, string? name = null, [CallerMemberName]string testName = "", [CallerFilePath]string sourceFile = "", IrOptimizerOptions? options = null)
-    {
-        for (int i = 0; i < before.Callables.Count; i++)
-        {
-            if (before.Callables[i] is IrFunction function)
-                VerifySmtFunction(function, Assert.IsType<IrFunction>(after.Callables[i]), before, after, options);
-        }
-
-        return VerifyChangeAsync(IrOptimizerSnapshotFormatter.Format(before), IrOptimizerSnapshotFormatter.Format(after), name, testName, sourceFile);
-    }
-
-    internal static Task VerifySamplesAsync(IReadOnlyList<(IrExpression Before, IrExpression After)> samples, [CallerMemberName]string testName = "", [CallerFilePath]string sourceFile = "")
-    {
-        StringBuilder text = new StringBuilder("Seed: 42\nExpressions checked: 20000\nTruth-table rows per expression: 8\nShown: first 8 expressions\n");
-
-        for (int i = 0; i < samples.Count; i++)
-            text.Append(CultureInfo.InvariantCulture, $"\nSample {i + 1}\n\nBefore:\n{IrOptimizerSnapshotFormatter.Format(samples[i].Before)}\n\nAfter:\n{IrOptimizerSnapshotFormatter.Format(samples[i].After)}\n");
-
-        return VerifyTextAsync(text.ToString().TrimEnd('\n'), null, testName, sourceFile);
-    }
-
     private static Task VerifyChangeAsync(string before, string after, string? name, string testName, string sourceFile) => VerifyTextAsync($"Before:\n{before}\n\nAfter:\n{after}", name, testName, sourceFile);
 
     private static Task VerifyTextAsync(string text, string? name, string testName, string sourceFile) => Verify(text, sourceFile: sourceFile)
                                                                                                           .UseDirectory("Verify/IrOptimizer")
                                                                                                           .UseFileName(name == null ? testName : testName + "_" + name);
-
-    internal static bool EvaluateBoolean(IrExpression expression, int mask) => expression switch
-    {
-        IrVariableExpression variable => (mask & (1 << variable.VariableId.Value)) != 0,
-        IrBoolLiteral literal => literal.Value,
-        IrLogicalExpression { Operation: LogicalOperation.AndAlso } logical => EvaluateBoolean(logical.Left, mask) && EvaluateBoolean(logical.Right, mask),
-        IrLogicalExpression logical => EvaluateBoolean(logical.Left, mask) || EvaluateBoolean(logical.Right, mask),
-        IrBinaryExpression { Operation: BinaryOperation.Equal } binary => EvaluateBoolean(binary.Left, mask) == EvaluateBoolean(binary.Right, mask),
-        IrBinaryExpression { Operation: BinaryOperation.NotEqual } binary => EvaluateBoolean(binary.Left, mask) != EvaluateBoolean(binary.Right, mask),
-        _ => throw new InvalidOperationException("Unexpected Boolean expression: " + expression.GetType().Name)
-    };
 
     private static int Operations(IrExpression expression) => expression switch
     {

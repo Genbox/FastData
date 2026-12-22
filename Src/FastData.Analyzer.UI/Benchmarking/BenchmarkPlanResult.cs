@@ -8,9 +8,7 @@ internal sealed record BenchmarkPlanResult(StructureType RequestedStructureId, S
 {
     public bool IsApplicable => ActualStructureId != null;
 
-    internal static BenchmarkPlanResult Create(StructureType requested, GenerationInfo info) =>
-        new BenchmarkPlanResult(requested, info.Structure, info.MemoryUsage, info.EarlyExits.ToArray(), info.HashFunction, IsApproximate: info.IsApproximate);
+    internal static BenchmarkPlanResult Create(StructureType requested, GenerationInfo info) => new BenchmarkPlanResult(requested, info.Structure, info.MemoryUsage, info.EarlyExits.ToArray(), info.HashFunction, IsApproximate: info.IsApproximate);
 
-    internal static BenchmarkPlanResult Inapplicable(StructureType requested, string reason) =>
-        new BenchmarkPlanResult(requested, null, null, [], InapplicableReason: reason);
+    internal static BenchmarkPlanResult Inapplicable(StructureType requested, string reason) => new BenchmarkPlanResult(requested, null, null, [], InapplicableReason: reason);
 }

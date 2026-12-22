@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Genbox.FastData.Analyzer.UI.Presentation;
@@ -97,21 +96,6 @@ internal sealed partial class DistributionTabViewModel : ValidatingViewModel, ID
         ApplyDisplayData(projection.Display, projection.Error);
     }
 
-    private static async Task<DistributionProjection> PrepareDisplayAsync(Func<DistributionDisplayOptions, DistributionDisplayData> source, DistributionDisplayOptions options)
-    {
-        try
-        {
-            DistributionDisplayData display = await Task.Run(() => source(options), options.Token).ConfigureAwait(false);
-            options.Token.ThrowIfCancellationRequested();
-            return new DistributionProjection(source, display, null);
-        }
-        catch (OperationCanceledException) when (options.Token.IsCancellationRequested) { throw; }
-        catch (Exception ex)
-        {
-            return new DistributionProjection(source, null, new FeatureError("Distribution failed", ex.Message));
-        }
-    }
-
     internal void SetChartPalette(AnalyzerChartPalette palette)
     {
         if (_disposed)
@@ -127,8 +111,10 @@ internal sealed partial class DistributionTabViewModel : ValidatingViewModel, ID
 
         if (!AnalyzerInputValidation.TryValidateWholeNumber(value, 1, DistributionBucketCountSelector.MaxDistributionBucketCount, "Bucket count", out int bucketCount, out _))
             return;
+
         if (BucketCount == bucketCount)
             return;
+
         BucketCount = bucketCount;
         OnPropertyChanged(nameof(BucketCount));
         if (!UseAutomaticBucketCount)
@@ -227,5 +213,20 @@ internal sealed partial class DistributionTabViewModel : ValidatingViewModel, ID
             return;
 
         DistributionChart.Update(CreateDistribution(Display.Buckets, UseDistributionPercent, UseDistributionLogScale, _palette));
+    }
+
+    private static async Task<DistributionProjection> PrepareDisplayAsync(Func<DistributionDisplayOptions, DistributionDisplayData> source, DistributionDisplayOptions options)
+    {
+        try
+        {
+            DistributionDisplayData display = await Task.Run(() => source(options), options.Token).ConfigureAwait(false);
+            options.Token.ThrowIfCancellationRequested();
+            return new DistributionProjection(source, display, null);
+        }
+        catch (OperationCanceledException) when (options.Token.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            return new DistributionProjection(source, null, new FeatureError("Distribution failed", ex.Message));
+        }
     }
 }

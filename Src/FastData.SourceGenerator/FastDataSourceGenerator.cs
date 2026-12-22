@@ -43,6 +43,25 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(specs, static (spc, item) => EmitItem(spc, item));
     }
 
+    /// <summary>Maps supported attribute key and value types to their runtime types.</summary>
+    public static Type? ToRuntimeType(ITypeSymbol symbol) => symbol.SpecialType switch
+    {
+        SpecialType.System_Boolean => typeof(bool),
+        SpecialType.System_Char => typeof(char),
+        SpecialType.System_SByte => typeof(sbyte),
+        SpecialType.System_Byte => typeof(byte),
+        SpecialType.System_Int16 => typeof(short),
+        SpecialType.System_UInt16 => typeof(ushort),
+        SpecialType.System_Int32 => typeof(int),
+        SpecialType.System_UInt32 => typeof(uint),
+        SpecialType.System_Int64 => typeof(long),
+        SpecialType.System_UInt64 => typeof(ulong),
+        SpecialType.System_Single => typeof(float),
+        SpecialType.System_Double => typeof(double),
+        SpecialType.System_String => typeof(string),
+        _ => null
+    };
+
     private static void EmitItem(SourceProductionContext spc, object item)
     {
         if (spc.CancellationToken.IsCancellationRequested)
@@ -223,25 +242,6 @@ internal class FastDataSourceGenerator : IIncrementalGenerator
 
         return new CombinedConfig(request);
     }
-
-    /// <summary>Maps supported attribute key and value types to their runtime types.</summary>
-    public static Type? ToRuntimeType(ITypeSymbol symbol) => symbol.SpecialType switch
-    {
-        SpecialType.System_Boolean => typeof(bool),
-        SpecialType.System_Char => typeof(char),
-        SpecialType.System_SByte => typeof(sbyte),
-        SpecialType.System_Byte => typeof(byte),
-        SpecialType.System_Int16 => typeof(short),
-        SpecialType.System_UInt16 => typeof(ushort),
-        SpecialType.System_Int32 => typeof(int),
-        SpecialType.System_UInt32 => typeof(uint),
-        SpecialType.System_Int64 => typeof(long),
-        SpecialType.System_UInt64 => typeof(ulong),
-        SpecialType.System_Single => typeof(float),
-        SpecialType.System_Double => typeof(double),
-        SpecialType.System_String => typeof(string),
-        _ => null
-    };
 
     private static Diagnostic CreateConfigurationDiagnostic(Location? location, string message) => Diagnostic.Create(ConfigurationError, location, message);
 

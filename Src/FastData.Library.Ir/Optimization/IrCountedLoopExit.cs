@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -35,7 +33,7 @@ internal static class IrCountedLoopExit
             return function;
 
         // Keep the loop and all its evaluations. Only expose the counter on normal exit.
-        IrBlock rewritten = new IrBlock([..statements.Take(loopIndex + 1), Assign(counter, I32(extent.Exit)), ..statements.Skip(loopIndex + 1)]);
+        IrBlock rewritten = new IrBlock([.. statements.Take(loopIndex + 1), Assign(counter, I32(extent.Exit)), .. statements.Skip(loopIndex + 1)]);
         return new IrFunction(function.Name, function.ReturnType, function.Parameters, function.Locals, rewritten);
     }
 
@@ -50,6 +48,7 @@ internal static class IrCountedLoopExit
             return null;
 
         int step = 0;
+
         foreach (IrStatement statement in body.Statements)
         {
             if (statement is not IrAssignmentStatement assignment || (condition.Right is IrVariableExpression limit && assignment.VariableId == limit.VariableId))
@@ -90,6 +89,8 @@ internal static class IrCountedLoopExit
                 Left: IrConversionExpression { Conversion: ConversionKind.Numeric, Operand: IrVariableExpression original } wrapped,
                 Right: IrU32Literal { Value: > 0 and <= int.MaxValue } unsignedStep
             } update
-        } conversion && update.Operation == operation && conversion.Type == IrType.I32 && wrapped.Type == IrType.U32 && original.VariableId == counter ? (int)unsignedStep.Value : null;
+        } conversion && update.Operation == operation && conversion.Type == IrType.I32 && wrapped.Type == IrType.U32 && original.VariableId == counter
+            ? (int)unsignedStep.Value
+            : null;
     }
 }

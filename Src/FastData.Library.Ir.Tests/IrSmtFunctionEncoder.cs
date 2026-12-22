@@ -10,12 +10,12 @@ namespace Genbox.FastData.Library.Ir.Tests;
 // crosses a variable assignment.
 internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs, IrProgram? program = null, int? maxLoopIterations = null, IrSmtExternalModel? externalModel = null, bool assumeSourceReadStability = false, Func<IrFunctionId, IReadOnlyList<Expr>, BoolExpr, Expr, IrSmtFunctionEncoder.CallOutcome?>? invokeDefined = null, Dictionary<Expr, Expr>? definitions = null)
 {
-    private readonly IrProgram? _program = program;
-    private readonly int? _maxLoopIterations = maxLoopIterations;
-    private readonly IrSmtExternalModel? _externalModel = externalModel;
     private readonly bool _assumeSourceReadStability = assumeSourceReadStability;
-    private readonly Func<IrFunctionId, IReadOnlyList<Expr>, BoolExpr, Expr, CallOutcome?>? _invokeDefined = invokeDefined;
     private readonly Dictionary<Expr, Expr>? _definitions = definitions;
+    private readonly IrSmtExternalModel? _externalModel = externalModel;
+    private readonly Func<IrFunctionId, IReadOnlyList<Expr>, BoolExpr, Expr, CallOutcome?>? _invokeDefined = invokeDefined;
+    private readonly int? _maxLoopIterations = maxLoopIterations;
+    private readonly IrProgram? _program = program;
     private IrSmtExternalModel.State? _externalState;
 
     // A loop-free fragment starts from explicit symbolic state. The inductive verifier
@@ -45,6 +45,7 @@ internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs,
     internal static Expr[] Arguments(Context context, IrSmtEncoder inputs, IrFunction function, IrFunction? other = null)
     {
         HashSet<int>? referenced = null;
+
         if (function.Parameters.Any(parameter => parameter.Type.AcceptsNull))
         {
             referenced = IrSmtTraversal.ReferencedVariables(function);
@@ -53,20 +54,23 @@ internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs,
         }
 
         Expr[] arguments = new Expr[function.Parameters.Count];
+
         for (int i = 0; i < arguments.Length; i++)
         {
             IrType type = function.Parameters[i].Type;
+
             // An unread, unwritten aggregate input cannot affect any outcome.
             // This inert frame slot is never inspected or assigned. In a paired
             // encoding, take the union of both versions' references first.
-            arguments[i] = type.AcceptsNull && !referenced!.Contains(i) ? context.MkInt(0)
+            arguments[i] = type.AcceptsNull && !referenced!.Contains(i)
+                ? context.MkInt(0)
                 : inputs.Encode(IrFactory.Read(new IrVariableId(i, type))).Result;
         }
+
         return arguments;
     }
 
-    internal static bool Supports(IrFunction function, IrProgram? program = null, bool allowLoops = false, bool allowExternalCalls = false, bool allowRecursiveCalls = false)
-        => new IrSmtSupport(program).Function(function, allowLoops, allowExternalCalls, allowRecursiveCalls);
+    internal static bool Supports(IrFunction function, IrProgram? program = null, bool allowLoops = false, bool allowExternalCalls = false, bool allowRecursiveCalls = false) => new IrSmtSupport(program).Function(function, allowLoops, allowExternalCalls, allowRecursiveCalls);
 
     private Outcome Execute(IrFunction function, IReadOnlyList<Expr> arguments, BoolExpr path, IrSmtExternalModel.Region? enclosingRegion = null)
     {
@@ -98,14 +102,21 @@ internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs,
         return frame.Run(body, rootLoop);
     }
 
-    private sealed class ExecutionFrame(IrSmtFunctionEncoder owner, Context context, IrSmtEncoder inputs, IrFunction function, Expr[] variables,
+    internal readonly record struct Outcome(IrSmtEncoder.Value Value, BoolExpr Returned, BoolExpr BoundExceeded, Expr Effects);
+
+    internal sealed record Transition(Expr[] Variables, IrSmtEncoder.Value Value, BoolExpr Active, BoolExpr Returned, BoolExpr Broken, BoolExpr Continued, Expr Effects);
+
+    internal readonly record struct CallOutcome(IrSmtEncoder.Value Value, Expr Effects);
+
+    private sealed class ExecutionFrame(
+        IrSmtFunctionEncoder owner, Context context, IrSmtEncoder inputs, IrFunction function, Expr[] variables,
         BoolExpr path, bool fullFrame, IrSmtExternalModel.Region? enclosingRegion)
     {
         private readonly HashSet<int>? _initializedLocals = fullFrame && owner.CanInlineInitialLocals(function) ? new HashSet<int>() : null;
         [SuppressMessage("IDisposableAnalyzers.Correctness", "IDISP008", Justification = "The caller's Z3 context owns the incoming path and every derived guard stored here.")]
         private BoolExpr _active = path;
-        private BoolExpr _returned = context.MkFalse();
         private Expr _result = inputs.Encode(IrFactory.Default(function.ReturnType)).Result;
+        private BoolExpr _returned = context.MkFalse();
         private IntExpr _trap = context.MkInt(0);
 
         internal Transition Run(IrBlock body, LoopControl? rootLoop)
@@ -233,6 +244,7 @@ internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs,
                         // Parameters and all subsequent writes retain their guards.
                         Expr updated = context.MkITE(_active, value.Result, variables[index]);
                         bool firstWrite = _initializedLocals != null && index >= function.Parameters.Count && _initializedLocals.Add(index);
+
                         if (fullFrame && owner._maxLoopIterations != null)
                         {
                             // Exact SSA definitions keep repeated loop assignments
@@ -248,6 +260,7 @@ internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs,
                             variables[index] = updated.Simplify();
                         else
                             variables[index] = updated;
+
                         break;
                     }
                     case IrReturnStatement exit:
@@ -290,12 +303,6 @@ internal sealed class IrSmtFunctionEncoder(Context context, IrSmtEncoder inputs,
             }
         }
     }
-
-    internal readonly record struct Outcome(IrSmtEncoder.Value Value, BoolExpr Returned, BoolExpr BoundExceeded, Expr Effects);
-
-    internal sealed record Transition(Expr[] Variables, IrSmtEncoder.Value Value, BoolExpr Active, BoolExpr Returned, BoolExpr Broken, BoolExpr Continued, Expr Effects);
-
-    internal readonly record struct CallOutcome(IrSmtEncoder.Value Value, Expr Effects);
 
     private sealed class LoopControl(BoolExpr broken, BoolExpr continued)
     {

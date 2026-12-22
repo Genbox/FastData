@@ -86,9 +86,10 @@ internal static class ContextLowerer
         IrFunction find = lookup.Program.Resolve(lookup.Contract.FindFunctionId);
         IrBlock emissionBody = exits.ForEmission(emission?.Body ?? find.Body);
         IrFunction? emissionFind = null;
+
         if (!ReferenceEquals(emissionBody, find.Body))
         {
-            IReadOnlyList<IrVariable> locals = emission is {} alternative ? find.Locals.Take(alternative.LastLocal.Value + 1 - find.Parameters.Count).ToArray() : find.Locals;
+            IReadOnlyList<IrVariable> locals = emission is {} alternative ? find.Locals.Take((alternative.LastLocal.Value + 1) - find.Parameters.Count).ToArray() : find.Locals;
             emissionFind = new IrFunction(find.Name, find.ReturnType, find.Parameters, locals, emissionBody);
         }
 

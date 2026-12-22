@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Numerics;
-using Genbox.FastData.Library.Analysis.Reports;
-using Genbox.FastData.Library.Analysis.Stats;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
+using Genbox.FastData.Library.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Stats;
 
 namespace Genbox.FastData.Analyzer.UI.Features.Bits;
 

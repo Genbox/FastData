@@ -52,10 +52,12 @@ internal static class BinarySearch<TKey, TValue>
         List<IrStatement> specialized = new List<IrStatement>(lowering.Body.Take(prefixLength));
         IrExpression start = Read(low);
         specialized.Add(Assign(low, I32(0)));
+
         for (int remaining = keys.Length; remaining > 1;)
         {
             int half = remaining / 2;
             IrExpression pivot = KeyAt(Add(start, I32(half - 1)));
+
             if (lowering.KeyType.BitWidth <= 32)
             {
                 // The widened difference fits I64 for signed and unsigned 32-bit keys.

@@ -1,9 +1,9 @@
 using Avalonia;
-using Genbox.FastData.Library.Benchmarking;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Settings;
 using Genbox.FastData.Analyzer.UI.Shell;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
+using Genbox.FastData.Library.Analysis.Segments;
+using Genbox.FastData.Library.Benchmarking;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Settings;
 
@@ -12,56 +12,46 @@ public class SettingsTests
     private static readonly AnalyzerDefaults Defaults = new AnalyzerDefaults(4096, 0.75d, 16, 7, 120);
 
     [Fact]
-    public void SettingsViewModel_StoresOnlyValuesThatDifferFromTheDefaults()
+    public async Task FixedSegmentSize_ReplacesTheRecommendationWhenAFileIsScanned()
     {
-        SettingsViewModel viewModel = new SettingsViewModel(new UserDefaults(), Defaults, static _ => Task.CompletedTask);
+        using TempFile file = TempFile.Create(Enumerable.Range(0, 20_000));
+        using MainWindowViewModel viewModel = ViewModels.CreateMain();
+        viewModel.AnalyzeFile.FixedSegmentSize = 512;
 
-        Assert.True(viewModel.UseRecommendedSegmentSize);
-        Assert.True(viewModel.UseAutomaticBucketCount);
-        Assert.Equal(0.75m, viewModel.MergeThresholdInput);
-        Assert.Equal(7m, viewModel.SampleCountInput);
-        Assert.Equal(120m, viewModel.TimeoutSecondsInput);
-        Assert.Equal(0, viewModel.SelectedBitOrderIndex);
-        UserDefaults unchanged = viewModel.CreateDefaults();
-        Assert.Null(unchanged.SegmentSize);
-        Assert.Null(unchanged.MergeThreshold);
-        Assert.Null(unchanged.BucketCount);
-        Assert.Null(unchanged.BenchmarkSampleCount);
-        Assert.Null(unchanged.BenchmarkTimeoutSeconds);
-        Assert.Null(unchanged.MostSignificantBitFirst);
+        await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
 
-        viewModel.UseRecommendedSegmentSize = false;
-        viewModel.SegmentSizeInput = 1024;
-        viewModel.MergeThresholdInput = 0.5m;
-        viewModel.UseAutomaticBucketCount = false;
-        viewModel.BucketCountInput = 40;
-        viewModel.SampleCountInput = 3;
-        viewModel.TimeoutSecondsInput = 30;
-        viewModel.SelectedBitOrderIndex = 1;
-        UserDefaults changed = viewModel.CreateDefaults();
-
-        Assert.Equal(1024, changed.SegmentSize);
-        Assert.Equal(0.5d, changed.MergeThreshold);
-        Assert.Equal(40, changed.BucketCount);
-        Assert.Equal(3, changed.BenchmarkSampleCount);
-        Assert.Equal(30, changed.BenchmarkTimeoutSeconds);
-        Assert.False(changed.MostSignificantBitFirst);
+        Assert.Equal(512, viewModel.AnalyzeFile.SegmentSize);
     }
 
     [Fact]
-    public void SettingsViewModel_RestoresDefaults()
+    public async Task Queue_UsesTheTimeoutOfEachRequest()
     {
-        SettingsViewModel viewModel = new SettingsViewModel(new UserDefaults { BenchmarkSampleCount = 3, BucketCount = 20 }, Defaults, static _ => Task.CompletedTask);
-        Assert.False(viewModel.UseAutomaticBucketCount);
-        Assert.True(viewModel.SaveCommand.CanExecute(null));
+        await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue((_, token) =>
+        {
+            token.WaitHandle.WaitOne(TimeSpan.FromSeconds(10));
+            token.ThrowIfCancellationRequested();
+            throw new InvalidOperationException("The timeout did not stop the request.");
+        });
 
-        viewModel.RestoreDefaultsCommand.Execute(null);
+        BenchmarkExecutionRequest request = new BenchmarkExecutionRequest("source", "Lookup", new[] { 1 }, [true], false, new BenchmarkRunSettings(1, 1, 1, 1));
 
-        Assert.True(viewModel.SaveCommand.CanExecute(null));
-        Assert.True(viewModel.UseRecommendedSegmentSize);
-        Assert.True(viewModel.UseAutomaticBucketCount);
-        Assert.Equal(7m, viewModel.SampleCountInput);
-        Assert.Equal(120m, viewModel.TimeoutSecondsInput);
+        TimeoutException exception = await Assert.ThrowsAsync<TimeoutException>(() => queue.ExecuteAsync(request, TestContext.Current.CancellationToken));
+        Assert.Contains("1-second", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SavedSettings_AreAppliedAtStartupAndOutOfRangeValuesIgnored()
+    {
+        RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Defaults = new UserDefaults { BenchmarkSampleCount = 2, MergeThreshold = 4.0d, BenchmarkTimeoutSeconds = 15, MostSignificantBitFirst = false } });
+        using AppPreferencesService theme = new AppPreferencesService(new Application(), store);
+        theme.Initialize();
+        using MainWindowViewModel viewModel = ViewModels.CreateMain(themeService: theme);
+
+        Assert.Equal(2, viewModel.RecommendationsTab.SampleCount);
+        Assert.False(viewModel.BitsTab.MostSignificantBitFirst);
+        Assert.Equal(new SegmentMergeConfig().MergeThreshold, viewModel.SegmentsTab.MergeThreshold);
+        Assert.Equal(15, viewModel.RecommendationsTab.TimeoutSeconds);
+        Assert.Null(viewModel.AnalyzeFile.FixedSegmentSize);
     }
 
     [Fact]
@@ -107,44 +97,55 @@ public class SettingsTests
     }
 
     [Fact]
-    public async Task SavedSettings_AreAppliedAtStartupAndOutOfRangeValuesIgnored()
+    public void SettingsViewModel_RestoresDefaults()
     {
-        RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Defaults = new UserDefaults { BenchmarkSampleCount = 2, MergeThreshold = 4.0d, BenchmarkTimeoutSeconds = 15, MostSignificantBitFirst = false } });
-        using AppPreferencesService theme = new AppPreferencesService(new Application(), store);
-        theme.Initialize();
-        using MainWindowViewModel viewModel = ViewModels.CreateMain(themeService: theme);
+        SettingsViewModel viewModel = new SettingsViewModel(new UserDefaults { BenchmarkSampleCount = 3, BucketCount = 20 }, Defaults, static _ => Task.CompletedTask);
+        Assert.False(viewModel.UseAutomaticBucketCount);
+        Assert.True(viewModel.SaveCommand.CanExecute(null));
 
-        Assert.Equal(2, viewModel.RecommendationsTab.SampleCount);
-        Assert.False(viewModel.BitsTab.MostSignificantBitFirst);
-        Assert.Equal(new SegmentMergeConfig().MergeThreshold, viewModel.SegmentsTab.MergeThreshold);
-        Assert.Equal(15, viewModel.RecommendationsTab.TimeoutSeconds);
-        Assert.Null(viewModel.AnalyzeFile.FixedSegmentSize);
+        viewModel.RestoreDefaultsCommand.Execute(null);
+
+        Assert.True(viewModel.SaveCommand.CanExecute(null));
+        Assert.True(viewModel.UseRecommendedSegmentSize);
+        Assert.True(viewModel.UseAutomaticBucketCount);
+        Assert.Equal(7m, viewModel.SampleCountInput);
+        Assert.Equal(120m, viewModel.TimeoutSecondsInput);
     }
 
     [Fact]
-    public async Task FixedSegmentSize_ReplacesTheRecommendationWhenAFileIsScanned()
+    public void SettingsViewModel_StoresOnlyValuesThatDifferFromTheDefaults()
     {
-        using TempFile file = TempFile.Create(Enumerable.Range(0, 20_000));
-        using MainWindowViewModel viewModel = ViewModels.CreateMain();
-        viewModel.AnalyzeFile.FixedSegmentSize = 512;
+        SettingsViewModel viewModel = new SettingsViewModel(new UserDefaults(), Defaults, static _ => Task.CompletedTask);
 
-        await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+        Assert.True(viewModel.UseRecommendedSegmentSize);
+        Assert.True(viewModel.UseAutomaticBucketCount);
+        Assert.Equal(0.75m, viewModel.MergeThresholdInput);
+        Assert.Equal(7m, viewModel.SampleCountInput);
+        Assert.Equal(120m, viewModel.TimeoutSecondsInput);
+        Assert.Equal(0, viewModel.SelectedBitOrderIndex);
+        UserDefaults unchanged = viewModel.CreateDefaults();
+        Assert.Null(unchanged.SegmentSize);
+        Assert.Null(unchanged.MergeThreshold);
+        Assert.Null(unchanged.BucketCount);
+        Assert.Null(unchanged.BenchmarkSampleCount);
+        Assert.Null(unchanged.BenchmarkTimeoutSeconds);
+        Assert.Null(unchanged.MostSignificantBitFirst);
 
-        Assert.Equal(512, viewModel.AnalyzeFile.SegmentSize);
-    }
+        viewModel.UseRecommendedSegmentSize = false;
+        viewModel.SegmentSizeInput = 1024;
+        viewModel.MergeThresholdInput = 0.5m;
+        viewModel.UseAutomaticBucketCount = false;
+        viewModel.BucketCountInput = 40;
+        viewModel.SampleCountInput = 3;
+        viewModel.TimeoutSecondsInput = 30;
+        viewModel.SelectedBitOrderIndex = 1;
+        UserDefaults changed = viewModel.CreateDefaults();
 
-    [Fact]
-    public async Task Queue_UsesTheTimeoutOfEachRequest()
-    {
-        await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue((_, token) =>
-        {
-            token.WaitHandle.WaitOne(TimeSpan.FromSeconds(10));
-            token.ThrowIfCancellationRequested();
-            throw new InvalidOperationException("The timeout did not stop the request.");
-        });
-        BenchmarkExecutionRequest request = new BenchmarkExecutionRequest("source", "Lookup", new[] { 1 }, [true], false, new BenchmarkRunSettings(1, 1, 1, 1));
-
-        TimeoutException exception = await Assert.ThrowsAsync<TimeoutException>(() => queue.ExecuteAsync(request, TestContext.Current.CancellationToken));
-        Assert.Contains("1-second", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(1024, changed.SegmentSize);
+        Assert.Equal(0.5d, changed.MergeThreshold);
+        Assert.Equal(40, changed.BucketCount);
+        Assert.Equal(3, changed.BenchmarkSampleCount);
+        Assert.Equal(30, changed.BenchmarkTimeoutSeconds);
+        Assert.False(changed.MostSignificantBitFirst);
     }
 }

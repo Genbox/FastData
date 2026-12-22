@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Model;
 using Genbox.FastData.Generator.Operations;
@@ -32,9 +31,11 @@ public sealed class PreparedLookup
 
         Data = PrepareData(emissionLookup);
         IReadOnlyList<PreparedData> declarations = Data;
+
         if (frontendLookup)
         {
             HashSet<int> references = IrOptimizer.ReferencedData(functions.Select(static function => function.Function));
+
             // Public wrappers can access storage directly, outside any prepared IR function.
             int? values = lookup.Contract.Values?.DataId.Value;
             declarations = Data.Where((data, i) => data.Exported || i == keyStorage?.Value || i == valueStorage?.Value || i == values || references.Contains(i)).ToArray();

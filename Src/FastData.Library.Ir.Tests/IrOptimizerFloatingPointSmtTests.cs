@@ -33,46 +33,6 @@ public sealed class IrOptimizerFloatingPointSmtTests
     }
 
     [Theory]
-    [MemberData(nameof(ComparisonCases))]
-    public void ComparisonRewritesPreserveAllOperandBitPatterns(IrTypeKind kind, BinaryOperation operation)
-    {
-        IrType type = IrType.Scalar(kind);
-        IrExpression x = Read(new IrVariableId(0, type));
-        IrExpression y = Read(new IrVariableId(1, type));
-        IrExpression comparison = Binary(operation, x, y);
-        IrExpression[] expressions =
-        [
-            comparison, Binary(operation, Literal(type, 0), x), Binary(operation, x, x),
-            Not(comparison), AndAlso(comparison, comparison), OrElse(comparison, Not(comparison)),
-            OrElse(Less(x, y), GreaterOrEqual(x, y)), AndAlso(LessOrEqual(x, y), GreaterOrEqual(x, y))
-        ];
-
-        foreach (IrExpression expression in expressions)
-            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
-    }
-
-    [Theory]
-    [MemberData(nameof(ComparisonCases))]
-    public void IeeeComparisonsAgreeWithInterpreterAtNumericAndNanBoundaries(IrTypeKind kind, BinaryOperation operation)
-    {
-        IrType type = IrType.Scalar(kind);
-        ulong[] samples = RepresentativeBits(type);
-
-        // Compare each partition with both zeros, one, infinity, and quiet/signaling NaNs.
-        int[] otherIndices = [0, 1, 6, 10, 12, 15];
-
-        foreach (ulong bits in samples)
-        {
-            foreach (int index in otherIndices)
-            {
-                IrExpression expression = Binary(operation, Literal(type, bits), Literal(type, samples[index]));
-                AssertConcrete(expression);
-                IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
-            }
-        }
-    }
-
-    [Theory]
     [InlineData(IrTypeKind.F32, IrTypeKind.I32)]
     [InlineData(IrTypeKind.F32, IrTypeKind.U32)]
     [InlineData(IrTypeKind.F64, IrTypeKind.I64)]
@@ -89,6 +49,54 @@ public sealed class IrOptimizerFloatingPointSmtTests
         IrSmtVerifier.AssertEquivalent(integerRoundTrip, bits);
         IrSmtVerifier.AssertEquivalent(floatRoundTrip, IrOptimizer.Simplify(floatRoundTrip));
         IrSmtVerifier.AssertEquivalent(integerRoundTrip, IrOptimizer.Simplify(integerRoundTrip));
+    }
+
+    [Theory]
+    [InlineData(IrTypeKind.F32)]
+    [InlineData(IrTypeKind.F64)]
+    public void BoundedLoopsKeepFloatingPointBitsAcrossBreakAndContinue(IrTypeKind kind)
+    {
+        IrType type = IrType.Scalar(kind);
+        IrType integer = type == IrType.F32 ? IrType.U32 : IrType.U64;
+        IrVariableId x = new IrVariableId(0, type);
+        IrVariableId n = new IrVariableId(1, IrType.U32);
+        IrVariableId current = new IrVariableId(2, type);
+        IrVariableId i = new IrVariableId(3, IrType.U32);
+        IrExpression flipped = BitCast(type, Xor(BitCast(integer, Read(current)), IntegerBits(integer, 1UL << (type.BitWidth - 1))));
+        IrFunction before = new IrFunction("FlipSign", type, [new IrVariable("x", type), new IrVariable("n", IrType.U32)],
+            [new IrVariable("current", type), new IrVariable("i", IrType.U32)],
+            Block(Assign(current, Read(x)), Assign(i, U32(0)),
+                While(Less(Read(i), And(Read(n), U32(3))), Assign(i, Add(Read(i), U32(1))),
+                    If(Equal(Read(current), Literal(type, 0)), new IrBreakStatement()),
+                    If(NotEqual(Read(current), Read(current)), new IrContinueStatement()), Assign(current, flipped)), Return(Read(current))));
+
+        IrSmtVerifier.AssertBoundedEquivalent(before, IrOptimizer.Optimize(before), 3);
+        IrProgram program = new IrProgram([before]);
+
+        foreach (ulong bits in RepresentativeBits(type))
+        {
+            foreach (uint count in new[] { 0U, 1U, 3U })
+                IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, type), [Literal(type, bits), U32(count)], 3);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ComparisonCases))]
+    public void ComparisonRewritesPreserveAllOperandBitPatterns(IrTypeKind kind, BinaryOperation operation)
+    {
+        IrType type = IrType.Scalar(kind);
+        IrExpression x = Read(new IrVariableId(0, type));
+        IrExpression y = Read(new IrVariableId(1, type));
+        IrExpression comparison = Binary(operation, x, y);
+        IrExpression[] expressions =
+        [
+            comparison, Binary(operation, Literal(type, 0), x), Binary(operation, x, x),
+            Not(comparison), AndAlso(comparison, comparison), OrElse(comparison, Not(comparison)),
+            OrElse(Less(x, y), GreaterOrEqual(x, y)), AndAlso(LessOrEqual(x, y), GreaterOrEqual(x, y))
+        ];
+
+        foreach (IrExpression expression in expressions)
+            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
     }
 
     [Theory]
@@ -180,31 +188,23 @@ public sealed class IrOptimizerFloatingPointSmtTests
     }
 
     [Theory]
-    [InlineData(IrTypeKind.F32)]
-    [InlineData(IrTypeKind.F64)]
-    public void BoundedLoopsKeepFloatingPointBitsAcrossBreakAndContinue(IrTypeKind kind)
+    [MemberData(nameof(ComparisonCases))]
+    public void IeeeComparisonsAgreeWithInterpreterAtNumericAndNanBoundaries(IrTypeKind kind, BinaryOperation operation)
     {
         IrType type = IrType.Scalar(kind);
-        IrType integer = type == IrType.F32 ? IrType.U32 : IrType.U64;
-        IrVariableId x = new IrVariableId(0, type);
-        IrVariableId n = new IrVariableId(1, IrType.U32);
-        IrVariableId current = new IrVariableId(2, type);
-        IrVariableId i = new IrVariableId(3, IrType.U32);
-        IrExpression flipped = BitCast(type, Xor(BitCast(integer, Read(current)), IntegerBits(integer, 1UL << (type.BitWidth - 1))));
-        IrFunction before = new IrFunction("FlipSign", type, [new IrVariable("x", type), new IrVariable("n", IrType.U32)],
-            [new IrVariable("current", type), new IrVariable("i", IrType.U32)],
-            Block(Assign(current, Read(x)), Assign(i, U32(0)),
-                While(Less(Read(i), And(Read(n), U32(3))), Assign(i, Add(Read(i), U32(1))),
-                    If(Equal(Read(current), Literal(type, 0)), new IrBreakStatement()),
-                    If(NotEqual(Read(current), Read(current)), new IrContinueStatement()), Assign(current, flipped)), Return(Read(current))));
+        ulong[] samples = RepresentativeBits(type);
 
-        IrSmtVerifier.AssertBoundedEquivalent(before, IrOptimizer.Optimize(before), 3);
-        IrProgram program = new IrProgram([before]);
+        // Compare each partition with both zeros, one, infinity, and quiet/signaling NaNs.
+        int[] otherIndices = [0, 1, 6, 10, 12, 15];
 
-        foreach (ulong bits in RepresentativeBits(type))
+        foreach (ulong bits in samples)
         {
-            foreach (uint count in new[] { 0U, 1U, 3U })
-                IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, type), [Literal(type, bits), U32(count)], 3);
+            foreach (int index in otherIndices)
+            {
+                IrExpression expression = Binary(operation, Literal(type, bits), Literal(type, samples[index]));
+                AssertConcrete(expression);
+                IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
+            }
         }
     }
 

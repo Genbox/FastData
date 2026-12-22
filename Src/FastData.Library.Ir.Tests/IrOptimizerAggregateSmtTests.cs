@@ -32,92 +32,128 @@ public sealed class IrOptimizerAggregateSmtTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(StringCases))]
-    public void StringRewritesPreserveEncodedOrderAndNullTraps(IrTextEncoding encoding, BinaryOperation operation)
+    [Fact]
+    public void AccessCounterexamplesPreserveOperandAndArgumentEvaluationOrder()
     {
-        IrExpression x = Read(new IrVariableId(0, IrType.String));
-        IrExpression y = Read(new IrVariableId(1, IrType.String));
-        IrExpression comparison = Binary(operation, x, y);
-        IrExpression[] expressions =
+        IrType array = IrType.ArrayOf(IrType.U32);
+        IrType strings = IrType.ArrayOf(IrType.String);
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrRecordId record = builder.DeclareRecord("Record");
+        IrFieldId values = builder.AddField(record, "values", array);
+        IrFieldId number = builder.AddField(record, "number", IrType.U32);
+        IrProgram program = builder.Build();
+        IrExpression zeroDivision = Divide(U32(1), U32(0));
+        IrExpression count = Convert(IrType.I32, zeroDivision);
+        IrExpression nullRead = Index(Null(array), I32(0));
+        IrExpression indexFailure = Index(Null(array), count);
+        IrExpression receiverFailure = Index(Field(Null(IrType.Record(record)), values), count);
+        IrExpression fieldIndexFailure = Field(Index(new IrArrayLiteral(IrType.Record(record), [Null(IrType.Record(record))]), count), number);
+        IrExpression stringFailure = Less(Null(IrType.String), Index(Null(strings), count));
+        (IrExpression Before, IrExpression After)[] pairs =
         [
-            comparison, Binary(operation, Text("😀"), x), Binary(operation, x, x),
-            Not(comparison), AndAlso(comparison, comparison), OrElse(comparison, Not(comparison)),
-            AndAlso(NotEqual(x, Null(IrType.String)), Less(x, y))
+            (indexFailure, nullRead), (receiverFailure, indexFailure),
+            (fieldIndexFailure, Field(Null(IrType.Record(record)), number)),
+            (Add(nullRead, zeroDivision), Add(zeroDivision, nullRead)),
+            (Multiply(Index(Read(new IrVariableId(0, array)), Read(new IrVariableId(1, IrType.I32))), U32(0)), U32(0)),
+            (Multiply(Field(Read(new IrVariableId(3, IrType.Record(record))), number), U32(0)), U32(0)),
+            (Less(Read(new IrVariableId(2, IrType.String)), Read(new IrVariableId(2, IrType.String))), Bool(false)),
+            (stringFailure, Less(Null(IrType.String), Text("")))
         ];
 
-        foreach (IrExpression expression in expressions)
-            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression, encoding: encoding), encoding);
+        foreach ((IrExpression before, IrExpression after) in pairs)
+            Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(before, after, program: program).Status);
+
+        foreach (IrExpression expression in new[] { indexFailure, receiverFailure, fieldIndexFailure, stringFailure, Add(nullRead, zeroDivision), Add(zeroDivision, nullRead) })
+            AssertConcrete(expression, IrTextEncoding.Utf16, program.Records);
+
+        IrSmtVerifier.AssertEquivalent(AndAlso(Bool(false), Less(Null(IrType.String), Text(""))), Bool(false));
+        IrSmtVerifier.AssertEquivalent(Equal(Index(new IrPackedArrayLiteral<uint>([]), I32(0)), U32(0)),
+            IrOptimizer.Simplify(Equal(Index(new IrPackedArrayLiteral<uint>([]), I32(0)), U32(0))));
     }
 
-    [Theory]
-    [InlineData(IrTextEncoding.Utf8)]
-    [InlineData(IrTextEncoding.Utf16)]
-    public void StringCodeUnitOrderingAgreesWithInterpreter(IrTextEncoding encoding)
+    [Fact]
+    public void AggregateResultsCompareContentsAndKeepNullDistinctFromEmpty()
     {
-        (string? Left, string? Right)[] pairs =
-        [
-            (null, null), (null, ""), ("", null), ("", ""), ("\0", ""), ("a\0b", "a"),
-            ("a", "ab"), ("a", "A"), ("é", "e\u0301"), ("😀", "\uE000"),
-            ("\U0010FFFF", "😀"), ("\uD7FF", "\uE000")
-        ];
+        IrType array = IrType.ArrayOf(IrType.U32);
+        IrLiteral first = new IrPackedArrayLiteral<uint>([1, 2]);
+        IrLiteral same = new IrPackedArrayLiteral<uint>([1, 2]);
+        IrLiteral different = new IrPackedArrayLiteral<uint>([1, 3]);
+        IrSmtVerifier.AssertEquivalent(first, same);
+        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(first, different).Status);
+        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(Null(array), new IrPackedArrayLiteral<uint>([])).Status);
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrRecordId record = builder.DeclareRecord("Values");
+        builder.AddField(record, "values", array);
+        IrProgram program = builder.Build();
+        IrSmtVerifier.AssertEquivalent(new IrRecordLiteral(record, [first]), new IrRecordLiteral(record, [same]), program: program);
+        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(new IrRecordLiteral(record, [first]), new IrRecordLiteral(record, [different]), program: program).Status);
 
-        BinaryOperation[] operations =
-        [
-            BinaryOperation.Equal, BinaryOperation.NotEqual, BinaryOperation.LessThan,
-            BinaryOperation.LessThanOrEqual, BinaryOperation.GreaterThan, BinaryOperation.GreaterThanOrEqual
-        ];
-
-        foreach ((string? left, string? right) in pairs)
-        {
-            foreach (BinaryOperation operation in operations)
-            {
-                IrExpression expression = Binary(operation, Text(left), Text(right));
-                AssertConcrete(expression, encoding);
-                IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression, encoding: encoding), encoding);
-            }
-        }
-
-        if (encoding == IrTextEncoding.Utf16)
-        {
-            foreach (BinaryOperation operation in operations)
-            {
-                AssertConcrete(Binary(operation, Text("\uD800"), Text("\uDC00")), encoding);
-                AssertConcrete(Binary(operation, Text("\uD800"), Text("\uE000")), encoding);
-            }
-        }
-
-        IrSmtVerifier.AssertEquivalent(Less(Text("😀"), Text("\uE000")), Bool(encoding == IrTextEncoding.Utf16), encoding);
+        IrDataId data = new IrDataId(0, array);
+        IrFunction read = new IrFunction("ReadData", IrType.U32, [], [], Block(Return(Index(Read(data), I32(1)))));
+        IrProgram before = new IrProgram([read], [new IrData("values", first)]);
+        IrProgram after = new IrProgram([read], [new IrData("values", different)]);
+        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(read, read, before, after).Status);
     }
 
-    [Theory]
-    [InlineData(IrTextEncoding.Utf8)]
-    [InlineData(IrTextEncoding.Utf16)]
-    public void StringAssignmentsAndCallsKeepNullEmptyAndEncodedContentsDistinct(IrTextEncoding encoding)
+    [Fact]
+    public void ArrayAndRecordAccessesRemainGuardedInsideBoundedLoops()
     {
-        IrProgramBuilder builder = new IrProgramBuilder(encoding);
-        IrFunctionBuilder identity = builder.Function("Identity", IrType.String);
-        IrVariableId input = identity.Parameter("input", IrType.String);
-        identity.Define(Block(Return(Read(input))));
-        IrFunctionBuilder function = builder.Function("Choose", IrType.String);
-        IrVariableId x = function.Parameter("x", IrType.String);
-        IrVariableId y = function.Parameter("y", IrType.String);
-        IrVariableId choose = function.Parameter("choose", IrType.Bool);
-        IrVariableId result = function.Local("result", IrType.String);
-        function.Define(Block(Assign(result, Read(x)), If(Read(choose), Assign(result, Read(y))),
-            If(NotEqual(Read(result), Null(IrType.String)), Return(Call(identity.Id, Read(result)))), Return(Call(identity.Id, Read(y)))));
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrRecordId record = builder.DeclareRecord("Values");
+        IrFieldId values = builder.AddField(record, "values", IrType.ArrayOf(IrType.U32));
+        IrFunctionBuilder function = builder.Function("Sum", IrType.U32);
+        IrVariableId input = function.Parameter("input", IrType.Record(record));
+        IrVariableId n = function.Parameter("n", IrType.U32);
+        IrVariableId i = function.Local("i", IrType.U32);
+        IrVariableId sum = function.Local("sum", IrType.U32);
+        function.Define(Block(Assign(i, U32(0)), Assign(sum, U32(0)), While(Less(Read(i), And(Read(n), U32(3))),
+            If(Equal(Read(input), Null(IrType.Record(record))), new IrBreakStatement()),
+            Assign(sum, Add(Read(sum), Index(Field(Read(input), values), Convert(IrType.I32, Read(i))))),
+            Assign(i, Add(Read(i), U32(1))), If(Equal(And(Read(sum), U32(1)), U32(1)), new IrContinueStatement()),
+            Assign(sum, Add(Read(sum), U32(1)))), Return(Read(sum))));
 
         IrProgram before = builder.Build();
         IrProgram after = IrOptimizer.Optimize(before);
-        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after);
+        IrSmtVerifier.AssertBoundedEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), 3, before, after);
+        IrLiteral[] inputs =
+        [
+            Null(IrType.Record(record)), new IrRecordLiteral(record, [Null(IrType.ArrayOf(IrType.U32))]),
+            new IrRecordLiteral(record, [new IrPackedArrayLiteral<uint>([])]), new IrRecordLiteral(record, [new IrPackedArrayLiteral<uint>([2, 3, 5])])
+        ];
 
-        foreach (string? text in new[] { null, "", "a\0b", "😀", "\U0010FFFF" })
+        foreach (IrLiteral value in inputs)
         {
-            foreach (bool select in new[] { false, true })
-                IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [Text(text), Text("é"), Bool(select)]);
+            foreach (uint count in new[] { 0U, 1U, 3U })
+                IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [value, U32(count)], 3);
         }
+    }
 
-        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(Text(null), Text(""), encoding).Status);
+    [Theory]
+    [InlineData(IrCharacterKind.Ascii)]
+    [InlineData(IrCharacterKind.Utf16CodeUnit)]
+    public void CharacterArrayElementsRetainTheirUnitDomains(IrCharacterKind kind)
+    {
+        IrType character = IrType.Char(kind);
+        IrType unit = IrType.UnitOf(kind);
+        IrType array = IrType.ArrayOf(character);
+        IrVariableId values = new IrVariableId(0, array);
+        IrVariableId index = new IrVariableId(1, IrType.I32);
+        IrVariableId saved = new IrVariableId(2, character);
+        IrVariable[] parameters = [new IrVariable("values", array), new IrVariable("index", IrType.I32)];
+        IrVariable[] locals = [new IrVariable("saved", character)];
+        IrLiteral maximum = IntegerBits(unit, kind == IrCharacterKind.Ascii ? 127UL : 65535UL);
+        IrBlock body = Block(Assign(saved, Index(Read(values), Read(index))), Return(LessOrEqual(Convert(unit, Read(saved)), maximum)));
+        IrFunction before = new IrFunction("Units", IrType.Bool, parameters, locals, body);
+        IrFunction after = new IrFunction("Units", IrType.Bool, parameters, locals,
+            Block(Assign(saved, Index(Read(values), Read(index))), Return(Bool(true))));
+
+        IrSmtVerifier.AssertEquivalent(before, after);
+        IrSmtVerifier.AssertEquivalent(before, IrOptimizer.Optimize(before));
+        IrLiteral literal = kind == IrCharacterKind.Ascii ? new IrPackedArrayLiteral<byte>([0, 127], character) : new IrPackedArrayLiteral<char>(['\0', '\uD800']);
+        IrProgram program = new IrProgram([before]);
+
+        foreach (int position in new[] { -1, 0, 1, 2 })
+            IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, IrType.Bool), [literal, I32(position)]);
     }
 
     [Theory]
@@ -224,128 +260,92 @@ public sealed class IrOptimizerAggregateSmtTests
             new IrRecordLiteral(row, [Text("😀"), new IrF64Literal(0x7FF8123456789ABC)]), encoding, before).Status);
     }
 
-    [Fact]
-    public void AggregateResultsCompareContentsAndKeepNullDistinctFromEmpty()
-    {
-        IrType array = IrType.ArrayOf(IrType.U32);
-        IrLiteral first = new IrPackedArrayLiteral<uint>([1, 2]);
-        IrLiteral same = new IrPackedArrayLiteral<uint>([1, 2]);
-        IrLiteral different = new IrPackedArrayLiteral<uint>([1, 3]);
-        IrSmtVerifier.AssertEquivalent(first, same);
-        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(first, different).Status);
-        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(Null(array), new IrPackedArrayLiteral<uint>([])).Status);
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrRecordId record = builder.DeclareRecord("Values");
-        builder.AddField(record, "values", array);
-        IrProgram program = builder.Build();
-        IrSmtVerifier.AssertEquivalent(new IrRecordLiteral(record, [first]), new IrRecordLiteral(record, [same]), program: program);
-        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(new IrRecordLiteral(record, [first]), new IrRecordLiteral(record, [different]), program: program).Status);
-
-        IrDataId data = new IrDataId(0, array);
-        IrFunction read = new IrFunction("ReadData", IrType.U32, [], [], Block(Return(Index(Read(data), I32(1)))));
-        IrProgram before = new IrProgram([read], [new IrData("values", first)]);
-        IrProgram after = new IrProgram([read], [new IrData("values", different)]);
-        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(read, read, before, after).Status);
-    }
-
     [Theory]
-    [InlineData(IrCharacterKind.Ascii)]
-    [InlineData(IrCharacterKind.Utf16CodeUnit)]
-    public void CharacterArrayElementsRetainTheirUnitDomains(IrCharacterKind kind)
+    [InlineData(IrTextEncoding.Utf8)]
+    [InlineData(IrTextEncoding.Utf16)]
+    public void StringAssignmentsAndCallsKeepNullEmptyAndEncodedContentsDistinct(IrTextEncoding encoding)
     {
-        IrType character = IrType.Char(kind);
-        IrType unit = IrType.UnitOf(kind);
-        IrType array = IrType.ArrayOf(character);
-        IrVariableId values = new IrVariableId(0, array);
-        IrVariableId index = new IrVariableId(1, IrType.I32);
-        IrVariableId saved = new IrVariableId(2, character);
-        IrVariable[] parameters = [new IrVariable("values", array), new IrVariable("index", IrType.I32)];
-        IrVariable[] locals = [new IrVariable("saved", character)];
-        IrLiteral maximum = IntegerBits(unit, kind == IrCharacterKind.Ascii ? 127UL : 65535UL);
-        IrBlock body = Block(Assign(saved, Index(Read(values), Read(index))), Return(LessOrEqual(Convert(unit, Read(saved)), maximum)));
-        IrFunction before = new IrFunction("Units", IrType.Bool, parameters, locals, body);
-        IrFunction after = new IrFunction("Units", IrType.Bool, parameters, locals,
-            Block(Assign(saved, Index(Read(values), Read(index))), Return(Bool(true))));
-
-        IrSmtVerifier.AssertEquivalent(before, after);
-        IrSmtVerifier.AssertEquivalent(before, IrOptimizer.Optimize(before));
-        IrLiteral literal = kind == IrCharacterKind.Ascii ? new IrPackedArrayLiteral<byte>([0, 127], character) : new IrPackedArrayLiteral<char>(['\0', '\uD800']);
-        IrProgram program = new IrProgram([before]);
-
-        foreach (int position in new[] { -1, 0, 1, 2 })
-            IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, IrType.Bool), [literal, I32(position)]);
-    }
-
-    [Fact]
-    public void AccessCounterexamplesPreserveOperandAndArgumentEvaluationOrder()
-    {
-        IrType array = IrType.ArrayOf(IrType.U32);
-        IrType strings = IrType.ArrayOf(IrType.String);
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrRecordId record = builder.DeclareRecord("Record");
-        IrFieldId values = builder.AddField(record, "values", array);
-        IrFieldId number = builder.AddField(record, "number", IrType.U32);
-        IrProgram program = builder.Build();
-        IrExpression zeroDivision = Divide(U32(1), U32(0));
-        IrExpression count = Convert(IrType.I32, zeroDivision);
-        IrExpression nullRead = Index(Null(array), I32(0));
-        IrExpression indexFailure = Index(Null(array), count);
-        IrExpression receiverFailure = Index(Field(Null(IrType.Record(record)), values), count);
-        IrExpression fieldIndexFailure = Field(Index(new IrArrayLiteral(IrType.Record(record), [Null(IrType.Record(record))]), count), number);
-        IrExpression stringFailure = Less(Null(IrType.String), Index(Null(strings), count));
-        (IrExpression Before, IrExpression After)[] pairs =
-        [
-            (indexFailure, nullRead), (receiverFailure, indexFailure),
-            (fieldIndexFailure, Field(Null(IrType.Record(record)), number)),
-            (Add(nullRead, zeroDivision), Add(zeroDivision, nullRead)),
-            (Multiply(Index(Read(new IrVariableId(0, array)), Read(new IrVariableId(1, IrType.I32))), U32(0)), U32(0)),
-            (Multiply(Field(Read(new IrVariableId(3, IrType.Record(record))), number), U32(0)), U32(0)),
-            (Less(Read(new IrVariableId(2, IrType.String)), Read(new IrVariableId(2, IrType.String))), Bool(false)),
-            (stringFailure, Less(Null(IrType.String), Text("")))
-        ];
-
-        foreach ((IrExpression before, IrExpression after) in pairs)
-            Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(before, after, program: program).Status);
-
-        foreach (IrExpression expression in new[] { indexFailure, receiverFailure, fieldIndexFailure, stringFailure, Add(nullRead, zeroDivision), Add(zeroDivision, nullRead) })
-            AssertConcrete(expression, IrTextEncoding.Utf16, program.Records);
-
-        IrSmtVerifier.AssertEquivalent(AndAlso(Bool(false), Less(Null(IrType.String), Text(""))), Bool(false));
-        IrSmtVerifier.AssertEquivalent(Equal(Index(new IrPackedArrayLiteral<uint>([]), I32(0)), U32(0)),
-            IrOptimizer.Simplify(Equal(Index(new IrPackedArrayLiteral<uint>([]), I32(0)), U32(0))));
-    }
-
-    [Fact]
-    public void ArrayAndRecordAccessesRemainGuardedInsideBoundedLoops()
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrRecordId record = builder.DeclareRecord("Values");
-        IrFieldId values = builder.AddField(record, "values", IrType.ArrayOf(IrType.U32));
-        IrFunctionBuilder function = builder.Function("Sum", IrType.U32);
-        IrVariableId input = function.Parameter("input", IrType.Record(record));
-        IrVariableId n = function.Parameter("n", IrType.U32);
-        IrVariableId i = function.Local("i", IrType.U32);
-        IrVariableId sum = function.Local("sum", IrType.U32);
-        function.Define(Block(Assign(i, U32(0)), Assign(sum, U32(0)), While(Less(Read(i), And(Read(n), U32(3))),
-            If(Equal(Read(input), Null(IrType.Record(record))), new IrBreakStatement()),
-            Assign(sum, Add(Read(sum), Index(Field(Read(input), values), Convert(IrType.I32, Read(i))))),
-            Assign(i, Add(Read(i), U32(1))), If(Equal(And(Read(sum), U32(1)), U32(1)), new IrContinueStatement()),
-            Assign(sum, Add(Read(sum), U32(1)))), Return(Read(sum))));
+        IrProgramBuilder builder = new IrProgramBuilder(encoding);
+        IrFunctionBuilder identity = builder.Function("Identity", IrType.String);
+        IrVariableId input = identity.Parameter("input", IrType.String);
+        identity.Define(Block(Return(Read(input))));
+        IrFunctionBuilder function = builder.Function("Choose", IrType.String);
+        IrVariableId x = function.Parameter("x", IrType.String);
+        IrVariableId y = function.Parameter("y", IrType.String);
+        IrVariableId choose = function.Parameter("choose", IrType.Bool);
+        IrVariableId result = function.Local("result", IrType.String);
+        function.Define(Block(Assign(result, Read(x)), If(Read(choose), Assign(result, Read(y))),
+            If(NotEqual(Read(result), Null(IrType.String)), Return(Call(identity.Id, Read(result)))), Return(Call(identity.Id, Read(y)))));
 
         IrProgram before = builder.Build();
         IrProgram after = IrOptimizer.Optimize(before);
-        IrSmtVerifier.AssertBoundedEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), 3, before, after);
-        IrLiteral[] inputs =
+        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after);
+
+        foreach (string? text in new[] { null, "", "a\0b", "😀", "\U0010FFFF" })
+        {
+            foreach (bool select in new[] { false, true })
+                IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [Text(text), Text("é"), Bool(select)]);
+        }
+
+        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(Text(null), Text(""), encoding).Status);
+    }
+
+    [Theory]
+    [InlineData(IrTextEncoding.Utf8)]
+    [InlineData(IrTextEncoding.Utf16)]
+    public void StringCodeUnitOrderingAgreesWithInterpreter(IrTextEncoding encoding)
+    {
+        (string? Left, string? Right)[] pairs =
         [
-            Null(IrType.Record(record)), new IrRecordLiteral(record, [Null(IrType.ArrayOf(IrType.U32))]),
-            new IrRecordLiteral(record, [new IrPackedArrayLiteral<uint>([])]), new IrRecordLiteral(record, [new IrPackedArrayLiteral<uint>([2, 3, 5])])
+            (null, null), (null, ""), ("", null), ("", ""), ("\0", ""), ("a\0b", "a"),
+            ("a", "ab"), ("a", "A"), ("é", "e\u0301"), ("😀", "\uE000"),
+            ("\U0010FFFF", "😀"), ("\uD7FF", "\uE000")
         ];
 
-        foreach (IrLiteral value in inputs)
+        BinaryOperation[] operations =
+        [
+            BinaryOperation.Equal, BinaryOperation.NotEqual, BinaryOperation.LessThan,
+            BinaryOperation.LessThanOrEqual, BinaryOperation.GreaterThan, BinaryOperation.GreaterThanOrEqual
+        ];
+
+        foreach ((string? left, string? right) in pairs)
         {
-            foreach (uint count in new[] { 0U, 1U, 3U })
-                IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [value, U32(count)], 3);
+            foreach (BinaryOperation operation in operations)
+            {
+                IrExpression expression = Binary(operation, Text(left), Text(right));
+                AssertConcrete(expression, encoding);
+                IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression, encoding: encoding), encoding);
+            }
         }
+
+        if (encoding == IrTextEncoding.Utf16)
+        {
+            foreach (BinaryOperation operation in operations)
+            {
+                AssertConcrete(Binary(operation, Text("\uD800"), Text("\uDC00")), encoding);
+                AssertConcrete(Binary(operation, Text("\uD800"), Text("\uE000")), encoding);
+            }
+        }
+
+        IrSmtVerifier.AssertEquivalent(Less(Text("😀"), Text("\uE000")), Bool(encoding == IrTextEncoding.Utf16), encoding);
+    }
+
+    [Theory]
+    [MemberData(nameof(StringCases))]
+    public void StringRewritesPreserveEncodedOrderAndNullTraps(IrTextEncoding encoding, BinaryOperation operation)
+    {
+        IrExpression x = Read(new IrVariableId(0, IrType.String));
+        IrExpression y = Read(new IrVariableId(1, IrType.String));
+        IrExpression comparison = Binary(operation, x, y);
+        IrExpression[] expressions =
+        [
+            comparison, Binary(operation, Text("😀"), x), Binary(operation, x, x),
+            Not(comparison), AndAlso(comparison, comparison), OrElse(comparison, Not(comparison)),
+            AndAlso(NotEqual(x, Null(IrType.String)), Less(x, y))
+        ];
+
+        foreach (IrExpression expression in expressions)
+            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression, encoding: encoding), encoding);
     }
 
     private static IrNullLiteral Null(IrType type) => new IrNullLiteral(type);

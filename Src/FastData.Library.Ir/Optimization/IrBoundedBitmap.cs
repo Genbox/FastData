@@ -25,7 +25,9 @@ internal static class IrBoundedBitmap
                 Right: IrI32Literal { Value: 63 }
             }
         }
-    } ? (input, word.Value) : null;
+    }
+        ? (input, word.Value)
+        : null;
 
     internal static IrExpression? TryReduce(IrBinaryExpression bounds, IrBinaryExpression bitmap, bool and, IrOptimizerOptions options)
     {
@@ -34,6 +36,7 @@ internal static class IrBoundedBitmap
 
         uint start = 0;
         IrExpression index = bounds.Left;
+
         if (index is IrBinaryExpression { Operation: BinaryOperation.Subtract, Right: IrU32Literal offset } subtraction)
         {
             start = offset.Value;
@@ -44,6 +47,7 @@ internal static class IrBoundedBitmap
             return null;
 
         ulong allowed = BitOperations.RotateRight(test.Word, (int)(start & 63)) & (ulong.MaxValue >> (63 - (int)width.Value));
+
         // An excluded interval is redundant when the bitmap already rejects every residue it contains.
         if (bounds.Operation == (and ? BinaryOperation.GreaterThan : BinaryOperation.LessThanOrEqual))
             return options.BoundedBitmapMasks && allowed == 0 ? bitmap : null;
@@ -52,6 +56,7 @@ internal static class IrBoundedBitmap
             return Bool(!and);
 
         int count = BitOperations.PopCount(allowed);
+
         // Larger sets and bucket lookups have more variable code generation across backends.
         if (count != 1 && (!options.BoundedBitmapMasks || count is not (2 or 4)))
             return null;

@@ -35,7 +35,7 @@ internal static class KeyLengthBuckets<TKey, TValue>
 
         int prefixLength = lowering.Body.Count;
         (int Min, int Max, bool HasEmpty)? sizes = Measure(offsets, context.Keys.Length);
-        bool guarded = sizes != null && exits.GuardsLengthRange(context.MinLength, (long)context.MinLength + offsets.Length - 2);
+        bool guarded = sizes != null && exits.GuardsLengthRange(context.MinLength, ((long)context.MinLength + offsets.Length) - 2);
         lowering.Body.AddRange([initialize, first, last, scan, miss]);
         if (sizes is not {} occupancy)
             return null;
@@ -43,11 +43,13 @@ internal static class KeyLengthBuckets<TKey, TValue>
         OffsetFormula? formula = guarded ? OffsetFormula.Find(offsets, occupancy.Min, occupancy.Max, occupancy.HasEmpty) : null;
         bool unroll = lowering.KeyType == IrType.String && lowering.Builder.Keys.FoldFunctionId == null &&
                       occupancy.Max <= MaxUnrolledBucketSize && !(occupancy.HasEmpty && occupancy.Min == 1 && occupancy.Max > 1);
+
         bool pack = unroll && occupancy is { Min: 2, Max: 2, HasEmpty: true } && starts.Type.ElementType == IrType.U8 && offsets.Length - 1 <= MaxPackedBuckets;
         if (formula == null && !unroll)
             return null;
 
         List<IrStatement> body = new List<IrStatement>(lowering.Body.Take(prefixLength)) { initialize };
+
         if (formula is {} arithmetic)
         {
             first = Assign(indexId, arithmetic.At(bucket, 0));
@@ -66,6 +68,7 @@ internal static class KeyLengthBuckets<TKey, TValue>
         }
 
         body.Add(first);
+
         if (unroll && formula is { Shift: 0 })
         {
             // The entry guard proves the bucket exists and every bucket has exactly this many keys.
@@ -77,6 +80,7 @@ internal static class KeyLengthBuckets<TKey, TValue>
         }
 
         body.Add(last);
+
         if (!unroll)
             body.Add(scan);
         else
@@ -111,6 +115,7 @@ internal static class KeyLengthBuckets<TKey, TValue>
         int minimum = int.MaxValue;
         int maximum = 0;
         bool hasEmpty = false;
+
         for (int i = 1; i < offsets.Length; i++)
         {
             if (offsets[i] < offsets[i - 1])
@@ -149,11 +154,12 @@ internal static class KeyLengthBuckets<TKey, TValue>
 
                 long lower = 0;
                 long upper = scale - 1;
+
                 for (int i = 1; i < offsets.Length && lower <= upper; i++)
                 {
-                    long residual = ((long)offsets[i] << shift) - ((long)multiplier * i);
+                    long residual = ((long)offsets[i] << shift) - (multiplier * i);
                     lower = Math.Max(lower, residual);
-                    upper = Math.Min(upper, residual + scale - 1);
+                    upper = Math.Min(upper, (residual + scale) - 1);
                 }
 
                 if (lower <= upper)

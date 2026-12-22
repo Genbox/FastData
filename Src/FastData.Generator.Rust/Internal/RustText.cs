@@ -50,13 +50,6 @@ internal sealed class RustText(GeneratorEncoding encoding)
         };
     }
 
-    // Builtin preconditions guarantee the entire unaligned read fits within the UTF-8 bytes.
-    private static string Read(string[] arguments, string readType, string resultType)
-    {
-        string pointer = $"{arguments[0]}.unwrap().as_ptr().add(({arguments[1]}) as usize) as *const {readType}";
-        return $"(unsafe {{ {readType}::from_le(core::ptr::read_unaligned({pointer})) }} as {resultType})";
-    }
-
     public string Literal(ReadOnlySpan<char> value)
     {
         if (encoding == GeneratorEncoding.Utf8Bytes)
@@ -76,5 +69,12 @@ internal sealed class RustText(GeneratorEncoding encoding)
         }
 
         return text.Append("])").ToString();
+    }
+
+    // Builtin preconditions guarantee the entire unaligned read fits within the UTF-8 bytes.
+    private static string Read(string[] arguments, string readType, string resultType)
+    {
+        string pointer = $"{arguments[0]}.unwrap().as_ptr().add(({arguments[1]}) as usize) as *const {readType}";
+        return $"(unsafe {{ {readType}::from_le(core::ptr::read_unaligned({pointer})) }} as {resultType})";
     }
 }

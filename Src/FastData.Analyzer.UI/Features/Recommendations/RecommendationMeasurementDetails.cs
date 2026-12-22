@@ -1,7 +1,7 @@
-using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
+using Genbox.FastData.Library.Benchmarking;
 
 namespace Genbox.FastData.Analyzer.UI.Features.Recommendations;
 
@@ -63,7 +63,6 @@ internal sealed record RecommendationMeasurementDetails
             { IsAvailable: true } => CorrectedTimingText,
             _ => "Not benchmarked"
         };
-
 
     public string BenchmarkActionText => (HasBenchmarkResult, HasBenchmarkError) switch
     {

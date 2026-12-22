@@ -24,22 +24,53 @@ public class IntAnalyzerAnalysisTests
     }
 
     [Theory]
-    [MemberData(nameof(StatisticalModelCases))]
-    public void Analyze_RecognizesStatisticalModelAndAppliesSampleRecognitionScore(ModelType expectedModelType, ulong[] values)
+    [InlineData(new[] { 10, 11, 12, 13, 14 }, 5UL, 8UL, 6UL)]
+    [InlineData(new[] { 10, 11, 12, 30, 31 }, 7UL, 16UL, 8UL)]
+    public void AnalyzeInteger_ComparesExplicitStorageLayouts(int[] values, ulong bitmapBytes, ulong rangeTableBytes, ulong packedOffsetBytes)
     {
-        IntAnalysisReport<ulong> report = Analyze(values);
+        IntStorageEstimates storage = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken).Storage;
 
-        Assert.Equal([ModelType.Linear, ModelType.PiecewiseLinear, ModelType.Exponential, ModelType.PowerLaw, ModelType.UniformRandom, ModelType.BitPattern, ModelType.DenseRanges, ModelType.PeriodicGaps],
-            report.Models.Candidates.ToArray().Select(static candidate => candidate.Type));
+        Assert.Equal(20UL, storage.RawKeysBytes);
+        Assert.Equal(bitmapBytes, storage.BitmapBytes);
+        Assert.Equal(rangeTableBytes, storage.RangeTableBytes);
+        Assert.Equal(packedOffsetBytes, storage.PackedOffsetKeysBytes);
+    }
 
-        Assert.Equal(expectedModelType, report.Models.SelectedModel.Type);
-        Assert.True(report.Models.SelectedModel.RecognitionScore >= AnalysisAssertions.MinimumExpectedRecognitionScore);
+    [Theory]
+    [InlineData(new[] { 0, 1, 8, 27, 64 })]
+    [InlineData(new[] { 0, 3, 8, 15, 24, 35, 48, 63 })]
+    public void AnalyzeInteger_MeasuresPowerLawsWithBothIndexOrigins(int[] values)
+    {
+        IntAnalysisReport<int> report = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken);
 
-        ModelFit fit = report.Models.GetCandidate(expectedModelType);
+        Assert.Equal(ModelType.PowerLaw, report.Models.SelectedModel.Type);
+        Assert.Equal(values.Length, report.PowerLawResiduals.SampleCount);
+        Assert.InRange(report.PowerLawResiduals.RootMeanSquareError, 0.0d, 1e-12d);
+    }
 
-        double score = fit.Score;
-        Assert.True(score > 0.0d);
-        Assert.Equal((score * report.Values.Count) / (report.Values.Count + 2.0d), fit.RecognitionScore, 12);
+    [Fact]
+    public void AnalyzeInteger_MeasuresRankPredictionAndCorrectionWindow()
+    {
+        int[] values = [0, 1, 4, 9, 16];
+        LinearRankModel model = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken).RankPrediction;
+        int[] predictions = values.Select(value => model.PredictIndex(value / 16.0d)).ToArray();
+
+        Assert.Equal([1, 1, 2, 3, 4], predictions);
+        Assert.Equal(0.2d, model.MeanAbsoluteError, 12);
+        Assert.Equal(1, model.MaximumAbsoluteError);
+    }
+
+    [Fact]
+    public void AnalyzeSegment_SetsGapFromPreviousSegment()
+    {
+        ulong[] values = [0UL, 3UL, 6UL, 9UL];
+        IntAnalyzer<ulong> analyzer = new IntAnalyzer<ulong>();
+
+        IntSegmentReport<ulong> first = analyzer.AnalyzeSegment(values, 0, 0, 2, TestContext.Current.CancellationToken);
+        IntSegmentReport<ulong> second = analyzer.AnalyzeSegment(values, 1, 2, 2, TestContext.Current.CancellationToken);
+
+        Assert.Null(first.GapFromPreviousSegment);
+        Assert.Equal(3UL, second.GapFromPreviousSegment);
     }
 
     [Fact]
@@ -104,30 +135,23 @@ public class IntAnalyzerAnalysisTests
         Assert.Equal(new ModelFit(periodicGaps.Type, periodicGaps.Score, periodicGaps.RecognitionScore), report.Models.SelectedModel);
     }
 
-    [Fact]
-    public void AnalyzeSegment_SetsGapFromPreviousSegment()
+    [Theory]
+    [MemberData(nameof(StatisticalModelCases))]
+    public void Analyze_RecognizesStatisticalModelAndAppliesSampleRecognitionScore(ModelType expectedModelType, ulong[] values)
     {
-        ulong[] values = [0UL, 3UL, 6UL, 9UL];
-        IntAnalyzer<ulong> analyzer = new IntAnalyzer<ulong>();
+        IntAnalysisReport<ulong> report = Analyze(values);
 
-        IntSegmentReport<ulong> first = analyzer.AnalyzeSegment(values, 0, 0, 2, TestContext.Current.CancellationToken);
-        IntSegmentReport<ulong> second = analyzer.AnalyzeSegment(values, 1, 2, 2, TestContext.Current.CancellationToken);
+        Assert.Equal([ModelType.Linear, ModelType.PiecewiseLinear, ModelType.Exponential, ModelType.PowerLaw, ModelType.UniformRandom, ModelType.BitPattern, ModelType.DenseRanges, ModelType.PeriodicGaps],
+            report.Models.Candidates.ToArray().Select(static candidate => candidate.Type));
 
-        Assert.Null(first.GapFromPreviousSegment);
-        Assert.Equal(3UL, second.GapFromPreviousSegment);
-    }
+        Assert.Equal(expectedModelType, report.Models.SelectedModel.Type);
+        Assert.True(report.Models.SelectedModel.RecognitionScore >= AnalysisAssertions.MinimumExpectedRecognitionScore);
 
-    [Fact]
-    public void Report_ExposesRequiredWidthsAndPerBitEntropies()
-    {
-        int[] values = [10, 11, 14, 15];
+        ModelFit fit = report.Models.GetCandidate(expectedModelType);
 
-        IntAnalysisReport<int> report = new IntAnalyzer<int>().AnalyzeSegment(values, 0, 0, values.Length, TestContext.Current.CancellationToken).Analysis;
-
-        Assert.Equal(3, report.RequiredOffsetBitWidth);
-        Assert.Equal(2, report.RequiredIndexBitWidth);
-        Assert.Equal(1.0d, report.GetValueBitEntropy(0), 12);
-        Assert.Equal(0.0d, report.GetValueBitEntropy(3), 12);
+        double score = fit.Score;
+        Assert.True(score > 0.0d);
+        Assert.Equal((score * report.Values.Count) / (report.Values.Count + 2.0d), fit.RecognitionScore, 12);
     }
 
     [Fact]
@@ -144,40 +168,16 @@ public class IntAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void AnalyzeInteger_MeasuresRankPredictionAndCorrectionWindow()
+    public void Report_ExposesRequiredWidthsAndPerBitEntropies()
     {
-        int[] values = [0, 1, 4, 9, 16];
-        LinearRankModel model = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken).RankPrediction;
-        int[] predictions = values.Select(value => model.PredictIndex(value / 16.0d)).ToArray();
+        int[] values = [10, 11, 14, 15];
 
-        Assert.Equal([1, 1, 2, 3, 4], predictions);
-        Assert.Equal(0.2d, model.MeanAbsoluteError, 12);
-        Assert.Equal(1, model.MaximumAbsoluteError);
-    }
+        IntAnalysisReport<int> report = new IntAnalyzer<int>().AnalyzeSegment(values, 0, 0, values.Length, TestContext.Current.CancellationToken).Analysis;
 
-    [Theory]
-    [InlineData(new[] { 10, 11, 12, 13, 14 }, 5UL, 8UL, 6UL)]
-    [InlineData(new[] { 10, 11, 12, 30, 31 }, 7UL, 16UL, 8UL)]
-    public void AnalyzeInteger_ComparesExplicitStorageLayouts(int[] values, ulong bitmapBytes, ulong rangeTableBytes, ulong packedOffsetBytes)
-    {
-        IntStorageEstimates storage = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken).Storage;
-
-        Assert.Equal(20UL, storage.RawKeysBytes);
-        Assert.Equal(bitmapBytes, storage.BitmapBytes);
-        Assert.Equal(rangeTableBytes, storage.RangeTableBytes);
-        Assert.Equal(packedOffsetBytes, storage.PackedOffsetKeysBytes);
-    }
-
-    [Theory]
-    [InlineData(new[] { 0, 1, 8, 27, 64 })]
-    [InlineData(new[] { 0, 3, 8, 15, 24, 35, 48, 63 })]
-    public void AnalyzeInteger_MeasuresPowerLawsWithBothIndexOrigins(int[] values)
-    {
-        IntAnalysisReport<int> report = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken);
-
-        Assert.Equal(ModelType.PowerLaw, report.Models.SelectedModel.Type);
-        Assert.Equal(values.Length, report.PowerLawResiduals.SampleCount);
-        Assert.InRange(report.PowerLawResiduals.RootMeanSquareError, 0.0d, 1e-12d);
+        Assert.Equal(3, report.RequiredOffsetBitWidth);
+        Assert.Equal(2, report.RequiredIndexBitWidth);
+        Assert.Equal(1.0d, report.GetValueBitEntropy(0), 12);
+        Assert.Equal(0.0d, report.GetValueBitEntropy(3), 12);
     }
 
     private static IntAnalysisReport<ulong> Analyze(ulong[] values) => IntAnalyzer<ulong>.Analyze(values, TestContext.Current.CancellationToken);

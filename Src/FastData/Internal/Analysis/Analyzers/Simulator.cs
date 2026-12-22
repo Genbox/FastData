@@ -9,9 +9,10 @@ internal sealed class Simulator
 {
     private readonly int[] _buckets;
     private readonly int _capacity;
-    private readonly CancellationToken _token;
+
     // The token identifies scores from these keys without keeping the simulator alive with the candidate.
     private readonly object _compiledScoreOwner = new object();
+    private readonly CancellationToken _token;
     private Dictionary<(Candidate Candidate, HashData.CollisionLayout Layout), int>? _collisionCounts;
 
     internal Simulator(ReadOnlySpan<string> data, GeneratorEncoding encoding, int capacityFactor = 1, CancellationToken token = default)
@@ -105,9 +106,8 @@ internal sealed class Simulator
         return extraFitness is double extra ? (fitness + extra) * 0.5 : fitness;
     }
 
-    private Candidate Finish(IStringHash stringHash, HashProgram program, Func<HashProgram, double>? extraFitness, int collisions, StringHashFunc? compiled)
-    {
+    private Candidate Finish(IStringHash stringHash, HashProgram program, Func<HashProgram, double>? extraFitness, int collisions, StringHashFunc? compiled) =>
+
         // A scoring evaluator interprets the hash; only a delegate compiled from the program is kept for benchmarking.
-        return new Candidate(stringHash, GetFitness(collisions, extraFitness?.Invoke(program)), collisions, program, compiled, compiled == null ? null : _compiledScoreOwner);
-    }
+        new Candidate(stringHash, GetFitness(collisions, extraFitness?.Invoke(program)), collisions, program, compiled, compiled == null ? null : _compiledScoreOwner);
 }

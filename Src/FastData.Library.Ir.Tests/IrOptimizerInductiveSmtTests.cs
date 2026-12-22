@@ -12,40 +12,46 @@ using static IrFactory;
 public sealed class IrOptimizerInductiveSmtTests
 {
     [Fact]
-    public void InvariantCodeMotionHasAFullProofAcrossAllIterationCounts()
+    public void AWrappingUnsignedRankCannotProveProgress()
     {
-        IrVariableId x = new IrVariableId(0, IrType.U32);
-        IrVariableId n = new IrVariableId(1, IrType.U32);
-        IrVariableId i = new IrVariableId(2, IrType.U32);
-        IrVariableId sum = new IrVariableId(3, IrType.U32);
-        IrExpression value = Xor(Multiply(Read(x), U32(3)), U32(7));
-        IrFunction before = new IrFunction("Hoist", IrType.U32, [new IrVariable("x", IrType.U32), new IrVariable("n", IrType.U32)],
-            [new IrVariable("i", IrType.U32), new IrVariable("sum", IrType.U32)],
-            Block(Assign(i, U32(0)), Assign(sum, U32(0)), While(Less(Read(i), Read(n)),
-                Assign(sum, Add(Read(sum), value)), Assign(i, Add(Read(i), U32(1)))), Return(Read(sum))));
+        IrVariableId i = new IrVariableId(0, IrType.U8);
+        IrFunction function = new IrFunction("Wrapping", IrType.U8, [new IrVariable("i", IrType.U8)], [],
+            Block(While(Bool(true), Assign(i, Add(Read(i), new IrU8Literal(1)))), Return(new IrU8Literal(0))));
+
+        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate(EqualState,
+            (context, a, _) => context.MkBVSub(context.MkBV(255, 8), (BitVecExpr)a[0]));
+
+        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, SingleLoopPlan(function, function, certificate));
+        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.Inconclusive, result.Status);
+        Assert.Contains("strict decrease", result.Diagnostic, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ConditionTrapsArePreservedByTheFullProof()
+    {
+        IrVariableId i = new IrVariableId(0, IrType.U32);
+        IrFunction before = new IrFunction("ConditionTrap", IrType.U32, [], [new IrVariable("i", IrType.U32)],
+            Block(Assign(i, U32(0)), While(Less(Divide(U32(12), Subtract(U32(3), Read(i))), U32(100)),
+                Assign(i, Add(Read(i), U32(1))), new IrContinueStatement()), Return(Read(i))));
+
+        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, a, b) => context.MkAnd(EqualState(context, a, b), context.MkBVULE((BitVecExpr)a[0], context.MkBV(3, 32))),
+            (context, a, _) => context.MkBV2Int(context.MkBVSub(context.MkBV(3, 32), (BitVecExpr)a[0]), false));
 
         IrFunction after = IrOptimizer.Optimize(before);
-        Assert.Equal(before.VariableCount + 1, after.VariableCount);
-        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
-        {
-            BitVecExpr expected = context.MkBVXOR(context.MkBVMul((BitVecExpr)b[0], context.MkBV(3, 32)), context.MkBV(7, 32));
-            return context.MkAnd(EqualState(context, a, b), context.MkBVULE((BitVecExpr)a[2], (BitVecExpr)a[1]), context.MkEq(b[4], expected));
-        }, (context, a, _) => Remaining(context, a, 1, 2));
+        IrSmtVerifier.AssertInductiveEquivalent(before, after, SingleLoopPlan(before, after, certificate));
+        Assert.Throws<DivideByZeroException>(() => new IrInterpreter(new IrProgram([before])).Invoke(new IrFunctionId(0, IrType.U32)));
+    }
 
-        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(before, after, SingleLoopPlan(before, after, certificate));
-        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.ProvenEquivalent, result.Status);
-        Assert.Equal(10, result.ObligationsProved);
-        Assert.Contains("Full unbounded", result.Diagnostic, StringComparison.Ordinal);
-        Assert.Equal(IrSmtVerifier.BoundedStatus.BoundExceeded, IrSmtVerifier.CheckBoundedEquivalent(before, after, 1).Status);
-        IrFunction twice = IrOptimizer.Optimize(after);
-        IrSmtVerifier.AssertInductiveEquivalent(before, twice, SingleLoopPlan(before, twice, certificate));
+    [Fact]
+    public void ExitValuesMustAgreeUnderTheInductiveInvariant()
+    {
+        IrFunction before = Count();
+        IrFunction after = new IrFunction("ChangedExit", before.ReturnType, before.Parameters, before.Locals,
+            new IrBlock([.. before.Body.Statements.Take(2), Return(Add(Read(new IrVariableId(1, IrType.U32)), U32(1)))]));
 
-        foreach (uint count in new[] { 0U, 1U, 7U })
-        {
-            IrLiteral expected = U32(unchecked(count * ((11U * 3U) ^ 7U)));
-            Assert.Equal(expected, new IrInterpreter(new IrProgram([before])).Invoke(new IrFunctionId(0, IrType.U32), U32(11), U32(count)));
-            Assert.Equal(expected, new IrInterpreter(new IrProgram([after])).Invoke(new IrFunctionId(0, IrType.U32), U32(11), U32(count)));
-        }
+        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(before, after, SingleLoopPlan(before, after, CountingCertificate(0, 1)));
+        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.Inconclusive, result.Status);
+        Assert.Contains("function exit", result.Diagnostic, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -94,63 +100,6 @@ public sealed class IrOptimizerInductiveSmtTests
         }
     }
 
-    [Fact]
-    public void ConditionTrapsArePreservedByTheFullProof()
-    {
-        IrVariableId i = new IrVariableId(0, IrType.U32);
-        IrFunction before = new IrFunction("ConditionTrap", IrType.U32, [], [new IrVariable("i", IrType.U32)],
-            Block(Assign(i, U32(0)), While(Less(Divide(U32(12), Subtract(U32(3), Read(i))), U32(100)),
-                Assign(i, Add(Read(i), U32(1))), new IrContinueStatement()), Return(Read(i))));
-
-        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, a, b) => context.MkAnd(EqualState(context, a, b), context.MkBVULE((BitVecExpr)a[0], context.MkBV(3, 32))),
-            (context, a, _) => context.MkBV2Int(context.MkBVSub(context.MkBV(3, 32), (BitVecExpr)a[0]), false));
-
-        IrFunction after = IrOptimizer.Optimize(before);
-        IrSmtVerifier.AssertInductiveEquivalent(before, after, SingleLoopPlan(before, after, certificate));
-        Assert.Throws<DivideByZeroException>(() => new IrInterpreter(new IrProgram([before])).Invoke(new IrFunctionId(0, IrType.U32)));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SafetyInvariantsAloneCannotProveAnInfiniteLoop(bool supplyConstantRank)
-    {
-        IrFunction function = new IrFunction("Infinite", IrType.U32, [], [], Block(While(Bool(true), new IrContinueStatement()), Return(U32(0))));
-        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, _, _) => context.MkTrue(),
-            supplyConstantRank ? (context, _, _) => context.MkInt(0) : null);
-
-        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, SingleLoopPlan(function, function, certificate));
-        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.Inconclusive, result.Status);
-        Assert.Contains(supplyConstantRank ? "strict decrease" : "ranking function", result.Diagnostic, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void InvariantInitiationAndPreservationAreSeparateProofObligations(bool initiated)
-    {
-        IrFunction function = Count();
-        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
-                context.MkAnd(EqualState(context, a, b), context.MkEq(a[1], context.MkBV(initiated ? 0U : 1U, 32))),
-            (context, _, _) => context.MkInt(0));
-
-        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, SingleLoopPlan(function, function, certificate));
-        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.Inconclusive, result.Status);
-        Assert.Contains(initiated ? "invariant preservation" : "invariant initiation", result.Diagnostic, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ExitValuesMustAgreeUnderTheInductiveInvariant()
-    {
-        IrFunction before = Count();
-        IrFunction after = new IrFunction("ChangedExit", before.ReturnType, before.Parameters, before.Locals,
-            new IrBlock([.. before.Body.Statements.Take(2), Return(Add(Read(new IrVariableId(1, IrType.U32)), U32(1)))]));
-
-        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(before, after, SingleLoopPlan(before, after, CountingCertificate(0, 1)));
-        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.Inconclusive, result.Status);
-        Assert.Contains("function exit", result.Diagnostic, StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -182,6 +131,93 @@ public sealed class IrOptimizerInductiveSmtTests
     }
 
     [Fact]
+    public void InvariantCodeMotionHasAFullProofAcrossAllIterationCounts()
+    {
+        IrVariableId x = new IrVariableId(0, IrType.U32);
+        IrVariableId n = new IrVariableId(1, IrType.U32);
+        IrVariableId i = new IrVariableId(2, IrType.U32);
+        IrVariableId sum = new IrVariableId(3, IrType.U32);
+        IrExpression value = Xor(Multiply(Read(x), U32(3)), U32(7));
+        IrFunction before = new IrFunction("Hoist", IrType.U32, [new IrVariable("x", IrType.U32), new IrVariable("n", IrType.U32)],
+            [new IrVariable("i", IrType.U32), new IrVariable("sum", IrType.U32)],
+            Block(Assign(i, U32(0)), Assign(sum, U32(0)), While(Less(Read(i), Read(n)),
+                Assign(sum, Add(Read(sum), value)), Assign(i, Add(Read(i), U32(1)))), Return(Read(sum))));
+
+        IrFunction after = IrOptimizer.Optimize(before);
+        Assert.Equal(before.VariableCount + 1, after.VariableCount);
+        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
+        {
+            BitVecExpr expected = context.MkBVXOR(context.MkBVMul((BitVecExpr)b[0], context.MkBV(3, 32)), context.MkBV(7, 32));
+            return context.MkAnd(EqualState(context, a, b), context.MkBVULE((BitVecExpr)a[2], (BitVecExpr)a[1]), context.MkEq(b[4], expected));
+        }, (context, a, _) => Remaining(context, a, 1, 2));
+
+        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(before, after, SingleLoopPlan(before, after, certificate));
+        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.ProvenEquivalent, result.Status);
+        Assert.Equal(10, result.ObligationsProved);
+        Assert.Contains("Full unbounded", result.Diagnostic, StringComparison.Ordinal);
+        Assert.Equal(IrSmtVerifier.BoundedStatus.BoundExceeded, IrSmtVerifier.CheckBoundedEquivalent(before, after, 1).Status);
+        IrFunction twice = IrOptimizer.Optimize(after);
+        IrSmtVerifier.AssertInductiveEquivalent(before, twice, SingleLoopPlan(before, twice, certificate));
+
+        foreach (uint count in new[] { 0U, 1U, 7U })
+        {
+            IrLiteral expected = U32(unchecked(count * ((11U * 3U) ^ 7U)));
+            Assert.Equal(expected, new IrInterpreter(new IrProgram([before])).Invoke(new IrFunctionId(0, IrType.U32), U32(11), U32(count)));
+            Assert.Equal(expected, new IrInterpreter(new IrProgram([after])).Invoke(new IrFunctionId(0, IrType.U32), U32(11), U32(count)));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InvariantInitiationAndPreservationAreSeparateProofObligations(bool initiated)
+    {
+        IrFunction function = Count();
+        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
+                context.MkAnd(EqualState(context, a, b), context.MkEq(a[1], context.MkBV(initiated ? 0U : 1U, 32))),
+            (context, _, _) => context.MkInt(0));
+
+        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, SingleLoopPlan(function, function, certificate));
+        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.Inconclusive, result.Status);
+        Assert.Contains(initiated ? "invariant preservation" : "invariant initiation", result.Diagnostic, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NestedLoopsHaveAFullProofWithOneCertificatePerLoop()
+    {
+        IrVariableId i = new IrVariableId(0, IrType.U32);
+        IrVariableId j = new IrVariableId(1, IrType.U32);
+        IrFunction function = new IrFunction("Nested", IrType.U32, [], [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32)],
+            Block(Assign(i, U32(0)), Assign(j, U32(0)), While(Less(Read(i), U32(2)), Assign(j, U32(0)),
+                While(Less(Read(j), U32(2)), Assign(j, Add(Read(j), U32(1)))), Assign(i, Add(Read(i), U32(1)))), Return(Read(i))));
+
+        IrLoopStatement outer = function.Body.Statements.OfType<IrLoopStatement>().Single();
+        IrLoopStatement inner = outer.Body.Statements.OfType<IrLoopStatement>().Single();
+
+        static IrSmtCompositionalVerifier.Certificate Counter(int index) => new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
+                context.MkAnd(EqualState(context, a, b), context.MkBVULE((BitVecExpr)a[index], context.MkBV(2, 32))),
+            (context, a, _) => context.MkBVSub(context.MkBV(2, 32), (BitVecExpr)a[index]));
+
+        IrSmtCompositionalVerifier.Plan plan = new IrSmtCompositionalVerifier.Plan([new IrSmtCompositionalVerifier.LoopPair(outer, outer, Counter(0)), new IrSmtCompositionalVerifier.LoopPair(inner, inner, Counter(1))]);
+        IrSmtVerifier.AssertInductiveEquivalent(function, function, plan);
+        Assert.Equal(IrSmtVerifier.BoundedStatus.EquivalentWithinBound, IrSmtVerifier.CheckBoundedEquivalent(function, function, 2).Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SafetyInvariantsAloneCannotProveAnInfiniteLoop(bool supplyConstantRank)
+    {
+        IrFunction function = new IrFunction("Infinite", IrType.U32, [], [], Block(While(Bool(true), new IrContinueStatement()), Return(U32(0))));
+        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, _, _) => context.MkTrue(),
+            supplyConstantRank ? (context, _, _) => context.MkInt(0) : null);
+
+        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, SingleLoopPlan(function, function, certificate));
+        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.Inconclusive, result.Status);
+        Assert.Contains(supplyConstantRank ? "strict decrease" : "ranking function", result.Diagnostic, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TrapsCannotMoveBeforeObservableLoopEffects()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
@@ -210,44 +246,7 @@ public sealed class IrOptimizerInductiveSmtTests
         Assert.Contains("body completion", result.Diagnostic, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void AWrappingUnsignedRankCannotProveProgress()
-    {
-        IrVariableId i = new IrVariableId(0, IrType.U8);
-        IrFunction function = new IrFunction("Wrapping", IrType.U8, [new IrVariable("i", IrType.U8)], [],
-            Block(While(Bool(true), Assign(i, Add(Read(i), new IrU8Literal(1)))), Return(new IrU8Literal(0))));
-
-        IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate(EqualState,
-            (context, a, _) => context.MkBVSub(context.MkBV(255, 8), (BitVecExpr)a[0]));
-
-        IrSmtCompositionalVerifier.Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, SingleLoopPlan(function, function, certificate));
-        Assert.Equal(IrSmtCompositionalVerifier.ProofStatus.Inconclusive, result.Status);
-        Assert.Contains("strict decrease", result.Diagnostic, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void NestedLoopsHaveAFullProofWithOneCertificatePerLoop()
-    {
-        IrVariableId i = new IrVariableId(0, IrType.U32);
-        IrVariableId j = new IrVariableId(1, IrType.U32);
-        IrFunction function = new IrFunction("Nested", IrType.U32, [], [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32)],
-            Block(Assign(i, U32(0)), Assign(j, U32(0)), While(Less(Read(i), U32(2)), Assign(j, U32(0)),
-                While(Less(Read(j), U32(2)), Assign(j, Add(Read(j), U32(1)))), Assign(i, Add(Read(i), U32(1)))), Return(Read(i))));
-
-        IrLoopStatement outer = function.Body.Statements.OfType<IrLoopStatement>().Single();
-        IrLoopStatement inner = outer.Body.Statements.OfType<IrLoopStatement>().Single();
-
-        static IrSmtCompositionalVerifier.Certificate Counter(int index) => new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
-                context.MkAnd(EqualState(context, a, b), context.MkBVULE((BitVecExpr)a[index], context.MkBV(2, 32))),
-            (context, a, _) => context.MkBVSub(context.MkBV(2, 32), (BitVecExpr)a[index]));
-
-        IrSmtCompositionalVerifier.Plan plan = new IrSmtCompositionalVerifier.Plan([new IrSmtCompositionalVerifier.LoopPair(outer, outer, Counter(0)), new IrSmtCompositionalVerifier.LoopPair(inner, inner, Counter(1))]);
-        IrSmtVerifier.AssertInductiveEquivalent(function, function, plan);
-        Assert.Equal(IrSmtVerifier.BoundedStatus.EquivalentWithinBound, IrSmtVerifier.CheckBoundedEquivalent(function, function, 2).Status);
-    }
-
-    private static IrSmtCompositionalVerifier.Plan SingleLoopPlan(IrFunction before, IrFunction after, IrSmtCompositionalVerifier.Certificate certificate)
-        => new IrSmtCompositionalVerifier.Plan([new IrSmtCompositionalVerifier.LoopPair(before.Body.Statements.OfType<IrLoopStatement>().Single(), after.Body.Statements.OfType<IrLoopStatement>().Single(), certificate, before, after)]);
+    private static IrSmtCompositionalVerifier.Plan SingleLoopPlan(IrFunction before, IrFunction after, IrSmtCompositionalVerifier.Certificate certificate) => new IrSmtCompositionalVerifier.Plan([new IrSmtCompositionalVerifier.LoopPair(before.Body.Statements.OfType<IrLoopStatement>().Single(), after.Body.Statements.OfType<IrLoopStatement>().Single(), certificate, before, after)]);
 
     private static IrFunction Count()
     {

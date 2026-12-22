@@ -2,10 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Genbox.FastData.Library.Benchmarking;
-using Genbox.FastData.Library.Analysis.Metadata;
-using Genbox.FastData.Library.Analysis.Orchestration;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Features.AnalyzeFile;
@@ -17,7 +13,9 @@ using Genbox.FastData.Analyzer.UI.Features.Summary;
 using Genbox.FastData.Analyzer.UI.Presentation;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
 using Genbox.FastData.Analyzer.UI.Settings;
-using Genbox.FastData.Library.Import.Enums;
+using Genbox.FastData.Library.Analysis.Metadata;
+using Genbox.FastData.Library.Analysis.Segments;
+using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Library.Import.Models;
 
 namespace Genbox.FastData.Analyzer.UI.Shell;
@@ -47,6 +45,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         _themeService = themeService;
         _analyzerDefaults = new AnalyzerDefaults(segmentAnalysisConfig.SegmentSize, segmentMergeConfig.MergeThreshold, uiOptions.DefaultDistributionBucketCount,
             BenchmarkRunSettings.DefaultSampleCount, benchmarkTimeoutSeconds);
+
         IsNavCollapsed = themeService.IsNavCollapsed;
         SummaryTab = new SummaryTabViewModel();
         SegmentsTab = new SegmentsTabViewModel(segmentMergeConfig);
@@ -119,20 +118,26 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         {
             if (AnalyzeFile.IsRefining)
                 return new ShellStatus(AnalyzeFile.Status, IsBusy: true, Progress: AnalyzeFile.RefineProgress);
+
             if (AnalyzeFile.IsBusy)
                 return new ShellStatus(AnalyzeFile.Status, IsBusy: true);
 
             // Analysis takes precedence; benchmarks only run once the full analysis has been published.
             if (RecommendationsTab.IsBenchmarking)
                 return new ShellStatus(RecommendationsTab.BenchmarkProgressText, IsBusy: true, Progress: RecommendationsTab.HasBenchmarkProgress ? RecommendationsTab.BenchmarkProgress : null);
+
             if (RecommendationsTab.IsPlanning)
                 return new ShellStatus(RecommendationsTab.PlanningProgressText, IsBusy: true, Progress: RecommendationsTab.PlanningProgress);
+
             if (AnalyzeFile.AnalysisState is AnalysisRunState.Failed or AnalysisRunState.Canceled)
                 return new ShellStatus(AnalyzeFile.Status, AnalyzeFile.DetailedSummary);
+
             if ((SegmentsTab.Error ?? DistributionTab.Error ?? _settingsError) is {} error)
                 return new ShellStatus(error.Status, error.Detail);
+
             if (!AnalyzeFile.HasSuccessfulAnalysis)
                 return new ShellStatus(AnalyzeFile.Status, AnalyzeFile.DetailedSummary);
+
             return new ShellStatus(AnalyzeFile.LastAnalysisDuration is {} duration ? $"Analysis complete in {AnalyzerNumberFormat.FormatDuration(duration.TotalNanoseconds)}" : "Complete");
         }
     }
@@ -221,6 +226,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
 
         if (resolved.BucketCount is {} bucketCount)
             DistributionTab.BucketCountInput = bucketCount;
+
         DistributionTab.UseAutomaticBucketCount = resolved.BucketCount == null;
 
         RecommendationsTab.SampleCount = resolved.BenchmarkSampleCount;
@@ -412,14 +418,6 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         }
     }
 
-    private static AppTheme GetNextTheme(AppTheme theme) => theme switch
-    {
-        AppTheme.System => AppTheme.Dark,
-        AppTheme.Dark => AppTheme.Light,
-        AppTheme.Light => AppTheme.System,
-        _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "The theme must be System, Light, or Dark.")
-    };
-
     private void ReportSettingsSaved(bool saved, string failureDetail)
     {
         _settingsError = saved ? null : new FeatureError("Settings not saved", failureDetail);
@@ -457,4 +455,12 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         BitsTab.SetChartPalette(palette);
         RecommendationsTab.SetChartPalette(palette);
     }
+
+    private static AppTheme GetNextTheme(AppTheme theme) => theme switch
+    {
+        AppTheme.System => AppTheme.Dark,
+        AppTheme.Dark => AppTheme.Light,
+        AppTheme.Light => AppTheme.System,
+        _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "The theme must be System, Light, or Dark.")
+    };
 }

@@ -158,6 +158,7 @@ internal static class KeyAnalyzer
             foreach (byte[] bytes in encodedKeys)
             {
                 token.ThrowIfCancellationRequested();
+
                 for (int i = 0; i < bytes.Length; i++)
                 {
                     byte b = NormalizeByte(bytes[i]);

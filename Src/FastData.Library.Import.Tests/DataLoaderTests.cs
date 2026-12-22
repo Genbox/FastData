@@ -9,6 +9,15 @@ namespace Genbox.FastData.Library.Import.Tests;
 
 public class DataLoaderTests
 {
+    [Fact]
+    public async Task DataLoaderConfig_RejectsNonPositiveValues()
+    {
+        await using MemoryStream stream = CreateStream("a\n");
+        DataLoaderConfig config = new DataLoaderConfig { BufferSize = 0 };
+
+        await Assert.ThrowsAsync<ValidationException>(async () => await DataLoader.ReadLinesAsync(stream, static (_, _) => {}, config, TestContext.Current.CancellationToken));
+    }
+
     [Theory]
     [InlineData(4097, 3)]
     [InlineData(1024 * 1024, 4096)]
@@ -22,6 +31,28 @@ public class DataLoaderTests
         await DataLoader.ReadLinesAsync(stream, (line, lineNumber) => lines.Add((lineNumber, Decode(line))), new DataLoaderConfig(), TestContext.Current.CancellationToken);
 
         Assert.Equal([(1, longLine), (2, "next"), (3, "final")], lines);
+    }
+
+    [Fact]
+    public async Task ReadLinesAsync_RejectsMinimumReadSizeAboveBufferSize()
+    {
+        await using MemoryStream stream = CreateStream("a\n");
+        DataLoaderConfig config = new DataLoaderConfig { BufferSize = 1024, MinimumReadSize = 2048 };
+
+        await Assert.ThrowsAsync<ValidationException>(async () => await DataLoader.ReadLinesAsync(stream, static (_, _) => {}, config, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ReadLinesAsync_ReturnsPhysicalLineAndNonEmptyValueCounts()
+    {
+        await using MemoryStream stream = CreateStream("\nalpha\n\r\nbeta");
+        List<(long LineNumber, string Text)> lines = new List<(long LineNumber, string Text)>();
+
+        DataLoaderResult result = await DataLoader.ReadLinesAsync(stream, (line, lineNumber) => lines.Add((lineNumber, Decode(line))), new DataLoaderConfig(), TestContext.Current.CancellationToken);
+
+        Assert.Equal([(2, "alpha"), (4, "beta")], lines);
+        Assert.Equal(4, result.PhysicalLineCount);
+        Assert.Equal(2, result.ValueCount);
     }
 
     [Theory]
@@ -50,19 +81,6 @@ public class DataLoaderTests
     }
 
     [Fact]
-    public async Task ReadLinesAsync_ReturnsPhysicalLineAndNonEmptyValueCounts()
-    {
-        await using MemoryStream stream = CreateStream("\nalpha\n\r\nbeta");
-        List<(long LineNumber, string Text)> lines = new List<(long LineNumber, string Text)>();
-
-        DataLoaderResult result = await DataLoader.ReadLinesAsync(stream, (line, lineNumber) => lines.Add((lineNumber, Decode(line))), new DataLoaderConfig(), TestContext.Current.CancellationToken);
-
-        Assert.Equal([(2, "alpha"), (4, "beta")], lines);
-        Assert.Equal(4, result.PhysicalLineCount);
-        Assert.Equal(2, result.ValueCount);
-    }
-
-    [Fact]
     public async Task ReadLinesAsync_ThrowsForLineAboveMaximumLength()
     {
         await using MemoryStream stream = CreateStream("abcd\r\nabcde\n");
@@ -71,24 +89,6 @@ public class DataLoaderTests
         InvalidDataException exception = await Assert.ThrowsAsync<InvalidDataException>(async () => await DataLoader.ReadLinesAsync(stream, static (_, _) => {}, config, TestContext.Current.CancellationToken));
 
         Assert.StartsWith("Line 2 ", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task ReadLinesAsync_RejectsMinimumReadSizeAboveBufferSize()
-    {
-        await using MemoryStream stream = CreateStream("a\n");
-        DataLoaderConfig config = new DataLoaderConfig { BufferSize = 1024, MinimumReadSize = 2048 };
-
-        await Assert.ThrowsAsync<ValidationException>(async () => await DataLoader.ReadLinesAsync(stream, static (_, _) => {}, config, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task DataLoaderConfig_RejectsNonPositiveValues()
-    {
-        await using MemoryStream stream = CreateStream("a\n");
-        DataLoaderConfig config = new DataLoaderConfig { BufferSize = 0 };
-
-        await Assert.ThrowsAsync<ValidationException>(async () => await DataLoader.ReadLinesAsync(stream, static (_, _) => {}, config, TestContext.Current.CancellationToken));
     }
 
     private sealed class ChunkedReadStream(byte[] contents, int maxChunkSize) : MemoryStream(contents, false)

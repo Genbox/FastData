@@ -10,6 +10,31 @@ namespace Genbox.FastData.Library.Ir.Tests;
 public class IrComparisonTests
 {
     [Theory]
+    [InlineData("strings")]
+    [InlineData("integers")]
+    [InlineData("record")]
+    public void AggregateNullChecksWorkInEitherOperandPosition(string representation)
+    {
+        IrRecord[] records = [new IrRecord("Entry", [])];
+        IrLiteral value = representation switch
+        {
+            "strings" => new IrText(IrTextEncoding.Utf16).PackStrings(["seven"]),
+            "integers" => new IrPackedArrayLiteral<int>([7]),
+            _ => new IrRecordLiteral(new IrRecordId(0), [])
+        };
+
+        IrNullLiteral nil = new IrNullLiteral(value.Type);
+        IrLiteral Compare(BinaryOperation operation, IrExpression left, IrExpression right) => Evaluate(IrType.Bool, Binary(operation, left, right), records: records);
+
+        Assert.Equal(Constant(false), Compare(BinaryOperation.Equal, value, nil));
+        Assert.Equal(Constant(false), Compare(BinaryOperation.Equal, nil, value));
+        Assert.Equal(Constant(true), Compare(BinaryOperation.Equal, nil, nil));
+        Assert.Equal(Constant(true), Compare(BinaryOperation.NotEqual, nil, value));
+        Assert.Equal(Constant(true), Compare(BinaryOperation.NotEqual, value, nil));
+        Assert.Equal(Constant(false), Compare(BinaryOperation.NotEqual, nil, nil));
+    }
+
+    [Theory]
     [InlineData(BinaryOperation.Equal, 7, 7, true)]
     [InlineData(BinaryOperation.NotEqual, 7, 7, false)]
     [InlineData(BinaryOperation.LessThan, -1, 1, true)]
@@ -43,30 +68,5 @@ public class IrComparisonTests
     {
         Assert.Equal(Constant(expected == 0), Evaluate(IrType.Bool, Equal(Constant(left), Constant(right)), encoding));
         Assert.Equal(Constant(expected < 0), Evaluate(IrType.Bool, Less(Constant(left), Constant(right)), encoding));
-    }
-
-    [Theory]
-    [InlineData("strings")]
-    [InlineData("integers")]
-    [InlineData("record")]
-    public void AggregateNullChecksWorkInEitherOperandPosition(string representation)
-    {
-        IrRecord[] records = [new IrRecord("Entry", [])];
-        IrLiteral value = representation switch
-        {
-            "strings" => new IrText(IrTextEncoding.Utf16).PackStrings(["seven"]),
-            "integers" => new IrPackedArrayLiteral<int>([7]),
-            _ => new IrRecordLiteral(new IrRecordId(0), [])
-        };
-
-        IrNullLiteral nil = new IrNullLiteral(value.Type);
-        IrLiteral Compare(BinaryOperation operation, IrExpression left, IrExpression right) => Evaluate(IrType.Bool, Binary(operation, left, right), records: records);
-
-        Assert.Equal(Constant(false), Compare(BinaryOperation.Equal, value, nil));
-        Assert.Equal(Constant(false), Compare(BinaryOperation.Equal, nil, value));
-        Assert.Equal(Constant(true), Compare(BinaryOperation.Equal, nil, nil));
-        Assert.Equal(Constant(true), Compare(BinaryOperation.NotEqual, nil, value));
-        Assert.Equal(Constant(true), Compare(BinaryOperation.NotEqual, value, nil));
-        Assert.Equal(Constant(false), Compare(BinaryOperation.NotEqual, nil, nil));
     }
 }

@@ -49,8 +49,7 @@ public sealed class SourceWriter(int indentSize = 4, int initialIndent = 0)
     }
 
     /// <summary>Formats initializer elements into rows at the requested indentation.</summary>
-    public static string FormatElements(IEnumerable<string> elements, int count, int perLine, int indent = 1) =>
-        FormatElements(elements, count, perLine, CancellationToken.None, indent);
+    public static string FormatElements(IEnumerable<string> elements, int count, int perLine, int indent = 1) => FormatElements(elements, count, perLine, CancellationToken.None, indent);
 
     internal static string FormatElements(IEnumerable<string> elements, int count, int perLine, CancellationToken token, int indent = 1)
     {

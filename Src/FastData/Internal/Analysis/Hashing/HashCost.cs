@@ -33,6 +33,7 @@ internal static class HashCost
 
         int?[] values = new int?[function.VariableCount];
         double total = 0;
+
         foreach ((int length, int count) in lengths)
         {
             total += Estimate(function, length, values) * count;
@@ -211,6 +212,7 @@ internal static class HashCost
             {
                 case IrAssignmentStatement assignment:
                     values[assignment.VariableId.Value] = null;
+
                     if (assignment.Value is IrBinaryExpression { Operation: BinaryOperation.Add or BinaryOperation.Subtract } binary)
                     {
                         if (binary.Right is IrI32Literal right && binary.Left is IrVariableExpression)

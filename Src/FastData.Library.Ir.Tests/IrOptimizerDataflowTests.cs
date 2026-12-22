@@ -12,6 +12,23 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerDataflowTests
 {
     [Fact]
+    public async Task ConstantAssignedToAParameterPropagates()
+    {
+        // Before: p = 7; return p + 1
+        // After: the read of p becomes 7 and the return folds to 8. The assignment to the parameter stays.
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionBuilder function = builder.Function("Constant", IrType.U32);
+        IrVariableId p = function.Parameter("p", IrType.U32);
+        function.Define(Block(Assign(p, U32(7)), Return(Add(Read(p), U32(1)))));
+        IrProgram original = builder.Build();
+        IrProgram optimized = IrOptimizer.Optimize(original);
+        IrFunction result = optimized.Resolve(function.Id);
+        Assert.Equal(U32(8), new IrInterpreter(optimized).Invoke(function.Id, U32(1)));
+        Assert.Equal(U32(8), ((IrReturnStatement)result.Body.Statements[^1]).Value);
+        await VerifyProgramAsync(original, optimized);
+    }
+
+    [Fact]
     public async Task ConstantPropagationFoldsABranch()
     {
         // Before: x = 5; if (x == 5) return p + 1 else return p + 2
@@ -68,28 +85,6 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task CrossStatementReuseReadsTheStoredValue()
-    {
-        // Before: a = p * q + r; b = p * q + r; return a + b
-        // After: the second computation reads a, so the multiplication happens once.
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder function = builder.Function("Reuse", IrType.U32);
-        IrVariableId p = function.Parameter("p", IrType.U32);
-        IrVariableId q = function.Parameter("q", IrType.U32);
-        IrVariableId r = function.Parameter("r", IrType.U32);
-        IrVariableId a = function.Local("a", IrType.U32);
-        IrVariableId b = function.Local("b", IrType.U32);
-        IrExpression value = Add(Multiply(Read(p), Read(q)), Read(r));
-        function.Define(Block(Assign(a, value), Assign(b, Add(Multiply(Read(p), Read(q)), Read(r))), Return(Add(Read(a), Read(b)))));
-        IrProgram original = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(original);
-        Assert.Equal(U32(34), new IrInterpreter(optimized).Invoke(function.Id, U32(3), U32(5), U32(2)));
-        IrFunction result = optimized.Resolve(function.Id);
-        Assert.Equal(2, result.Body.Statements.Count);
-        await VerifyProgramAsync(original, optimized);
-    }
-
-    [Fact]
     public async Task CrossStatementReuseReachesNestedBlocks()
     {
         // Before: a = p * q + r; if (c) return p * q + r + 1; return a
@@ -108,6 +103,28 @@ public sealed class IrOptimizerDataflowTests
         IrProgram optimized = IrOptimizer.Optimize(original);
         Assert.Equal(U32(18), new IrInterpreter(optimized).Invoke(function.Id, U32(3), U32(5), U32(2), Bool(true)));
         Assert.Equal(U32(17), new IrInterpreter(optimized).Invoke(function.Id, U32(3), U32(5), U32(2), Bool(false)));
+        await VerifyProgramAsync(original, optimized);
+    }
+
+    [Fact]
+    public async Task CrossStatementReuseReadsTheStoredValue()
+    {
+        // Before: a = p * q + r; b = p * q + r; return a + b
+        // After: the second computation reads a, so the multiplication happens once.
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionBuilder function = builder.Function("Reuse", IrType.U32);
+        IrVariableId p = function.Parameter("p", IrType.U32);
+        IrVariableId q = function.Parameter("q", IrType.U32);
+        IrVariableId r = function.Parameter("r", IrType.U32);
+        IrVariableId a = function.Local("a", IrType.U32);
+        IrVariableId b = function.Local("b", IrType.U32);
+        IrExpression value = Add(Multiply(Read(p), Read(q)), Read(r));
+        function.Define(Block(Assign(a, value), Assign(b, Add(Multiply(Read(p), Read(q)), Read(r))), Return(Add(Read(a), Read(b)))));
+        IrProgram original = builder.Build();
+        IrProgram optimized = IrOptimizer.Optimize(original);
+        Assert.Equal(U32(34), new IrInterpreter(optimized).Invoke(function.Id, U32(3), U32(5), U32(2)));
+        IrFunction result = optimized.Resolve(function.Id);
+        Assert.Equal(2, result.Body.Statements.Count);
         await VerifyProgramAsync(original, optimized);
     }
 
@@ -151,73 +168,6 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task UnusedTemporaryIsRemoved()
-    {
-        // Before: x = (p * q + r) * (p * q + r); return p
-        // After: the temporary shared by the statement and the store of x are both dead, so the function declares only x.
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder function = builder.Function("Unused", IrType.U32);
-        IrVariableId p = function.Parameter("p", IrType.U32);
-        IrVariableId q = function.Parameter("q", IrType.U32);
-        IrVariableId r = function.Parameter("r", IrType.U32);
-        IrVariableId x = function.Local("x", IrType.U32);
-        IrExpression value = Add(Multiply(Read(p), Read(q)), Read(r));
-        function.Define(Block(Assign(x, Multiply(value, Add(Multiply(Read(p), Read(q)), Read(r)))), Return(Read(p))));
-        IrProgram original = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(original);
-        Assert.Equal(U32(3), new IrInterpreter(optimized).Invoke(function.Id, U32(3), U32(5), U32(2)));
-        IrFunction result = optimized.Resolve(function.Id);
-        Assert.Single(result.Locals);
-        Assert.Equal("x", result.Locals[0].Name);
-        await VerifyProgramAsync(original, optimized);
-    }
-
-    [Fact]
-    public async Task RemainingTemporariesAreRenumbered()
-    {
-        // Before: x = (p * q + r) * (p * q + r); return (p ^ q + r) * (p ^ q + r)
-        // After: the first temporary vanishes with x, and the second one takes the first temporary's ID. The parameters and x keep theirs.
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder function = builder.Function("Renumber", IrType.U32);
-        IrVariableId p = function.Parameter("p", IrType.U32);
-        IrVariableId q = function.Parameter("q", IrType.U32);
-        IrVariableId r = function.Parameter("r", IrType.U32);
-        IrVariableId x = function.Local("x", IrType.U32);
-        IrExpression first = Add(Multiply(Read(p), Read(q)), Read(r));
-        IrExpression second = Add(Multiply(Xor(Read(p), Read(q)), Read(r)), Read(q));
-        function.Define(Block(Assign(x, Multiply(first, Add(Multiply(Read(p), Read(q)), Read(r)))),
-            Return(Multiply(second, Add(Multiply(Xor(Read(p), Read(q)), Read(r)), Read(q))))));
-
-        IrProgram original = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(original);
-        IrFunction result = optimized.Resolve(function.Id);
-        Assert.Equal(2, result.Locals.Count);
-        Assert.Equal("x", result.Locals[0].Name);
-        Assert.Equal("temporary1", result.Locals[1].Name);
-        Assert.Equal(new IrInterpreter(original).Invoke(function.Id, U32(3), U32(5), U32(2)), new IrInterpreter(optimized).Invoke(function.Id, U32(3), U32(5), U32(2)));
-        await VerifyProgramAsync(original, optimized);
-    }
-
-    [Theory]
-    [InlineData(true, 3u)]
-    [InlineData(false, 8u)]
-    public async Task ReassignmentInABranchKillsTheFact(bool c, uint expected)
-    {
-        // Before: x = 1; if (c) x = 2; return x + 1 when c, else x + 7
-        // After: x is not constant after the branch, so the read of x stays.
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder function = builder.Function("Branch", IrType.U32);
-        IrVariableId cond = function.Parameter("c", IrType.Bool);
-        IrVariableId x = function.Local("x", IrType.U32);
-        function.Define(Block(Assign(x, U32(1)), If(Read(cond), Assign(x, U32(2))), Return(Add(Read(x), U32(c ? 1u : 7u)))));
-        IrProgram original = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(original);
-        Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, Bool(c)));
-        Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, Bool(c)));
-        await VerifyProgramAsync(original, optimized, c ? "Taken" : "Skipped");
-    }
-
-    [Fact]
     public async Task LoopAssignedVariableIsNotConstantInOrAfterTheLoop()
     {
         // Before: k = 1; sum = 0; i = 0; while (i < n) { sum = sum + k; k = 2; i = i + 1 } return sum + k
@@ -245,6 +195,67 @@ public sealed class IrOptimizerDataflowTests
             Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, U32(n)));
             Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, U32(n)));
         }
+    }
+
+    [Fact]
+    public async Task ParameterAssignmentsAreKept()
+    {
+        // Before: p = p + 1; p = 7; return 0
+        // After: parameters are never treated as dead stores or renumbered, so both assignments stay.
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionBuilder function = builder.Function("Parameter", IrType.U32);
+        IrVariableId p = function.Parameter("p", IrType.U32);
+        function.Define(Block(Assign(p, Add(Read(p), U32(1))), Assign(p, U32(7)), Return(U32(0))));
+        IrProgram original = builder.Build();
+        IrProgram optimized = IrOptimizer.Optimize(original);
+        Assert.Equal(U32(0), new IrInterpreter(optimized).Invoke(function.Id, U32(1)));
+        Assert.Equal(3, optimized.Resolve(function.Id).Body.Statements.Count);
+        await VerifyProgramAsync(original, optimized);
+    }
+
+    [Theory]
+    [InlineData(true, 3u)]
+    [InlineData(false, 8u)]
+    public async Task ReassignmentInABranchKillsTheFact(bool c, uint expected)
+    {
+        // Before: x = 1; if (c) x = 2; return x + 1 when c, else x + 7
+        // After: x is not constant after the branch, so the read of x stays.
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionBuilder function = builder.Function("Branch", IrType.U32);
+        IrVariableId cond = function.Parameter("c", IrType.Bool);
+        IrVariableId x = function.Local("x", IrType.U32);
+        function.Define(Block(Assign(x, U32(1)), If(Read(cond), Assign(x, U32(2))), Return(Add(Read(x), U32(c ? 1u : 7u)))));
+        IrProgram original = builder.Build();
+        IrProgram optimized = IrOptimizer.Optimize(original);
+        Assert.Equal(U32(expected), new IrInterpreter(original).Invoke(function.Id, Bool(c)));
+        Assert.Equal(U32(expected), new IrInterpreter(optimized).Invoke(function.Id, Bool(c)));
+        await VerifyProgramAsync(original, optimized, c ? "Taken" : "Skipped");
+    }
+
+    [Fact]
+    public async Task RemainingTemporariesAreRenumbered()
+    {
+        // Before: x = (p * q + r) * (p * q + r); return (p ^ q + r) * (p ^ q + r)
+        // After: the first temporary vanishes with x, and the second one takes the first temporary's ID. The parameters and x keep theirs.
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionBuilder function = builder.Function("Renumber", IrType.U32);
+        IrVariableId p = function.Parameter("p", IrType.U32);
+        IrVariableId q = function.Parameter("q", IrType.U32);
+        IrVariableId r = function.Parameter("r", IrType.U32);
+        IrVariableId x = function.Local("x", IrType.U32);
+        IrExpression first = Add(Multiply(Read(p), Read(q)), Read(r));
+        IrExpression second = Add(Multiply(Xor(Read(p), Read(q)), Read(r)), Read(q));
+        function.Define(Block(Assign(x, Multiply(first, Add(Multiply(Read(p), Read(q)), Read(r)))),
+            Return(Multiply(second, Add(Multiply(Xor(Read(p), Read(q)), Read(r)), Read(q))))));
+
+        IrProgram original = builder.Build();
+        IrProgram optimized = IrOptimizer.Optimize(original);
+        IrFunction result = optimized.Resolve(function.Id);
+        Assert.Equal(2, result.Locals.Count);
+        Assert.Equal("x", result.Locals[0].Name);
+        Assert.Equal("temporary1", result.Locals[1].Name);
+        Assert.Equal(new IrInterpreter(original).Invoke(function.Id, U32(3), U32(5), U32(2)), new IrInterpreter(optimized).Invoke(function.Id, U32(3), U32(5), U32(2)));
+        await VerifyProgramAsync(original, optimized);
     }
 
     [Fact]
@@ -329,35 +340,24 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task ParameterAssignmentsAreKept()
+    public async Task UnusedTemporaryIsRemoved()
     {
-        // Before: p = p + 1; p = 7; return 0
-        // After: parameters are never treated as dead stores or renumbered, so both assignments stay.
+        // Before: x = (p * q + r) * (p * q + r); return p
+        // After: the temporary shared by the statement and the store of x are both dead, so the function declares only x.
         IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder function = builder.Function("Parameter", IrType.U32);
+        IrFunctionBuilder function = builder.Function("Unused", IrType.U32);
         IrVariableId p = function.Parameter("p", IrType.U32);
-        function.Define(Block(Assign(p, Add(Read(p), U32(1))), Assign(p, U32(7)), Return(U32(0))));
+        IrVariableId q = function.Parameter("q", IrType.U32);
+        IrVariableId r = function.Parameter("r", IrType.U32);
+        IrVariableId x = function.Local("x", IrType.U32);
+        IrExpression value = Add(Multiply(Read(p), Read(q)), Read(r));
+        function.Define(Block(Assign(x, Multiply(value, Add(Multiply(Read(p), Read(q)), Read(r)))), Return(Read(p))));
         IrProgram original = builder.Build();
         IrProgram optimized = IrOptimizer.Optimize(original);
-        Assert.Equal(U32(0), new IrInterpreter(optimized).Invoke(function.Id, U32(1)));
-        Assert.Equal(3, optimized.Resolve(function.Id).Body.Statements.Count);
-        await VerifyProgramAsync(original, optimized);
-    }
-
-    [Fact]
-    public async Task ConstantAssignedToAParameterPropagates()
-    {
-        // Before: p = 7; return p + 1
-        // After: the read of p becomes 7 and the return folds to 8. The assignment to the parameter stays.
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionBuilder function = builder.Function("Constant", IrType.U32);
-        IrVariableId p = function.Parameter("p", IrType.U32);
-        function.Define(Block(Assign(p, U32(7)), Return(Add(Read(p), U32(1)))));
-        IrProgram original = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(original);
+        Assert.Equal(U32(3), new IrInterpreter(optimized).Invoke(function.Id, U32(3), U32(5), U32(2)));
         IrFunction result = optimized.Resolve(function.Id);
-        Assert.Equal(U32(8), new IrInterpreter(optimized).Invoke(function.Id, U32(1)));
-        Assert.Equal(U32(8), ((IrReturnStatement)result.Body.Statements[^1]).Value);
+        Assert.Single(result.Locals);
+        Assert.Equal("x", result.Locals[0].Name);
         await VerifyProgramAsync(original, optimized);
     }
 }

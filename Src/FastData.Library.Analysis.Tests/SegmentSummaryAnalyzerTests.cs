@@ -9,24 +9,6 @@ namespace Genbox.FastData.Library.Analysis.Tests;
 public class SegmentSummaryAnalyzerTests
 {
     [Fact]
-    public void AnalyzeInteger_AggregatesRecognitionScoreAndWeightsDominantModelByValues()
-    {
-        IntMergedSegmentReport[] segments =
-        [
-            new IntMergedSegmentReport(0, 0, 0, 10, ModelType.Linear, 0.8d, 0.7d),
-            new IntMergedSegmentReport(1, 2, 10, 40, ModelType.UniformRandom, 0.4d, 0.3d)
-        ];
-
-        SegmentSummaryStats summary = SegmentSummaryAnalyzer.AnalyzeInteger(segments, TestContext.Current.CancellationToken);
-
-        Assert.Equal(2, summary.RegionCount);
-        Assert.Equal(0.6d, summary.AverageRecognitionScore, 12);
-        Assert.Equal(0.3d, summary.MinimumRecognitionScore);
-        Assert.Equal(ModelType.UniformRandom, summary.DominantModel);
-        Assert.Equal(30, summary.DominantModelValueCount);
-    }
-
-    [Fact]
     public void AnalyzeFloatingPoint_AggregatesSegmentReports()
     {
         FloatSegmentReport<double>[] segments =
@@ -42,6 +24,24 @@ public class SegmentSummaryAnalyzerTests
         Assert.Equal(0.7d, summary.MinimumRecognitionScore);
         Assert.Equal(ModelType.PowerLaw, summary.DominantModel);
         Assert.Equal(10, summary.DominantModelValueCount);
+    }
+
+    [Fact]
+    public void AnalyzeInteger_AggregatesRecognitionScoreAndWeightsDominantModelByValues()
+    {
+        IntMergedSegmentReport[] segments =
+        [
+            new IntMergedSegmentReport(0, 0, 0, 10, ModelType.Linear, 0.8d, 0.7d),
+            new IntMergedSegmentReport(1, 2, 10, 40, ModelType.UniformRandom, 0.4d, 0.3d)
+        ];
+
+        SegmentSummaryStats summary = SegmentSummaryAnalyzer.AnalyzeInteger(segments, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, summary.RegionCount);
+        Assert.Equal(0.6d, summary.AverageRecognitionScore, 12);
+        Assert.Equal(0.3d, summary.MinimumRecognitionScore);
+        Assert.Equal(ModelType.UniformRandom, summary.DominantModel);
+        Assert.Equal(30, summary.DominantModelValueCount);
     }
 
     private static FloatSegmentReport<double> CreateFloatSegment(int segmentIndex, int startIndex, int endIndex, ModelFit selectedFit)

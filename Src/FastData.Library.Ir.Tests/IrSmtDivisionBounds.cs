@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
@@ -12,6 +10,7 @@ internal static class IrSmtDivisionBounds
         HashSet<Expr> visited = new HashSet<Expr>();
         Stack<Expr> pending = new Stack<Expr>(assertions);
         HashSet<BoolExpr> bounds = new HashSet<BoolExpr>();
+
         while (pending.TryPop(out Expr? expression))
         {
             if (!visited.Add(expression) || !expression.IsApp)
@@ -24,14 +23,17 @@ internal static class IrSmtDivisionBounds
                 continue;
 
             uint width = ((BitVecSort)expression.Sort).Size;
+
             if (!schemas.TryGetValue(width, out (Expr[] Parameters, BoolExpr Theorem)? schema))
             {
                 BitVecExpr numerator = (BitVecExpr)context.MkFreshConst("divisionBoundNumerator", expression.Sort);
                 BitVecExpr divisor = (BitVecExpr)context.MkFreshConst("divisionBoundDivisor", expression.Sort);
                 BoolExpr theorem = context.MkImplies(context.MkNot(context.MkEq(divisor, context.MkBV(0, width))),
                     context.MkBVULE(context.MkBVUDiv(numerator, divisor), numerator));
+
                 BoolExpr counterexample = context.MkNot(theorem);
                 using Solver proof = IrSmtSolver.Create(context);
+
                 // No program assertions or expected oracle result enter this
                 // check. Only a universally valid bit-vector theorem may be used.
                 proof.Assert(counterexample);
@@ -50,6 +52,7 @@ internal static class IrSmtDivisionBounds
                     bounds.Add(bound);
             }
         }
+
         return [.. bounds];
     }
 }

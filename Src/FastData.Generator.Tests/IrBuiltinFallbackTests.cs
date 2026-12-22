@@ -157,23 +157,6 @@ public class IrBuiltinFallbackTests
     }
 
     [Theory]
-    [MemberData(nameof(BitCounts))]
-    public void BitCountsMatchReference(IrBuiltinOperation operation, ulong value, IrLiteral expected) => AssertNativeAndFallback(IrTextEncoding.Utf16, operation, expected, Constant(value));
-
-    [Theory]
-    [MemberData(nameof(MultiplyHighPairs))]
-    public void MultiplyHighMatchesReference(ulong left, ulong right, IrLiteral expected) => AssertNativeAndFallback(IrTextEncoding.Utf16, IrBuiltinOperation.MultiplyHigh, expected, Constant(left), Constant(right));
-
-    [Theory]
-    [MemberData(nameof(Regions))]
-    public void TextEqualsAtComparesUnits(IrTextEncoding encoding, string text, string prefix, string fragment)
-    {
-        int offset = new IrText(encoding).GetLength(prefix);
-        bool expected = text.AsSpan(prefix.Length).StartsWith(fragment.AsSpan(), StringComparison.Ordinal);
-        AssertNativeAndFallback(encoding, IrBuiltinOperation.TextEqualsAt, Constant(expected), Constant(text), Constant(offset), Constant(fragment));
-    }
-
-    [Theory]
     [InlineData(IrTextEncoding.Utf8, "Token", "tOKEN", true)]
     [InlineData(IrTextEncoding.Utf16, "Token", "tOKEN", true)]
     [InlineData(IrTextEncoding.Utf8, "t[ken", "T{KEN", false)]
@@ -188,8 +171,19 @@ public class IrBuiltinFallbackTests
     }
 
     [Theory]
-    [MemberData(nameof(AsciiTexts))]
-    public void TextIsAsciiScansUnits(IrTextEncoding encoding, string text) => AssertNativeAndFallback(encoding, IrBuiltinOperation.TextIsAscii, Constant(text.All(static c => c < 0x80)), Constant(text));
+    [MemberData(nameof(BitCounts))]
+    public void BitCountsMatchReference(IrBuiltinOperation operation, ulong value, IrLiteral expected) => AssertNativeAndFallback(IrTextEncoding.Utf16, operation, expected, Constant(value));
+
+    [Fact]
+    public void BitOperationsNeedNoExternals()
+    {
+        IrProgramBuilder program = new IrProgramBuilder();
+        IrBuiltinBuilder builtins = new IrBuiltinBuilder(program, IrBuiltins.Required);
+        builtins.Declare(IrBuiltinOperation.PopCount);
+        builtins.Declare(IrBuiltinOperation.TrailingZeroCount);
+        builtins.Declare(IrBuiltinOperation.MultiplyHigh);
+        Assert.Empty(program.Build().Callables.OfType<IrExternalFunction>());
+    }
 
     [Theory]
     [MemberData(nameof(ByteReads))]
@@ -212,16 +206,22 @@ public class IrBuiltinFallbackTests
         Assert.Equal(operations.Length - 2, built.Callables.OfType<IrFunction>().Count());
     }
 
-    [Fact]
-    public void BitOperationsNeedNoExternals()
+    [Theory]
+    [MemberData(nameof(MultiplyHighPairs))]
+    public void MultiplyHighMatchesReference(ulong left, ulong right, IrLiteral expected) => AssertNativeAndFallback(IrTextEncoding.Utf16, IrBuiltinOperation.MultiplyHigh, expected, Constant(left), Constant(right));
+
+    [Theory]
+    [MemberData(nameof(Regions))]
+    public void TextEqualsAtComparesUnits(IrTextEncoding encoding, string text, string prefix, string fragment)
     {
-        IrProgramBuilder program = new IrProgramBuilder();
-        IrBuiltinBuilder builtins = new IrBuiltinBuilder(program, IrBuiltins.Required);
-        builtins.Declare(IrBuiltinOperation.PopCount);
-        builtins.Declare(IrBuiltinOperation.TrailingZeroCount);
-        builtins.Declare(IrBuiltinOperation.MultiplyHigh);
-        Assert.Empty(program.Build().Callables.OfType<IrExternalFunction>());
+        int offset = new IrText(encoding).GetLength(prefix);
+        bool expected = text.AsSpan(prefix.Length).StartsWith(fragment.AsSpan(), StringComparison.Ordinal);
+        AssertNativeAndFallback(encoding, IrBuiltinOperation.TextEqualsAt, Constant(expected), Constant(text), Constant(offset), Constant(fragment));
     }
+
+    [Theory]
+    [MemberData(nameof(AsciiTexts))]
+    public void TextIsAsciiScansUnits(IrTextEncoding encoding, string text) => AssertNativeAndFallback(encoding, IrBuiltinOperation.TextIsAscii, Constant(text.All(static c => c < 0x80)), Constant(text));
 
     private static void AssertNativeAndFallback(IrTextEncoding encoding, IrBuiltinOperation operation, IrLiteral expected, params IrExpression[] arguments)
     {

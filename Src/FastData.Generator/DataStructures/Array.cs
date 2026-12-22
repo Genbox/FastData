@@ -27,7 +27,7 @@ internal static class Array<TKey, TValue>
         if (!lowering.KeyType.IsIntegral || keys.Length <= 2 * BlockSize)
             return null;
 
-        int grouped = keys.Length / BlockSize * BlockSize;
+        int grouped = (keys.Length / BlockSize) * BlockSize;
         List<IrStatement> body = new List<IrStatement>(lowering.Body.Take(prefixLength))
         {
             While(Less(current, I32(grouped)),

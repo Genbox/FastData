@@ -44,6 +44,7 @@ internal sealed class ResponsiveGrid : Panel
             int row = i / _columns;
             if (i > 0 && i % _columns == 0)
                 top += _rowHeights[row - 1];
+
             Children[i].Arrange(new Rect((i % _columns) * width, top, width, _rowHeights[row]));
         }
 

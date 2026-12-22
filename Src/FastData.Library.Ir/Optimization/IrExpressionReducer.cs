@@ -33,6 +33,7 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
     private IrExpression Finish(IrExpression expression)
     {
         IrExpression current = context.Intern(expression);
+
         // Revisit children introduced by reductions. The cap also bounds interaction between future passes.
         for (int i = 0; i < 32; i++)
         {
@@ -50,33 +51,6 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         return current;
     }
 
-    // True when a uniform short-circuit chain exceeds the depth limit. Measured iteratively, since such chains can be arbitrarily deep.
-    private static bool Unbalanced(IrLogicalExpression expression)
-    {
-        Dictionary<IrExpression, int> depths = new Dictionary<IrExpression, int>(ReferenceEqualityComparer.Instance);
-        Stack<(IrExpression Node, int Depth)> pending = new Stack<(IrExpression Node, int Depth)>();
-        pending.Push((expression, 0));
-
-        while (pending.Count > 0)
-        {
-            (IrExpression node, int level) = pending.Pop();
-            if (level > ChainDepthLimit)
-                return true;
-
-            if (depths.TryGetValue(node, out int previous) && previous >= level)
-                continue;
-
-            depths[node] = level;
-            if (node is IrLogicalExpression nested && nested.Operation == expression.Operation)
-            {
-                pending.Push((nested.Left, level + 1));
-                pending.Push((nested.Right, level + 1));
-            }
-        }
-
-        return false;
-    }
-
     // Deep uniform short-circuit chains are flattened iteratively and rebuilt balanced, so a long chain is
     // reduced once at logarithmic depth instead of once per prefix with linear recursion.
     private IrExpression Chain(IrLogicalExpression expression)
@@ -92,6 +66,7 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         foreach (IrExpression next in flattened)
         {
             IrExpression term = Visit(next);
+
             if (term is not IrBoolLiteral literal)
             {
                 terms.Add(term);
@@ -335,25 +310,6 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         return expression;
     }
 
-    // The operation that results from swapping the operands, or false when the swap is not exact.
-    private static bool TryCanonicalOperation(BinaryOperation op, IrType type, out BinaryOperation canonical)
-    {
-        canonical = op;
-
-        switch (op)
-        {
-            case BinaryOperation.Equal or BinaryOperation.NotEqual:
-                return true;
-            case BinaryOperation.Add or BinaryOperation.Multiply or BinaryOperation.And or BinaryOperation.Or or BinaryOperation.ExclusiveOr:
-                return type.IsIntegral;
-            case BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual:
-                canonical = IrBooleanReduction.Reverse(op);
-                return !type.IsFloatingPoint;
-            default:
-                return false;
-        }
-    }
-
     private IrExpression Comparison(IrBinaryExpression binary)
     {
         IrExpression a = binary.Left;
@@ -444,4 +400,51 @@ internal sealed class IrExpressionReducer(IrOptimizationContext context)
         IrU8Literal x => x.Value, IrI8Literal x => unchecked((byte)x.Value),
         _ => null
     };
+
+    // True when a uniform short-circuit chain exceeds the depth limit. Measured iteratively, since such chains can be arbitrarily deep.
+    private static bool Unbalanced(IrLogicalExpression expression)
+    {
+        Dictionary<IrExpression, int> depths = new Dictionary<IrExpression, int>(ReferenceEqualityComparer.Instance);
+        Stack<(IrExpression Node, int Depth)> pending = new Stack<(IrExpression Node, int Depth)>();
+        pending.Push((expression, 0));
+
+        while (pending.Count > 0)
+        {
+            (IrExpression node, int level) = pending.Pop();
+            if (level > ChainDepthLimit)
+                return true;
+
+            if (depths.TryGetValue(node, out int previous) && previous >= level)
+                continue;
+
+            depths[node] = level;
+
+            if (node is IrLogicalExpression nested && nested.Operation == expression.Operation)
+            {
+                pending.Push((nested.Left, level + 1));
+                pending.Push((nested.Right, level + 1));
+            }
+        }
+
+        return false;
+    }
+
+    // The operation that results from swapping the operands, or false when the swap is not exact.
+    private static bool TryCanonicalOperation(BinaryOperation op, IrType type, out BinaryOperation canonical)
+    {
+        canonical = op;
+
+        switch (op)
+        {
+            case BinaryOperation.Equal or BinaryOperation.NotEqual:
+                return true;
+            case BinaryOperation.Add or BinaryOperation.Multiply or BinaryOperation.And or BinaryOperation.Or or BinaryOperation.ExclusiveOr:
+                return type.IsIntegral;
+            case BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual:
+                canonical = IrBooleanReduction.Reverse(op);
+                return !type.IsFloatingPoint;
+            default:
+                return false;
+        }
+    }
 }

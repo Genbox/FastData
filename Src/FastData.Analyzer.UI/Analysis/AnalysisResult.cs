@@ -1,10 +1,10 @@
-using Genbox.FastData.Library.Analysis.Abstracts;
-using Genbox.FastData.Library.Analysis.Metadata;
 using Genbox.FastData.Analyzer.UI.Features.Bits;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Analyzer.UI.Features.Recommendations;
 using Genbox.FastData.Analyzer.UI.Features.Summary;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
+using Genbox.FastData.Library.Analysis.Abstracts;
+using Genbox.FastData.Library.Analysis.Metadata;
 
 namespace Genbox.FastData.Analyzer.UI.Analysis;
 

@@ -19,22 +19,6 @@ public class GenerationRequestTests
         new[] { "a\0b", "\ud800", "\ud83d\ude00" }
     };
 
-    [Theory]
-    [MemberData(nameof(TypedArrays))]
-    public void TransfersTypedArrays(Array values)
-    {
-        GenerationRequest request = new GenerationRequest { Keys = values, Values = values };
-        using MemoryStream stream = new MemoryStream();
-        request.Write(stream);
-        stream.Position = 0;
-        GenerationRequest received = GenerationRequest.Read(stream);
-
-        Assert.Equal(values.GetType(), received.Keys.GetType());
-        Assert.Equal(values.GetType(), received.Values!.GetType());
-        Assert.Equal(values.Cast<object>(), received.Keys.Cast<object>());
-        Assert.Equal(values.Cast<object>(), received.Values.Cast<object>());
-    }
-
     [Fact]
     public void PreservesFloatingPointBitsAndConfiguration()
     {
@@ -67,5 +51,21 @@ public class GenerationRequestTests
         Assert.Equal(2, received.AnalysisLevel);
         Assert.Equal(2, received.ClassVisibility);
         Assert.Equal(3, received.ClassType);
+    }
+
+    [Theory]
+    [MemberData(nameof(TypedArrays))]
+    public void TransfersTypedArrays(Array values)
+    {
+        GenerationRequest request = new GenerationRequest { Keys = values, Values = values };
+        using MemoryStream stream = new MemoryStream();
+        request.Write(stream);
+        stream.Position = 0;
+        GenerationRequest received = GenerationRequest.Read(stream);
+
+        Assert.Equal(values.GetType(), received.Keys.GetType());
+        Assert.Equal(values.GetType(), received.Values!.GetType());
+        Assert.Equal(values.Cast<object>(), received.Keys.Cast<object>());
+        Assert.Equal(values.Cast<object>(), received.Values.Cast<object>());
     }
 }

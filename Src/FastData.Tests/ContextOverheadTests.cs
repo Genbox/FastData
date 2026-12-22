@@ -7,25 +7,6 @@ namespace Genbox.FastData.Tests;
 public class ContextOverheadTests
 {
     [Fact]
-    public void KeyAndValueOnlyContextsHaveNoOverhead()
-    {
-        int[] keys = [1, 2];
-        string[] values = ["one", "two"];
-        IContext[] contexts =
-        [
-            new ArrayContext<int, string>(keys, values),
-            new BinarySearchContext<int, string>(keys, values),
-            new BinarySearchInterpolationContext<int, string>(keys, values, (ulong)keys[0], (ulong)(keys[^1] - keys[0])),
-            new ConditionalContext<int, string>(keys, values),
-            new RangeContext<int>(new (int Start, int End)[] { (1, 2) }),
-            new SingleValueContext<int, string>(1, values.AsMemory(0, 1)),
-            new EarlyExitOnlyContext()
-        ];
-
-        Assert.All(contexts, static context => Assert.Equal(0, context.GetOverheadBytes()));
-    }
-
-    [Fact]
     public void BitSetsCountPersistedWordsOnly()
     {
         BitSetContext<string> bitSet = new BitSetContext<string>(new ulong[2], new string[100]);
@@ -35,18 +16,6 @@ public class ContextOverheadTests
         Assert.Equal(16, bitSet.GetOverheadBytes());
         Assert.Equal(0, denseValues.GetOverheadBytes());
         Assert.Equal(24, bloomFilter.GetOverheadBytes());
-    }
-
-    [Fact]
-    public void HashTableCountsBucketsNextIndicesAndOptionalHashes()
-    {
-        int[] buckets = new int[2];
-        HashTableEntry<int>[] entries = new HashTableEntry<int>[3];
-        HashTableContext<int, string> withoutHashes = new HashTableContext<int, string>(buckets, entries, false, new string[3]);
-        HashTableContext<int, string> withHashes = new HashTableContext<int, string>(buckets, entries, true, new string[3]);
-
-        Assert.Equal(20, withoutHashes.GetOverheadBytes());
-        Assert.Equal(44, withHashes.GetOverheadBytes());
     }
 
     [Fact]
@@ -62,14 +31,27 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void PerfectHashTableCountsOptionalHashesOnly()
+    public void EncodedStructuresCountPersistedBuffers()
     {
-        KeyValuePair<int, ulong>[] data = new KeyValuePair<int, ulong>[2];
-        HashTablePerfectContext<int, string> withoutHashes = new HashTablePerfectContext<int, string>(data, false, new string[2]);
-        HashTablePerfectContext<int, string> withHashes = new HashTablePerfectContext<int, string>(data, true, new string[2]);
+        EliasFanoContext eliasFano = new EliasFanoContext(3, 7, new ulong[2], new ulong[3], 100, 7, new int[4], 0, 100);
+        EliasFanoContext eliasFanoWithoutLowerBits = new EliasFanoContext(0, 0, new ulong[2], [], 100, 7, new int[4], 0, 100);
+        RrrBitVectorContext rrr = new RrrBitVectorContext(0, 100) { SparseIndices = new ulong[3], SparseIndexBytes = sizeof(ushort), Classes = new ulong[3], Pointers = new ulong[3], PointerBytes = sizeof(byte), Offsets = new ulong[2], Binomials = new ushort[240] };
 
-        Assert.Equal(0, withoutHashes.GetOverheadBytes());
-        Assert.Equal(16, withHashes.GetOverheadBytes());
+        Assert.Equal(56, eliasFano.GetOverheadBytes());
+        Assert.Equal(32, eliasFanoWithoutLowerBits.GetOverheadBytes());
+        Assert.Equal(529, rrr.GetOverheadBytes());
+    }
+
+    [Fact]
+    public void HashTableCountsBucketsNextIndicesAndOptionalHashes()
+    {
+        int[] buckets = new int[2];
+        HashTableEntry<int>[] entries = new HashTableEntry<int>[3];
+        HashTableContext<int, string> withoutHashes = new HashTableContext<int, string>(buckets, entries, false, new string[3]);
+        HashTableContext<int, string> withHashes = new HashTableContext<int, string>(buckets, entries, true, new string[3]);
+
+        Assert.Equal(20, withoutHashes.GetOverheadBytes());
+        Assert.Equal(44, withHashes.GetOverheadBytes());
     }
 
     [Fact]
@@ -91,15 +73,33 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void EncodedStructuresCountPersistedBuffers()
+    public void KeyAndValueOnlyContextsHaveNoOverhead()
     {
-        EliasFanoContext eliasFano = new EliasFanoContext(3, 7, new ulong[2], new ulong[3], 100, 7, new int[4], 0, 100);
-        EliasFanoContext eliasFanoWithoutLowerBits = new EliasFanoContext(0, 0, new ulong[2], [], 100, 7, new int[4], 0, 100);
-        RrrBitVectorContext rrr = new RrrBitVectorContext(0, 100) { SparseIndices = new ulong[3], SparseIndexBytes = sizeof(ushort), Classes = new ulong[3], Pointers = new ulong[3], PointerBytes = sizeof(byte), Offsets = new ulong[2], Binomials = new ushort[240] };
+        int[] keys = [1, 2];
+        string[] values = ["one", "two"];
+        IContext[] contexts =
+        [
+            new ArrayContext<int, string>(keys, values),
+            new BinarySearchContext<int, string>(keys, values),
+            new BinarySearchInterpolationContext<int, string>(keys, values, (ulong)keys[0], (ulong)(keys[^1] - keys[0])),
+            new ConditionalContext<int, string>(keys, values),
+            new RangeContext<int>(new (int Start, int End)[] { (1, 2) }),
+            new SingleValueContext<int, string>(1, values.AsMemory(0, 1)),
+            new EarlyExitOnlyContext()
+        ];
 
-        Assert.Equal(56, eliasFano.GetOverheadBytes());
-        Assert.Equal(32, eliasFanoWithoutLowerBits.GetOverheadBytes());
-        Assert.Equal(529, rrr.GetOverheadBytes());
+        Assert.All(contexts, static context => Assert.Equal(0, context.GetOverheadBytes()));
+    }
+
+    [Fact]
+    public void PerfectHashTableCountsOptionalHashesOnly()
+    {
+        KeyValuePair<int, ulong>[] data = new KeyValuePair<int, ulong>[2];
+        HashTablePerfectContext<int, string> withoutHashes = new HashTablePerfectContext<int, string>(data, false, new string[2]);
+        HashTablePerfectContext<int, string> withHashes = new HashTablePerfectContext<int, string>(data, true, new string[2]);
+
+        Assert.Equal(0, withoutHashes.GetOverheadBytes());
+        Assert.Equal(16, withHashes.GetOverheadBytes());
     }
 
     [Fact]

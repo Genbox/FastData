@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 
@@ -13,34 +11,65 @@ internal static class IrSmtTraversal
         visited ??= new HashSet<object>(ReferenceEqualityComparer.Instance);
         Stack<object> pending = new Stack<object>();
         pending.Push(root);
+
         while (pending.TryPop(out object? node))
         {
             if ((!expressions && node is IrExpression) || !visited.Add(node))
                 continue;
 
             yield return node;
+
             switch (node)
             {
                 case IrBlock block:
-                    foreach (IrStatement statement in block.Statements) pending.Push(statement);
+                    foreach (IrStatement statement in block.Statements)
+                        pending.Push(statement);
+
                     break;
-                case IrAssignmentStatement assignment: pending.Push(assignment.Value); break;
-                case IrReturnStatement returned: pending.Push(returned.Value); break;
+                case IrAssignmentStatement assignment:
+                    pending.Push(assignment.Value);
+                    break;
+                case IrReturnStatement returned:
+                    pending.Push(returned.Value);
+                    break;
                 case IrIfStatement branch:
-                    pending.Push(branch.Condition); pending.Push(branch.IfTrue);
-                    if (branch.IfFalse != null) pending.Push(branch.IfFalse);
+                    pending.Push(branch.Condition);
+                    pending.Push(branch.IfTrue);
+                    if (branch.IfFalse != null)
+                        pending.Push(branch.IfFalse);
+
                     break;
-                case IrLoopStatement loop: pending.Push(loop.Condition); pending.Push(loop.Body); break;
-                case IrBinaryExpression binary: pending.Push(binary.Left); pending.Push(binary.Right); break;
-                case IrLogicalExpression logical: pending.Push(logical.Left); pending.Push(logical.Right); break;
-                case IrConversionExpression conversion: pending.Push(conversion.Operand); break;
-                case IrIndexExpression index: pending.Push(index.Collection); pending.Push(index.Index); break;
-                case IrFieldExpression field: pending.Push(field.Receiver); break;
+                case IrLoopStatement loop:
+                    pending.Push(loop.Condition);
+                    pending.Push(loop.Body);
+                    break;
+                case IrBinaryExpression binary:
+                    pending.Push(binary.Left);
+                    pending.Push(binary.Right);
+                    break;
+                case IrLogicalExpression logical:
+                    pending.Push(logical.Left);
+                    pending.Push(logical.Right);
+                    break;
+                case IrConversionExpression conversion:
+                    pending.Push(conversion.Operand);
+                    break;
+                case IrIndexExpression index:
+                    pending.Push(index.Collection);
+                    pending.Push(index.Index);
+                    break;
+                case IrFieldExpression field:
+                    pending.Push(field.Receiver);
+                    break;
                 case IrFunctionCallExpression call:
-                    foreach (IrExpression argument in call.Arguments) pending.Push(argument);
+                    foreach (IrExpression argument in call.Arguments)
+                        pending.Push(argument);
+
                     break;
                 case IrExtensionExpression extension:
-                    foreach (IrExpression child in extension.Children) pending.Push(child);
+                    foreach (IrExpression child in extension.Children)
+                        pending.Push(child);
+
                     break;
             }
         }
@@ -54,6 +83,7 @@ internal static class IrSmtTraversal
             if (statement is IrLoopStatement loop)
             {
                 yield return loop;
+
                 foreach (IrLoopStatement child in LoopOccurrences(loop.Body))
                     yield return child;
             }
@@ -78,6 +108,7 @@ internal static class IrSmtTraversal
     internal static HashSet<int> ReferencedVariables(IrFunction function)
     {
         HashSet<int> variables = new HashSet<int>();
+
         foreach (object node in Nodes(function.Body))
         {
             if (node is IrAssignmentStatement assignment)
@@ -85,6 +116,7 @@ internal static class IrSmtTraversal
             else if (node is IrVariableExpression variable)
                 variables.Add(variable.VariableId.Value);
         }
+
         return variables;
     }
 }

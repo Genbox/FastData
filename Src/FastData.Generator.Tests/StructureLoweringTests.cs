@@ -15,46 +15,78 @@ namespace Genbox.FastData.Generator.Tests;
 public class StructureLoweringTests
 {
     [Theory]
-    [InlineData(StructureType.Array)]
-    [InlineData(StructureType.BinarySearch)]
-    [InlineData(StructureType.BinarySearchInterpolation)]
-    [InlineData(StructureType.BitSet)]
-    [InlineData(StructureType.Conditional)]
-    [InlineData(StructureType.HashTable)]
-    [InlineData(StructureType.HashTableCompact)]
-    [InlineData(StructureType.HashTablePerfect)]
-    [InlineData(StructureType.Hyble)]
-    [InlineData(StructureType.ConstMap)]
-    [InlineData(StructureType.Pgm)]
-    [InlineData(StructureType.SingleValue)]
-    public void NumericStructuresPreserveValuesAndEnumeration(StructureType structure)
+    [InlineData(63, 0)]
+    [InlineData(64, 1)]
+    public void BitSetOccupancyUsesAnArrayWhenTheRangeSpansMultipleWords(int offset, int arrayCount)
     {
-        int[] keys = structure switch
-        {
-            StructureType.SingleValue => [2],
-            StructureType.Array or StructureType.BinarySearch => [8, 1, 26, 2, 98, 17, 91, 16, 3, 18, 32, 11, 60, 52, 72],
-            _ => [1, 2, 3, 8]
-        };
-        string[] values = keys.Select(key => $"value{key}").ToArray();
+        int[] keys = [-32, -32 + offset];
         PreparingGenerator generator = new PreparingGenerator();
-        FastDataGenerator.GenerateKeyed(keys, values, new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
+        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BitSet }, generator);
         FastDataProgram lookup = generator.Lookup.Lookup;
         IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
 
-        for (int i = 0; i < keys.Length; i++)
-        {
-            int slot = ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[i]))).Value;
-            Assert.True(slot >= 0);
-            Assert.Equal(new IrStringLiteral(values[i]), StoredValue(lookup, slot));
-        }
+        Assert.Equal(arrayCount, lookup.Program.Data.Count(static data => data.Name == "bitset"));
+        Assert.Equal(new IrI32Literal(0), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[0])));
+        Assert.Equal(new IrI32Literal(offset), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[1])));
+        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[1] - 1)));
+    }
 
-        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(0)));
-        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(4)));
+    [Fact]
+    public void BloomFilterFindsEveryStoredKey()
+    {
+        int[] keys = Enumerable.Range(-512, 1024).Select(static key => key * 1024).ToArray();
+        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BloomFilter, EarlyExitConfig = new EarlyExitConfig { Disabled = true }, AllowApproximation = true }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
 
-        LookupEnumeration enumeration = lookup.Contract.Enumeration!;
-        IrLiteral[] actualKeys = enumeration.EnumerateKeys(interpreter).ToArray();
-        Assert.Equal(keys.Order(), actualKeys.Cast<IrI32Literal>().Select(key => key.Value).Order());
-        Assert.Equal(actualKeys.Cast<IrI32Literal>().Select(key => new IrStringLiteral($"value{key.Value}")), enumeration.EnumerateValues(interpreter));
+        foreach (int key in keys)
+            Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0);
+
+        int falsePositives = Enumerable.Range(-512, 1024).Count(key => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal((key * 1024) + 1))).Value >= 0);
+        Assert.InRange(falsePositives, 0, keys.Length / 10);
+    }
+
+    [Fact]
+    public void BloomFilterRejectsMatchingProbesOutsideTheComputedHashRange()
+    {
+        int[] keys = [1, 2];
+        EarlyExitConfig earlyExits = EarlyExitConfig.Default with { MinItemCount = 0 };
+        earlyExits = earlyExits.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>))
+                               .WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>))
+                               .WithoutEarlyExit(typeof(ValueBitMaskEarlyExit))
+                               .WithoutEarlyExit(typeof(ValueLowByteBitmapEarlyExit));
+
+        PreparingGenerator generator = new PreparingGenerator();
+        NumericGenerationResult generated = FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BloomFilter, AllowApproximation = true, EarlyExitConfig = earlyExits }, generator);
+        Assert.Equal(nameof(HashOutOfRangeEarlyExit), Assert.Single(generated.EarlyExits));
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        bool Find(int key) => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0;
+
+        Assert.All(keys, key => Assert.True(Find(key)));
+
+        // These three keys all pass the Bloom probes. Only 38 hashes inside the stored range.
+        Assert.True(Find(38));
+        Assert.False(Find(1155));
+        Assert.False(Find(2458));
+    }
+
+    [Theory]
+    [InlineData(GeneratorEncoding.Utf8Bytes, false)]
+    [InlineData(GeneratorEncoding.Utf16CodeUnits, false)]
+    [InlineData(GeneratorEncoding.Utf8Bytes, true)]
+    [InlineData(GeneratorEncoding.Utf16CodeUnits, true)]
+    public void BloomStringHashesSupportEncodingAndCaseFolding(GeneratorEncoding encoding, bool ignoreCase)
+    {
+        string[] keys = ignoreCase ? ["ALPHA", "Bravo", "Charlie"] : ["alpha", "café", "日本語", "😀"];
+        PreparingGenerator generator = new PreparingGenerator(encoding, IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, new StringDataConfig { AllowApproximation = true, IgnoreCase = ignoreCase, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+        foreach (string key in keys)
+            Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrStringLiteral(ignoreCase ? key.ToLowerInvariant() : key))).Value >= 0);
     }
 
     [Theory]
@@ -97,152 +129,6 @@ public class StructureLoweringTests
         }
 
         static int Find(FastDataProgram lookup, IrLiteral key) => ((IrI32Literal)new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program)).Invoke(lookup.Contract.FindFunctionId, key)).Value;
-    }
-
-    [Theory]
-    [InlineData(StructureType.Range)]
-    [InlineData(StructureType.EliasFano)]
-    [InlineData(StructureType.RrrBitVector)]
-    [InlineData(StructureType.BitSet)]
-    public void MembershipStructuresFindTheirKeys(StructureType structure)
-    {
-        int[] keys = [-7, -6, -5, 1, 8, 9, 30];
-        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
-        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
-        FastDataProgram lookup = generator.Lookup.Lookup;
-        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
-
-        foreach (int key in keys)
-            Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0);
-
-        foreach (int key in new[] { -8, -4, 0, 7, 10, 31 })
-            Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key)));
-    }
-
-    [Theory]
-    [InlineData(63, 0)]
-    [InlineData(64, 1)]
-    public void BitSetOccupancyUsesAnArrayWhenTheRangeSpansMultipleWords(int offset, int arrayCount)
-    {
-        int[] keys = [-32, -32 + offset];
-        PreparingGenerator generator = new PreparingGenerator();
-        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BitSet }, generator);
-        FastDataProgram lookup = generator.Lookup.Lookup;
-        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
-
-        Assert.Equal(arrayCount, lookup.Program.Data.Count(static data => data.Name == "bitset"));
-        Assert.Equal(new IrI32Literal(0), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[0])));
-        Assert.Equal(new IrI32Literal(offset), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[1])));
-        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[1] - 1)));
-    }
-
-    [Theory]
-    [InlineData(2f)]
-    [InlineData(1.5f)]
-    public void SparsePerfectHashTableRejectsAbsentKeyMatchingEmptySlotFiller(float factor)
-    {
-        long[] keys = factor > 1.5f ? [-1, 1, 2] : [-1, 1, 2, 3];
-        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTablePerfect, EarlyExitConfig = new EarlyExitConfig { Disabled = true } };
-        config = config with { StructureSettings = config.StructureSettings with { HashTableCapacityFactor = factor } };
-        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
-        FastDataGenerator.Generate(keys, config, generator);
-        FastDataProgram lookup = generator.Lookup.Lookup;
-        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
-
-        HashSet<int> slots = new HashSet<int>();
-
-        foreach (long key in keys)
-        {
-            int slot = ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI64Literal(key))).Value;
-            Assert.True(slot >= 0);
-            Assert.True(slots.Add(slot));
-        }
-
-        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI64Literal(0)));
-    }
-
-    [Fact]
-    public void SparseRrrFindsKeysAcrossTheFullUnsignedUniverse()
-    {
-        ulong[] keys = [0, 14, 15, 1UL << 63, ulong.MaxValue];
-        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
-        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.RrrBitVector, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
-        FastDataProgram lookup = generator.Lookup.Lookup;
-        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
-        foreach (ulong key in keys)
-            Assert.Equal(new IrI32Literal(0), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
-
-        foreach (ulong key in new ulong[] { 1, 13, 16, (1UL << 63) - 1, ulong.MaxValue - 1 })
-            Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
-    }
-
-    [Fact]
-    public void BloomFilterFindsEveryStoredKey()
-    {
-        int[] keys = Enumerable.Range(-512, 1024).Select(static key => key * 1024).ToArray();
-        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
-        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BloomFilter, EarlyExitConfig = new EarlyExitConfig { Disabled = true }, AllowApproximation = true }, generator);
-        FastDataProgram lookup = generator.Lookup.Lookup;
-        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
-
-        foreach (int key in keys)
-            Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0);
-
-        int falsePositives = Enumerable.Range(-512, 1024).Count(key => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal((key * 1024) + 1))).Value >= 0);
-        Assert.InRange(falsePositives, 0, keys.Length / 10);
-    }
-
-    [Fact]
-    public void BloomFilterRejectsMatchingProbesOutsideTheComputedHashRange()
-    {
-        int[] keys = [1, 2];
-        EarlyExitConfig earlyExits = EarlyExitConfig.Default with { MinItemCount = 0 };
-        earlyExits = earlyExits.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>))
-                               .WithoutEarlyExit(typeof(ValueGreaterThanEarlyExit<>))
-                               .WithoutEarlyExit(typeof(ValueBitMaskEarlyExit))
-                               .WithoutEarlyExit(typeof(ValueLowByteBitmapEarlyExit));
-        PreparingGenerator generator = new PreparingGenerator();
-        NumericGenerationResult generated = FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.BloomFilter, AllowApproximation = true, EarlyExitConfig = earlyExits }, generator);
-        Assert.Equal(nameof(HashOutOfRangeEarlyExit), Assert.Single(generated.EarlyExits));
-        FastDataProgram lookup = generator.Lookup.Lookup;
-        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
-
-        bool Find(int key) => ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0;
-
-        Assert.All(keys, key => Assert.True(Find(key)));
-
-        // These three keys all pass the Bloom probes. Only 38 hashes inside the stored range.
-        Assert.True(Find(38));
-        Assert.False(Find(1155));
-        Assert.False(Find(2458));
-    }
-
-    [Theory]
-    [InlineData(GeneratorEncoding.Utf8Bytes, false)]
-    [InlineData(GeneratorEncoding.Utf16CodeUnits, false)]
-    [InlineData(GeneratorEncoding.Utf8Bytes, true)]
-    [InlineData(GeneratorEncoding.Utf16CodeUnits, true)]
-    public void BloomStringHashesSupportEncodingAndCaseFolding(GeneratorEncoding encoding, bool ignoreCase)
-    {
-        string[] keys = ignoreCase ? ["ALPHA", "Bravo", "Charlie"] : ["alpha", "café", "日本語", "😀"];
-        PreparingGenerator generator = new PreparingGenerator(encoding, IrBuiltins.Required);
-        FastDataGenerator.Generate(keys, new StringDataConfig { AllowApproximation = true, IgnoreCase = ignoreCase, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
-        FastDataProgram lookup = generator.Lookup.Lookup;
-        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
-        foreach (string key in keys)
-            Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrStringLiteral(ignoreCase ? key.ToLowerInvariant() : key))).Value >= 0);
-    }
-
-    [Fact]
-    public void RangesEnumerateEveryKeyInOrder()
-    {
-        int[] keys = [-7, -6, -5, 1, 8, 9, 30];
-        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
-        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.Range, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
-        FastDataProgram lookup = generator.Lookup.Lookup;
-        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
-
-        Assert.Equal(keys.Select(key => new IrI32Literal(key)), lookup.Contract.Enumeration!.EnumerateKeys(interpreter));
     }
 
     [Theory]
@@ -301,8 +187,8 @@ public class StructureLoweringTests
     {
         string[] keys = ["[42]", "<37>", "19:28"];
         StringDataConfig config = new StringDataConfig { StructureTypeOverride = StructureType.HashTable };
-        PreparingGenerator ordinal = new PreparingGenerator(GeneratorEncoding.Utf16CodeUnits, IrBuiltins.All);
-        PreparingGenerator ignoreCase = new PreparingGenerator(GeneratorEncoding.Utf16CodeUnits, IrBuiltins.All);
+        PreparingGenerator ordinal = new PreparingGenerator();
+        PreparingGenerator ignoreCase = new PreparingGenerator();
 
         FastDataGenerator.Generate(keys, config, ordinal);
         FastDataGenerator.Generate(keys, config with { IgnoreCase = true }, ignoreCase);
@@ -316,6 +202,122 @@ public class StructureLoweringTests
         Assert.All(keys, key => Assert.True(Find(key) >= 0));
         Assert.Equal(-1, Find("{42]"));
         Assert.Equal(-1, Find("[4Z]"));
+    }
+
+    [Theory]
+    [InlineData(StructureType.Range)]
+    [InlineData(StructureType.EliasFano)]
+    [InlineData(StructureType.RrrBitVector)]
+    [InlineData(StructureType.BitSet)]
+    public void MembershipStructuresFindTheirKeys(StructureType structure)
+    {
+        int[] keys = [-7, -6, -5, 1, 8, 9, 30];
+        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        foreach (int key in keys)
+            Assert.True(((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key))).Value >= 0);
+
+        foreach (int key in new[] { -8, -4, 0, 7, 10, 31 })
+            Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(key)));
+    }
+
+    [Theory]
+    [InlineData(StructureType.Array)]
+    [InlineData(StructureType.BinarySearch)]
+    [InlineData(StructureType.BinarySearchInterpolation)]
+    [InlineData(StructureType.BitSet)]
+    [InlineData(StructureType.Conditional)]
+    [InlineData(StructureType.HashTable)]
+    [InlineData(StructureType.HashTableCompact)]
+    [InlineData(StructureType.HashTablePerfect)]
+    [InlineData(StructureType.Hyble)]
+    [InlineData(StructureType.ConstMap)]
+    [InlineData(StructureType.Pgm)]
+    [InlineData(StructureType.SingleValue)]
+    public void NumericStructuresPreserveValuesAndEnumeration(StructureType structure)
+    {
+        int[] keys = structure switch
+        {
+            StructureType.SingleValue => [2],
+            StructureType.Array or StructureType.BinarySearch => [8, 1, 26, 2, 98, 17, 91, 16, 3, 18, 32, 11, 60, 52, 72],
+            _ => [1, 2, 3, 8]
+        };
+
+        string[] values = keys.Select(key => $"value{key}").ToArray();
+        PreparingGenerator generator = new PreparingGenerator();
+        FastDataGenerator.GenerateKeyed(keys, values, new NumericDataConfig { StructureTypeOverride = structure, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        for (int i = 0; i < keys.Length; i++)
+        {
+            int slot = ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(keys[i]))).Value;
+            Assert.True(slot >= 0);
+            Assert.Equal(new IrStringLiteral(values[i]), StoredValue(lookup, slot));
+        }
+
+        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(0)));
+        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI32Literal(4)));
+
+        LookupEnumeration enumeration = lookup.Contract.Enumeration!;
+        IrLiteral[] actualKeys = enumeration.EnumerateKeys(interpreter).ToArray();
+        Assert.Equal(keys.Order(), actualKeys.Cast<IrI32Literal>().Select(key => key.Value).Order());
+        Assert.Equal(actualKeys.Cast<IrI32Literal>().Select(key => new IrStringLiteral($"value{key.Value}")), enumeration.EnumerateValues(interpreter));
+    }
+
+    [Fact]
+    public void RangesEnumerateEveryKeyInOrder()
+    {
+        int[] keys = [-7, -6, -5, 1, 8, 9, 30];
+        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.Range, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        Assert.Equal(keys.Select(key => new IrI32Literal(key)), lookup.Contract.Enumeration!.EnumerateKeys(interpreter));
+    }
+
+    [Theory]
+    [InlineData(2f)]
+    [InlineData(1.5f)]
+    public void SparsePerfectHashTableRejectsAbsentKeyMatchingEmptySlotFiller(float factor)
+    {
+        long[] keys = factor > 1.5f ? [-1, 1, 2] : [-1, 1, 2, 3];
+        NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTablePerfect, EarlyExitConfig = new EarlyExitConfig { Disabled = true } };
+        config = config with { StructureSettings = config.StructureSettings with { HashTableCapacityFactor = factor } };
+        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, config, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+
+        HashSet<int> slots = new HashSet<int>();
+
+        foreach (long key in keys)
+        {
+            int slot = ((IrI32Literal)interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI64Literal(key))).Value;
+            Assert.True(slot >= 0);
+            Assert.True(slots.Add(slot));
+        }
+
+        Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrI64Literal(0)));
+    }
+
+    [Fact]
+    public void SparseRrrFindsKeysAcrossTheFullUnsignedUniverse()
+    {
+        ulong[] keys = [0, 14, 15, 1UL << 63, ulong.MaxValue];
+        PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
+        FastDataGenerator.Generate(keys, new NumericDataConfig { StructureTypeOverride = StructureType.RrrBitVector, EarlyExitConfig = new EarlyExitConfig { Disabled = true } }, generator);
+        FastDataProgram lookup = generator.Lookup.Lookup;
+        IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));
+        foreach (ulong key in keys)
+            Assert.Equal(new IrI32Literal(0), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
+
+        foreach (ulong key in new ulong[] { 1, 13, 16, (1UL << 63) - 1, ulong.MaxValue - 1 })
+            Assert.Equal(new IrI32Literal(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, new IrU64Literal(key)));
     }
 
     private static IrLiteral StoredValue(FastDataProgram lookup, int slot)

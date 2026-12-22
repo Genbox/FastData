@@ -13,6 +13,25 @@ namespace Genbox.FastData.Tests;
 public class PositionLengthAnalyzerTests
 {
     [Fact]
+    public void GetBestHash_IncludeDefaultOnly_UsesDefaultStringHash()
+    {
+        string[] data = ["ab", "cd", "ef"];
+        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
+        StringAnalyzerConfig config = new StringAnalyzerConfig
+        {
+            BenchmarkIterations = 0,
+            PositionLengthAnalyzerConfig = null,
+            BruteForceAnalyzerConfig = null,
+            GeneticAnalyzerConfig = null,
+            GPerfAnalyzerConfig = null
+        };
+
+        Candidate candidate = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, token: TestContext.Current.CancellationToken);
+
+        Assert.IsType<DefaultStringHash>(candidate.StringHash);
+    }
+
+    [Fact]
     public void GetCandidates_DefaultConfig_ReturnsAllPermutations()
     {
         PositionLengthStringHash[] hashes = GetHashes(new PositionLengthAnalyzerConfig(), ["ax", "bzz", "cyyy"]);
@@ -28,14 +47,12 @@ public class PositionLengthAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_IncludeLengthFalse_OmitsLengthPermutations()
+    public void GetCandidates_FirstCharNotUseful_ReturnsLastCharHashOnly()
     {
-        PositionLengthStringHash[] hashes = GetHashes(new PositionLengthAnalyzerConfig { IncludeLength = false }, ["ax", "bzz", "cyyy"]);
+        PositionLengthStringHash[] hashes = GetHashes(new PositionLengthAnalyzerConfig(), ["aa", "ab", "ac"]);
 
-        Assert.Collection(hashes,
-            hash => AssertHash(hash, [0], false),
-            hash => AssertHash(hash, [-1], false),
-            hash => AssertHash(hash, [0, -1], false));
+        PositionLengthStringHash hash = Assert.Single(hashes);
+        AssertHash(hash, [-1], false);
     }
 
     [Fact]
@@ -59,12 +76,14 @@ public class PositionLengthAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_OneUnitKeys_SkipsRedundantLastCharPermutations()
+    public void GetCandidates_IncludeLengthFalse_OmitsLengthPermutations()
     {
-        PositionLengthStringHash[] hashes = GetHashes(new PositionLengthAnalyzerConfig(), ["a", "b", "c"]);
+        PositionLengthStringHash[] hashes = GetHashes(new PositionLengthAnalyzerConfig { IncludeLength = false }, ["ax", "bzz", "cyyy"]);
 
-        PositionLengthStringHash hash = Assert.Single(hashes);
-        AssertHash(hash, [0], false);
+        Assert.Collection(hashes,
+            hash => AssertHash(hash, [0], false),
+            hash => AssertHash(hash, [-1], false),
+            hash => AssertHash(hash, [0, -1], false));
     }
 
     [Fact]
@@ -77,36 +96,17 @@ public class PositionLengthAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_FirstCharNotUseful_ReturnsLastCharHashOnly()
+    public void GetCandidates_OneUnitKeys_SkipsRedundantLastCharPermutations()
     {
-        PositionLengthStringHash[] hashes = GetHashes(new PositionLengthAnalyzerConfig(), ["aa", "ab", "ac"]);
+        PositionLengthStringHash[] hashes = GetHashes(new PositionLengthAnalyzerConfig(), ["a", "b", "c"]);
 
         PositionLengthStringHash hash = Assert.Single(hashes);
-        AssertHash(hash, [-1], false);
-    }
-
-    [Fact]
-    public void GetBestHash_IncludeDefaultOnly_UsesDefaultStringHash()
-    {
-        string[] data = ["ab", "cd", "ef"];
-        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
-        StringAnalyzerConfig config = new StringAnalyzerConfig
-        {
-            BenchmarkIterations = 0,
-            PositionLengthAnalyzerConfig = null,
-            BruteForceAnalyzerConfig = null,
-            GeneticAnalyzerConfig = null,
-            GPerfAnalyzerConfig = null
-        };
-
-        Candidate candidate = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, token: TestContext.Current.CancellationToken);
-
-        Assert.IsType<DefaultStringHash>(candidate.StringHash);
+        AssertHash(hash, [0], false);
     }
 
     private static PositionLengthStringHash[] GetHashes(PositionLengthAnalyzerConfig config, string[] data)
     {
-        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
+        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
         Simulator sim = new Simulator(data, GeneratorEncoding.AsciiBytes);
         PositionLengthAnalyzer analyzer = new PositionLengthAnalyzer(props, config, sim);
 

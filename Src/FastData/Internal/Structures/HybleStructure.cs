@@ -83,6 +83,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         for (uint attempt = 0; attempt < MaxSeedAttempts; attempt++)
         {
             token.ThrowIfCancellationRequested();
+
             // seed is always odd (InitialSeed is odd, SeedMult is odd, odd*odd=odd always),
             // so it is always coprime to 2^64 — guaranteeing a bijective multiplier.
             for (int i = 0; i < keyCount; i++)
@@ -144,6 +145,7 @@ internal sealed class HybleStructure<TKey, TValue> : IStructure<TKey, TValue, Hy
         }
 
         token.ThrowIfCancellationRequested();
+
         // Step 3: Check for approx collisions within buckets
         if (HasApproxCollision(bucketStarts, bucketCounts, bucketKeyIndices, approxs, token))
         {

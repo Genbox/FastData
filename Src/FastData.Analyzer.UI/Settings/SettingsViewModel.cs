@@ -1,10 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Analyzer.UI.Presentation;
 using Genbox.FastData.Analyzer.UI.Presentation.Validation;
+using Genbox.FastData.Library.Analysis.Segments;
 
 namespace Genbox.FastData.Analyzer.UI.Settings;
 

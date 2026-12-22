@@ -9,9 +9,16 @@ namespace Genbox.FastData.Generator.CSharp;
 /// <summary>Formats C# text types, literals, comparisons, and runtime operations.</summary>
 public sealed class CSharpText
 {
+    private static readonly IrBuiltinOperation[] _readOperations =
+    [
+        IrBuiltinOperation.ReadU8,
+        IrBuiltinOperation.ReadU16LittleEndian,
+        IrBuiltinOperation.ReadU32LittleEndian,
+        IrBuiltinOperation.ReadU64LittleEndian
+    ];
+    private readonly string _callPrefix;
     private readonly GeneratorEncoding _encoding;
     private readonly Func<string, string> _helperName;
-    private readonly string _callPrefix;
 
     /// <summary>Creates text formatting for the selected encoding.</summary>
     public CSharpText(GeneratorEncoding encoding) : this(encoding, static name => name, "") {}
@@ -25,28 +32,11 @@ public sealed class CSharpText
         Type = IsUtf16 ? "string" : "byte[]";
     }
 
-    private static readonly IrBuiltinOperation[] _readOperations =
-    [
-        IrBuiltinOperation.ReadU8,
-        IrBuiltinOperation.ReadU16LittleEndian,
-        IrBuiltinOperation.ReadU32LittleEndian,
-        IrBuiltinOperation.ReadU64LittleEndian
-    ];
-
     /// <summary>Whether text uses UTF-16 code units.</summary>
     public bool IsUtf16 { get; }
 
     /// <summary>The C# text type.</summary>
     public string Type { get; }
-
-    private static (string Name, string ReadType, string ResultType) ReadHelper(IrBuiltinOperation operation) => operation switch
-    {
-        IrBuiltinOperation.ReadU8 => ("ReadU8", "byte", "uint"),
-        IrBuiltinOperation.ReadU16LittleEndian => ("ReadU16", "ushort", "uint"),
-        IrBuiltinOperation.ReadU32LittleEndian => ("ReadU32", "uint", "uint"),
-        IrBuiltinOperation.ReadU64LittleEndian => ("ReadU64", "ulong", "ulong"),
-        _ => throw new NotSupportedException($"Unsupported byte-read builtin '{operation}'.")
-    };
 
     private string HelperCall(string name) => _callPrefix + _helperName(name);
 
@@ -99,10 +89,12 @@ public sealed class CSharpText
         }
 
         if (required.HasFlag(IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase))
+        {
             yield return $"""
-                [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                internal static bool {_helperName("EqualsAtAsciiIgnoreCase")}({Type} text, int offset, {Type} fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
-                """;
+                          [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                          internal static bool {_helperName("EqualsAtAsciiIgnoreCase")}({Type} text, int offset, {Type} fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
+                          """;
+        }
 
         foreach (IrBuiltinOperation operation in _readOperations)
         {
@@ -124,4 +116,13 @@ public sealed class CSharpText
                 internal static {helper.ResultType} {_helperName(helper.Name)}({Type} text, int offset) => Unsafe.ReadUnaligned<{helper.ReadType}>(ref Unsafe.Add(ref {firstByte}, offset));
                 """;
     }
+
+    private static (string Name, string ReadType, string ResultType) ReadHelper(IrBuiltinOperation operation) => operation switch
+    {
+        IrBuiltinOperation.ReadU8 => ("ReadU8", "byte", "uint"),
+        IrBuiltinOperation.ReadU16LittleEndian => ("ReadU16", "ushort", "uint"),
+        IrBuiltinOperation.ReadU32LittleEndian => ("ReadU32", "uint", "uint"),
+        IrBuiltinOperation.ReadU64LittleEndian => ("ReadU64", "ulong", "ulong"),
+        _ => throw new NotSupportedException($"Unsupported byte-read builtin '{operation}'.")
+    };
 }

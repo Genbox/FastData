@@ -2,13 +2,13 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Presentation;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
 using Genbox.FastData.Analyzer.UI.Presentation.Tables;
 using Genbox.FastData.Enums;
+using Genbox.FastData.Library.Benchmarking;
 
 namespace Genbox.FastData.Analyzer.UI.Features.Recommendations;
 
@@ -137,8 +137,10 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         {
             if (!HasBenchmarkProgress)
                 return $"Benchmarking {BenchmarkCurrentName}";
+
             if (BenchmarkCompleted >= BenchmarkTotal)
                 return $"{BenchmarkCountText} measured";
+
             return $"Benchmarking {BenchmarkCurrentName} · {BenchmarkCountText} measured";
         }
     }
@@ -210,8 +212,10 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
             {
                 if (!_planningOperations.IsCurrent(operation))
                     return;
+
                 if (candidate != null)
                     _rows.Add(CreateRecommendation(candidate));
+
                 PlanningTotal = total;
                 PlanningCompleted = completed;
                 PublishRows();
@@ -254,10 +258,15 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         _rows.Sort(static (left, right) =>
         {
             int result = left.Tier.CompareTo(right.Tier);
-            if (result == 0) result = (right.Plan.MemoryUsage?.IsComplete() == true).CompareTo(left.Plan.MemoryUsage?.IsComplete() == true);
-            if (result == 0) result = left.GeneratedBytes.CompareTo(right.GeneratedBytes);
+            if (result == 0)
+                result = (right.Plan.MemoryUsage?.IsComplete() == true).CompareTo(left.Plan.MemoryUsage?.IsComplete() == true);
+
+            if (result == 0)
+                result = left.GeneratedBytes.CompareTo(right.GeneratedBytes);
+
             return result != 0 ? result : left.StructureType.CompareTo(right.StructureType);
         });
+
         Recommendations = _rows.Where(static row => row.IsSupported).ToArray();
         UnavailableRecommendations = _rows.Where(static row => !row.IsSupported).ToArray();
         OnPropertyChanged(nameof(Recommendations));
@@ -302,8 +311,6 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
     private Task RunBenchmarkAsync(RecommendationRowViewModel? recommendation, CancellationToken token) => recommendation == null ? Task.CompletedTask : BenchmarkRecommendationAsync(recommendation, token);
 
     private bool CanRunBenchmark(RecommendationRowViewModel? recommendation) => recommendation is { IsSupported: true } && !IsBenchmarking;
-
-    private static bool CanViewGeneratedCode(RecommendationRowViewModel? recommendation) => recommendation is { IsSupported: true };
 
     [RelayCommand(CanExecute = nameof(CanViewGeneratedCode))]
     [SuppressMessage("Correctness", "IDISP001:Dispose created", Justification = "The window owns the view model once it is shown, and disposes it when it closes.")]
@@ -368,13 +375,12 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         UpdateTradeoffChart(_tradeoffRows);
     }
 
-    private RecommendationRowViewModel CreateRecommendation(PlannedRecommendation recommendation) =>
-        new RecommendationRowViewModel(recommendation.Plan, recommendation.StructureType, recommendation.Tier, recommendation.Reason, recommendation.IsDefault, recommendation.FitReason)
-        {
-            RunBenchmarkCommand = RunBenchmarkCommand,
-            ViewGeneratedCodeCommand = ViewGeneratedCodeCommand,
-            AvailabilityChanged = OnAvailabilityChanged
-        };
+    private RecommendationRowViewModel CreateRecommendation(PlannedRecommendation recommendation) => new RecommendationRowViewModel(recommendation.Plan, recommendation.StructureType, recommendation.Tier, recommendation.Reason, recommendation.IsDefault, recommendation.FitReason)
+    {
+        RunBenchmarkCommand = RunBenchmarkCommand,
+        ViewGeneratedCodeCommand = ViewGeneratedCodeCommand,
+        AvailabilityChanged = OnAvailabilityChanged
+    };
 
     private void OnAvailabilityChanged()
     {
@@ -406,6 +412,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
                 operation.Token.ThrowIfCancellationRequested();
                 if (!recommendation.IsSupported)
                     continue;
+
                 BenchmarkCurrentName = recommendation.StructureName;
                 await BenchmarkRowAsync(recommendation, dataset, workload, settings, operation);
                 BenchmarkCompleted++;
@@ -458,6 +465,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         BenchmarkPlanResult plan = measurement.Result?.Plan ?? recommendation.Plan;
         if (plan.IsApplicable && !timedOut)
             _benchmarkCache[new BenchmarkCacheKey(recommendation.RequestedStructure, workload.Kind, settings.SampleCount)] = measurement;
+
         ApplyGeneration(recommendation, plan, measurement);
     }
 
@@ -496,6 +504,7 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         (string Name, double Bytes, double Nanoseconds, bool IsPareto)[] points = comparable
                                                                                   .Select(static recommendation => (recommendation.StructureName, (double)recommendation.GeneratedBytes, recommendation.CorrectedNanosecondsPerQuery!.Value, recommendation.IsParetoOptimal))
                                                                                   .ToArray();
+
         TradeoffChart.Update(AnalyzerChartFactory.CreateTradeoff(points, UseTradeoffLogScale, _palette));
     }
 
@@ -507,6 +516,8 @@ internal sealed partial class RecommendationsTabViewModel : ObservableObject, ID
         UpdateTradeoffChart([]);
         PlanningMessage = message;
     }
+
+    private static bool CanViewGeneratedCode(RecommendationRowViewModel? recommendation) => recommendation is { IsSupported: true };
 
     [StructLayout(LayoutKind.Auto)]
     private readonly record struct BenchmarkCacheKey(StructureType Structure, BenchmarkWorkloadKind Workload, int SampleCount);

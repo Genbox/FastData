@@ -35,6 +35,9 @@ internal static class IrPrimitiveTypes
 
     public static bool TryGetPackedArrayFactory(IrType type, [NotNullWhen(true)]out Func<Array, IrLiteral>? factory) => _packedArrays.TryGetValue(type, out factory);
 
+    /// <summary>Whether <typeparamref name="T" /> is the packed payload of an element type: its default CLR mapping, or byte for ASCII characters.</summary>
+    public static bool IsPayloadOf<T>(IrType elementType) => (_types.TryGetValue(typeof(T), out IrType? type) && type == elementType) || (typeof(T) == typeof(byte) && elementType == IrType.Char(IrCharacterKind.Ascii));
+
     private static void AddValueType<T>(IrType type) where T : struct
     {
         AddScalar<T>(type);
@@ -48,9 +51,6 @@ internal static class IrPrimitiveTypes
 
         throw new ArgumentException($"Packed values require a '{typeof(T[])}' array.", nameof(x));
     });
-
-    /// <summary>Whether <typeparamref name="T" /> is the packed payload of an element type: its default CLR mapping, or byte for ASCII characters.</summary>
-    public static bool IsPayloadOf<T>(IrType elementType) => (_types.TryGetValue(typeof(T), out IrType? type) && type == elementType) || (typeof(T) == typeof(byte) && elementType == IrType.Char(IrCharacterKind.Ascii));
 
     private static void AddScalar<T>(IrType type)
     {

@@ -50,14 +50,6 @@ public static class IrBuiltins
     /// <summary>The stable external linkage symbol.</summary>
     public static string GetSymbol(IrBuiltinOperation operation) => GetDefinition(operation).Symbol;
 
-    private static (string Symbol, IrFunctionSignature? Signature) GetDefinition(IrBuiltinOperation operation)
-    {
-        if (_definitions.TryGetValue(operation, out (string Symbol, IrFunctionSignature? Signature) definition))
-            return definition;
-
-        throw new ArgumentOutOfRangeException(nameof(operation), operation, "Expected exactly one builtin operation.");
-    }
-
     /// <summary>Recognizes exact catalog symbols.</summary>
     public static bool TryGetOperation(string symbol, out IrBuiltinOperation operation) => _operations.TryGetValue(symbol, out operation);
 
@@ -84,6 +76,14 @@ public static class IrBuiltins
             if (TryGetOperation(function.Symbol, out IrBuiltinOperation operation))
                 CheckSignature(function.Signature, operation, program.TextEncoding, root.Named("Callables", function.Symbol, i));
         }
+    }
+
+    private static (string Symbol, IrFunctionSignature? Signature) GetDefinition(IrBuiltinOperation operation)
+    {
+        if (_definitions.TryGetValue(operation, out (string Symbol, IrFunctionSignature? Signature) definition))
+            return definition;
+
+        throw new ArgumentOutOfRangeException(nameof(operation), operation, "Expected exactly one builtin operation.");
     }
 
     private static void CheckSignature(IrFunctionSignature declared, IrBuiltinOperation operation, IrTextEncoding encoding, IrDiagnosticPath path)

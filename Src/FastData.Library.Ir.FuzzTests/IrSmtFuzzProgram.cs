@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
@@ -17,8 +14,6 @@ using static IrFactory;
 internal static class IrSmtFuzzProgram
 {
     internal const int Bound = 3;
-
-    internal readonly record struct Result(ulong Value, int Trap, bool Returned);
 
     internal static IrFunction Generate(Random random, int index, bool wide)
     {
@@ -67,6 +62,7 @@ internal static class IrSmtFuzzProgram
                 10 => ShiftRight(a, Convert(IrType.I32, b)),
                 _ => Convert(IrType.U32, Add(Convert(IrType.I8, a), new IrI8Literal((sbyte)random.Next(-4, 5))))
             };
+
             shared.Add(result);
             return result;
         }
@@ -94,6 +90,7 @@ internal static class IrSmtFuzzProgram
         {
             Assign(v, wide ? Read(x) : And(Convert(IrType.U32, Read(x)), U32(3))), Assign(w, U32((uint)random.Next(8))), Assign(powerValue, U32(0))
         };
+
         if (index % 4 == 0)
         {
             for (int power = 0; power < 6; power++)
@@ -101,11 +98,13 @@ internal static class IrSmtFuzzProgram
 
             statements.Add(Assign(powerValue, Read(v)));
         }
+
         statements.AddRange(Updates().Statements);
         if (index % 3 == 1)
             statements.Add(Assign(x, Convert(x.Type, Word(1))));
         else if (index % 3 == 2)
             statements.Add(Assign(new IrVariableId(2, IrType.Bool), Condition(1)));
+
         if (index % 4 >= 2)
         {
             IrBlock body = Block(Assign(i, Add(Read(i), U32(1))),
@@ -117,54 +116,28 @@ internal static class IrSmtFuzzProgram
                     Assign(v, Word(1))),
                 Assign(w, Word(1)),
                 If(Condition(1), new IrBreakStatement()));
+
             statements.Add(Assign(i, U32(0)));
             statements.Add(new IrLoopStatement(AndAlso(Less(Read(i), U32(2)), Condition(1)), body));
         }
+
         statements.Add(If(Read(new IrVariableId(3, IrType.Bool)), Return(Add(Word(1), Read(powerValue)))));
         statements.Add(Return(Add(Word(1), Read(powerValue))));
         return new IrFunction("Enumerated", IrType.U32,
-            [new IrVariable("x", x.Type), new IrVariable("a", IrType.Bool), new IrVariable("b", IrType.Bool),
-                new IrVariable("c", IrType.Bool), new IrVariable("d", IrType.Bool)],
+            [
+                new IrVariable("x", x.Type), new IrVariable("a", IrType.Bool), new IrVariable("b", IrType.Bool),
+                new IrVariable("c", IrType.Bool), new IrVariable("d", IrType.Bool)
+            ],
             [new IrVariable("v", IrType.U32), new IrVariable("w", IrType.U32), new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32), new IrVariable("power", IrType.U32)],
             new IrBlock(statements.ToArray()));
-    }
-
-    private static IrFunction Required(bool nonlinearLoop)
-    {
-        IrVariableId x = new IrVariableId(0, IrType.U8);
-        IrVariableId v = new IrVariableId(5, IrType.U32);
-        IrVariableId w = new IrVariableId(6, IrType.U32);
-        IrVariableId i = new IrVariableId(7, IrType.U32);
-        IrExpression word = Convert(IrType.U32, Read(x));
-        List<IrStatement> body = new List<IrStatement>();
-        if (nonlinearLoop)
-        {
-            IrVariableId basis = new IrVariableId(9, IrType.U32);
-            body.Add(Assign(basis, word));
-            IrExpression power = Read(basis);
-            for (int n = 0; n < 6; n++)
-                power = Multiply(power, power);
-
-            body.AddRange(Block(Assign(v, U32(0)), Assign(w, U32(0)), Assign(i, U32(0)),
-                While(Less(Read(i), U32(2)), Assign(i, Add(Read(i), U32(1))), Assign(v, power),
-                    If(Greater(Divide(Read(v), Or(And(word, U32(3)), U32(1))), Read(v)), Return(Xor(Read(v), U32(1)))),
-                    Assign(w, Divide(Add(Read(v), U32(1)), And(word, U32(3)))),
-                    If(Read(new IrVariableId(1, IrType.Bool)), new IrContinueStatement()),
-                    If(Read(new IrVariableId(2, IrType.Bool)), new IrBreakStatement()))).Statements);
-            word = Add(Read(v), Read(w));
-        }
-        body.Add(Return(word));
-        return new IrFunction(nonlinearLoop ? "RequiredNonlinearLoop" : "RequiredBooleanWitness", IrType.U32,
-            [new IrVariable("x", IrType.U8), new IrVariable("a", IrType.Bool), new IrVariable("b", IrType.Bool),
-                new IrVariable("c", IrType.Bool), new IrVariable("d", IrType.Bool)],
-            [new IrVariable("v", IrType.U32), new IrVariable("w", IrType.U32), new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32), new IrVariable("power", IrType.U32)],
-            new IrBlock(body.ToArray()));
     }
 
     internal static IrFunction PruneRangeBranch(IrFunction function)
     {
         IrStatement[] statements = function.Body.Statements.Select(statement => statement is IrLoopStatement loop
-            ? new IrLoopStatement(loop.Condition, new IrBlock(loop.Body.Statements.Where((_, index) => index != 2).ToArray())) : statement).ToArray();
+            ? new IrLoopStatement(loop.Condition, new IrBlock(loop.Body.Statements.Where((_, index) => index != 2).ToArray()))
+            : statement).ToArray();
+
         return new IrFunction(function.Name, function.ReturnType, function.Parameters, function.Locals, new IrBlock(statements));
     }
 
@@ -172,17 +145,17 @@ internal static class IrSmtFuzzProgram
     {
         static IrBlock Change(IrBlock block) => new IrBlock(block.Statements.Select(statement => statement switch
         {
-            IrReturnStatement returned => (IrStatement)IfElse(Read(new IrVariableId(4, IrType.Bool)),
+            IrReturnStatement returned => IfElse(Read(new IrVariableId(4, IrType.Bool)),
                 Block(Return(Xor(returned.Value, U32(1)))), Block(Return(returned.Value))),
             IrIfStatement branch => new IrIfStatement(branch.Condition, Change(branch.IfTrue), branch.IfFalse == null ? null : Change(branch.IfFalse)),
             IrLoopStatement loop => new IrLoopStatement(loop.Condition, Change(loop.Body)),
             _ => statement
         }).ToArray());
+
         return new IrFunction(function.Name, function.ReturnType, function.Parameters, function.Locals, Change(function.Body));
     }
 
-    internal static IrLiteral[] Arguments(int row, bool wide) =>
-        [wide ? U32((uint)row & 255) : new IrU8Literal((byte)(row & 255)), Bool((row & 256) != 0), Bool((row & 512) != 0), Bool((row & 1024) != 0), Bool((row & 2048) != 0)];
+    internal static IrLiteral[] Arguments(int row, bool wide) => [wide ? U32((uint)row & 255) : new IrU8Literal((byte)(row & 255)), Bool((row & 256) != 0), Bool((row & 512) != 0), Bool((row & 1024) != 0), Bool((row & 2048) != 0)];
 
     internal static Result Evaluate(IrFunction function, int row)
     {
@@ -192,6 +165,7 @@ internal static class IrSmtFuzzProgram
             variables[flag + 1] = (row & (256 << flag)) == 0 ? 0UL : 1UL;
 
         ulong value = 0;
+
         try
         {
             Flow flow = Block(function.Body);
@@ -210,12 +184,18 @@ internal static class IrSmtFuzzProgram
         {
             switch (expression)
             {
-                case IrVariableExpression read: return variables[read.VariableId.Value];
-                case IrBoolLiteral boolean: return boolean.Value ? 1UL : 0UL;
-                case IrU8Literal number: return number.Value;
-                case IrU32Literal number: return number.Value;
-                case IrI8Literal number: return unchecked((byte)number.Value);
-                case IrI32Literal number: return unchecked((uint)number.Value);
+                case IrVariableExpression read:
+                    return variables[read.VariableId.Value];
+                case IrBoolLiteral boolean:
+                    return boolean.Value ? 1UL : 0UL;
+                case IrU8Literal number:
+                    return number.Value;
+                case IrU32Literal number:
+                    return number.Value;
+                case IrI8Literal number:
+                    return unchecked((byte)number.Value);
+                case IrI32Literal number:
+                    return unchecked((uint)number.Value);
                 case IrConversionExpression conversion:
                 {
                     ulong bits = Expression(conversion.Operand);
@@ -237,14 +217,18 @@ internal static class IrSmtFuzzProgram
                     BigInteger x = Numeric(a, binary.Left.Type);
                     BigInteger y = Numeric(b, binary.Right.Type);
                     if (binary.Operation is BinaryOperation.Equal or BinaryOperation.NotEqual)
-                        return (binary.Operation == BinaryOperation.Equal) == (a == b) ? 1UL : 0UL;
+                        return binary.Operation == BinaryOperation.Equal == (a == b) ? 1UL : 0UL;
 
                     if (binary.Operation is BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual)
-                        return (binary.Operation switch
+                    {
+                        return binary.Operation switch
                         {
                             BinaryOperation.LessThan => x < y, BinaryOperation.LessThanOrEqual => x <= y,
                             BinaryOperation.GreaterThan => x > y, _ => x >= y
-                        }) ? 1UL : 0UL;
+                        }
+                            ? 1UL
+                            : 0UL;
+                    }
 
                     if (binary.Operation is BinaryOperation.Divide or BinaryOperation.Modulo && b == 0)
                         throw new DivideByZeroException();
@@ -266,13 +250,15 @@ internal static class IrSmtFuzzProgram
                         BinaryOperation.ShiftRight => a >> (int)y,
                         _ => throw new InvalidOperationException("Unknown enumerated operation.")
                     };
+
                     if (binary.Type.IsSignedIntegral && binary.Operation is BinaryOperation.Add or BinaryOperation.Subtract or BinaryOperation.Multiply
-                        && (result < -(BigInteger.One << (binary.Type.BitWidth - 1)) || result >= BigInteger.One << (binary.Type.BitWidth - 1)))
+                                                     && (result < -(BigInteger.One << (binary.Type.BitWidth - 1)) || result >= BigInteger.One << (binary.Type.BitWidth - 1)))
                         throw new IrExecutionException();
 
                     return Wrap(result, binary.Type);
                 }
-                default: throw new InvalidOperationException("Unknown enumerated expression.");
+                default:
+                    throw new InvalidOperationException("Unknown enumerated expression.");
             }
         }
 
@@ -311,21 +297,70 @@ internal static class IrSmtFuzzProgram
                             if (flow == Flow.Break)
                                 break;
                         }
+
                         break;
                     }
-                    case IrBreakStatement: return Flow.Break;
-                    case IrContinueStatement: return Flow.Continue;
-                    default: throw new InvalidOperationException("Unknown enumerated statement.");
+                    case IrBreakStatement:
+                        return Flow.Break;
+                    case IrContinueStatement:
+                        return Flow.Continue;
+                    default:
+                        throw new InvalidOperationException("Unknown enumerated statement.");
                 }
             }
+
             return Flow.Normal;
         }
     }
 
-    private static BigInteger Numeric(ulong bits, IrType type)
-        => type.IsSignedIntegral && (bits & (1UL << (type.BitWidth - 1))) != 0 ? new BigInteger(bits) - (BigInteger.One << type.BitWidth) : bits;
+    private static IrFunction Required(bool nonlinearLoop)
+    {
+        IrVariableId x = new IrVariableId(0, IrType.U8);
+        IrVariableId v = new IrVariableId(5, IrType.U32);
+        IrVariableId w = new IrVariableId(6, IrType.U32);
+        IrVariableId i = new IrVariableId(7, IrType.U32);
+        IrExpression word = Convert(IrType.U32, Read(x));
+        List<IrStatement> body = new List<IrStatement>();
+
+        if (nonlinearLoop)
+        {
+            IrVariableId basis = new IrVariableId(9, IrType.U32);
+            body.Add(Assign(basis, word));
+            IrExpression power = Read(basis);
+            for (int n = 0; n < 6; n++)
+                power = Multiply(power, power);
+
+            body.AddRange(Block(Assign(v, U32(0)), Assign(w, U32(0)), Assign(i, U32(0)),
+                While(Less(Read(i), U32(2)), Assign(i, Add(Read(i), U32(1))), Assign(v, power),
+                    If(Greater(Divide(Read(v), Or(And(word, U32(3)), U32(1))), Read(v)), Return(Xor(Read(v), U32(1)))),
+                    Assign(w, Divide(Add(Read(v), U32(1)), And(word, U32(3)))),
+                    If(Read(new IrVariableId(1, IrType.Bool)), new IrContinueStatement()),
+                    If(Read(new IrVariableId(2, IrType.Bool)), new IrBreakStatement()))).Statements);
+
+            word = Add(Read(v), Read(w));
+        }
+
+        body.Add(Return(word));
+        return new IrFunction(nonlinearLoop ? "RequiredNonlinearLoop" : "RequiredBooleanWitness", IrType.U32,
+            [
+                new IrVariable("x", IrType.U8), new IrVariable("a", IrType.Bool), new IrVariable("b", IrType.Bool),
+                new IrVariable("c", IrType.Bool), new IrVariable("d", IrType.Bool)
+            ],
+            [new IrVariable("v", IrType.U32), new IrVariable("w", IrType.U32), new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32), new IrVariable("power", IrType.U32)],
+            new IrBlock(body.ToArray()));
+    }
+
+    private static BigInteger Numeric(ulong bits, IrType type) => type.IsSignedIntegral && (bits & (1UL << (type.BitWidth - 1))) != 0 ? new BigInteger(bits) - (BigInteger.One << type.BitWidth) : bits;
 
     private static ulong Wrap(BigInteger value, IrType type) => (ulong)(value & ((BigInteger.One << type.BitWidth) - 1));
 
-    private enum Flow { Normal, Return, Break, Continue }
+    internal readonly record struct Result(ulong Value, int Trap, bool Returned);
+
+    private enum Flow
+    {
+        Normal,
+        Return,
+        Break,
+        Continue
+    }
 }

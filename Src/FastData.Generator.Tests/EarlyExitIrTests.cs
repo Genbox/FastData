@@ -69,6 +69,27 @@ public class EarlyExitIrTests
         Check(new ValueLowByteBitmapEarlyExit(2, 0, ulong.MaxValue, 0), -1, 1, optimize);
     }
 
+    [Fact]
+    public void EndRelativeUnitReadDefinesLengthBeforeUse()
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
+        EarlyExitPlan plan = new EarlyExitPlan([new UnitAtNotEqualEarlyExit('a', false, -1)], false);
+        List<IrStatement> body = new List<IrStatement>();
+        new EarlyExitLowerer(builder, plan, body).Lower();
+        AssertSingleLengthCallFirst(builder, body);
+        Assert.IsType<IrAssignmentStatement>(body[1]);
+    }
+
+    [Fact]
+    public void EndRelativeUnitReadReusesCachedLength()
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
+        EarlyExitPlan plan = new EarlyExitPlan([new LengthLessThanEarlyExit(1), new UnitAtNotEqualEarlyExit('a', false, -1)], false);
+        List<IrStatement> body = new List<IrStatement>();
+        new EarlyExitLowerer(builder, plan, body).Lower();
+        AssertSingleLengthCallFirst(builder, body);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -85,27 +106,6 @@ public class EarlyExitIrTests
         IrFunction find = Assert.Single(prepared.Functions, function => function.Name == name).Function;
         Assert.Equal(2, find.Locals.Count);
         Assert.Equal(optimize ? 2 : 3, find.Body.Statements.OfType<IrIfStatement>().Count());
-    }
-
-    [Fact]
-    public void EndRelativeUnitReadReusesCachedLength()
-    {
-        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
-        EarlyExitPlan plan = new EarlyExitPlan([new LengthLessThanEarlyExit(1), new UnitAtNotEqualEarlyExit('a', false, -1)], false);
-        List<IrStatement> body = new List<IrStatement>();
-        new EarlyExitLowerer(builder, plan, body).Lower();
-        AssertSingleLengthCallFirst(builder, body);
-    }
-
-    [Fact]
-    public void EndRelativeUnitReadDefinesLengthBeforeUse()
-    {
-        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
-        EarlyExitPlan plan = new EarlyExitPlan([new UnitAtNotEqualEarlyExit('a', false, -1)], false);
-        List<IrStatement> body = new List<IrStatement>();
-        new EarlyExitLowerer(builder, plan, body).Lower();
-        AssertSingleLengthCallFirst(builder, body);
-        Assert.IsType<IrAssignmentStatement>(body[1]);
     }
 
     [Theory]

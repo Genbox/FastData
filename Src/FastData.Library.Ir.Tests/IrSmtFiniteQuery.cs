@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using Microsoft.Z3;
 
@@ -14,19 +11,17 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
 
     private sealed class Query(Context context, IReadOnlySet<FuncDecl>? retainedOperations)
     {
-        private readonly Dictionary<Expr, Expr> _definitions = new Dictionary<Expr, Expr>();
-        private readonly Dictionary<Expr, Expr> _values = new Dictionary<Expr, Expr>();
-        private readonly Dictionary<(Expr, Expr), BoolExpr> _equalities = new Dictionary<(Expr, Expr), BoolExpr>();
-        private readonly Dictionary<Expr, Expr> _data = new Dictionary<Expr, Expr>();
-        private readonly HashSet<Expr> _ground = new HashSet<Expr>();
         private readonly HashSet<Expr> _active = new HashSet<Expr>();
-        private readonly HashSet<Expr> _seen = new HashSet<Expr>();
-        private readonly Dictionary<BigInteger, long> _literals = new Dictionary<BigInteger, long>();
         private readonly Dictionary<FuncDecl, List<Expr>> _applications = new Dictionary<FuncDecl, List<Expr>>();
+        private readonly Dictionary<Expr, Expr> _data = new Dictionary<Expr, Expr>();
+        private readonly Dictionary<Expr, Expr> _definitions = new Dictionary<Expr, Expr>();
+        private readonly Dictionary<(Expr, Expr), BoolExpr> _equalities = new Dictionary<(Expr, Expr), BoolExpr>();
+        private readonly HashSet<Expr> _ground = new HashSet<Expr>();
         private readonly HashSet<Expr> _integers = new HashSet<Expr>();
+        private readonly Dictionary<BigInteger, long> _literals = new Dictionary<BigInteger, long>();
+        private readonly HashSet<Expr> _seen = new HashSet<Expr>();
+        private readonly Dictionary<Expr, Expr> _values = new Dictionary<Expr, Expr>();
         private uint _integerWidth;
-
-        private static bool IsData(Sort sort) => sort is DatatypeSort && sort.Name.ToString() is "externalHistory" or "externalEvent";
 
         internal BoolExpr[] Encode(IReadOnlyList<BoolExpr> assertions)
         {
@@ -49,6 +44,7 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
             // arbitrary exception classes are never collapsed into one "other" code.
             long positive = 5;
             long negative = -1;
+
             foreach (BigInteger literal in _literals.Keys.ToArray())
             {
                 if (literal >= 0 && literal <= 4)
@@ -75,6 +71,7 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
             }
 
             List<BoolExpr> result = assertions.Select(assertion => (BoolExpr)Rewrite(assertion)).ToList();
+
             foreach (List<Expr> applications in _applications.Values)
             {
                 for (int left = 0; left < applications.Count; left++)
@@ -89,6 +86,7 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
                     }
                 }
             }
+
             return result.ToArray();
         }
 
@@ -136,6 +134,7 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
             if (expression.IsApp)
             {
                 Expr[] arguments = expression.Args;
+
                 if (arguments.Any(argument => argument is IntExpr) && !expression.IsEq && !expression.IsDistinct && !expression.IsITE)
                 {
                     bool order = expression.IsGE || expression.IsGT || expression.IsLE || expression.IsLT;
@@ -144,7 +143,7 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
                 }
 
                 if (arguments.Any(argument => IsData(argument.Sort)) && !IsData(expression.Sort)
-                    && expression.FuncDecl.DeclKind != Z3_decl_kind.Z3_OP_UNINTERPRETED && !expression.IsEq && !expression.IsDistinct)
+                                                                     && expression.FuncDecl.DeclKind != Z3_decl_kind.Z3_OP_UNINTERPRETED && !expression.IsEq && !expression.IsDistinct)
                     throw new NotSupportedException("Datatype selectors need the original verifier.");
 
                 foreach (Expr child in arguments)
@@ -229,6 +228,7 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
                 return existing;
 
             Expr result;
+
             if (expression is IntNum literal)
                 result = context.MkBV(unchecked((ulong)_literals[literal.BigInteger]), _integerWidth);
             else if (expression.IsNumeral || expression.IsConst)
@@ -239,11 +239,13 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
             {
                 Expr[] arguments = expression.Args;
                 List<BoolExpr> distinct = new List<BoolExpr>();
+
                 for (int left = 0; left < arguments.Length; left++)
                 {
                     for (int right = left + 1; right < arguments.Length; right++)
                         distinct.Add(context.MkNot(Equal(arguments[left], arguments[right])));
                 }
+
                 result = context.MkAnd(distinct.ToArray());
             }
             else if (expression.IsITE)
@@ -266,5 +268,7 @@ internal sealed class IrSmtFiniteQuery(Context context, IReadOnlySet<FuncDecl>? 
             _values.Add(expression, result);
             return result;
         }
+
+        private static bool IsData(Sort sort) => sort is DatatypeSort && sort.Name.ToString() is "externalHistory" or "externalEvent";
     }
 }

@@ -33,7 +33,7 @@ public class BruteForceEnumerationBenchmarks
     {
         // Equal keys prevent a perfect candidate from ending the exhaustive search early.
         _keys = Enumerable.Repeat("same", 32).ToArray();
-        _properties = KeyAnalyzer.GetStringProperties(_keys, false, GeneratorEncoding.Utf8Bytes, token: CancellationToken.None);
+        _properties = KeyAnalyzer.GetStringProperties(_keys, false, GeneratorEncoding.Utf8Bytes, CancellationToken.None);
         _simulator = new Simulator(_keys, GeneratorEncoding.Utf8Bytes);
         _config = new BruteForceAnalyzerConfig { MaxAttempts = MaxAttempts };
         _analyzer = Create();

@@ -21,6 +21,60 @@ public class SegmentMergerTests
     };
 
     [Fact]
+    public void Merge_AbsorbsIsolatedOutlierBetweenMergeableNeighbors()
+    {
+        IntSegmentReport<ulong>[] segments = AnalyzeLinearSegments(3, TestContext.Current.CancellationToken);
+        ModelFit outlierFit = CreateFit(ModelType.UniformRandom, 0.99d);
+
+        segments[1] = segments[1] with
+        {
+            Analysis = ReplaceModels(segments[1].Analysis, CreateModels(0.9d).WithCandidate(outlierFit))
+        };
+
+        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments, AnalysisTestConfig.DefaultMerge, TestContext.Current.CancellationToken);
+
+        IntMergedSegmentReport mergedSegment = Assert.Single(merged);
+        AnalysisAssertions.AssertMergedRegion(mergedSegment, ModelType.Linear, 0, 3);
+    }
+
+    [Fact]
+    public void Merge_AveragesRecognitionScorePerSegmentWithoutValueWeighting()
+    {
+        IntSegmentReport<ulong>[] segments =
+        [
+            CreateSegmentReport(0, recognitionScore: 0.7d, valueCount: 2, startIndex: 0),
+            CreateSegmentReport(1, recognitionScore: 0.9d, valueCount: 10, startIndex: 2)
+        ];
+
+        SegmentMergeConfig config = ZeroMergeWeights with { RecognitionScoreSimilarityWeight = 1.0d, MergeThreshold = 0.7d };
+
+        IntMergedSegmentReport mergedSegment = Assert.Single(SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken));
+
+        Assert.Equal(12, mergedSegment.ValueCount);
+        Assert.Equal(0.8d, mergedSegment.AverageRecognitionScore, 12);
+        Assert.Equal(0.7d, mergedSegment.MinimumRecognitionScore, 12);
+    }
+
+    [Theory]
+    [InlineData(1000UL, 0.5d, 2)] // A one-sided jump to the next segment's scale breaks continuity.
+    [InlineData(100UL, 1.0d, 1)] // A boundary gap between both scales continues a smooth multiplicative change.
+    public void Merge_BoundaryContinuityComparesTheBoundaryGapWithBothScales(ulong gapFromPreviousSegment, double threshold, int expectedRegionCount)
+    {
+        IntSegmentReport<ulong>[] segments =
+        [
+            CreateSegmentReport(0, meanGap: 10),
+            CreateSegmentReport(1, meanGap: 1000, gapFromPreviousSegment: gapFromPreviousSegment)
+        ];
+
+        SegmentMergeConfig config = ZeroMergeWeights with { BoundarySimilarityWeight = 1.0d, MergeThreshold = threshold };
+
+        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expectedRegionCount, merged.Count);
+        Assert.Equal(2, merged.Sum(static region => region.SegmentCount));
+    }
+
+    [Fact]
     public void Merge_DoesNotMergeWeakBoundaryAtHighThresholdAndIgnoresUniformWeightScaling()
     {
         ulong[] values = new ulong[DataGenerator.SegmentSize * 2];
@@ -57,37 +111,6 @@ public class SegmentMergerTests
     }
 
     [Theory]
-    [InlineData(1000UL, 0.5d, 2)] // A one-sided jump to the next segment's scale breaks continuity.
-    [InlineData(100UL, 1.0d, 1)] // A boundary gap between both scales continues a smooth multiplicative change.
-    public void Merge_BoundaryContinuityComparesTheBoundaryGapWithBothScales(ulong gapFromPreviousSegment, double threshold, int expectedRegionCount)
-    {
-        IntSegmentReport<ulong>[] segments =
-        [
-            CreateSegmentReport(0, meanGap: 10),
-            CreateSegmentReport(1, meanGap: 1000, gapFromPreviousSegment: gapFromPreviousSegment)
-        ];
-
-        SegmentMergeConfig config = ZeroMergeWeights with { BoundarySimilarityWeight = 1.0d, MergeThreshold = threshold };
-
-        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken);
-
-        Assert.Equal(expectedRegionCount, merged.Count);
-        Assert.Equal(2, merged.Sum(static region => region.SegmentCount));
-    }
-
-    [Fact]
-    public void Merge_ErrorOnlySimilarityDiscriminatesModelFits()
-    {
-        IntSegmentReport<ulong> first = CreateSegmentReport(0, score: 0.9d);
-        IntSegmentReport<ulong>[] similar = [first, CreateSegmentReport(1, score: 0.8d)];
-        IntSegmentReport<ulong>[] dissimilar = [first, CreateSegmentReport(1, score: 0.2d)];
-        SegmentMergeConfig config = ZeroMergeWeights with { FitSimilarityWeight = 1.0d };
-
-        Assert.Single(SegmentMerger.Merge(similar, config, TestContext.Current.CancellationToken));
-        Assert.Equal(2, SegmentMerger.Merge(dissimilar, config, TestContext.Current.CancellationToken).Count);
-    }
-
-    [Theory]
     [InlineData(1.0d, 0.0d, 0.0d)]
     [InlineData(0.0d, 1.0d, 0.0d)]
     [InlineData(0.0d, 0.0d, 1.0d)]
@@ -114,40 +137,35 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_UsesSingleLinkSimilarityAcrossMergedSegment()
+    public void Merge_ErrorOnlySimilarityDiscriminatesModelFits()
     {
-        IntSegmentReport<ulong>[] segments =
-        [
-            CreateSegmentReport(0, meanGap: 1),
-            CreateSegmentReport(1, meanGap: 2),
-            CreateSegmentReport(2, meanGap: 4)
-        ];
+        IntSegmentReport<ulong> first = CreateSegmentReport(0, score: 0.9d);
+        IntSegmentReport<ulong>[] similar = [first, CreateSegmentReport(1, score: 0.8d)];
+        IntSegmentReport<ulong>[] dissimilar = [first, CreateSegmentReport(1, score: 0.2d)];
+        SegmentMergeConfig config = ZeroMergeWeights with { FitSimilarityWeight = 1.0d };
 
-        SegmentMergeConfig config = ZeroMergeWeights with { GapSimilarityWeight = 1.0d, MergeThreshold = 0.5d };
-
-        IntMergedSegmentReport mergedSegment = Assert.Single(SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken));
-        IntSegmentReport<ulong> adjacentEndpoint = CreateSegmentReport(1, meanGap: 4);
-        IReadOnlyList<IntMergedSegmentReport> endpoints = SegmentMerger.Merge([segments[0], adjacentEndpoint], config, TestContext.Current.CancellationToken);
-
-        Assert.Equal(3, mergedSegment.SegmentCount);
-        Assert.Equal(2, endpoints.Count);
+        Assert.Single(SegmentMerger.Merge(similar, config, TestContext.Current.CancellationToken));
+        Assert.Equal(2, SegmentMerger.Merge(dissimilar, config, TestContext.Current.CancellationToken).Count);
     }
 
     [Fact]
-    public void Merge_AbsorbsIsolatedOutlierBetweenMergeableNeighbors()
+    public void Merge_GreedilyAbsorbsOverlappingIsolatedOutliers()
     {
-        IntSegmentReport<ulong>[] segments = AnalyzeLinearSegments(3, TestContext.Current.CancellationToken);
-        ModelFit outlierFit = CreateFit(ModelType.UniformRandom, 0.99d);
+        IntSegmentReport<ulong>[] segments =
+        [
+            CreateSegmentReport(0),
+            CreateSegmentReport(1, ModelType.UniformRandom),
+            CreateSegmentReport(2),
+            CreateSegmentReport(3, ModelType.UniformRandom),
+            CreateSegmentReport(4)
+        ];
 
-        segments[1] = segments[1] with
-        {
-            Analysis = ReplaceModels(segments[1].Analysis, CreateModels(0.9d).WithCandidate(outlierFit))
-        };
+        SegmentMergeConfig config = ZeroMergeWeights with { RecognitionScoreSimilarityWeight = 1.0d, MergeThreshold = 0.0d };
 
-        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments, AnalysisTestConfig.DefaultMerge, TestContext.Current.CancellationToken);
+        IntMergedSegmentReport mergedSegment = Assert.Single(SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken));
 
-        IntMergedSegmentReport mergedSegment = Assert.Single(merged);
-        AnalysisAssertions.AssertMergedRegion(mergedSegment, ModelType.Linear, 0, 3);
+        Assert.Equal(ModelType.Linear, mergedSegment.ModelType);
+        Assert.Equal(5, mergedSegment.SegmentCount);
     }
 
     [Fact]
@@ -172,23 +190,28 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_GreedilyAbsorbsOverlappingIsolatedOutliers()
+    public void Merge_UnrecognizedRegionsHaveNoRecognitionScore()
     {
-        IntSegmentReport<ulong>[] segments =
-        [
-            CreateSegmentReport(0),
-            CreateSegmentReport(1, ModelType.UniformRandom),
-            CreateSegmentReport(2),
-            CreateSegmentReport(3, ModelType.UniformRandom),
-            CreateSegmentReport(4)
-        ];
+        IntSegmentReport<ulong>[] segments = AnalyzeLinearSegments(3, TestContext.Current.CancellationToken);
+        double[] strongestRecognitionScores = [0.4d, 0.8d, 0.3d];
 
-        SegmentMergeConfig config = ZeroMergeWeights with { RecognitionScoreSimilarityWeight = 1.0d, MergeThreshold = 0.0d };
+        for (int i = 0; i < segments.Length; i++)
+        {
+            ModelFitSet models = CreateModels(strongestRecognitionScores[i]);
+            segments[i] = segments[i] with
+            {
+                Analysis = ReplaceModels(segments[i].Analysis, models)
+            };
+        }
 
-        IntMergedSegmentReport mergedSegment = Assert.Single(SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken));
+        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments,
+            AnalysisTestConfig.ZeroMergeThreshold,
+            TestContext.Current.CancellationToken);
 
-        Assert.Equal(ModelType.Linear, mergedSegment.ModelType);
-        Assert.Equal(5, mergedSegment.SegmentCount);
+        IntMergedSegmentReport mergedSegment = Assert.Single(merged);
+        Assert.Equal(ModelType.Other, mergedSegment.ModelType);
+        Assert.Equal(0.0d, mergedSegment.AverageRecognitionScore, 12);
+        Assert.Equal(0.0d, mergedSegment.MinimumRecognitionScore, 12);
     }
 
     [Fact]
@@ -223,46 +246,23 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_AveragesRecognitionScorePerSegmentWithoutValueWeighting()
+    public void Merge_UsesSingleLinkSimilarityAcrossMergedSegment()
     {
         IntSegmentReport<ulong>[] segments =
         [
-            CreateSegmentReport(0, recognitionScore: 0.7d, valueCount: 2, startIndex: 0),
-            CreateSegmentReport(1, recognitionScore: 0.9d, valueCount: 10, startIndex: 2)
+            CreateSegmentReport(0, meanGap: 1),
+            CreateSegmentReport(1, meanGap: 2),
+            CreateSegmentReport(2, meanGap: 4)
         ];
 
-        SegmentMergeConfig config = ZeroMergeWeights with { RecognitionScoreSimilarityWeight = 1.0d, MergeThreshold = 0.7d };
+        SegmentMergeConfig config = ZeroMergeWeights with { GapSimilarityWeight = 1.0d, MergeThreshold = 0.5d };
 
         IntMergedSegmentReport mergedSegment = Assert.Single(SegmentMerger.Merge(segments, config, TestContext.Current.CancellationToken));
+        IntSegmentReport<ulong> adjacentEndpoint = CreateSegmentReport(1, meanGap: 4);
+        IReadOnlyList<IntMergedSegmentReport> endpoints = SegmentMerger.Merge([segments[0], adjacentEndpoint], config, TestContext.Current.CancellationToken);
 
-        Assert.Equal(12, mergedSegment.ValueCount);
-        Assert.Equal(0.8d, mergedSegment.AverageRecognitionScore, 12);
-        Assert.Equal(0.7d, mergedSegment.MinimumRecognitionScore, 12);
-    }
-
-    [Fact]
-    public void Merge_UnrecognizedRegionsHaveNoRecognitionScore()
-    {
-        IntSegmentReport<ulong>[] segments = AnalyzeLinearSegments(3, TestContext.Current.CancellationToken);
-        double[] strongestRecognitionScores = [0.4d, 0.8d, 0.3d];
-
-        for (int i = 0; i < segments.Length; i++)
-        {
-            ModelFitSet models = CreateModels(strongestRecognitionScores[i]);
-            segments[i] = segments[i] with
-            {
-                Analysis = ReplaceModels(segments[i].Analysis, models)
-            };
-        }
-
-        IReadOnlyList<IntMergedSegmentReport> merged = SegmentMerger.Merge(segments,
-            AnalysisTestConfig.ZeroMergeThreshold,
-            TestContext.Current.CancellationToken);
-
-        IntMergedSegmentReport mergedSegment = Assert.Single(merged);
-        Assert.Equal(ModelType.Other, mergedSegment.ModelType);
-        Assert.Equal(0.0d, mergedSegment.AverageRecognitionScore, 12);
-        Assert.Equal(0.0d, mergedSegment.MinimumRecognitionScore, 12);
+        Assert.Equal(3, mergedSegment.SegmentCount);
+        Assert.Equal(2, endpoints.Count);
     }
 
     private static IntSegmentReport<ulong>[] AnalyzeLinearSegments(int segmentCount, CancellationToken token) => DataAnalyzer.Analyze(DataGenerator.Generate(ModelType.Linear, DataGenerator.SegmentSize * segmentCount), new IntAnalyzer<ulong>(), AnalysisTestConfig.DefaultAnalysis, token);

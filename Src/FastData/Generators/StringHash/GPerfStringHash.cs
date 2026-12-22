@@ -72,19 +72,6 @@ internal sealed record GPerfStringHash : IStringHash
         return context.Finish(statements, hash);
     }
 
-    private static IEarlyExit[] CreateMandatoryExits(GeneratorEncoding encoding, bool sevenBit, int mandatoryMinLength)
-    {
-        List<IEarlyExit> exits = new List<IEarlyExit>(2);
-
-        if (mandatoryMinLength > 0)
-            exits.Add(new LengthLessThanEarlyExit(mandatoryMinLength));
-
-        if (encoding == GeneratorEncoding.AsciiBytes || sevenBit)
-            exits.Add(new IsAsciiOnlyEarlyExit());
-
-        return exits.ToArray();
-    }
-
     private IrExpression GetPosition(IrExpression asso, IrExpression value, IrExpression length, int pos)
     {
         IrExpression idx;
@@ -112,4 +99,17 @@ internal sealed record GPerfStringHash : IStringHash
                                           {nameof(MinLen)} = {MinLen}
                                           {nameof(HashIncludesLength)} = {HashIncludesLength}
                                           """;
+
+    private static IEarlyExit[] CreateMandatoryExits(GeneratorEncoding encoding, bool sevenBit, int mandatoryMinLength)
+    {
+        List<IEarlyExit> exits = new List<IEarlyExit>(2);
+
+        if (mandatoryMinLength > 0)
+            exits.Add(new LengthLessThanEarlyExit(mandatoryMinLength));
+
+        if (encoding == GeneratorEncoding.AsciiBytes || sevenBit)
+            exits.Add(new IsAsciiOnlyEarlyExit());
+
+        return exits.ToArray();
+    }
 }

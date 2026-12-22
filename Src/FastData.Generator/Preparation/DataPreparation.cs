@@ -14,12 +14,13 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
     private readonly Dictionary<IrLiteral, string> _names = new Dictionary<IrLiteral, string>();
     private readonly Dictionary<IrStringLiteral, string> _textReferences = new Dictionary<IrStringLiteral, string>(ReferenceEqualityComparer.Instance);
     private readonly HashSet<IrExpression> _visited = new HashSet<IrExpression>(ReferenceEqualityComparer.Instance);
-    private List<PreparedData>? _textStorage;
     private int _next;
+    private List<PreparedData>? _textStorage;
 
     private void Add(PreparedData data)
     {
         token.ThrowIfCancellationRequested();
+
         if (data.Value is IrArrayLiteral array && inlineElements?.Invoke(array) == true)
         {
             // Inlined elements only need storage when another declaration or function references them.
@@ -64,7 +65,7 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
     public override void Visit(IrExpression expression)
     {
         token.ThrowIfCancellationRequested();
-        if (expression is IrVariableExpression or IrDataExpression or (IrLiteral and not (IrArrayLiteralBase or IrRecordLiteral or IrStringLiteral { Value.Length: > InlineTextLimit })) || !_visited.Add(expression))
+        if (expression is IrVariableExpression or IrDataExpression or IrLiteral and not (IrArrayLiteralBase or IrRecordLiteral or IrStringLiteral { Value.Length: > InlineTextLimit }) || !_visited.Add(expression))
             return;
 
         RuntimeHelpers.EnsureSufficientExecutionStack();

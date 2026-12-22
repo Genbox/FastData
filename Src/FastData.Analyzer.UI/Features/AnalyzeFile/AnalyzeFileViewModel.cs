@@ -4,12 +4,11 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Genbox.FastData.Library.Analysis.Metadata;
-using Genbox.FastData.Library.Analysis.Orchestration;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Presentation;
 using Genbox.FastData.Analyzer.UI.Presentation.Validation;
+using Genbox.FastData.Library.Analysis.Metadata;
+using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Library.Import.Enums;
 using Genbox.FastData.Library.Import.Models;
 using AnalysisTextEncoding = Genbox.FastData.Library.Import.Enums.TextEncoding;
@@ -340,6 +339,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
                     if (_operations.IsCurrent(operation) && AnalysisState == AnalysisRunState.Refining)
                         RefineProgress = value;
                 });
+
             AnalysisResult analysis = await _analysisService.AnalyzeAsync(values, settings.SegmentSize, mergeConfig, progress, token);
 
             // Release the raw input (which may contain duplicates) so it can be collected while the result is published.
@@ -366,6 +366,7 @@ internal sealed partial class AnalyzeFileViewModel : DialogViewModel, IDisposabl
                 AnalysisRunState.Refining => "Full analysis canceled; the sampled result is still shown.",
                 _ => "Analysis canceled."
             };
+
             AnalysisState = AnalysisRunState.Canceled;
             HasPendingAnalysis = HasSelectedFile;
         }

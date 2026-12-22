@@ -44,6 +44,7 @@ internal static class IrSerialHashLoop
 
         bool ignoreCase = mix.Right is IrBinaryExpression { Operation: BinaryOperation.Or };
         IrExpression scalar = mix.Right;
+
         if (ignoreCase)
         {
             ulong mask = step.Value == 1 ? 0x20UL : 0x2020UL;
@@ -67,6 +68,7 @@ internal static class IrSerialHashLoop
         bool isByte = step.Value == 1;
         IrVariableExpression limit;
         IrStatement[] fullBlock;
+
         if (isByte)
         {
             limit = temporary(IrType.I32);
@@ -94,6 +96,7 @@ internal static class IrSerialHashLoop
             While(LessOrEqual(offset, limit), fullBlock));
 
         List<IrStatement> tail = new List<IrStatement>();
+
         if (isByte)
         {
             IrVariableExpression remaining = temporary(IrType.I32);
@@ -109,7 +112,7 @@ internal static class IrSerialHashLoop
             tail.Add(If(Greater(Subtract(length, offset), I32(2)), Mix(ReadUnit(At(2), read, 0x2020))));
         }
 
-        return Block([initializeOffset, initializeHash, bulk, If(Less(offset, length), tail.ToArray()), ..finish]);
+        return Block([initializeOffset, initializeHash, bulk, If(Less(offset, length), tail.ToArray()), .. finish]);
 
         IrExpression At(int delta) => Add(offset, I32(delta));
         IrStatement Mix(IrExpression unit) => Assign(updateHash.VariableId, Xor(mix.Left, unit));

@@ -95,6 +95,7 @@ internal sealed partial class GeneratedCodeViewModel : DialogViewModel, IDisposa
         try
         {
             Error = string.Empty;
+
             if (!_cache.TryGetValue(language, out GeneratedFastDataSource? generated))
             {
                 Program = null;
@@ -106,6 +107,7 @@ internal sealed partial class GeneratedCodeViewModel : DialogViewModel, IDisposa
 
                 if (!generated.Plan.IsApplicable)
                     throw new InvalidOperationException(generated.Plan.InapplicableReason);
+
                 _cache[language] = generated;
             }
 

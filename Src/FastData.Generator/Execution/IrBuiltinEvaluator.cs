@@ -57,7 +57,7 @@ public sealed class IrBuiltinEvaluator
         IrBuiltinOperation.TextUnitAt => TextUnitAt(arguments[0], arguments[1]),
         IrBuiltinOperation.TextLength => new IrI32Literal(TextLength(Text(arguments[0]))),
         IrBuiltinOperation.TextEqualsAt => TextEqualsAt(arguments[0], arguments[1], arguments[2]),
-        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => TextEqualsAt(arguments[0], arguments[1], arguments[2], ignoreAsciiCase: true),
+        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => TextEqualsAt(arguments[0], arguments[1], arguments[2], true),
         IrBuiltinOperation.TextIsAscii => new IrBoolLiteral(Ascii.IsValid(Text(arguments[0]).AsSpan())),
         IrBuiltinOperation.ReadU8 => new IrU32Literal((uint)Read(arguments[0], arguments[1], 1)),
         IrBuiltinOperation.ReadU16LittleEndian => new IrU32Literal((uint)Read(arguments[0], arguments[1], 2)),
@@ -110,8 +110,6 @@ public sealed class IrBuiltinEvaluator
         return Encoding == IrTextEncoding.Utf16 ? new TextUnits(value) : new TextUnits(_encodedText.GetValue(value, _encodeText));
     }
 
-    private static string Text(IrLiteral literal) => literal is IrStringLiteral text ? text.Value : throw new IrExecutionException("Builtin text arguments must be non-null.");
-
     private ulong Read(IrLiteral text, IrLiteral offset, int size)
     {
         TextUnits units = Units(text);
@@ -133,6 +131,8 @@ public sealed class IrBuiltinEvaluator
 
         return value;
     }
+
+    private static string Text(IrLiteral literal) => literal is IrStringLiteral text ? text.Value : throw new IrExecutionException("Builtin text arguments must be non-null.");
 
     private readonly struct TextUnits
     {

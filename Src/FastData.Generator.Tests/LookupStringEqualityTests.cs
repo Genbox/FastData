@@ -14,6 +14,22 @@ namespace Genbox.FastData.Generator.Tests;
 public class LookupStringEqualityTests
 {
     [Theory]
+    [InlineData('@', '@')]
+    [InlineData('A', 'a')]
+    [InlineData('Z', 'z')]
+    [InlineData('[', '[')]
+    [InlineData('`', '`')]
+    [InlineData('a', 'a')]
+    [InlineData('{', '{')]
+    public void AsciiFoldLowersOnlyTheUppercaseRange(char unit, char expected)
+    {
+        static IrLiteral Fold(IrLiteral value, IrTextEncoding encoding) => LookupTestPrograms.Evaluate(IrType.String, value.Type, x => Call(x.Keys.FoldFunctionId!.Value, value), encoding, LookupText.CreateAsciiFold);
+
+        Assert.Equal(new IrU8Literal((byte)expected), Fold(new IrU8Literal((byte)unit), IrTextEncoding.Utf8));
+        Assert.Equal(new IrU16Literal(expected), Fold(new IrU16Literal(unit), IrTextEncoding.Utf16));
+    }
+
+    [Theory]
     [InlineData(IrTextEncoding.Utf8, false)]
     [InlineData(IrTextEncoding.Utf16, false)]
     [InlineData(IrTextEncoding.Utf8, true)]
@@ -31,21 +47,5 @@ public class LookupStringEqualityTests
         Assert.Equal(Constant(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, Constant("")));
         Assert.Equal(Constant(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, Constant("é")));
         Assert.Equal(Constant(-1), interpreter.Invoke(lookup.Contract.FindFunctionId, Constant("éAa")));
-    }
-
-    [Theory]
-    [InlineData('@', '@')]
-    [InlineData('A', 'a')]
-    [InlineData('Z', 'z')]
-    [InlineData('[', '[')]
-    [InlineData('`', '`')]
-    [InlineData('a', 'a')]
-    [InlineData('{', '{')]
-    public void AsciiFoldLowersOnlyTheUppercaseRange(char unit, char expected)
-    {
-        static IrLiteral Fold(IrLiteral value, IrTextEncoding encoding) => LookupTestPrograms.Evaluate(IrType.String, value.Type, x => Call(x.Keys.FoldFunctionId!.Value, value), encoding, LookupText.CreateAsciiFold);
-
-        Assert.Equal(new IrU8Literal((byte)expected), Fold(new IrU8Literal((byte)unit), IrTextEncoding.Utf8));
-        Assert.Equal(new IrU16Literal(expected), Fold(new IrU16Literal(unit), IrTextEncoding.Utf16));
     }
 }

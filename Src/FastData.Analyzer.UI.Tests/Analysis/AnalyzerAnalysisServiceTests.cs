@@ -1,13 +1,13 @@
 using System.Globalization;
-using Genbox.FastData.Library.Analysis.Modeling;
-using Genbox.FastData.Library.Analysis.Metadata;
-using Genbox.FastData.Library.Analysis.Orchestration;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Analyzer.UI.Features.Summary;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
+using Genbox.FastData.Library.Analysis.Metadata;
+using Genbox.FastData.Library.Analysis.Modeling;
+using Genbox.FastData.Library.Analysis.Orchestration;
 using Genbox.FastData.Library.Import.Enums;
 using Genbox.FastData.Library.Import.Models;
 
@@ -32,25 +32,6 @@ public class AnalyzerAnalysisServiceTests
     };
 
     [Theory]
-    [MemberData(nameof(ConcreteTypeCases))]
-    public async Task LoadAndAnalyze_DispatchesEveryConcreteType(StorageType dataType, Type arrayType)
-    {
-        using TempFile file = TempFile.Create("1\n2\n");
-        AnalyzerFileAnalysisService service = new AnalyzerFileAnalysisService();
-
-        FileScanResult scanResult = await service.ScanAsync(file.FilePath, TestContext.Current.CancellationToken);
-        Array values = await service.LoadAsync(scanResult, dataType, TestContext.Current.CancellationToken);
-        AnalysisResult result = await service.AnalyzeAsync(values, 4096, null, TestContext.Current.CancellationToken);
-
-        Assert.IsType(arrayType, values);
-        Assert.Equal(dataType.ToTypeCode(), result.DataType);
-        Assert.Equal(new AnalysisSettings(dataType.ToTypeCode(), 4096), result.Settings);
-        Assert.Equal(AnalyzerTypeMetadata.Get(dataType.ToTypeCode()).Category, result.ValueCategory);
-        Assert.IsType(arrayType, result.Dataset.UniqueValues);
-        Assert.Equal(AnalyzerTypeMetadata.Get(dataType.ToTypeCode()).SupportsBits, result.Bits != null);
-    }
-
-    [Theory]
     [InlineData(TypeCode.Single)]
     [InlineData(TypeCode.Double)]
     public async Task FloatingPointValues_SummaryAndDistributionUseDeduplicatedValues(TypeCode dataType)
@@ -59,6 +40,7 @@ public class AnalyzerAnalysisServiceTests
         Array values = dataType == TypeCode.Single
             ? new[] { 10.0f, -0.0f, 0.0f, 2.5f, -10.0f, 10.0f }
             : new[] { 10.0d, -0.0d, 0.0d, 2.5d, -10.0d, 10.0d };
+
         AnalyzerFileAnalysisService service = new AnalyzerFileAnalysisService();
 
         AnalysisResult result = await service.AnalyzeAsync(values, 4096, null, TestContext.Current.CancellationToken);
@@ -103,6 +85,25 @@ public class AnalyzerAnalysisServiceTests
 
         DistributionDisplayData distribution = result.CreateDistribution(new DistributionDisplayOptions(3));
         Assert.Equal([2, 0, 1], distribution.Buckets.Select(static bucket => bucket.CountValue));
+    }
+
+    [Theory]
+    [MemberData(nameof(ConcreteTypeCases))]
+    public async Task LoadAndAnalyze_DispatchesEveryConcreteType(StorageType dataType, Type arrayType)
+    {
+        using TempFile file = TempFile.Create("1\n2\n");
+        AnalyzerFileAnalysisService service = new AnalyzerFileAnalysisService();
+
+        FileScanResult scanResult = await service.ScanAsync(file.FilePath, TestContext.Current.CancellationToken);
+        Array values = await service.LoadAsync(scanResult, dataType, TestContext.Current.CancellationToken);
+        AnalysisResult result = await service.AnalyzeAsync(values, 4096, null, TestContext.Current.CancellationToken);
+
+        Assert.IsType(arrayType, values);
+        Assert.Equal(dataType.ToTypeCode(), result.DataType);
+        Assert.Equal(new AnalysisSettings(dataType.ToTypeCode(), 4096), result.Settings);
+        Assert.Equal(AnalyzerTypeMetadata.Get(dataType.ToTypeCode()).Category, result.ValueCategory);
+        Assert.IsType(arrayType, result.Dataset.UniqueValues);
+        Assert.Equal(AnalyzerTypeMetadata.Get(dataType.ToTypeCode()).SupportsBits, result.Bits != null);
     }
 
     [Fact]

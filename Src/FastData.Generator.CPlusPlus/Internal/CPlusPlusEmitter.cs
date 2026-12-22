@@ -1,3 +1,4 @@
+using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Emission;
 using Genbox.FastData.Generator.Operations;
 using Genbox.FastData.Generator.Prepared;
@@ -62,13 +63,14 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
         if (type.Kind == IrTypeKind.Record)
             return $"((!{left} || !{right}) ? {left} == {right} : *{left} == *{right})";
 
-        if (type.Kind == IrTypeKind.Array || (type == IrType.String && Lookup.Encoding == Genbox.FastData.Enums.GeneratorEncoding.AsciiBytes))
+        if (type.Kind == IrTypeKind.Array || (type == IrType.String && Lookup.Encoding == GeneratorEncoding.AsciiBytes))
         {
             string a = "a" + depth;
             string b = "b" + depth;
             string element = type.Kind == IrTypeKind.Array ? Equal(type.ElementType!, a, b, depth + 1) : $"{a} == {b}";
             return $"((!{left} || !{right}) ? bool({left}) == bool({right}) : std::equal(({left})->begin(), ({left})->end(), ({right})->begin(), ({right})->end(), [](const auto& {a}, const auto& {b}) {{ return {element}; }}))";
         }
+
         return $"({left} == {right})";
     }
 
@@ -179,6 +181,7 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
     protected override string IndexAccess(string collection, string index) => $"(*({collection}))[{index}]";
     protected override string FieldAccess(string receiver, IrFieldId field) => $"({receiver})->{Lookup.FieldName(field)}";
     protected override string NullCheck(string operand, bool isNull) => $"({(isNull ? "!" : "")}static_cast<bool>({operand}))";
+
     protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => operation switch
     {
         IrBuiltinOperation.TrailingZeroCount => $"static_cast<std::int32_t>(std::countr_zero<std::uint64_t>({arguments[0]}))",

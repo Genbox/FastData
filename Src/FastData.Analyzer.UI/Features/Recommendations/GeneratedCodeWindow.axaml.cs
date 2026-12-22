@@ -96,6 +96,7 @@ internal partial class GeneratedCodeWindow : DialogWindow
     {
         if (_highlighting == null || _viewModel == null)
             return;
+
         _highlighting.SetGrammar(_registryOptions.GetScopeByLanguageId(_registryOptions.GetLanguageByExtension(_viewModel.SelectedLanguage.GrammarExtension).Id));
     }
 
@@ -105,11 +106,14 @@ internal partial class GeneratedCodeWindow : DialogWindow
     {
         if (_highlighting == null)
             return;
+
         _highlighting.SetTheme(_registryOptions.LoadTheme(ActualThemeVariant == ThemeVariant.Dark ? ThemeName.DarkPlus : ThemeName.LightPlus));
         if (_highlighting.TryGetThemeColor("editor.foreground", out string foreground))
             sourceText.Foreground = Brush.Parse(foreground);
+
         if (_highlighting.TryGetThemeColor("editor.background", out string background))
             sourceText.Background = Brush.Parse(background);
+
         if (_highlighting.TryGetThemeColor("editorLineNumber.foreground", out string lineNumber))
             sourceText.LineNumbersForeground = Brush.Parse(lineNumber);
     }

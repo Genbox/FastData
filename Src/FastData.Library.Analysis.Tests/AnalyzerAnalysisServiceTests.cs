@@ -7,24 +7,6 @@ namespace Genbox.FastData.Library.Analysis.Tests;
 public class AnalyzerAnalysisServiceTests
 {
     [Fact]
-    public void AnalyzeValues_OneWholeIntegerSegmentReusesOverallReport()
-    {
-        int[] values = Enumerable.Range(0, SegmentAnalysisConfig.MinimumSegmentSize).ToArray();
-        AnalyzerAnalysisService service = new AnalyzerAnalysisService();
-
-        IntegerAnalyzerAnalysisResult<int> result = Assert.IsType<IntegerAnalyzerAnalysisResult<int>>(service.AnalyzeValues(values, 4096, TestContext.Current.CancellationToken));
-
-        IntSegmentReport<int> segment = Assert.Single(result.Segments);
-        Assert.Equal(0, segment.SegmentIndex);
-        Assert.Equal(0, segment.StartIndex);
-        Assert.Equal(values.Length, segment.EndIndex);
-        Assert.Equal(values[0], segment.Analysis.Values.Min);
-        Assert.Equal(values[^1], segment.Analysis.Values.Max);
-        Assert.Same(result.OverallAnalysis, segment.Analysis);
-        Assert.Equal(result.OverallAnalysis.Models.SelectedModel, segment.SelectedModel);
-    }
-
-    [Fact]
     public void AnalyzeValues_OneWholeFloatingPointSegmentReusesOverallReportAndPreservesSummary()
     {
         double[] values = Enumerable.Range(0, SegmentAnalysisConfig.MinimumSegmentSize).Select(static value => value + 0.5d).ToArray();
@@ -44,6 +26,24 @@ public class AnalyzerAnalysisServiceTests
         Assert.Equal(segment.SelectedModel.RecognitionScore, result.SegmentSummary.MinimumRecognitionScore);
         Assert.Equal(segment.SelectedModel.Type, result.SegmentSummary.DominantModel);
         Assert.Equal(values.Length, result.SegmentSummary.DominantModelValueCount);
+    }
+
+    [Fact]
+    public void AnalyzeValues_OneWholeIntegerSegmentReusesOverallReport()
+    {
+        int[] values = Enumerable.Range(0, SegmentAnalysisConfig.MinimumSegmentSize).ToArray();
+        AnalyzerAnalysisService service = new AnalyzerAnalysisService();
+
+        IntegerAnalyzerAnalysisResult<int> result = Assert.IsType<IntegerAnalyzerAnalysisResult<int>>(service.AnalyzeValues(values, 4096, TestContext.Current.CancellationToken));
+
+        IntSegmentReport<int> segment = Assert.Single(result.Segments);
+        Assert.Equal(0, segment.SegmentIndex);
+        Assert.Equal(0, segment.StartIndex);
+        Assert.Equal(values.Length, segment.EndIndex);
+        Assert.Equal(values[0], segment.Analysis.Values.Min);
+        Assert.Equal(values[^1], segment.Analysis.Values.Max);
+        Assert.Same(result.OverallAnalysis, segment.Analysis);
+        Assert.Equal(result.OverallAnalysis.Models.SelectedModel, segment.SelectedModel);
     }
 
     [Theory]
@@ -85,6 +85,15 @@ public class AnalyzerAnalysisServiceTests
         Assert.Equal([0.3d, 1.0d], progress.Values);
     }
 
+    [Fact]
+    public void EnsureFitsMemoryBudget_ThrowsWhenEstimateExceedsBudget()
+    {
+        AnalyzerAnalysisService service = new AnalyzerAnalysisService(new AnalyzerAnalysisConfig { PeakMemoryBudgetBytes = 16L * 1024L * 1024L });
+
+        service.EnsureFitsMemoryBudget(TypeCode.Int32, 0, 0);
+        Assert.Throws<InvalidOperationException>(() => service.EnsureFitsMemoryBudget(TypeCode.Int32, 1, 0));
+    }
+
     [Theory]
     [InlineData(TypeCode.Byte, 7)]
     [InlineData(TypeCode.Int32, 16)]
@@ -98,15 +107,6 @@ public class AnalyzerAnalysisServiceTests
         long estimatedBytes = AnalyzerAnalysisConfig.EstimatePeakMemoryBytes(typeCode, valueCount, 0);
 
         Assert.Equal((16L * 1024L * 1024L) + (valueCount * perValueBytes), estimatedBytes);
-    }
-
-    [Fact]
-    public void EnsureFitsMemoryBudget_ThrowsWhenEstimateExceedsBudget()
-    {
-        AnalyzerAnalysisService service = new AnalyzerAnalysisService(new AnalyzerAnalysisConfig { PeakMemoryBudgetBytes = 16L * 1024L * 1024L });
-
-        service.EnsureFitsMemoryBudget(TypeCode.Int32, 0, 0);
-        Assert.Throws<InvalidOperationException>(() => service.EnsureFitsMemoryBudget(TypeCode.Int32, 1, 0));
     }
 
     private sealed class RecordingProgress : IProgress<double>

@@ -225,16 +225,6 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
         return target.Operation == IrBuiltinOperation.None ? $"{MemberReference(target.Name)}({string.Join(", ", arguments)})" : Builtin(target.Operation, arguments);
     }
 
-    private static string[] Arguments(IReadOnlyList<IrExpression> arguments, Func<IrExpression, string> render)
-    {
-        string[] result = new string[arguments.Count];
-
-        for (int i = 0; i < result.Length; i++)
-            result[i] = render(arguments[i]);
-
-        return result;
-    }
-
     /// <summary>Renders a read of named data storage.</summary>
     protected virtual string DataReference(IrDataId data) => MemberReference(Lookup.DataName(data));
 
@@ -265,4 +255,14 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
     protected virtual string Local(string name, IrType type) => "";
 
     protected abstract string Function(string name, IrType returnType, string parameters, string body);
+
+    private static string[] Arguments(IReadOnlyList<IrExpression> arguments, Func<IrExpression, string> render)
+    {
+        string[] result = new string[arguments.Count];
+
+        for (int i = 0; i < result.Length; i++)
+            result[i] = render(arguments[i]);
+
+        return result;
+    }
 }

@@ -21,136 +21,6 @@ namespace Genbox.FastData.Tests;
 public class ProjectionAnalyzerTests
 {
     [Fact]
-    public void GetCandidates_FirstReadSeparatesKeys_UsesOneRead()
-    {
-        Candidate[] candidates = GetCandidates(["alpha", "bravo", "delta", "gamma"]);
-
-        ProjectionStringHash hash = GetHash(candidates[0]);
-        Assert.Equal([new ProjectionRead(Alignment.Left, 0, 4)], hash.Reads);
-        Assert.False(hash.IncludeLength);
-        Assert.Equal(ProjectionFinalizer.None, hash.Finalizer);
-        Assert.Equal(0, candidates.Min(static candidate => candidate.Collisions));
-    }
-
-    [Fact]
-    public void GetCandidates_SharedPrefix_ReadsWhereKeysDiffer()
-    {
-        Candidate[] candidates = GetCandidates(["commonprefix_a", "commonprefix_b", "commonprefix_c", "commonprefix_d"]);
-
-        ProjectionStringHash hash = GetHash(candidates[0]);
-        Assert.Equal([new ProjectionRead(Alignment.Left, 6, 8)], hash.Reads);
-        Assert.Equal([new LengthLessThanEarlyExit(14)], hash.GetMandatoryExits());
-    }
-
-    [Fact]
-    public void GetCandidates_DistinctLengths_UsesLengthOnly()
-    {
-        Candidate[] candidates = GetCandidates(["aa", "aaa", "aaaa"]);
-
-        ProjectionStringHash hash = GetHash(candidates[0]);
-        Assert.Empty(hash.Reads);
-        Assert.True(hash.IncludeLength);
-        Assert.Empty(hash.GetMandatoryExits());
-    }
-
-    [Fact]
-    public void GetCandidates_OnlySuffixDiffers_UsesRightAlignedRead()
-    {
-        string[] data = [new string('a', 10) + "X", new string('a', 20) + "Y", new string('a', 30) + "Z"];
-
-        Candidate[] candidates = GetCandidates(data, new ProjectionAnalyzerConfig { IncludeLength = false });
-
-        ProjectionStringHash hash = GetHash(candidates[0]);
-        Assert.Equal([new ProjectionRead(Alignment.Right, 0, 8)], hash.Reads);
-        Assert.False(hash.IncludeLength);
-    }
-
-    [Fact]
-    public void GetCandidates_NoSingleReadSeparatesKeys_CombinesTwoReads()
-    {
-        string[] data = ["XaaaaaaabbbbbbbM", "XaaaaaaabbbbbbbN", "YaaaaaaabbbbbbbM", "YaaaaaaabbbbbbbN"];
-
-        Candidate[] candidates = GetCandidates(data);
-
-        ProjectionStringHash hash = GetHash(candidates[0]);
-        Assert.Equal([new ProjectionRead(Alignment.Left, 0, 8), new ProjectionRead(Alignment.Left, 8, 8)], hash.Reads.Order(Comparer<ProjectionRead>.Create(static (a, b) => a.Offset.CompareTo(b.Offset))));
-        Assert.Equal(data.Length, GetHashCodes(candidates[0], data, Encoding.ASCII).Distinct().Count());
-        Assert.Equal(0, candidates.Min(static candidate => candidate.Collisions));
-    }
-
-    [Fact]
-    public void GetCandidates_MaxReadsTooLow_ReturnsBestEffortCandidate()
-    {
-        string[] data = ["XaaaaaaabbbbbbbM", "XaaaaaaabbbbbbbN", "YaaaaaaabbbbbbbM", "YaaaaaaabbbbbbbN"];
-
-        Candidate[] candidates = GetCandidates(data, new ProjectionAnalyzerConfig { MaxReads = 1, IncludeWholeInput = false });
-
-        Assert.Single(GetHash(candidates[0]).Reads);
-        Assert.All(candidates, static candidate => Assert.True(candidate.Collisions >= 2));
-    }
-
-    [Fact]
-    public void GetCandidates_ManyKeys_KeepsHashCodesDistinct()
-    {
-        string[] data = Enumerable.Range(0, 2000).Select(static i => $"item-{i:D5}-suffix").ToArray();
-
-        Candidate[] candidates = GetCandidates(data);
-
-        Assert.All(candidates, candidate => Assert.Equal(data.Length, GetHashCodes(candidate, data, Encoding.ASCII).Distinct().Count()));
-    }
-
-    [Fact]
-    public void GetCandidates_IgnoreCase_HashesFoldedInputEqually()
-    {
-        Candidate[] candidates = GetCandidates(["Alpha", "BRAVO", "delta"], ignoreCase: true);
-
-        foreach (Candidate candidate in candidates)
-            Assert.Equal(GetHashCodes(candidate, ["ALPHA", "bravo", "DELTA"], Encoding.ASCII), GetHashCodes(candidate, ["alpha", "BRAVO", "delta"], Encoding.ASCII));
-    }
-
-    [Fact]
-    public void GetCandidates_Utf16_ReadsWholeCodeUnits()
-    {
-        Candidate[] candidates = GetCandidates(["alpha", "bravo", "delta"], encoding: GeneratorEncoding.Utf16CodeUnits);
-
-        ProjectionStringHash hash = GetHash(candidates[0]);
-        ProjectionRead read = Assert.Single(hash.Reads);
-        Assert.Equal(0, read.Offset % 2);
-        Assert.Equal(8, read.Size);
-        Assert.Equal([new LengthLessThanEarlyExit((read.Offset + read.Size) / 2)], hash.GetMandatoryExits());
-        Assert.Equal(3, GetHashCodes(candidates[0], ["alpha", "bravo", "delta"], Encoding.Unicode).Distinct().Count());
-    }
-
-    [Fact]
-    public void IsAppropriate_NoReadsAndNoLength_ReturnsFalse()
-    {
-        string[] data = ["a", "bb"];
-        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
-        ProjectionAnalyzer analyzer = new ProjectionAnalyzer(props, new ProjectionAnalyzerConfig { MaxReads = 0, IncludeLength = false, IncludeWholeInput = false }, new Simulator(data, GeneratorEncoding.AsciiBytes));
-
-        Assert.False(analyzer.IsAppropriate());
-    }
-
-    [Fact]
-    public void GetBestHash_CostModel_IsDeterministic()
-    {
-        string[] data = Enumerable.Range(0, 200).Select(static i => $"key{i:D4}value").ToArray();
-        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
-        StringAnalyzerConfig config = new StringAnalyzerConfig
-        {
-            Selection = StringHashSelection.CostModel,
-            ProjectionAnalyzerConfig = new ProjectionAnalyzerConfig(),
-            GeneticAnalyzerConfig = null
-        };
-
-        Candidate first = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, false, StructureSettings.Default, token: TestContext.Current.CancellationToken);
-        Candidate second = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, false, StructureSettings.Default, token: TestContext.Current.CancellationToken);
-
-        Assert.Equal(HashPrinter.Print(first.Program), HashPrinter.Print(second.Program));
-        Assert.Equal(first.StringHash.Name, second.StringHash.Name);
-    }
-
-    [Fact]
     public void Generate_ProjectionOnly_UsesProjectionHashAndLengthExit()
     {
         string[] keys = ["commonprefix_a", "commonprefix_b", "commonprefix_c", "commonprefix_d"];
@@ -176,6 +46,111 @@ public class ProjectionAnalyzerTests
         Assert.NotNull(generatorConfig.HashInfo);
         Assert.Equal("ProjectionStringHash", result.StringHashName);
         Assert.Contains(generatorConfig.EarlyExits.Exits, static exit => exit is LengthNotEqualEarlyExit { Value: 14 } or LengthLessThanEarlyExit { Value: >= 14 });
+    }
+
+    [Fact]
+    public void GetBestHash_CostModel_IsDeterministic()
+    {
+        string[] data = Enumerable.Range(0, 200).Select(static i => $"key{i:D4}value").ToArray();
+        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
+        StringAnalyzerConfig config = new StringAnalyzerConfig
+        {
+            Selection = StringHashSelection.CostModel,
+            ProjectionAnalyzerConfig = new ProjectionAnalyzerConfig(),
+            GeneticAnalyzerConfig = null
+        };
+
+        Candidate first = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, false, StructureSettings.Default, TestContext.Current.CancellationToken);
+        Candidate second = HashBenchmark.GetBestHash(data, props, config, NullLoggerFactory.Instance, GeneratorEncoding.AsciiBytes, true, false, StructureSettings.Default, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HashPrinter.Print(first.Program), HashPrinter.Print(second.Program));
+        Assert.Equal(first.StringHash.Name, second.StringHash.Name);
+    }
+
+    [Fact]
+    public void GetCandidates_DistinctLengths_UsesLengthOnly()
+    {
+        Candidate[] candidates = GetCandidates(["aa", "aaa", "aaaa"]);
+
+        ProjectionStringHash hash = GetHash(candidates[0]);
+        Assert.Empty(hash.Reads);
+        Assert.True(hash.IncludeLength);
+        Assert.Empty(hash.GetMandatoryExits());
+    }
+
+    [Fact]
+    public void GetCandidates_FirstReadSeparatesKeys_UsesOneRead()
+    {
+        Candidate[] candidates = GetCandidates(["alpha", "bravo", "delta", "gamma"]);
+
+        ProjectionStringHash hash = GetHash(candidates[0]);
+        Assert.Equal([new ProjectionRead(Alignment.Left, 0, 4)], hash.Reads);
+        Assert.False(hash.IncludeLength);
+        Assert.Equal(ProjectionFinalizer.None, hash.Finalizer);
+        Assert.Equal(0, candidates.Min(static candidate => candidate.Collisions));
+    }
+
+    [Fact]
+    public void GetCandidates_IgnoreCase_HashesFoldedInputEqually()
+    {
+        Candidate[] candidates = GetCandidates(["Alpha", "BRAVO", "delta"], ignoreCase: true);
+
+        foreach (Candidate candidate in candidates)
+            Assert.Equal(GetHashCodes(candidate, ["ALPHA", "bravo", "DELTA"], Encoding.ASCII), GetHashCodes(candidate, ["alpha", "BRAVO", "delta"], Encoding.ASCII));
+    }
+
+    [Fact]
+    public void GetCandidates_IncludeWholeInputFalse_OmitsWholeInputHash()
+    {
+        Candidate[] candidates = GetCandidates(GetWideRangeKeys(), new ProjectionAnalyzerConfig { IncludeWholeInput = false });
+
+        Assert.DoesNotContain(candidates, static candidate => candidate.StringHash is WholeInputStringHash);
+    }
+
+    [Fact]
+    public void GetCandidates_ManyKeys_KeepsHashCodesDistinct()
+    {
+        string[] data = Enumerable.Range(0, 2000).Select(static i => $"item-{i:D5}-suffix").ToArray();
+
+        Candidate[] candidates = GetCandidates(data);
+
+        Assert.All(candidates, candidate => Assert.Equal(data.Length, GetHashCodes(candidate, data, Encoding.ASCII).Distinct().Count()));
+    }
+
+    [Fact]
+    public void GetCandidates_MaxReadsTooLow_ReturnsBestEffortCandidate()
+    {
+        string[] data = ["XaaaaaaabbbbbbbM", "XaaaaaaabbbbbbbN", "YaaaaaaabbbbbbbM", "YaaaaaaabbbbbbbN"];
+
+        Candidate[] candidates = GetCandidates(data, new ProjectionAnalyzerConfig { MaxReads = 1, IncludeWholeInput = false });
+
+        Assert.Single(GetHash(candidates[0]).Reads);
+        Assert.All(candidates, static candidate => Assert.True(candidate.Collisions >= 2));
+    }
+
+    [Fact]
+    public void GetCandidates_NoSingleReadSeparatesKeys_CombinesTwoReads()
+    {
+        string[] data = ["XaaaaaaabbbbbbbM", "XaaaaaaabbbbbbbN", "YaaaaaaabbbbbbbM", "YaaaaaaabbbbbbbN"];
+
+        Candidate[] candidates = GetCandidates(data);
+
+        ProjectionStringHash hash = GetHash(candidates[0]);
+        Assert.Equal([new ProjectionRead(Alignment.Left, 0, 8), new ProjectionRead(Alignment.Left, 8, 8)], hash.Reads.Order(Comparer<ProjectionRead>.Create(static (a, b) => a.Offset.CompareTo(b.Offset))));
+        Assert.Equal(data.Length, GetHashCodes(candidates[0], data, Encoding.ASCII).Distinct().Count());
+        Assert.Equal(0, candidates.Min(static candidate => candidate.Collisions));
+    }
+
+    [Fact]
+    public void GetCandidates_OnlySuffixDiffers_UsesRightAlignedRead()
+    {
+        string[] data = [new string('a', 10) + "X", new string('a', 20) + "Y", new string('a', 30) + "Z"];
+
+        Candidate[] candidates = GetCandidates(data, new ProjectionAnalyzerConfig { IncludeLength = false });
+
+        ProjectionStringHash hash = GetHash(candidates[0]);
+        Assert.Equal([new ProjectionRead(Alignment.Right, 0, 8)], hash.Reads);
+        Assert.False(hash.IncludeLength);
     }
 
     [Fact]
@@ -228,11 +203,36 @@ public class ProjectionAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_IncludeWholeInputFalse_OmitsWholeInputHash()
+    public void GetCandidates_SharedPrefix_ReadsWhereKeysDiffer()
     {
-        Candidate[] candidates = GetCandidates(GetWideRangeKeys(), new ProjectionAnalyzerConfig { IncludeWholeInput = false });
+        Candidate[] candidates = GetCandidates(["commonprefix_a", "commonprefix_b", "commonprefix_c", "commonprefix_d"]);
 
-        Assert.DoesNotContain(candidates, static candidate => candidate.StringHash is WholeInputStringHash);
+        ProjectionStringHash hash = GetHash(candidates[0]);
+        Assert.Equal([new ProjectionRead(Alignment.Left, 6, 8)], hash.Reads);
+        Assert.Equal([new LengthLessThanEarlyExit(14)], hash.GetMandatoryExits());
+    }
+
+    [Fact]
+    public void GetCandidates_Utf16_ReadsWholeCodeUnits()
+    {
+        Candidate[] candidates = GetCandidates(["alpha", "bravo", "delta"], encoding: GeneratorEncoding.Utf16CodeUnits);
+
+        ProjectionStringHash hash = GetHash(candidates[0]);
+        ProjectionRead read = Assert.Single(hash.Reads);
+        Assert.Equal(0, read.Offset % 2);
+        Assert.Equal(8, read.Size);
+        Assert.Equal([new LengthLessThanEarlyExit((read.Offset + read.Size) / 2)], hash.GetMandatoryExits());
+        Assert.Equal(3, GetHashCodes(candidates[0], ["alpha", "bravo", "delta"], Encoding.Unicode).Distinct().Count());
+    }
+
+    [Fact]
+    public void IsAppropriate_NoReadsAndNoLength_ReturnsFalse()
+    {
+        string[] data = ["a", "bb"];
+        StringKeyProperties props = GetStringProperties(data, false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
+        ProjectionAnalyzer analyzer = new ProjectionAnalyzer(props, new ProjectionAnalyzerConfig { MaxReads = 0, IncludeLength = false, IncludeWholeInput = false }, new Simulator(data, GeneratorEncoding.AsciiBytes));
+
+        Assert.False(analyzer.IsAppropriate());
     }
 
     // One short key keeps the fixed reads to a single byte at either end, while the long keys differ only in the middle.
@@ -249,7 +249,7 @@ public class ProjectionAnalyzerTests
 
     private static Candidate[] GetCandidates(string[] data, ProjectionAnalyzerConfig? config = null, GeneratorEncoding encoding = GeneratorEncoding.AsciiBytes, bool ignoreCase = false)
     {
-        StringKeyProperties props = GetStringProperties(data, ignoreCase, encoding, token: TestContext.Current.CancellationToken);
+        StringKeyProperties props = GetStringProperties(data, ignoreCase, encoding, TestContext.Current.CancellationToken);
         Simulator sim = new Simulator(data, encoding);
         ProjectionAnalyzer analyzer = new ProjectionAnalyzer(props, config ?? new ProjectionAnalyzerConfig(), sim, ignoreCase);
 

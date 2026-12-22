@@ -1,5 +1,5 @@
-using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Enums;
+using Genbox.FastData.Library.Benchmarking;
 
 namespace Genbox.FastData.Analyzer.UI.Benchmarking;
 

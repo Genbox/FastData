@@ -10,6 +10,23 @@ public sealed class HashCostTests
     private static readonly ProjectionRead[] OneRead = [new ProjectionRead(Alignment.Left, 0, 8)];
 
     [Fact]
+    public void CostDoesNotDependOnInputLengthWithoutLoops()
+    {
+        ProjectionStringHash hash = Projection(ProjectionFinalizer.MultiplyFold, 0x9E3779B97F4A7C15);
+
+        Assert.Equal(HashCost.Estimate(hash.GetProgram(), 8), HashCost.Estimate(hash.GetProgram(), 4096));
+    }
+
+    [Fact]
+    public void FixedReadIsCheaperThanHashingTheWholeInput()
+    {
+        double projection = HashCost.Estimate(Projection(ProjectionFinalizer.None).GetProgram(), 8);
+        double wholeInput = HashCost.Estimate(DefaultStringHash.ASCIIInstance.GetProgram(), 8);
+
+        Assert.True(projection < wholeInput);
+    }
+
+    [Fact]
     public void LoopCostGrowsWithInputLength()
     {
         HashProgram program = DefaultStringHash.ASCIIInstance.GetProgram();
@@ -26,15 +43,6 @@ public sealed class HashCostTests
     }
 
     [Fact]
-    public void FixedReadIsCheaperThanHashingTheWholeInput()
-    {
-        double projection = HashCost.Estimate(Projection(ProjectionFinalizer.None).GetProgram(), 8);
-        double wholeInput = HashCost.Estimate(DefaultStringHash.ASCIIInstance.GetProgram(), 8);
-
-        Assert.True(projection < wholeInput);
-    }
-
-    [Fact]
     public void StrongerFinalizersCostMore()
     {
         double none = HashCost.Estimate(Projection(ProjectionFinalizer.None).GetProgram(), 8);
@@ -47,14 +55,6 @@ public sealed class HashCostTests
         double foldMultiplyFold = HashCost.Estimate(Projection(ProjectionFinalizer.FoldMultiplyFold, 0x9E3779B97F4A7C15).GetProgram(), 8);
         Assert.True(multiplyFold < foldMultiplyFold);
         Assert.True(foldMultiplyFold < avalanche);
-    }
-
-    [Fact]
-    public void CostDoesNotDependOnInputLengthWithoutLoops()
-    {
-        ProjectionStringHash hash = Projection(ProjectionFinalizer.MultiplyFold, 0x9E3779B97F4A7C15);
-
-        Assert.Equal(HashCost.Estimate(hash.GetProgram(), 8), HashCost.Estimate(hash.GetProgram(), 4096));
     }
 
     private static ProjectionStringHash Projection(ProjectionFinalizer finalizer, ulong parameter = 0) => new ProjectionStringHash(OneRead, false, ProjectionCombine.XorRotate, 0, finalizer, parameter, false, 1);

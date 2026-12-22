@@ -9,8 +9,6 @@ using static IrFactory;
 
 internal static class IrPackedStringScan
 {
-    internal readonly record struct Bindings(IrFunctionId Find, IrDataId Keys, IrFunctionId Length, IrFunctionId ReadU16, IrFunctionId ReadU32, IrFunctionId ReadU64);
-
     internal static IrBlock Rewrite(IrBlock body, IrOptimizationContext context, IrBlockSummaries blocks, Bindings builtins, IrExpressionReducer reducer, Func<IrType, IrVariableExpression> temporary)
     {
         if (context.Encoding != IrTextEncoding.Utf16 || body.Statements is not
@@ -43,8 +41,11 @@ internal static class IrPackedStringScan
         // Only leading rejections dominate the new read. The source text must retain its measured value.
         List<IrIfStatement> guards = new List<IrIfStatement>();
         int start = 1;
+
         while (start < body.Statements.Count - 2 && body.Statements[start] is IrIfStatement
-               { IfFalse: null, IfTrue.Statements: [IrReturnStatement { Value: IrI32Literal { Value: -1 } }] } guard)
+               {
+                   IfFalse: null, IfTrue.Statements: [IrReturnStatement { Value: IrI32Literal { Value: -1 } }]
+               } guard)
         {
             guards.Add(guard);
             start++;
@@ -65,6 +66,7 @@ internal static class IrPackedStringScan
             4 => builtins.ReadU64,
             _ => null
         };
+
         if (read is not {} readWord || Pack(keys, width) is not {} words)
             return body;
 
@@ -75,11 +77,12 @@ internal static class IrPackedStringScan
             2 => new IrPackedArrayLiteral<uint>(Array.ConvertAll(words, static word => (uint)word)),
             _ => new IrPackedArrayLiteral<ulong>(words)
         };
+
         IrExpression stored = Index(table, current);
         if (stored.Type != packed.Type)
             stored = Convert(packed.Type, stored);
 
-        IrIfStatement packedProbe = new IrIfStatement(Equal(stored, packed), probe.IfTrue, null);
+        IrIfStatement packedProbe = new IrIfStatement(Equal(stored, packed), probe.IfTrue);
         IrStatement[] statements = new IrStatement[body.Statements.Count + 1];
         for (int i = 0; i < start; i++)
             statements[i] = body.Statements[i];
@@ -96,6 +99,7 @@ internal static class IrPackedStringScan
     private static ulong[]? Pack(IrArrayLiteralBase keys, int width)
     {
         ulong[] words = new ulong[keys.Count];
+
         for (int i = 0; i < words.Length; i++)
         {
             if (keys.ElementAt(i) is not IrStringLiteral text || text.Value.Length != width)
@@ -107,4 +111,6 @@ internal static class IrPackedStringScan
 
         return words;
     }
+
+    internal readonly record struct Bindings(IrFunctionId Find, IrDataId Keys, IrFunctionId Length, IrFunctionId ReadU16, IrFunctionId ReadU32, IrFunctionId ReadU64);
 }

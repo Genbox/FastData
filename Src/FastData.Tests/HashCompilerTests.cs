@@ -8,41 +8,6 @@ namespace Genbox.FastData.Tests;
 
 public sealed class HashCompilerTests
 {
-    [Theory]
-    [InlineData(BinaryOperation.Add, 200, 100, 44)]
-    [InlineData(BinaryOperation.Subtract, 5, 10, 251)]
-    [InlineData(BinaryOperation.Multiply, 20, 20, 144)]
-    public void U8ArithmeticWrapsAtByteBoundary(BinaryOperation operation, byte left, byte right, uint expected)
-    {
-        Func<byte, byte, uint> func = HashCompiler.Compile<Func<byte, byte, uint>>(Program(IrType.U8, IrType.U8, operation));
-
-        Assert.Equal(expected, func(left, right));
-    }
-
-    [Fact]
-    public void U16MultiplyWrapsAtWordBoundary()
-    {
-        Func<ushort, ushort, uint> func = HashCompiler.Compile<Func<ushort, ushort, uint>>(Program(IrType.U16, IrType.U16, BinaryOperation.Multiply));
-
-        Assert.Equal((uint)((300 * 300) & 0xFFFF), func(300, 300));
-    }
-
-    [Fact]
-    public void U8ShiftLeftWrapsAtByteBoundary()
-    {
-        Func<byte, int, uint> func = HashCompiler.Compile<Func<byte, int, uint>>(Program(IrType.U8, IrType.I32, BinaryOperation.ShiftLeft));
-
-        Assert.Equal(0xF0u, func(0xFF, 4));
-    }
-
-    [Fact]
-    public void U32ArithmeticIsUnchanged()
-    {
-        Func<uint, uint, uint> func = HashCompiler.Compile<Func<uint, uint, uint>>(Program(IrType.U32, IrType.U32, BinaryOperation.Add));
-
-        Assert.Equal(1u, func(uint.MaxValue, 2));
-    }
-
     [Fact]
     public void DeepExpressionCompletesOrThrowsCatchably()
     {
@@ -72,6 +37,41 @@ public sealed class HashCompilerTests
 
         if (error != null)
             Assert.IsType<InsufficientExecutionStackException>(error);
+    }
+
+    [Fact]
+    public void U16MultiplyWrapsAtWordBoundary()
+    {
+        Func<ushort, ushort, uint> func = HashCompiler.Compile<Func<ushort, ushort, uint>>(Program(IrType.U16, IrType.U16, BinaryOperation.Multiply));
+
+        Assert.Equal((uint)((300 * 300) & 0xFFFF), func(300, 300));
+    }
+
+    [Fact]
+    public void U32ArithmeticIsUnchanged()
+    {
+        Func<uint, uint, uint> func = HashCompiler.Compile<Func<uint, uint, uint>>(Program(IrType.U32, IrType.U32, BinaryOperation.Add));
+
+        Assert.Equal(1u, func(uint.MaxValue, 2));
+    }
+
+    [Theory]
+    [InlineData(BinaryOperation.Add, 200, 100, 44)]
+    [InlineData(BinaryOperation.Subtract, 5, 10, 251)]
+    [InlineData(BinaryOperation.Multiply, 20, 20, 144)]
+    public void U8ArithmeticWrapsAtByteBoundary(BinaryOperation operation, byte left, byte right, uint expected)
+    {
+        Func<byte, byte, uint> func = HashCompiler.Compile<Func<byte, byte, uint>>(Program(IrType.U8, IrType.U8, operation));
+
+        Assert.Equal(expected, func(left, right));
+    }
+
+    [Fact]
+    public void U8ShiftLeftWrapsAtByteBoundary()
+    {
+        Func<byte, int, uint> func = HashCompiler.Compile<Func<byte, int, uint>>(Program(IrType.U8, IrType.I32, BinaryOperation.ShiftLeft));
+
+        Assert.Equal(0xF0u, func(0xFF, 4));
     }
 
     private static HashProgram Program(IrType valueType, IrType operandType, BinaryOperation operation)

@@ -36,21 +36,6 @@ public class ValueHelperTests
     }
 
     [Fact]
-    public void GetIntegerMinMax_UInt16_VectorLength_ReturnsExpectedValues()
-    {
-        ushort[] keys = new ushort[(Vector<ushort>.Count * 2) + 1];
-
-        Array.Fill(keys, (ushort)42);
-        keys[Vector<ushort>.Count - 1] = ushort.MaxValue;
-        keys[^1] = ushort.MinValue;
-
-        ValueHelper.GetIntegerMinMax(keys, out ushort min, out ushort max);
-
-        Assert.Equal(ushort.MinValue, min);
-        Assert.Equal(ushort.MaxValue, max);
-    }
-
-    [Fact]
     public void GetIntegerMinMax_Int32_VectorLength_ReturnsExpectedValues()
     {
         int[] keys = new int[(Vector<int>.Count * 2) + 1];
@@ -66,21 +51,6 @@ public class ValueHelperTests
     }
 
     [Fact]
-    public void GetIntegerMinMax_UInt32_VectorLength_ReturnsExpectedValues()
-    {
-        uint[] keys = new uint[(Vector<uint>.Count * 2) + 1];
-
-        Array.Fill(keys, 42U);
-        keys[Vector<uint>.Count - 1] = uint.MaxValue;
-        keys[^1] = uint.MinValue;
-
-        ValueHelper.GetIntegerMinMax(keys, out uint min, out uint max);
-
-        Assert.Equal(uint.MinValue, min);
-        Assert.Equal(uint.MaxValue, max);
-    }
-
-    [Fact]
     public void GetIntegerMinMax_Int64_VectorLength_ReturnsExpectedValues()
     {
         long[] keys = new long[(Vector<long>.Count * 2) + 1];
@@ -93,6 +63,36 @@ public class ValueHelperTests
 
         Assert.Equal(long.MinValue, min);
         Assert.Equal(long.MaxValue, max);
+    }
+
+    [Fact]
+    public void GetIntegerMinMax_UInt16_VectorLength_ReturnsExpectedValues()
+    {
+        ushort[] keys = new ushort[(Vector<ushort>.Count * 2) + 1];
+
+        Array.Fill(keys, (ushort)42);
+        keys[Vector<ushort>.Count - 1] = ushort.MaxValue;
+        keys[^1] = ushort.MinValue;
+
+        ValueHelper.GetIntegerMinMax(keys, out ushort min, out ushort max);
+
+        Assert.Equal(ushort.MinValue, min);
+        Assert.Equal(ushort.MaxValue, max);
+    }
+
+    [Fact]
+    public void GetIntegerMinMax_UInt32_VectorLength_ReturnsExpectedValues()
+    {
+        uint[] keys = new uint[(Vector<uint>.Count * 2) + 1];
+
+        Array.Fill(keys, 42U);
+        keys[Vector<uint>.Count - 1] = uint.MaxValue;
+        keys[^1] = uint.MinValue;
+
+        ValueHelper.GetIntegerMinMax(keys, out uint min, out uint max);
+
+        Assert.Equal(uint.MinValue, min);
+        Assert.Equal(uint.MaxValue, max);
     }
 
     [Fact]

@@ -13,9 +13,9 @@ namespace Genbox.FastData.Generator.Lowering;
 internal sealed class EarlyExitLowerer(FastDataProgramBuilder builder, EarlyExitPlan plan, List<IrStatement> body, LookupFunctions? functions = null) : IEarlyExitIrContext
 {
     private readonly Dictionary<(int Offset, bool IgnoreCase), IrExpression> _units = new Dictionary<(int, bool), IrExpression>();
+    private List<(int Index, IrStatement Guard)>? _emissionGuards;
     private IrFunctionId? _fold = builder.Keys.FoldFunctionId;
     private IrExpression? _length;
-    private List<(int Index, IrStatement Guard)>? _emissionGuards;
 
     public IrExpression Key => Read(builder.KeyParameterId);
 

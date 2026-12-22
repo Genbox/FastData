@@ -178,6 +178,81 @@ internal abstract class BenchmarkBase
         return new BenchmarkResult(filteredTimings[0], filteredTimings[filteredTimings.Length / 2], filteredTimings[^1], mean, error, stdDev, totalFoundCount, timings, outlierCount);
     }
 
+    private bool IsOverheadStable(ITestData data, double[] overheads)
+    {
+        if (overheads.Length < 2)
+            return true;
+
+        double sum = 0;
+        for (int i = 0; i < overheads.Length; i++)
+            sum += overheads[i];
+
+        double mean = sum / overheads.Length;
+
+        if (mean <= double.Epsilon)
+            return true;
+
+        double stdDev = StandardDeviation(overheads, mean);
+        double cv = stdDev / mean;
+        WriteDebug(data, $"overhead stability, mean={FormatNs(mean)}, stdDev={FormatNs(stdDev)}, cv={FormatPercent(cv)}, stable={cv <= OverheadCvThreshold}");
+
+        return cv <= OverheadCvThreshold;
+    }
+
+    private void ValidateFoundCount(ITestData data, BenchmarkResult result, long invocations)
+    {
+        BenchmarkQueries querySet = data.GetBenchmarkQueries();
+
+        if (!querySet.ValidateFoundCount)
+            return;
+
+        long expectedFoundCount = checked((invocations / data.QueryCount) * querySet.ExpectedFoundCount * result.Samples.Length);
+        WriteDebug(data, $"validation, expectedFoundCount={FormatCount(expectedFoundCount)}, actualFoundCount={FormatCount(result.FoundCount)}");
+
+        if (result.FoundCount != expectedFoundCount)
+            throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' expected {expectedFoundCount.ToString(CultureInfo.InvariantCulture)} matches, got {result.FoundCount.ToString(CultureInfo.InvariantCulture)}.");
+    }
+
+    private long GetNextInvocationCount(ITestData data, long invocations, double targetIterationTimeNs, double elapsed)
+    {
+        if (elapsed <= 0d)
+        {
+            if (invocations > long.MaxValue / 2)
+                throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' requires too many invocations to produce a positive pilot measurement.");
+
+            return invocations * 2;
+        }
+
+        double scaled = Math.Ceiling((invocations * targetIterationTimeNs) / elapsed);
+        if (!double.IsFinite(scaled) || scaled > long.MaxValue)
+            throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' requires too many invocations to reach target iteration time {data.TargetIterationTimeMs.ToString(NumberFormatInfo.InvariantInfo)}ms.");
+
+        return (long)scaled;
+    }
+
+    private long RoundUpToMultiple(ITestData data, long value, long multiple)
+    {
+        long remainder = value % multiple;
+        if (remainder == 0)
+            return value;
+
+        long increment = multiple - remainder;
+        if (value > long.MaxValue - increment)
+            throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' requires too many invocations to align with query count {multiple.ToString(NumberFormatInfo.InvariantInfo)}.");
+
+        return value + increment;
+    }
+
+    private long AddInvocations(ITestData data, long invocations, long queryCount)
+    {
+        if (invocations > long.MaxValue - queryCount)
+            throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' requires too many invocations to reach target iteration time {data.TargetIterationTimeMs.ToString(NumberFormatInfo.InvariantInfo)}ms.");
+
+        return invocations + queryCount;
+    }
+
+    private void WriteDebug(ITestData data, string message) => DebugOutput?.Invoke($"{Name}.{data.Identifier}: {message}");
+
     private static MeasurementSample[] ParseMeasurement(ProcessResult res, int expectedSampleCount)
     {
         string[] outputLines = res.StandardOutput.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
@@ -223,27 +298,6 @@ internal abstract class BenchmarkBase
             throw new InvalidOperationException($"Benchmark expected {expectedSampleCount.ToString(CultureInfo.InvariantCulture)} samples, got {samples.Count.ToString(CultureInfo.InvariantCulture)}. Exit code: {res.ExitCode}\nSTDERR:\n{res.StandardError}");
 
         return samples.ToArray();
-    }
-
-    private bool IsOverheadStable(ITestData data, double[] overheads)
-    {
-        if (overheads.Length < 2)
-            return true;
-
-        double sum = 0;
-        for (int i = 0; i < overheads.Length; i++)
-            sum += overheads[i];
-
-        double mean = sum / overheads.Length;
-
-        if (mean <= double.Epsilon)
-            return true;
-
-        double stdDev = StandardDeviation(overheads, mean);
-        double cv = stdDev / mean;
-        WriteDebug(data, $"overhead stability, mean={FormatNs(mean)}, stdDev={FormatNs(stdDev)}, cv={FormatPercent(cv)}, stable={cv <= OverheadCvThreshold}");
-
-        return cv <= OverheadCvThreshold;
     }
 
     private static double[] FilterOutliers(double[] timings)
@@ -304,62 +358,10 @@ internal abstract class BenchmarkBase
         return filtered.ToArray();
     }
 
-    private void ValidateFoundCount(ITestData data, BenchmarkResult result, long invocations)
-    {
-        BenchmarkQueries querySet = data.GetBenchmarkQueries();
-
-        if (!querySet.ValidateFoundCount)
-            return;
-
-        long expectedFoundCount = checked((invocations / data.QueryCount) * querySet.ExpectedFoundCount * result.Samples.Length);
-        WriteDebug(data, $"validation, expectedFoundCount={FormatCount(expectedFoundCount)}, actualFoundCount={FormatCount(result.FoundCount)}");
-
-        if (result.FoundCount != expectedFoundCount)
-            throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' expected {expectedFoundCount.ToString(CultureInfo.InvariantCulture)} matches, got {result.FoundCount.ToString(CultureInfo.InvariantCulture)}.");
-    }
-
     private static string FormatArguments(long invocations, int warmupCount, int sampleCount) => string.Join(' ',
         invocations.ToString(CultureInfo.InvariantCulture),
         warmupCount.ToString(CultureInfo.InvariantCulture),
         sampleCount.ToString(CultureInfo.InvariantCulture));
-
-    private long GetNextInvocationCount(ITestData data, long invocations, double targetIterationTimeNs, double elapsed)
-    {
-        if (elapsed <= 0d)
-        {
-            if (invocations > long.MaxValue / 2)
-                throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' requires too many invocations to produce a positive pilot measurement.");
-
-            return invocations * 2;
-        }
-
-        double scaled = Math.Ceiling((invocations * targetIterationTimeNs) / elapsed);
-        if (!double.IsFinite(scaled) || scaled > long.MaxValue)
-            throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' requires too many invocations to reach target iteration time {data.TargetIterationTimeMs.ToString(NumberFormatInfo.InvariantInfo)}ms.");
-
-        return (long)scaled;
-    }
-
-    private long RoundUpToMultiple(ITestData data, long value, long multiple)
-    {
-        long remainder = value % multiple;
-        if (remainder == 0)
-            return value;
-
-        long increment = multiple - remainder;
-        if (value > long.MaxValue - increment)
-            throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' requires too many invocations to align with query count {multiple.ToString(NumberFormatInfo.InvariantInfo)}.");
-
-        return value + increment;
-    }
-
-    private long AddInvocations(ITestData data, long invocations, long queryCount)
-    {
-        if (invocations > long.MaxValue - queryCount)
-            throw new InvalidOperationException($"Benchmark '{Name}.{data.Identifier}' requires too many invocations to reach target iteration time {data.TargetIterationTimeMs.ToString(NumberFormatInfo.InvariantInfo)}ms.");
-
-        return invocations + queryCount;
-    }
 
     private static double StandardDeviation(double[] values, double mean)
     {
@@ -390,8 +392,6 @@ internal abstract class BenchmarkBase
     private static bool IsWithinTargetError(ITestData data, BenchmarkResult result) => RelativeError(result) <= data.MaxErrorPercent / 100d;
 
     private static double RelativeError(BenchmarkResult result) => result.Avg <= double.Epsilon ? double.PositiveInfinity : result.Error / result.Avg;
-
-    private void WriteDebug(ITestData data, string message) => DebugOutput?.Invoke($"{Name}.{data.Identifier}: {message}");
 
     private static string FormatCount(long value) => value.ToString("N0", NumberFormatInfo.InvariantInfo);
 

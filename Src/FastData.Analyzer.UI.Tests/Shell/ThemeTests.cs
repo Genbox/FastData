@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Genbox.FastData.Analyzer.UI.Features.Summary;
@@ -13,13 +12,32 @@ using Genbox.FastData.Analyzer.UI.Tests.Code;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
-using SkiaSharp;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
 
 [Collection(HeadlessCollection.Name)]
 public class ThemeTests(HeadlessSessionFixture fixture)
 {
+    [Fact]
+    public Task CompactLayout_CollapsesTemporarilyAndRestoresExpandedPreference() => fixture.RunAsync(async () =>
+    {
+        RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Theme = AppTheme.System });
+        using AppPreferencesService themeService = new AppPreferencesService(new Application(), store);
+        themeService.Initialize();
+        using MainWindowViewModel viewModel = ViewModels.CreateMain(themeService: themeService);
+
+        viewModel.SetCompactLayout(true);
+        Assert.True(viewModel.IsNavCollapsed);
+
+        viewModel.SetCompactLayout(false);
+        Assert.False(viewModel.IsNavCollapsed);
+        Assert.Null(store.Saved);
+
+        await viewModel.ToggleNavCommand.ExecuteAsync(null);
+        Assert.True(viewModel.IsNavCollapsed);
+        Assert.True(store.Saved!.IsNavCollapsed);
+    });
+
     [Fact]
     public Task CycleThemeCommand_CyclesSystemDarkLightPersistsEachStepAndRebuildsCharts() => fixture.RunAsync(async () =>
     {
@@ -81,26 +99,6 @@ public class ThemeTests(HeadlessSessionFixture fixture)
             using WriteableBitmap? frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
         }
-    });
-
-    [Fact]
-    public Task CompactLayout_CollapsesTemporarilyAndRestoresExpandedPreference() => fixture.RunAsync(async () =>
-    {
-        RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Theme = AppTheme.System });
-        using AppPreferencesService themeService = new AppPreferencesService(new Application(), store);
-        themeService.Initialize();
-        using MainWindowViewModel viewModel = ViewModels.CreateMain(themeService: themeService);
-
-        viewModel.SetCompactLayout(true);
-        Assert.True(viewModel.IsNavCollapsed);
-
-        viewModel.SetCompactLayout(false);
-        Assert.False(viewModel.IsNavCollapsed);
-        Assert.Null(store.Saved);
-
-        await viewModel.ToggleNavCommand.ExecuteAsync(null);
-        Assert.True(viewModel.IsNavCollapsed);
-        Assert.True(store.Saved!.IsNavCollapsed);
     });
 
     private static SolidColorPaint GetValueStroke(MainWindowViewModel viewModel) => Assert.IsType<SolidColorPaint>(Assert.IsType<LineSeries<ObservablePoint>>(Assert.Single(viewModel.SummaryTab.SummaryChart.Series)).Stroke);

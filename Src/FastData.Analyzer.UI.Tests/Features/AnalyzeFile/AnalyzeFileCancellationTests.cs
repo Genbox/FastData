@@ -1,8 +1,7 @@
-using Genbox.FastData.Library.Analysis.Orchestration;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Features.AnalyzeFile;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
+using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Library.Import;
 using Genbox.FastData.Library.Import.Enums;
 using Genbox.FastData.Library.Import.Interfaces;
@@ -12,28 +11,6 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.AnalyzeFile;
 
 public class AnalyzeFileCancellationTests
 {
-    [Fact]
-    public async Task NewSelectionAndCancel_CancelOwnedScanOperations()
-    {
-        using TempFile file = TempFile.Create("1\n2\n");
-        using BlockingScanService fileService = new BlockingScanService();
-        using AnalyzeFileViewModel viewModel = CreateViewModel(fileService);
-
-        Task first = viewModel.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
-        await fileService.WaitForCallAsync(TestContext.Current.CancellationToken);
-        Assert.True(viewModel.IsScanning);
-        Assert.Equal(AnalysisRunState.Scanning, viewModel.AnalysisState);
-        Assert.Equal("Scanning...", viewModel.Status);
-
-        Task second = viewModel.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
-        await fileService.WaitForCallAsync(TestContext.Current.CancellationToken);
-
-        viewModel.CancelAnalyzeCommand.Execute(null);
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
-    }
-
     [Fact]
     public async Task CancelAnalyze_CancelsParsingInsideFileService()
     {
@@ -74,6 +51,28 @@ public class AnalyzeFileCancellationTests
     }
 
     [Fact]
+    public async Task NewSelectionAndCancel_CancelOwnedScanOperations()
+    {
+        using TempFile file = TempFile.Create("1\n2\n");
+        using BlockingScanService fileService = new BlockingScanService();
+        using AnalyzeFileViewModel viewModel = CreateViewModel(fileService);
+
+        Task first = viewModel.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+        await fileService.WaitForCallAsync(TestContext.Current.CancellationToken);
+        Assert.True(viewModel.IsScanning);
+        Assert.Equal(AnalysisRunState.Scanning, viewModel.AnalysisState);
+        Assert.Equal("Scanning...", viewModel.Status);
+
+        Task second = viewModel.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+        await fileService.WaitForCallAsync(TestContext.Current.CancellationToken);
+
+        viewModel.CancelAnalyzeCommand.Execute(null);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
+    }
+
+    [Fact]
     public async Task NewSelection_CancelsParsingWithoutPublishingTheOldFile()
     {
         using TempFile firstFile = TempFile.Create("1\n2\n");
@@ -87,6 +86,7 @@ public class AnalyzeFileCancellationTests
                 appliedReportCount++;
                 return Task.FromResult(true);
             });
+
         await viewModel.SelectFilePathAsync(firstFile.FilePath, TestContext.Current.CancellationToken);
         Task analyze = viewModel.AnalyzeCommand.ExecuteAsync(null);
         await fileService.ParseStarted.WaitAsync(TestContext.Current.CancellationToken);

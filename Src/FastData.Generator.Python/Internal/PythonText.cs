@@ -27,6 +27,7 @@ internal sealed class PythonText(GeneratorEncoding encoding)
         }
 
         StringBuilder text = new StringBuilder("b'");
+
         foreach (byte unit in EncodeBytes(value, encoding))
         {
             if (unit is (byte)'\\' or (byte)'\'')

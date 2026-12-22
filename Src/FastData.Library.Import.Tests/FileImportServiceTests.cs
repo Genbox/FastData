@@ -11,57 +11,6 @@ public class FileImportServiceTests
     private static readonly string[] UnicodeStrings = ["alpha\rpart", "β﻿eta"];
     private readonly FileImportService _service = new FileImportService();
 
-    [Theory]
-    [InlineData(TextEncoding.Utf8, false)]
-    [InlineData(TextEncoding.Utf16LittleEndian, true)]
-    public async Task ScanReadAndPreviewAsync_TranscodesStringValues(TextEncoding encoding, bool includePreamble)
-    {
-        string path = CreateTempFile(string.Join('\n', UnicodeStrings) + '\n', GetEncoding(encoding, includePreamble));
-
-        try
-        {
-            FileScanResult result = await _service.ScanAsync(path, TestContext.Current.CancellationToken);
-            string[] values = await _service.ReadValuesAsync<string>(result, TestContext.Current.CancellationToken);
-            IReadOnlyList<string> preview = await _service.ReadPreviewLinesAsync(path, 1, TestContext.Current.CancellationToken);
-
-            List<string> streamed = new List<string>();
-            DataLoaderResult streamedResult = await _service.ReadValuesAsync<string>(path, (value, _) => streamed.Add(value), TestContext.Current.CancellationToken);
-
-            Assert.Equal(UnicodeStrings, streamed, StringComparer.Ordinal);
-            Assert.Equal(2, streamedResult.PhysicalLineCount);
-            Assert.Equal(2, streamedResult.ValueCount);
-            Assert.Equal(encoding, result.SourceEncoding);
-            Assert.Equal(StorageType.String, result.DetectedStorageType);
-            Assert.Equal(UnicodeStrings, values);
-            Assert.Equal([UnicodeStrings[0]], preview);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public async Task ReadValuesAsync_StreamsTypedValuesWithPhysicalLineNumbers()
-    {
-        string path = CreateTempFile("\r\n+128\r\n\n-3\n65536", GetEncoding(TextEncoding.Utf8, false));
-
-        try
-        {
-            List<(long LineNumber, int Value)> values = new List<(long LineNumber, int Value)>();
-            DataLoaderResult result = await _service.ReadValuesAsync<int>(path,
-                (value, lineNumber) => values.Add((lineNumber, value)), TestContext.Current.CancellationToken);
-
-            Assert.Equal([(2L, 128), (4L, -3), (5L, 65536)], values);
-            Assert.Equal(5, result.PhysicalLineCount);
-            Assert.Equal(3, result.ValueCount);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
     [Fact]
     public async Task ReadPreviewLinesAsync_StopsBeforeLineAboveLimit()
     {
@@ -99,6 +48,23 @@ public class FileImportServiceTests
     }
 
     [Fact]
+    public async Task ReadValuesAsync_LoadsCharacterArray()
+    {
+        string path = CreateTempFile("a\né\n東", GetEncoding(TextEncoding.Utf8, false));
+
+        try
+        {
+            char[] values = await _service.ReadValuesAsync<char>(path, TestContext.Current.CancellationToken);
+
+            Assert.Equal(['a', 'é', '東'], values);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task ReadValuesAsync_LoadsScannedFileAsSelectedStorageType()
     {
         string path = CreateTempFile("1\n2\n3\n", GetEncoding(TextEncoding.Utf8, false));
@@ -121,15 +87,49 @@ public class FileImportServiceTests
     }
 
     [Fact]
-    public async Task ReadValuesAsync_LoadsCharacterArray()
+    public async Task ReadValuesAsync_StreamsTypedValuesWithPhysicalLineNumbers()
     {
-        string path = CreateTempFile("a\né\n東", GetEncoding(TextEncoding.Utf8, false));
+        string path = CreateTempFile("\r\n+128\r\n\n-3\n65536", GetEncoding(TextEncoding.Utf8, false));
 
         try
         {
-            char[] values = await _service.ReadValuesAsync<char>(path, TestContext.Current.CancellationToken);
+            List<(long LineNumber, int Value)> values = new List<(long LineNumber, int Value)>();
+            DataLoaderResult result = await _service.ReadValuesAsync<int>(path,
+                (value, lineNumber) => values.Add((lineNumber, value)), TestContext.Current.CancellationToken);
 
-            Assert.Equal(['a', 'é', '東'], values);
+            Assert.Equal([(2L, 128), (4L, -3), (5L, 65536)], values);
+            Assert.Equal(5, result.PhysicalLineCount);
+            Assert.Equal(3, result.ValueCount);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(TextEncoding.Utf8, false)]
+    [InlineData(TextEncoding.Utf16LittleEndian, true)]
+    public async Task ScanReadAndPreviewAsync_TranscodesStringValues(TextEncoding encoding, bool includePreamble)
+    {
+        string path = CreateTempFile(string.Join('\n', UnicodeStrings) + '\n', GetEncoding(encoding, includePreamble));
+
+        try
+        {
+            FileScanResult result = await _service.ScanAsync(path, TestContext.Current.CancellationToken);
+            string[] values = await _service.ReadValuesAsync<string>(result, TestContext.Current.CancellationToken);
+            IReadOnlyList<string> preview = await _service.ReadPreviewLinesAsync(path, 1, TestContext.Current.CancellationToken);
+
+            List<string> streamed = new List<string>();
+            DataLoaderResult streamedResult = await _service.ReadValuesAsync<string>(path, (value, _) => streamed.Add(value), TestContext.Current.CancellationToken);
+
+            Assert.Equal(UnicodeStrings, streamed, StringComparer.Ordinal);
+            Assert.Equal(2, streamedResult.PhysicalLineCount);
+            Assert.Equal(2, streamedResult.ValueCount);
+            Assert.Equal(encoding, result.SourceEncoding);
+            Assert.Equal(StorageType.String, result.DetectedStorageType);
+            Assert.Equal(UnicodeStrings, values);
+            Assert.Equal([UnicodeStrings[0]], preview);
         }
         finally
         {

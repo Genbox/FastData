@@ -22,6 +22,5 @@ internal static class RrrCases
         yield return Create(RrrTestData.VerySparseUInt32);
     }
 
-    private static NumericHarnessCase<TKey, byte> Create<TKey>(RrrTestSet<TKey> set) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> =>
-        new NumericHarnessCase<TKey, byte>("RrrBitVector_" + set.Name, StructureType.RrrBitVector, set.Keys, RrrTestData.Neighbours(set.Keys, MaxMisses));
+    private static NumericHarnessCase<TKey, byte> Create<TKey>(RrrTestSet<TKey> set) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => new NumericHarnessCase<TKey, byte>("RrrBitVector_" + set.Name, StructureType.RrrBitVector, set.Keys, RrrTestData.Neighbours(set.Keys, MaxMisses));
 }

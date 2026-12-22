@@ -1,5 +1,3 @@
-using System;
-using System.Globalization;
 using System.Numerics;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
@@ -16,8 +14,7 @@ internal static class IrSmtVerifier
     private const int MaxBooleanCaseSplitParameters = 3;
     private static readonly string?[] BoundedTactics = [null, "qfaufbv", "smt"];
 
-    internal static IrSmtCompositionalVerifier.Result CheckInductiveEquivalent(IrFunction before, IrFunction after, IrSmtCompositionalVerifier.Plan plan, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null)
-        => IrSmtCompositionalVerifier.Check(before, after, plan, beforeProgram, afterProgram, options);
+    internal static IrSmtCompositionalVerifier.Result CheckInductiveEquivalent(IrFunction before, IrFunction after, IrSmtCompositionalVerifier.Plan plan, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null) => IrSmtCompositionalVerifier.Check(before, after, plan, beforeProgram, afterProgram, options);
 
     internal static void AssertInductiveEquivalent(IrFunction before, IrFunction after, IrSmtCompositionalVerifier.Plan plan, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null)
     {
@@ -25,153 +22,9 @@ internal static class IrSmtVerifier
         Assert.True(result.Status == IrSmtCompositionalVerifier.ProofStatus.ProvenEquivalent, result.Diagnostic);
     }
 
-    internal static Result CheckEquivalent(IrExpression before, IrExpression after, IrTextEncoding encoding = IrTextEncoding.Utf16, IrProgram? program = null)
-        => GuardSetup(() => CheckEquivalentCore(before, after, encoding, program));
+    internal static Result CheckEquivalent(IrExpression before, IrExpression after, IrTextEncoding encoding = IrTextEncoding.Utf16, IrProgram? program = null) => GuardSetup(() => CheckEquivalentCore(before, after, encoding, program));
 
-    private static Result CheckEquivalentCore(IrExpression before, IrExpression after, IrTextEncoding encoding, IrProgram? program)
-    {
-        if (before.Type != after.Type)
-            throw new InvalidOperationException("SMT expression equivalence requires matching result types.");
-
-        using Context context = new Context();
-        IrSmtEncoder encoder = new IrSmtEncoder(context, aggregates: new IrSmtAggregateModel(context, encoding, program), program: program);
-        IrSmtEncoder.Value a = encoder.Encode(before);
-        IrSmtEncoder.Value b = encoder.Encode(after);
-
-        // Result equivalence is bit-exact for floating-point values; IEEE equality is
-        // used only inside IR comparisons, where signed zeros and NaNs behave differently.
-        BoolExpr different = context.MkOr(context.MkNot(context.MkEq(a.Trap, b.Trap)),
-            context.MkAnd(encoder.Succeeds(a), encoder.Succeeds(b), context.MkNot(context.MkEq(a.Result, b.Result))));
-
-        return Check(context, encoder, different,
-            $"Before:\n{IrOptimizerSnapshotFormatter.Format(before)}\nAfter:\n{IrOptimizerSnapshotFormatter.Format(after)}", a, b);
-    }
-
-    internal static Result CheckEquivalent(IrFunction before, IrFunction after, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null)
-        => GuardSetup(() => CheckEquivalentCore(before, after, beforeProgram, afterProgram, options));
-
-    private static Result CheckEquivalentCore(IrFunction before, IrFunction after, IrProgram? beforeProgram, IrProgram? afterProgram, IrOptimizerOptions? options)
-    {
-        if (before.ReturnType != after.ReturnType || !before.Parameters.Select(variable => variable.Type).SequenceEqual(after.Parameters.Select(variable => variable.Type)))
-            throw new InvalidOperationException("SMT function equivalence requires matching parameter and return types.");
-
-        using Context context = new Context();
-        RequireSameContext(beforeProgram, afterProgram);
-        IrSmtEncoder inputs = new IrSmtEncoder(context, program: beforeProgram);
-        IrSmtExternalModel? externals = IrSmtCompositionalVerifier.ExternalModel(context, inputs, beforeProgram, options);
-        IrSmtFunctionEncoder.Outcome a = new IrSmtFunctionEncoder(context, inputs, beforeProgram, externalModel: externals, assumeSourceReadStability: true).Encode(before);
-        IrSmtFunctionEncoder.Outcome b = new IrSmtFunctionEncoder(context, inputs, afterProgram, externalModel: externals).Encode(after);
-        ObserveEffects(context, inputs, externals, a, b);
-        BoolExpr different = context.MkOr(context.MkNot(context.MkEq(a.Value.Trap, b.Value.Trap)),
-            context.MkNot(context.MkEq(a.Returned, b.Returned)),
-            context.MkNot(context.MkEq(a.Effects, b.Effects)),
-            context.MkAnd(a.Returned, b.Returned, context.MkNot(context.MkEq(a.Value.Result, b.Value.Result))));
-
-        different = SimplifySmallPredicates(context, inputs, different);
-
-        // Exhaustive Boolean cases also keep loop-free, branch-heavy fuzz queries
-        // from bit-blasting arithmetic that is irrelevant to a selected path.
-        List<BoolExpr> controls = new List<BoolExpr>();
-        for (int i = 0; i < before.Parameters.Count && controls.Count < MaxBooleanCaseSplitParameters; i++)
-        {
-            if (before.Parameters[i].Type == IrType.Bool)
-                controls.Add((BoolExpr)inputs.Encode(IrFactory.Read(new IrVariableId(i, IrType.Bool))).Result);
-        }
-
-        string description = $"Before:\n{IrOptimizerSnapshotFormatter.Format(before, beforeProgram)}\nAfter:\n{IrOptimizerSnapshotFormatter.Format(after, afterProgram)}\nReturned before: {a.Returned}\nReturned after: {b.Returned}";
-        return Check(context, inputs, different, description, "SMT counterexample", controls.ToArray(), a.Value, b.Value);
-    }
-
-    private static BoolExpr SimplifySmallPredicates(Context context, IrSmtEncoder inputs, BoolExpr different)
-    {
-        IrSmtPredicateProver predicates = new IrSmtPredicateProver(context);
-        Dictionary<Expr, Expr> constants = new Dictionary<Expr, Expr>();
-        HashSet<Expr> visited = new HashSet<Expr>();
-        Stack<Expr> pending = new Stack<Expr>(inputs.Assumptions.Append(different).Select(expression => expression.Simplify()));
-
-        while (pending.TryPop(out Expr? expression))
-        {
-            if (!visited.Add(expression) || expression.IsQuantifier || !expression.IsApp)
-                continue;
-
-            Expr[] children = expression.Args;
-            foreach (Expr child in children)
-                pending.Push(child);
-
-            if (expression is not BoolExpr predicate || children.Length == 0 || children[0] is not BitVecExpr)
-                continue;
-
-            BoolExpr reduced = predicates.Reduce(predicate);
-            if (reduced.IsTrue || reduced.IsFalse)
-            {
-                constants.Add(predicate, reduced);
-                continue;
-            }
-
-            if (!SmallDomain(predicate))
-                continue;
-
-            // Prove a constant over ALL valuations of these symbols, without
-            // input constraints, inferred ranges or external-call contracts.
-            using Solver solver = IrSmtSolver.Create(context, 100);
-            solver.Push();
-            solver.Assert(predicate);
-            Status positive = solver.Check();
-            solver.Pop();
-            if (positive == Status.UNSATISFIABLE)
-                constants.Add(predicate, context.MkFalse());
-            else
-            {
-                solver.Assert(context.MkNot(predicate));
-                if (solver.Check() == Status.UNSATISFIABLE)
-                    constants.Add(predicate, context.MkTrue());
-            }
-        }
-
-        if (constants.Count == 0)
-            return different;
-
-        Expr[] from = constants.Keys.ToArray();
-        Expr[] to = constants.Values.ToArray();
-        BoolExpr Reduce(BoolExpr expression) => (BoolExpr)expression.Simplify().Substitute(from, to).Simplify();
-        for (int i = 0; i < inputs.Assumptions.Count; i++)
-            inputs.Assumptions[i] = Reduce(inputs.Assumptions[i]);
-
-        return Reduce(different);
-    }
-
-    private static bool SmallDomain(Expr expression)
-    {
-        int bits = 0;
-        HashSet<Expr> visited = new HashSet<Expr>();
-        Stack<Expr> pending = new Stack<Expr>();
-        pending.Push(expression);
-        while (pending.TryPop(out Expr? current))
-        {
-            if (!visited.Add(current))
-                continue;
-
-            if (current.IsVar || current.IsQuantifier)
-                return false;
-
-            if (!current.IsApp)
-                continue;
-
-            if (current.FuncDecl.DeclKind == Z3_decl_kind.Z3_OP_UNINTERPRETED)
-            {
-                if (!current.IsConst)
-                    return false;
-
-                bits += current switch { BitVecExpr value => (int)value.SortSize, BoolExpr => 1, _ => 9 };
-                if (bits > 8)
-                    return false;
-            }
-
-            foreach (Expr child in current.Args)
-                pending.Push(child);
-        }
-        return true;
-    }
+    internal static Result CheckEquivalent(IrFunction before, IrFunction after, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null) => GuardSetup(() => CheckEquivalentCore(before, after, beforeProgram, afterProgram, options));
 
     internal static void AssertEquivalent(IrExpression before, IrExpression after, IrTextEncoding encoding = IrTextEncoding.Utf16, IrProgram? program = null)
     {
@@ -186,178 +39,13 @@ internal static class IrSmtVerifier
     }
 
     internal static BoundedResult CheckBoundedEquivalent(IrFunction before, IrFunction after, int maxLoopIterations, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null,
-        Action<IrSmtQueryAbstraction.Observation>? observeArithmetic = null, bool useOptimizedEncoding = true, IrSmtProducts products = IrSmtProducts.Automatic)
+                                                         Action<IrSmtQueryAbstraction.Observation>? observeArithmetic = null, bool useOptimizedEncoding = true, IrSmtProducts products = IrSmtProducts.Automatic)
     {
         try { return CheckBoundedEquivalentCore(before, after, maxLoopIterations, beforeProgram, afterProgram, options, observeArithmetic, useOptimizedEncoding, products); }
         catch (Exception exception) when (IsSetupLimit(exception))
         {
             return new BoundedResult(BoundedStatus.Unknown, maxLoopIterations, "Bounded verification setup inconclusive; no bounded equivalence result or full proof. " + exception.Message);
         }
-    }
-
-    private static BoundedResult CheckBoundedEquivalentCore(IrFunction before, IrFunction after, int maxLoopIterations, IrProgram? beforeProgram, IrProgram? afterProgram, IrOptimizerOptions? options,
-        Action<IrSmtQueryAbstraction.Observation>? observeArithmetic, bool useOptimizedEncoding, IrSmtProducts products)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(maxLoopIterations);
-
-        if (before.ReturnType != after.ReturnType || !before.Parameters.Select(variable => variable.Type).SequenceEqual(after.Parameters.Select(variable => variable.Type)))
-            throw new InvalidOperationException("SMT function equivalence requires matching parameter and return types.");
-
-        // Prefer one query over the complete symbolic domain. Exhaustive root
-        // cases are a refinement for hard queries, not a restriction on inputs.
-        BoundedResult complete = CheckBoundedCase(before, after, maxLoopIterations, beforeProgram, afterProgram, options, [], 0, observeArithmetic, useOptimizedEncoding, products);
-        if (complete.Status != BoundedStatus.Unknown)
-            return complete;
-
-        int[] controls = Enumerable.Range(0, before.Parameters.Count).Where(index => before.Parameters[index].Type == IrType.Bool)
-            .Take(MaxBooleanCaseSplitParameters).ToArray();
-        if (controls.Length == 0)
-            return complete;
-
-        BoundedResult? inconclusive = null;
-        for (int mask = 0; mask < 1 << controls.Length; mask++)
-        {
-            BoundedResult result = CheckBoundedCase(before, after, maxLoopIterations, beforeProgram, afterProgram, options, controls, mask, observeArithmetic, useOptimizedEncoding, products);
-            if (result.Status == BoundedStatus.Counterexample)
-                return result;
-
-            if (result.Status != BoundedStatus.EquivalentWithinBound
-                && (!inconclusive.HasValue || (result.Status == BoundedStatus.Unknown && inconclusive.Value.Status != BoundedStatus.Unknown)))
-                inconclusive = result;
-        }
-        if (inconclusive.HasValue)
-            return inconclusive.Value;
-
-        return new BoundedResult(BoundedStatus.EquivalentWithinBound, maxLoopIterations,
-            $"Equivalent within bound {maxLoopIterations}; every Boolean case has no difference or reachable cutoff. Bounded check, not a full proof.");
-    }
-
-    private static BoundedResult CheckBoundedCase(IrFunction before, IrFunction after, int maxLoopIterations, IrProgram? beforeProgram,
-        IrProgram? afterProgram, IrOptimizerOptions? options, int[] controls, int mask, Action<IrSmtQueryAbstraction.Observation>? observeArithmetic, bool useOptimizedEncoding, IrSmtProducts products)
-    {
-        try { return CheckBoundedCaseCore(before, after, maxLoopIterations, beforeProgram, afterProgram, options, controls, mask, observeArithmetic, useOptimizedEncoding, products); }
-        catch (Exception exception) when (IsSetupLimit(exception))
-        {
-            return new BoundedResult(BoundedStatus.Unknown, maxLoopIterations, $"Bounded verification setup inconclusive in Boolean case {mask}; no proof. " + exception.Message);
-        }
-    }
-
-    private static BoundedResult CheckBoundedCaseCore(IrFunction before, IrFunction after, int maxLoopIterations, IrProgram? beforeProgram,
-        IrProgram? afterProgram, IrOptimizerOptions? options, int[] controls, int mask, Action<IrSmtQueryAbstraction.Observation>? observeArithmetic, bool useOptimizedEncoding, IrSmtProducts products)
-    {
-        using Context context = new Context();
-        RequireSameContext(beforeProgram, afterProgram);
-        IrSmtEncoder inputs = new IrSmtEncoder(context, program: beforeProgram);
-        IrSmtExternalModel? externals = IrSmtCompositionalVerifier.ExternalModel(context, inputs, beforeProgram, options);
-        Expr[] arguments = IrSmtFunctionEncoder.Arguments(context, inputs, before, after);
-        for (int index = 0; index < controls.Length; index++)
-        {
-            BoolExpr selected = context.MkBool((mask & (1 << index)) != 0);
-            inputs.Assumptions.Add(context.MkEq(arguments[controls[index]], selected));
-            arguments[controls[index]] = selected;
-        }
-        IrSmtBoundedState state = new IrSmtBoundedState { Decisions = new List<BoolExpr>() };
-        state.LoopLemmas = useOptimizedEncoding ? new IrSmtLoopLemmas(context, inputs, state.Definitions) : null;
-        IrSmtFunctionEncoder.Outcome a = useOptimizedEncoding
-            ? new IrSmtBoundedEncoder(context, inputs, maxLoopIterations, beforeProgram, externals, true, state, true).Encode(before, arguments)
-            : new IrSmtFunctionEncoder(context, inputs, beforeProgram, maxLoopIterations, externals, true, definitions: state.Definitions).Encode(before);
-        IrSmtFunctionEncoder.Outcome b = useOptimizedEncoding
-            ? new IrSmtBoundedEncoder(context, inputs, maxLoopIterations, afterProgram, externals, state: state).Encode(after, arguments)
-            : new IrSmtFunctionEncoder(context, inputs, afterProgram, maxLoopIterations, externals, definitions: state.Definitions).Encode(after);
-        ObserveEffects(context, inputs, externals, a, b);
-        string description = $"Bounded check: at most {maxLoopIterations} body executions per loop invocation; not a full proof. Prefix lemmas: {state.LoopLemmas?.ProvedCount ?? 0}/{state.LoopLemmas?.Attempts ?? 0}; optimized encoding={useOptimizedEncoding}.\nBefore:\n{IrOptimizerSnapshotFormatter.Format(before, beforeProgram)}\nAfter:\n{IrOptimizerSnapshotFormatter.Format(after, afterProgram)}";
-        BoolExpr covered = context.MkNot(context.MkOr(a.BoundExceeded, b.BoundExceeded));
-
-
-        // Cases are bound before encoding. Every selected Boolean assignment is
-        // checked by the caller, with all unselected inputs still symbolic.
-        // Exact cuts retain their relationship to integer inputs and external
-        // environments: Check also asserts each original predicate's chosen value.
-        BoolExpr[] refinements = state.Decisions.Distinct().Take(4).ToArray();
-        Result CheckGoal(BoolExpr goal, string witness)
-        {
-            if (IrSmtQueryAbstraction.Check(context, [.. inputs.Assumptions, goal], IrSmtSolver.TimeoutMilliseconds, state.Definitions,
-                    observe: observeArithmetic == null ? null : (observation, _) => observeArithmetic(observation), products: products).Status == Status.UNSATISFIABLE)
-                return new Result(Status.UNSATISFIABLE, string.Empty);
-            BoolExpr[][] cases = refinements.Length == 0 ? [Array.Empty<BoolExpr>()] : [Array.Empty<BoolExpr>(), refinements];
-            Result result = new Result(Status.UNKNOWN, string.Empty);
-            foreach (BoolExpr[] controls in cases)
-            {
-                foreach (string? tactic in BoundedTactics)
-                {
-                    result = CheckCases(context, inputs, goal, description, witness, controls, tactic, true, a.Value, b.Value);
-                    if (result.Status != Status.UNKNOWN)
-                        return result;
-                }
-            }
-            return result;
-        }
-        Dictionary<(Expr Trap, int Code), BoolExpr> classified = new Dictionary<(Expr Trap, int Code), BoolExpr>();
-        BoolExpr Classify(IntExpr trap, int code)
-        {
-            if (classified.TryGetValue((trap, code), out BoolExpr? cached))
-                return cached;
-
-            BoolExpr result;
-            if (trap is IntNum literal)
-                result = context.MkBool(code < 0 ? literal.Int is < 0 or > 4 : literal.Int == code);
-            else if (state.Definitions.TryGetValue(trap, out Expr? definition))
-                result = Classify((IntExpr)definition, code);
-            else if (trap.IsITE)
-                result = (BoolExpr)context.MkITE((BoolExpr)trap.Args[0], Classify((IntExpr)trap.Args[1], code), Classify((IntExpr)trap.Args[2], code)).Simplify();
-            else
-                result = code < 0
-                    ? context.MkAnd(Enumerable.Range(0, 5).Select(value => context.MkNot(context.MkEq(trap, context.MkInt(value)))).ToArray())
-                    : context.MkEq(trap, context.MkInt(code));
-
-            classified.Add((trap, code), result);
-            return result;
-        }
-
-        // Push class tests through the exact trap-selection ITEs. This exposes
-        // Boolean control flow instead of introducing unbounded Int variables
-        // for a finite set of intrinsic traps. Arbitrary external exception
-        // classes remain exact in the guarded residual equality obligation.
-        List<(string Name, BoolExpr Difference)> facets = new List<(string Name, BoolExpr Difference)>();
-        for (int code = 0; code <= 4; code++)
-            facets.Add(($"trap class {code}", context.MkNot(context.MkEq(Classify(a.Value.Trap, code), Classify(b.Value.Trap, code)))));
-
-        facets.Add(("other trap classes", context.MkAnd(Classify(a.Value.Trap, -1), Classify(b.Value.Trap, -1), context.MkNot(context.MkEq(a.Value.Trap, b.Value.Trap)))));
-        facets.Add(("returns", context.MkNot(context.MkEq(a.Returned, b.Returned))));
-        facets.Add(("effects", context.MkNot(context.MkEq(a.Effects, b.Effects))));
-        facets.Add(("results", context.MkAnd(a.Returned, b.Returned, context.MkNot(context.MkEq(a.Value.Result, b.Value.Result)))));
-        Result? inconclusive = null;
-        foreach ((string name, BoolExpr difference) in facets)
-        {
-            BoolExpr goal = context.MkAnd(covered, difference);
-            if (useOptimizedEncoding)
-                goal = SimplifySmallPredicates(context, inputs, goal);
-            Result comparison = CheckGoal(goal, "SMT counterexample");
-            if (comparison.Status == Status.SATISFIABLE)
-                return new BoundedResult(BoundedStatus.Counterexample, maxLoopIterations, comparison.Diagnostic);
-
-            if (comparison.Status == Status.UNKNOWN)
-                inconclusive ??= comparison with { Diagnostic = $"Bounded equivalence query inconclusive ({name}).\n" + description + "\n" + comparison.Diagnostic };
-        }
-        if (inconclusive.HasValue)
-            return new BoundedResult(BoundedStatus.Unknown, maxLoopIterations, inconclusive.Value.Diagnostic);
-
-        // A cutoff is not a return, a trap, or evidence of divergence. Check coverage
-        // independently, without excluding inputs on which either version exceeded its bound.
-        BoolExpr cutoff = context.MkOr(a.BoundExceeded, b.BoundExceeded);
-        Result coverage = CheckGoal(cutoff, "SMT bound-exhaustion witness");
-
-        if (coverage.Status == Status.SATISFIABLE)
-        {
-            return new BoundedResult(BoundedStatus.BoundExceeded, maxLoopIterations,
-                "Bounded check inconclusive: no counterexample where both versions complete within the bound; other inputs exceed the bound. Cutoff code 3 is not an IR trap.\n" + coverage.Diagnostic);
-        }
-
-        if (coverage.Status == Status.UNKNOWN)
-            return new BoundedResult(BoundedStatus.Unknown, maxLoopIterations, "Bounded cutoff query inconclusive.\n" + description + "\n" + coverage.Diagnostic);
-
-        return new BoundedResult(BoundedStatus.EquivalentWithinBound, maxLoopIterations,
-            $"Equivalent within bound {maxLoopIterations}; no reachable cutoff under the encoded input assumptions. Reported as a bounded check, not a full proof.");
     }
 
     internal static void AssertBoundedEquivalent(IrFunction before, IrFunction after, int maxLoopIterations, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null)
@@ -367,11 +55,10 @@ internal static class IrSmtVerifier
     }
 
     internal static void AssertMatchesInterpreter(IrProgram program, IrFunctionId id, IrLiteral[] arguments, int? maxLoopIterations = null, IrExternalHandler? handler = null, IrOptimizerOptions? options = null,
-        bool assumeSourceReadStability = true, IrExternalSlotHandler? slotHandler = null)
-        => AssertMatchesInterpreterCases(program, id, [arguments], maxLoopIterations, handler, options, assumeSourceReadStability: assumeSourceReadStability, slotHandler: slotHandler);
+                                                  bool assumeSourceReadStability = true, IrExternalSlotHandler? slotHandler = null) => AssertMatchesInterpreterCases(program, id, [arguments], maxLoopIterations, handler, options, assumeSourceReadStability: assumeSourceReadStability, slotHandler: slotHandler);
 
     internal static void AssertMatchesInterpreterCases(IrProgram program, IrFunctionId id, IReadOnlyList<IrLiteral[]> cases, int? maxLoopIterations = null, IrExternalHandler? handler = null, IrOptimizerOptions? options = null,
-        Func<IrExternalHandler>? handlerFactory = null, bool assumeSourceReadStability = true, IrExternalSlotHandler? slotHandler = null, Func<IrExternalSlotHandler>? slotHandlerFactory = null)
+                                                       Func<IrExternalHandler>? handlerFactory = null, bool assumeSourceReadStability = true, IrExternalSlotHandler? slotHandler = null, Func<IrExternalSlotHandler>? slotHandlerFactory = null)
     {
         using Context context = new Context();
         IrFunction function = program.Resolve(id);
@@ -380,17 +67,22 @@ internal static class IrSmtVerifier
         IrSmtEncoder inputs = new IrSmtEncoder(context, variable => parameters[variable.Value], aggregates: aggregates, program: program);
         IrSmtExternalModel? externals = IrSmtCompositionalVerifier.ExternalModel(context, inputs, program, options);
         IrTestInterpreter interpreter = new IrTestInterpreter(program);
-        IrSmtFunctionEncoder.Outcome? shared = maxLoopIterations.HasValue ? null
+        IrSmtFunctionEncoder.Outcome? shared = maxLoopIterations.HasValue
+            ? null
             : new IrSmtFunctionEncoder(context, inputs, program, externalModel: externals, assumeSourceReadStability: assumeSourceReadStability).Encode(function);
+
         int baseAssumptions = inputs.Assumptions.Count;
+
         // External handlers can retain and mutate the caller's arrays. Bind the
         // execution snapshot, captured before any user handler/factory runs.
         IrLiteral[][] capturedCases = cases.Select(arguments => arguments.ToArray()).ToArray();
+
         foreach (IrLiteral[] arguments in capturedCases)
         {
             // Share the encoded program, but never concrete facts, observations or
             // solver assertions between executions (external environments may differ).
             inputs.Assumptions.RemoveRange(baseAssumptions, inputs.Assumptions.Count - baseAssumptions);
+
             try
             {
                 CheckCase(arguments);
@@ -445,6 +137,7 @@ internal static class IrSmtVerifier
                         try { _ = new IrProgram(program.Callables, [.. program.Data, new IrData("replayResult", value)], program.Records, program.TextEncoding); }
                         catch (Exception invalid) { throw new ReplayContractException("External replay result violates its declared IR layout.", invalid); }
                     }
+
                     observations.Add(new ExternalObservation(externalId, captured, value, 0));
                     return value;
                 }
@@ -472,6 +165,7 @@ internal static class IrSmtVerifier
             // Full-domain optimization verification remains a separate obligation.
             IrSmtFunctionEncoder.Outcome actual = shared ?? new IrSmtBoundedEncoder(context, inputs, maxLoopIterations!.Value, program, externals, assumeSourceReadStability)
                 .Encode(function, arguments.Select(argument => inputs.Encode(argument).Result).ToArray());
+
             using Solver solver = IrSmtSolver.Create(context);
 
             for (int i = 0; i < arguments.Length; i++)
@@ -564,6 +258,340 @@ internal static class IrSmtVerifier
         }
     }
 
+    internal static Result CheckRange(IrExpression expression, IrValueRange range) => GuardSetup(() => CheckRangeCore(expression, range));
+
+    internal static bool IsSetupLimit(Exception exception) => exception is InsufficientExecutionStackException or IrSmtResourceLimitException;
+
+    private static Result CheckEquivalentCore(IrExpression before, IrExpression after, IrTextEncoding encoding, IrProgram? program)
+    {
+        if (before.Type != after.Type)
+            throw new InvalidOperationException("SMT expression equivalence requires matching result types.");
+
+        using Context context = new Context();
+        IrSmtEncoder encoder = new IrSmtEncoder(context, aggregates: new IrSmtAggregateModel(context, encoding, program), program: program);
+        IrSmtEncoder.Value a = encoder.Encode(before);
+        IrSmtEncoder.Value b = encoder.Encode(after);
+
+        // Result equivalence is bit-exact for floating-point values; IEEE equality is
+        // used only inside IR comparisons, where signed zeros and NaNs behave differently.
+        BoolExpr different = context.MkOr(context.MkNot(context.MkEq(a.Trap, b.Trap)),
+            context.MkAnd(encoder.Succeeds(a), encoder.Succeeds(b), context.MkNot(context.MkEq(a.Result, b.Result))));
+
+        return Check(context, encoder, different,
+            $"Before:\n{IrOptimizerSnapshotFormatter.Format(before)}\nAfter:\n{IrOptimizerSnapshotFormatter.Format(after)}", a, b);
+    }
+
+    private static Result CheckEquivalentCore(IrFunction before, IrFunction after, IrProgram? beforeProgram, IrProgram? afterProgram, IrOptimizerOptions? options)
+    {
+        if (before.ReturnType != after.ReturnType || !before.Parameters.Select(variable => variable.Type).SequenceEqual(after.Parameters.Select(variable => variable.Type)))
+            throw new InvalidOperationException("SMT function equivalence requires matching parameter and return types.");
+
+        using Context context = new Context();
+        RequireSameContext(beforeProgram, afterProgram);
+        IrSmtEncoder inputs = new IrSmtEncoder(context, program: beforeProgram);
+        IrSmtExternalModel? externals = IrSmtCompositionalVerifier.ExternalModel(context, inputs, beforeProgram, options);
+        IrSmtFunctionEncoder.Outcome a = new IrSmtFunctionEncoder(context, inputs, beforeProgram, externalModel: externals, assumeSourceReadStability: true).Encode(before);
+        IrSmtFunctionEncoder.Outcome b = new IrSmtFunctionEncoder(context, inputs, afterProgram, externalModel: externals).Encode(after);
+        ObserveEffects(context, inputs, externals, a, b);
+        BoolExpr different = context.MkOr(context.MkNot(context.MkEq(a.Value.Trap, b.Value.Trap)),
+            context.MkNot(context.MkEq(a.Returned, b.Returned)),
+            context.MkNot(context.MkEq(a.Effects, b.Effects)),
+            context.MkAnd(a.Returned, b.Returned, context.MkNot(context.MkEq(a.Value.Result, b.Value.Result))));
+
+        different = SimplifySmallPredicates(context, inputs, different);
+
+        // Exhaustive Boolean cases also keep loop-free, branch-heavy fuzz queries
+        // from bit-blasting arithmetic that is irrelevant to a selected path.
+        List<BoolExpr> controls = new List<BoolExpr>();
+
+        for (int i = 0; i < before.Parameters.Count && controls.Count < MaxBooleanCaseSplitParameters; i++)
+        {
+            if (before.Parameters[i].Type == IrType.Bool)
+                controls.Add((BoolExpr)inputs.Encode(IrFactory.Read(new IrVariableId(i, IrType.Bool))).Result);
+        }
+
+        string description = $"Before:\n{IrOptimizerSnapshotFormatter.Format(before, beforeProgram)}\nAfter:\n{IrOptimizerSnapshotFormatter.Format(after, afterProgram)}\nReturned before: {a.Returned}\nReturned after: {b.Returned}";
+        return Check(context, inputs, different, description, "SMT counterexample", controls.ToArray(), a.Value, b.Value);
+    }
+
+    private static BoolExpr SimplifySmallPredicates(Context context, IrSmtEncoder inputs, BoolExpr different)
+    {
+        IrSmtPredicateProver predicates = new IrSmtPredicateProver(context);
+        Dictionary<Expr, Expr> constants = new Dictionary<Expr, Expr>();
+        HashSet<Expr> visited = new HashSet<Expr>();
+        Stack<Expr> pending = new Stack<Expr>(inputs.Assumptions.Append(different).Select(expression => expression.Simplify()));
+
+        while (pending.TryPop(out Expr? expression))
+        {
+            if (!visited.Add(expression) || expression.IsQuantifier || !expression.IsApp)
+                continue;
+
+            Expr[] children = expression.Args;
+            foreach (Expr child in children)
+                pending.Push(child);
+
+            if (expression is not BoolExpr predicate || children.Length == 0 || children[0] is not BitVecExpr)
+                continue;
+
+            BoolExpr reduced = predicates.Reduce(predicate);
+
+            if (reduced.IsTrue || reduced.IsFalse)
+            {
+                constants.Add(predicate, reduced);
+                continue;
+            }
+
+            if (!SmallDomain(predicate))
+                continue;
+
+            // Prove a constant over ALL valuations of these symbols, without
+            // input constraints, inferred ranges or external-call contracts.
+            using Solver solver = IrSmtSolver.Create(context, 100);
+            solver.Push();
+            solver.Assert(predicate);
+            Status positive = solver.Check();
+            solver.Pop();
+
+            if (positive == Status.UNSATISFIABLE)
+                constants.Add(predicate, context.MkFalse());
+            else
+            {
+                solver.Assert(context.MkNot(predicate));
+                if (solver.Check() == Status.UNSATISFIABLE)
+                    constants.Add(predicate, context.MkTrue());
+            }
+        }
+
+        if (constants.Count == 0)
+            return different;
+
+        Expr[] from = constants.Keys.ToArray();
+        Expr[] to = constants.Values.ToArray();
+        BoolExpr Reduce(BoolExpr expression) => (BoolExpr)expression.Simplify().Substitute(from, to).Simplify();
+        for (int i = 0; i < inputs.Assumptions.Count; i++)
+            inputs.Assumptions[i] = Reduce(inputs.Assumptions[i]);
+
+        return Reduce(different);
+    }
+
+    private static bool SmallDomain(Expr expression)
+    {
+        int bits = 0;
+        HashSet<Expr> visited = new HashSet<Expr>();
+        Stack<Expr> pending = new Stack<Expr>();
+        pending.Push(expression);
+
+        while (pending.TryPop(out Expr? current))
+        {
+            if (!visited.Add(current))
+                continue;
+
+            if (current.IsVar || current.IsQuantifier)
+                return false;
+
+            if (!current.IsApp)
+                continue;
+
+            if (current.FuncDecl.DeclKind == Z3_decl_kind.Z3_OP_UNINTERPRETED)
+            {
+                if (!current.IsConst)
+                    return false;
+
+                bits += current switch { BitVecExpr value => (int)value.SortSize, BoolExpr => 1, _ => 9 };
+                if (bits > 8)
+                    return false;
+            }
+
+            foreach (Expr child in current.Args)
+                pending.Push(child);
+        }
+
+        return true;
+    }
+
+    private static BoundedResult CheckBoundedEquivalentCore(IrFunction before, IrFunction after, int maxLoopIterations, IrProgram? beforeProgram, IrProgram? afterProgram, IrOptimizerOptions? options,
+                                                            Action<IrSmtQueryAbstraction.Observation>? observeArithmetic, bool useOptimizedEncoding, IrSmtProducts products)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxLoopIterations);
+
+        if (before.ReturnType != after.ReturnType || !before.Parameters.Select(variable => variable.Type).SequenceEqual(after.Parameters.Select(variable => variable.Type)))
+            throw new InvalidOperationException("SMT function equivalence requires matching parameter and return types.");
+
+        // Prefer one query over the complete symbolic domain. Exhaustive root
+        // cases are a refinement for hard queries, not a restriction on inputs.
+        BoundedResult complete = CheckBoundedCase(before, after, maxLoopIterations, beforeProgram, afterProgram, options, [], 0, observeArithmetic, useOptimizedEncoding, products);
+        if (complete.Status != BoundedStatus.Unknown)
+            return complete;
+
+        int[] controls = Enumerable.Range(0, before.Parameters.Count).Where(index => before.Parameters[index].Type == IrType.Bool)
+                                   .Take(MaxBooleanCaseSplitParameters).ToArray();
+
+        if (controls.Length == 0)
+            return complete;
+
+        BoundedResult? inconclusive = null;
+
+        for (int mask = 0; mask < 1 << controls.Length; mask++)
+        {
+            BoundedResult result = CheckBoundedCase(before, after, maxLoopIterations, beforeProgram, afterProgram, options, controls, mask, observeArithmetic, useOptimizedEncoding, products);
+            if (result.Status == BoundedStatus.Counterexample)
+                return result;
+
+            if (result.Status != BoundedStatus.EquivalentWithinBound
+                && (!inconclusive.HasValue || (result.Status == BoundedStatus.Unknown && inconclusive.Value.Status != BoundedStatus.Unknown)))
+                inconclusive = result;
+        }
+
+        if (inconclusive.HasValue)
+            return inconclusive.Value;
+
+        return new BoundedResult(BoundedStatus.EquivalentWithinBound, maxLoopIterations,
+            $"Equivalent within bound {maxLoopIterations}; every Boolean case has no difference or reachable cutoff. Bounded check, not a full proof.");
+    }
+
+    private static BoundedResult CheckBoundedCase(IrFunction before, IrFunction after, int maxLoopIterations, IrProgram? beforeProgram,
+                                                  IrProgram? afterProgram, IrOptimizerOptions? options, int[] controls, int mask, Action<IrSmtQueryAbstraction.Observation>? observeArithmetic, bool useOptimizedEncoding, IrSmtProducts products)
+    {
+        try { return CheckBoundedCaseCore(before, after, maxLoopIterations, beforeProgram, afterProgram, options, controls, mask, observeArithmetic, useOptimizedEncoding, products); }
+        catch (Exception exception) when (IsSetupLimit(exception))
+        {
+            return new BoundedResult(BoundedStatus.Unknown, maxLoopIterations, $"Bounded verification setup inconclusive in Boolean case {mask}; no proof. " + exception.Message);
+        }
+    }
+
+    private static BoundedResult CheckBoundedCaseCore(IrFunction before, IrFunction after, int maxLoopIterations, IrProgram? beforeProgram,
+                                                      IrProgram? afterProgram, IrOptimizerOptions? options, int[] controls, int mask, Action<IrSmtQueryAbstraction.Observation>? observeArithmetic, bool useOptimizedEncoding, IrSmtProducts products)
+    {
+        using Context context = new Context();
+        RequireSameContext(beforeProgram, afterProgram);
+        IrSmtEncoder inputs = new IrSmtEncoder(context, program: beforeProgram);
+        IrSmtExternalModel? externals = IrSmtCompositionalVerifier.ExternalModel(context, inputs, beforeProgram, options);
+        Expr[] arguments = IrSmtFunctionEncoder.Arguments(context, inputs, before, after);
+
+        for (int index = 0; index < controls.Length; index++)
+        {
+            BoolExpr selected = context.MkBool((mask & (1 << index)) != 0);
+            inputs.Assumptions.Add(context.MkEq(arguments[controls[index]], selected));
+            arguments[controls[index]] = selected;
+        }
+
+        IrSmtBoundedState state = new IrSmtBoundedState { Decisions = new List<BoolExpr>() };
+        state.LoopLemmas = useOptimizedEncoding ? new IrSmtLoopLemmas(context, inputs, state.Definitions) : null;
+        IrSmtFunctionEncoder.Outcome a = useOptimizedEncoding
+            ? new IrSmtBoundedEncoder(context, inputs, maxLoopIterations, beforeProgram, externals, true, state, true).Encode(before, arguments)
+            : new IrSmtFunctionEncoder(context, inputs, beforeProgram, maxLoopIterations, externals, true, definitions: state.Definitions).Encode(before);
+
+        IrSmtFunctionEncoder.Outcome b = useOptimizedEncoding
+            ? new IrSmtBoundedEncoder(context, inputs, maxLoopIterations, afterProgram, externals, state: state).Encode(after, arguments)
+            : new IrSmtFunctionEncoder(context, inputs, afterProgram, maxLoopIterations, externals, definitions: state.Definitions).Encode(after);
+
+        ObserveEffects(context, inputs, externals, a, b);
+        string description = $"Bounded check: at most {maxLoopIterations} body executions per loop invocation; not a full proof. Prefix lemmas: {state.LoopLemmas?.ProvedCount ?? 0}/{state.LoopLemmas?.Attempts ?? 0}; optimized encoding={useOptimizedEncoding}.\nBefore:\n{IrOptimizerSnapshotFormatter.Format(before, beforeProgram)}\nAfter:\n{IrOptimizerSnapshotFormatter.Format(after, afterProgram)}";
+        BoolExpr covered = context.MkNot(context.MkOr(a.BoundExceeded, b.BoundExceeded));
+
+        // Cases are bound before encoding. Every selected Boolean assignment is
+        // checked by the caller, with all unselected inputs still symbolic.
+        // Exact cuts retain their relationship to integer inputs and external
+        // environments: Check also asserts each original predicate's chosen value.
+        BoolExpr[] refinements = state.Decisions.Distinct().Take(4).ToArray();
+
+        Result CheckGoal(BoolExpr goal, string witness)
+        {
+            if (IrSmtQueryAbstraction.Check(context, [.. inputs.Assumptions, goal], IrSmtSolver.TimeoutMilliseconds, state.Definitions,
+                    observe: observeArithmetic == null ? null : (observation, _) => observeArithmetic(observation), products: products).Status == Status.UNSATISFIABLE)
+                return new Result(Status.UNSATISFIABLE, string.Empty);
+
+            BoolExpr[][] cases = refinements.Length == 0 ? [Array.Empty<BoolExpr>()] : [Array.Empty<BoolExpr>(), refinements];
+            Result result = new Result(Status.UNKNOWN, string.Empty);
+
+            foreach (BoolExpr[] controls in cases)
+            {
+                foreach (string? tactic in BoundedTactics)
+                {
+                    result = CheckCases(context, inputs, goal, description, witness, controls, tactic, true, a.Value, b.Value);
+                    if (result.Status != Status.UNKNOWN)
+                        return result;
+                }
+            }
+
+            return result;
+        }
+
+        Dictionary<(Expr Trap, int Code), BoolExpr> classified = new Dictionary<(Expr Trap, int Code), BoolExpr>();
+
+        BoolExpr Classify(IntExpr trap, int code)
+        {
+            if (classified.TryGetValue((trap, code), out BoolExpr? cached))
+                return cached;
+
+            BoolExpr result;
+
+            if (trap is IntNum literal)
+                result = context.MkBool(code < 0 ? literal.Int is < 0 or > 4 : literal.Int == code);
+            else if (state.Definitions.TryGetValue(trap, out Expr? definition))
+                result = Classify((IntExpr)definition, code);
+            else if (trap.IsITE)
+                result = (BoolExpr)context.MkITE((BoolExpr)trap.Args[0], Classify((IntExpr)trap.Args[1], code), Classify((IntExpr)trap.Args[2], code)).Simplify();
+            else
+            {
+                result = code < 0
+                    ? context.MkAnd(Enumerable.Range(0, 5).Select(value => context.MkNot(context.MkEq(trap, context.MkInt(value)))).ToArray())
+                    : context.MkEq(trap, context.MkInt(code));
+            }
+
+            classified.Add((trap, code), result);
+            return result;
+        }
+
+        // Push class tests through the exact trap-selection ITEs. This exposes
+        // Boolean control flow instead of introducing unbounded Int variables
+        // for a finite set of intrinsic traps. Arbitrary external exception
+        // classes remain exact in the guarded residual equality obligation.
+        List<(string Name, BoolExpr Difference)> facets = new List<(string Name, BoolExpr Difference)>();
+        for (int code = 0; code <= 4; code++)
+            facets.Add(($"trap class {code}", context.MkNot(context.MkEq(Classify(a.Value.Trap, code), Classify(b.Value.Trap, code)))));
+
+        facets.Add(("other trap classes", context.MkAnd(Classify(a.Value.Trap, -1), Classify(b.Value.Trap, -1), context.MkNot(context.MkEq(a.Value.Trap, b.Value.Trap)))));
+        facets.Add(("returns", context.MkNot(context.MkEq(a.Returned, b.Returned))));
+        facets.Add(("effects", context.MkNot(context.MkEq(a.Effects, b.Effects))));
+        facets.Add(("results", context.MkAnd(a.Returned, b.Returned, context.MkNot(context.MkEq(a.Value.Result, b.Value.Result)))));
+        Result? inconclusive = null;
+
+        foreach ((string name, BoolExpr difference) in facets)
+        {
+            BoolExpr goal = context.MkAnd(covered, difference);
+            if (useOptimizedEncoding)
+                goal = SimplifySmallPredicates(context, inputs, goal);
+
+            Result comparison = CheckGoal(goal, "SMT counterexample");
+            if (comparison.Status == Status.SATISFIABLE)
+                return new BoundedResult(BoundedStatus.Counterexample, maxLoopIterations, comparison.Diagnostic);
+
+            if (comparison.Status == Status.UNKNOWN)
+                inconclusive ??= comparison with { Diagnostic = $"Bounded equivalence query inconclusive ({name}).\n" + description + "\n" + comparison.Diagnostic };
+        }
+
+        if (inconclusive.HasValue)
+            return new BoundedResult(BoundedStatus.Unknown, maxLoopIterations, inconclusive.Value.Diagnostic);
+
+        // A cutoff is not a return, a trap, or evidence of divergence. Check coverage
+        // independently, without excluding inputs on which either version exceeded its bound.
+        BoolExpr cutoff = context.MkOr(a.BoundExceeded, b.BoundExceeded);
+        Result coverage = CheckGoal(cutoff, "SMT bound-exhaustion witness");
+
+        if (coverage.Status == Status.SATISFIABLE)
+        {
+            return new BoundedResult(BoundedStatus.BoundExceeded, maxLoopIterations,
+                "Bounded check inconclusive: no counterexample where both versions complete within the bound; other inputs exceed the bound. Cutoff code 3 is not an IR trap.\n" + coverage.Diagnostic);
+        }
+
+        if (coverage.Status == Status.UNKNOWN)
+            return new BoundedResult(BoundedStatus.Unknown, maxLoopIterations, "Bounded cutoff query inconclusive.\n" + description + "\n" + coverage.Diagnostic);
+
+        return new BoundedResult(BoundedStatus.EquivalentWithinBound, maxLoopIterations,
+            $"Equivalent within bound {maxLoopIterations}; no reachable cutoff under the encoded input assumptions. Reported as a bounded check, not a full proof.");
+    }
+
     private static void ObserveEffects(Context context, IrSmtEncoder inputs, IrSmtExternalModel? externals, IrSmtFunctionEncoder.Outcome before, IrSmtFunctionEncoder.Outcome after)
     {
         if (externals == null)
@@ -572,9 +600,6 @@ internal static class IrSmtVerifier
         inputs.Assumptions.Add(context.MkEq(context.MkConst("before_effects", before.Effects.Sort), before.Effects));
         inputs.Assumptions.Add(context.MkEq(context.MkConst("after_effects", after.Effects.Sort), after.Effects));
     }
-
-    internal static Result CheckRange(IrExpression expression, IrValueRange range)
-        => GuardSetup(() => CheckRangeCore(expression, range));
 
     private static Result CheckRangeCore(IrExpression expression, IrValueRange range)
     {
@@ -620,11 +645,9 @@ internal static class IrSmtVerifier
 
     private static Result Check(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, params IrSmtEncoder.Value[] values) => Check(context, encoder, counterexample, description, witnessLabel, [], values);
 
-    private static Result Check(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, params IrSmtEncoder.Value[] values)
-        => CheckCases(context, encoder, counterexample, description, witnessLabel, controls, null, values);
+    private static Result Check(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, params IrSmtEncoder.Value[] values) => CheckCases(context, encoder, counterexample, description, witnessLabel, controls, null, values);
 
-    private static Result CheckCases(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, string? tactic, params IrSmtEncoder.Value[] values)
-        => CheckCases(context, encoder, counterexample, description, witnessLabel, controls, tactic, false, values);
+    private static Result CheckCases(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, string? tactic, params IrSmtEncoder.Value[] values) => CheckCases(context, encoder, counterexample, description, witnessLabel, controls, tactic, false, values);
 
     private static Result CheckCases(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, string? tactic, bool preprocessUnknown, params IrSmtEncoder.Value[] values)
     {
@@ -655,12 +678,14 @@ internal static class IrSmtVerifier
 
             BoolExpr[] asserted = solver.Assertions;
             Status status = solver.Check();
+
             if (preprocessUnknown && status == Status.UNKNOWN)
             {
                 // The original case plus explicit bindings and the substituted
                 // case are equivalent. Preserve both useful arithmetic shapes.
                 BoolExpr[] bindings = controls.Select((control, index) => context.MkEq(control, context.MkBool((mask & (1 << index)) != 0))).ToArray();
                 BoolExpr[] originalCase = [.. encoder.Assumptions, counterexample, .. bindings];
+
                 // Never add old definition metadata to the substituted problem,
                 // or report a transformed SAT model as an IR counterexample.
                 if (IrSmtQueryAbstraction.TryProvePreprocessed(context, originalCase, IrSmtSolver.TimeoutMilliseconds)
@@ -687,10 +712,6 @@ internal static class IrSmtVerifier
         return inconclusive ?? new Result(Status.UNSATISFIABLE, string.Empty);
     }
 
-    private sealed class ReplayContractException(string message, Exception? inner = null) : Exception(message, inner);
-
-    internal readonly record struct Result(Status Status, string Diagnostic);
-
     private static Result GuardSetup(Func<Result> verify)
     {
         try { return verify(); }
@@ -700,7 +721,7 @@ internal static class IrSmtVerifier
         }
     }
 
-    internal static bool IsSetupLimit(Exception exception) => exception is InsufficientExecutionStackException or IrSmtResourceLimitException;
+    internal readonly record struct Result(Status Status, string Diagnostic);
 
     internal enum BoundedStatus
     {
@@ -711,6 +732,8 @@ internal static class IrSmtVerifier
     }
 
     internal readonly record struct BoundedResult(BoundedStatus Status, int MaxLoopIterations, string Diagnostic);
+
+    private sealed class ReplayContractException(string message, Exception? inner = null) : Exception(message, inner);
 
     private sealed record ExternalObservation(IrFunctionId Id, IrLiteral[] Arguments, IrLiteral? Result, int Trap);
 }

@@ -48,7 +48,6 @@ public class BitsChartTests
         Assert.Equal("1", popcountPoint.ToolTipRows[0].Value);
         Assert.Equal("300", popcountPoint.ToolTipRows[2].Value);
 
-        static ChartToolTipPoint FirstPoint(ChartViewModel chart) =>
-            Assert.IsAssignableFrom<ChartToolTipPoint>(Assert.IsType<ColumnSeries<ObservablePoint>>(Assert.Single(chart.Series)).Values!.First());
+        static ChartToolTipPoint FirstPoint(ChartViewModel chart) => Assert.IsAssignableFrom<ChartToolTipPoint>(Assert.IsType<ColumnSeries<ObservablePoint>>(Assert.Single(chart.Series)).Values!.First());
     }
 }

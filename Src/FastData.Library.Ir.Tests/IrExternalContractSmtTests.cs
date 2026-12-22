@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Model;
@@ -31,12 +29,14 @@ public sealed class IrExternalContractSmtTests
 
         IrProgram once = IrOptimizer.Optimize(before, options);
         IrProgram twice = IrOptimizer.Optimize(once, options);
+
         foreach (IrProgram program in new[] { before, once, twice })
         {
             Assert.Equal(U32(7), new IrInterpreter(program, null, handler).Invoke(root));
             IrSmtVerifier.AssertEquivalent(function, program.Resolve(root), before, program, options);
             IrSmtVerifier.AssertMatchesInterpreter(program, root, [], options: options,
                 assumeSourceReadStability: ReferenceEquals(program, before), slotHandler: handler);
+
             IrSmtVerifier.AssertMatchesInterpreter(program, root, [], 0, options: options,
                 assumeSourceReadStability: ReferenceEquals(program, before), slotHandler: handler);
         }
@@ -63,9 +63,11 @@ public sealed class IrExternalContractSmtTests
         IrProgram before = builder.Build();
         IrFunction original = before.Resolve(root.Id);
         IrVariableId saved = new IrVariableId(0, IrType.U32);
+
         // Retain the first read: purity alone does not permit removing its trap.
         IrFunction simplified = new IrFunction(original.Name, IrType.U32, [], [new IrVariable("saved", IrType.U32)],
             Block(Assign(saved, Call(read)), Return(Call(effect))));
+
         IrCallable[] callables = before.Callables.ToArray();
         callables[root.Id.Value] = simplified;
         IrProgram after = new IrProgram(callables);
@@ -75,7 +77,9 @@ public sealed class IrExternalContractSmtTests
         IrSmtVerifier.AssertBoundedEquivalent(original, simplified, 0, before, after, options);
         Assert.Equal(IrSmtVerifier.BoundedStatus.EquivalentWithinBound,
             IrSmtVerifier.CheckBoundedEquivalent(original, simplified, 0, before, after, options, useOptimizedEncoding: false).Status);
+
         IrSmtVerifier.AssertInductiveEquivalent(original, simplified, new IrSmtCompositionalVerifier.Plan([]), before, after, options);
+
         foreach (IrProgram program in new[] { before, after })
         {
             IrSmtVerifier.AssertMatchesInterpreter(program, root.Id, [], handler: (function, _) => U32(function.Symbol == "Read" ? 7U : 9U), options: options,
@@ -104,6 +108,7 @@ public sealed class IrExternalContractSmtTests
 
         IrSmtVerifier.AssertEquivalent(original, grouped, before, after, options);
         IrSmtVerifier.AssertBoundedEquivalent(original, grouped, 0, before, after, options);
+
         foreach (IrProgram program in new[] { before, after })
         {
             static IrExternalHandler Handler()
@@ -115,6 +120,7 @@ public sealed class IrExternalContractSmtTests
             Assert.Equal(U32(7), new IrInterpreter(program, Handler()).Invoke(root.Id));
             IrSmtVerifier.AssertMatchesInterpreterCases(program, root.Id, [[], []], options: options, handlerFactory: Handler,
                 assumeSourceReadStability: ReferenceEquals(program, before));
+
             IrSmtVerifier.AssertMatchesInterpreterCases(program, root.Id, [[], []], 0, options: options, handlerFactory: Handler,
                 assumeSourceReadStability: ReferenceEquals(program, before));
         }

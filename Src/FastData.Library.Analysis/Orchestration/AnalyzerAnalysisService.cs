@@ -27,8 +27,7 @@ public sealed class AnalyzerAnalysisService
 
     internal SegmentMergeConfig MergeConfig { get; }
 
-    internal AnalyzerAnalysisService WithMergeConfig(SegmentMergeConfig config) =>
-        config == MergeConfig ? this : new AnalyzerAnalysisService(_config, _segmentConfig, config);
+    internal AnalyzerAnalysisService WithMergeConfig(SegmentMergeConfig config) => config == MergeConfig ? this : new AnalyzerAnalysisService(_config, _segmentConfig, config);
 
     /// <summary>Throws when analyzing <paramref name="valueCount" /> values of <paramref name="typeCode" />, read from <paramref name="sourceBytes" /> bytes of text, would exceed <see cref="AnalyzerAnalysisConfig.PeakMemoryBudgetBytes" />. Call it before loading the values.</summary>
     public void EnsureFitsMemoryBudget(TypeCode typeCode, long valueCount, long sourceBytes)

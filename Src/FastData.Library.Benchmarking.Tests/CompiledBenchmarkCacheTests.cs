@@ -9,6 +9,19 @@ public class CompiledBenchmarkCacheTests
     private const string Second = "public static class Lookup { public static bool Contains(int key) => key == 2; }";
 
     [Fact]
+    public void GetOrCompile_EvictsTheLeastRecentlyUsedProgram()
+    {
+        using CompiledBenchmarkCache cache = new CompiledBenchmarkCache(1);
+        CompiledBenchmark<int> first = cache.GetOrCompile<int>(CreateRequest(First), TestContext.Current.CancellationToken);
+
+        cache.GetOrCompile<int>(CreateRequest(Second), TestContext.Current.CancellationToken);
+        CompiledBenchmark<int> recompiled = cache.GetOrCompile<int>(CreateRequest(First), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, cache.Count);
+        Assert.NotSame(first, recompiled);
+    }
+
+    [Fact]
     public void GetOrCompile_ReusesTheProgramForTheSameSource()
     {
         using CompiledBenchmarkCache cache = new CompiledBenchmarkCache();
@@ -22,19 +35,6 @@ public class CompiledBenchmarkCacheTests
         Assert.Equal(2, cache.Count);
         Assert.Equal(1, first.Run([1, 2], 1, TestContext.Current.CancellationToken));
         Assert.Equal(1, other.Run([2, 3], 1, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public void GetOrCompile_EvictsTheLeastRecentlyUsedProgram()
-    {
-        using CompiledBenchmarkCache cache = new CompiledBenchmarkCache(1);
-        CompiledBenchmark<int> first = cache.GetOrCompile<int>(CreateRequest(First), TestContext.Current.CancellationToken);
-
-        cache.GetOrCompile<int>(CreateRequest(Second), TestContext.Current.CancellationToken);
-        CompiledBenchmark<int> recompiled = cache.GetOrCompile<int>(CreateRequest(First), TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, cache.Count);
-        Assert.NotSame(first, recompiled);
     }
 
     [Fact]

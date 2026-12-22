@@ -1,5 +1,3 @@
-using System;
-
 namespace Genbox.FastData.Library.Ir.Tests;
 
 // These limits abort setup; they never truncate a formula or discharge an obligation.

@@ -10,55 +10,6 @@ using static IrOptimizerTestHelper;
 
 public sealed class IrOptimizerComparisonTests
 {
-    [Fact]
-    public async Task RangeOptimizationAndAlsoKeepsHigherBound()
-    {
-        // Before: (x > 3) && (x > 5)
-        // After: x > 5
-        IrVariableExpression param = Read(new IrVariableId(0, IrType.I32));
-        IrI32Literal const3 = I32(3);
-        IrI32Literal const5 = I32(5);
-        IrExpression greaterThan3 = Greater(param, const3);
-        IrExpression greaterThan5 = Greater(param, const5);
-        IrExpression combined = AndAlso(greaterThan3, greaterThan5);
-
-        await AssertOptimizedAsync(combined, Greater(param, I32(5)));
-    }
-
-    [Fact]
-    public async Task RangeOptimizationOrElseKeepsLowerBound()
-    {
-        // Before: (x > 3) || (x > 5)
-        // After: x > 3
-        IrVariableExpression param = Read(new IrVariableId(0, IrType.I32));
-        IrI32Literal const3 = I32(3);
-        IrI32Literal const5 = I32(5);
-        IrExpression greaterThan3 = Greater(param, const3);
-        IrExpression greaterThan5 = Greater(param, const5);
-        IrExpression combined = OrElse(greaterThan3, greaterThan5);
-
-        await AssertOptimizedAsync(combined, Greater(param, I32(3)));
-    }
-
-    [Fact]
-    public async Task RangeOptimizationAndAlsoKeepsHigherBoundWhenReversed()
-    {
-        // Before: (x > 5) && (x > 3)
-        // After: x > 5
-        IrVariableExpression param = Read(new IrVariableId(0, IrType.I32));
-        IrI32Literal const3 = I32(3);
-        IrI32Literal const5 = I32(5);
-        IrExpression greaterThan3 = Greater(param, const3);
-        IrExpression greaterThan5 = Greater(param, const5);
-        IrExpression combined = AndAlso(greaterThan5, greaterThan3);
-
-        await AssertOptimizedAsync(combined, Greater(param, I32(5)));
-    }
-
-    [Theory]
-    [MemberData(nameof(GetComparisonReductions))]
-    public Task OptimizesComparisonExpression(string name, IrExpression expression, IrExpression expected) => AssertOptimizedAsync(expression, expected, testName: name);
-
     public static TheoryData<string, IrExpression, IrExpression> GetComparisonReductions()
     {
         IrVariableExpression signed = Read(new IrVariableId(0, IrType.I32));
@@ -90,39 +41,6 @@ public sealed class IrOptimizerComparisonTests
             { "SimplifiesUnsignedGreaterThanOrEqualMin", GreaterOrEqual(unsigned, U32(0)), Bool(true) }
         };
     }
-
-    [Theory]
-    [InlineData(BinaryOperation.Equal, false)]
-    [InlineData(BinaryOperation.NotEqual, true)]
-    [InlineData(BinaryOperation.LessThan, false)]
-    [InlineData(BinaryOperation.LessThanOrEqual, false)]
-    [InlineData(BinaryOperation.GreaterThan, true)]
-    [InlineData(BinaryOperation.GreaterThanOrEqual, true)]
-    public async Task FoldsConstantComparisons(BinaryOperation operation, bool expected)
-    {
-        // Before: 3 compared with 2
-        // After: the literal comparison result
-        IrExpression expression = Binary(operation, I32(3), I32(2));
-
-        await AssertOptimizedAsync(expression, Bool(expected), operation.ToString());
-    }
-
-    [Theory]
-    [InlineData(BinaryOperation.Equal, true)]
-    [InlineData(BinaryOperation.NotEqual, false)]
-    public async Task ComparesEqualityWithItself(BinaryOperation operation, bool expected)
-    {
-        // Before: x == x / x != x
-        // After: true / false
-        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
-        IrExpression expression = Binary(operation, parameter, parameter);
-
-        await AssertOptimizedAsync(expression, Bool(expected), operation.ToString());
-    }
-
-    [Theory]
-    [MemberData(nameof(GetComparisonRanges))]
-    public async Task OptimizesComparisonRanges(string name, IrExpression expression, IrExpression expected) => await AssertOptimizedAsync(expression, expected, name);
 
     public static TheoryData<string, IrExpression, IrExpression> GetComparisonRanges()
     {
@@ -161,5 +79,87 @@ public sealed class IrOptimizerComparisonTests
             // After: true
             { "CoverDomain", OrElse(Greater(x, I32(3)), LessOrEqual(x, I32(3))), Bool(true) }
         };
+    }
+
+    [Theory]
+    [InlineData(BinaryOperation.Equal, true)]
+    [InlineData(BinaryOperation.NotEqual, false)]
+    public async Task ComparesEqualityWithItself(BinaryOperation operation, bool expected)
+    {
+        // Before: x == x / x != x
+        // After: true / false
+        IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
+        IrExpression expression = Binary(operation, parameter, parameter);
+
+        await AssertOptimizedAsync(expression, Bool(expected), operation.ToString());
+    }
+
+    [Theory]
+    [InlineData(BinaryOperation.Equal, false)]
+    [InlineData(BinaryOperation.NotEqual, true)]
+    [InlineData(BinaryOperation.LessThan, false)]
+    [InlineData(BinaryOperation.LessThanOrEqual, false)]
+    [InlineData(BinaryOperation.GreaterThan, true)]
+    [InlineData(BinaryOperation.GreaterThanOrEqual, true)]
+    public async Task FoldsConstantComparisons(BinaryOperation operation, bool expected)
+    {
+        // Before: 3 compared with 2
+        // After: the literal comparison result
+        IrExpression expression = Binary(operation, I32(3), I32(2));
+
+        await AssertOptimizedAsync(expression, Bool(expected), operation.ToString());
+    }
+
+    [Theory]
+    [MemberData(nameof(GetComparisonReductions))]
+    public Task OptimizesComparisonExpression(string name, IrExpression expression, IrExpression expected) => AssertOptimizedAsync(expression, expected, testName: name);
+
+    [Theory]
+    [MemberData(nameof(GetComparisonRanges))]
+    public async Task OptimizesComparisonRanges(string name, IrExpression expression, IrExpression expected) => await AssertOptimizedAsync(expression, expected, name);
+
+    [Fact]
+    public async Task RangeOptimizationAndAlsoKeepsHigherBound()
+    {
+        // Before: (x > 3) && (x > 5)
+        // After: x > 5
+        IrVariableExpression param = Read(new IrVariableId(0, IrType.I32));
+        IrI32Literal const3 = I32(3);
+        IrI32Literal const5 = I32(5);
+        IrExpression greaterThan3 = Greater(param, const3);
+        IrExpression greaterThan5 = Greater(param, const5);
+        IrExpression combined = AndAlso(greaterThan3, greaterThan5);
+
+        await AssertOptimizedAsync(combined, Greater(param, I32(5)));
+    }
+
+    [Fact]
+    public async Task RangeOptimizationAndAlsoKeepsHigherBoundWhenReversed()
+    {
+        // Before: (x > 5) && (x > 3)
+        // After: x > 5
+        IrVariableExpression param = Read(new IrVariableId(0, IrType.I32));
+        IrI32Literal const3 = I32(3);
+        IrI32Literal const5 = I32(5);
+        IrExpression greaterThan3 = Greater(param, const3);
+        IrExpression greaterThan5 = Greater(param, const5);
+        IrExpression combined = AndAlso(greaterThan5, greaterThan3);
+
+        await AssertOptimizedAsync(combined, Greater(param, I32(5)));
+    }
+
+    [Fact]
+    public async Task RangeOptimizationOrElseKeepsLowerBound()
+    {
+        // Before: (x > 3) || (x > 5)
+        // After: x > 3
+        IrVariableExpression param = Read(new IrVariableId(0, IrType.I32));
+        IrI32Literal const3 = I32(3);
+        IrI32Literal const5 = I32(5);
+        IrExpression greaterThan3 = Greater(param, const3);
+        IrExpression greaterThan5 = Greater(param, const5);
+        IrExpression combined = OrElse(greaterThan3, greaterThan5);
+
+        await AssertOptimizedAsync(combined, Greater(param, I32(3)));
     }
 }

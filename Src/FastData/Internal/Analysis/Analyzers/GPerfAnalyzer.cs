@@ -266,77 +266,6 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
         return new SelectedPositions(current.Positions);
     }
 
-    private static int[] CreateAllDatasetPositions(int maxLen)
-    {
-        int count = Math.Min(maxLen, 255);
-        int[] all = new int[count];
-        for (int i = 0; i < all.Length; i++)
-            all[i] = i;
-
-        return all;
-    }
-
-    private static void ValidateConfiguredPositions(int[] positions, int maxLen)
-    {
-        foreach (int position in positions)
-        {
-            if (position >= maxLen)
-                throw new InvalidOperationException($"GPerf key position {position + 1} is outside the maximum encoded key length {maxLen}.");
-        }
-    }
-
-    private static void GetMandatory(List<Keyword> data, DirectMap mandatory, bool ignoreCase)
-    {
-        for (int i1 = 0; i1 < data.Count - 1; i1++)
-        {
-            Keyword keyword1 = data[i1];
-
-            for (int i2 = i1 + 1; i2 < data.Count; i2++) // We want to avoid comparing the item to itself
-            {
-                Keyword keyword2 = data[i2];
-
-                if (keyword1.Length == keyword2.Length) // Same length
-                {
-                    int i;
-
-                    for (i = 0; i < keyword1.Length - 1; i++)
-                    {
-                        if (!CharsEqual(keyword1.ByteAt(i), keyword2.ByteAt(i), ignoreCase))
-                            break; // Stop on the first char that is different
-                    }
-
-                    // If we stopped before the end of the string, find the next offset where the chars differ
-                    if (i < keyword1.Length - 1)
-                    {
-                        int j;
-
-                        for (j = i + 1; j < keyword1.Length; j++)
-                        {
-                            if (!CharsEqual(keyword1.ByteAt(j), keyword2.ByteAt(j), ignoreCase))
-                                break;
-                        }
-
-                        if (j >= keyword1.Length)
-                            mandatory.Add(i);
-                    }
-                }
-            }
-        }
-    }
-
-    private static bool CharsEqual(uint left, uint right, bool ignoreCase)
-    {
-        if (ignoreCase)
-        {
-            left = ToLowerAscii(left);
-            right = ToLowerAscii(right);
-        }
-
-        return left == right;
-    }
-
-    private static uint ToLowerAscii(uint c) => c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c;
-
     private void AddWhileBetter(List<Keyword> data, int max, DirectMap currentSet, ref uint currentDuplicates)
     {
         while (true)
@@ -656,6 +585,92 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
         return alphaUnify;
     }
 
+    private int ComputeAlphaSize(int[] alphaInc)
+    {
+        int maxAlphaInc = 0;
+
+        for (int i = 0; i < alphaInc.Length; i++)
+        {
+            if (maxAlphaInc < alphaInc[i])
+                maxAlphaInc = alphaInc[i];
+        }
+
+        return GetAlphabetSize() + maxAlphaInc;
+    }
+
+    private int GetAlphabetSize() => _options.SevenBit ? 128 : 256;
+
+    private static int[] CreateAllDatasetPositions(int maxLen)
+    {
+        int count = Math.Min(maxLen, 255);
+        int[] all = new int[count];
+        for (int i = 0; i < all.Length; i++)
+            all[i] = i;
+
+        return all;
+    }
+
+    private static void ValidateConfiguredPositions(int[] positions, int maxLen)
+    {
+        foreach (int position in positions)
+        {
+            if (position >= maxLen)
+                throw new InvalidOperationException($"GPerf key position {position + 1} is outside the maximum encoded key length {maxLen}.");
+        }
+    }
+
+    private static void GetMandatory(List<Keyword> data, DirectMap mandatory, bool ignoreCase)
+    {
+        for (int i1 = 0; i1 < data.Count - 1; i1++)
+        {
+            Keyword keyword1 = data[i1];
+
+            for (int i2 = i1 + 1; i2 < data.Count; i2++) // We want to avoid comparing the item to itself
+            {
+                Keyword keyword2 = data[i2];
+
+                if (keyword1.Length == keyword2.Length) // Same length
+                {
+                    int i;
+
+                    for (i = 0; i < keyword1.Length - 1; i++)
+                    {
+                        if (!CharsEqual(keyword1.ByteAt(i), keyword2.ByteAt(i), ignoreCase))
+                            break; // Stop on the first char that is different
+                    }
+
+                    // If we stopped before the end of the string, find the next offset where the chars differ
+                    if (i < keyword1.Length - 1)
+                    {
+                        int j;
+
+                        for (j = i + 1; j < keyword1.Length; j++)
+                        {
+                            if (!CharsEqual(keyword1.ByteAt(j), keyword2.ByteAt(j), ignoreCase))
+                                break;
+                        }
+
+                        if (j >= keyword1.Length)
+                            mandatory.Add(i);
+                    }
+                }
+            }
+        }
+    }
+
+    private static bool CharsEqual(uint left, uint right, bool ignoreCase)
+    {
+        if (ignoreCase)
+        {
+            left = ToLowerAscii(left);
+            right = ToLowerAscii(right);
+        }
+
+        return left == right;
+    }
+
+    private static uint ToLowerAscii(uint c) => c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c;
+
     private static uint[] CreateIdentityAlphaUnify(int alphaSize)
     {
         uint[] alphaUnify = new uint[alphaSize];
@@ -714,21 +729,6 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
 
         return duplicates;
     }
-
-    private int ComputeAlphaSize(int[] alphaInc)
-    {
-        int maxAlphaInc = 0;
-
-        for (int i = 0; i < alphaInc.Length; i++)
-        {
-            if (maxAlphaInc < alphaInc[i])
-                maxAlphaInc = alphaInc[i];
-        }
-
-        return GetAlphabetSize() + maxAlphaInc;
-    }
-
-    private int GetAlphabetSize() => _options.SevenBit ? 128 : 256;
 
     private static int ComputeHash(Keyword keyword, int[] assoValues, bool hashIncludesLength)
     {
@@ -1051,40 +1051,6 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
         }
 #pragma warning restore S2245
 
-        private static int GetInitialAssociationValueMax(int keywordCount, double sizeMultiple)
-        {
-            double scaled = keywordCount * sizeMultiple;
-            if (scaled > int.MaxValue)
-                throw new InvalidOperationException("GPerf size multiple results in an association table that is too large.");
-
-            int assoValueMax = (int)scaled;
-            if (assoValueMax == 0)
-                assoValueMax = 1;
-
-            return RoundUpAssociationValueMax(assoValueMax);
-        }
-
-        private static int RoundUpAssociationValueMax(int assoValueMax)
-        {
-            if (assoValueMax >= 1 << 30)
-                throw new InvalidOperationException("GPerf association table bound is too large.");
-
-            assoValueMax |= assoValueMax >> 1;
-            assoValueMax |= assoValueMax >> 2;
-            assoValueMax |= assoValueMax >> 4;
-            assoValueMax |= assoValueMax >> 8;
-            assoValueMax |= assoValueMax >> 16;
-            return assoValueMax + 1;
-        }
-
-        private static int ExpandAssociationValueMax(int assoValueMax)
-        {
-            if (assoValueMax >= 1 << 30)
-                throw new InvalidOperationException("GPerf association table bound is too large.");
-
-            return assoValueMax * 2;
-        }
-
         private void ReinitializeHashBounds(int assoValueMax, int maxSelCharsLength, int maxHashBase)
         {
             long maxHash = maxHashBase + (((long)assoValueMax - 1) * maxSelCharsLength);
@@ -1402,6 +1368,40 @@ internal sealed partial class GPerfAnalyzer : IStringHashAnalyzer
                 if (logger.IsEnabled(LogLevel.Trace))
                     LogGPerfDebug(logger, $"Step {stepNo} chose _asso_values[{string.Join(',', step.Changing.Select(x => "'" + (char)x + "'"))}] in {iterations} iterations.");
             }
+        }
+
+        private static int GetInitialAssociationValueMax(int keywordCount, double sizeMultiple)
+        {
+            double scaled = keywordCount * sizeMultiple;
+            if (scaled > int.MaxValue)
+                throw new InvalidOperationException("GPerf size multiple results in an association table that is too large.");
+
+            int assoValueMax = (int)scaled;
+            if (assoValueMax == 0)
+                assoValueMax = 1;
+
+            return RoundUpAssociationValueMax(assoValueMax);
+        }
+
+        private static int RoundUpAssociationValueMax(int assoValueMax)
+        {
+            if (assoValueMax >= 1 << 30)
+                throw new InvalidOperationException("GPerf association table bound is too large.");
+
+            assoValueMax |= assoValueMax >> 1;
+            assoValueMax |= assoValueMax >> 2;
+            assoValueMax |= assoValueMax >> 4;
+            assoValueMax |= assoValueMax >> 8;
+            assoValueMax |= assoValueMax >> 16;
+            return assoValueMax + 1;
+        }
+
+        private static int ExpandAssociationValueMax(int assoValueMax)
+        {
+            if (assoValueMax >= 1 << 30)
+                throw new InvalidOperationException("GPerf association table bound is too large.");
+
+            return assoValueMax * 2;
         }
 
         private static EquivalenceClass ComputePartition(List<Keyword> keywords, bool[] undetermined)

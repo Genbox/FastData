@@ -60,7 +60,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         LoweredLookup lowered = ContextLowerer.Lower<TKey, TValue>(config, context, TextEncoding);
         bool conditionalLookup = context is ConditionalContext<TKey, TValue>;
         bool optimizeBitmapCursor = context is BitSetContext<TValue> { HasOccupancy: true };
-        return Prepare(lowered, config.StructureType, optimizeEarlyExits: config.EarlyExits.Optimize, optimizeBitmapCursor: optimizeBitmapCursor, conditionalLookup: conditionalLookup);
+        return Prepare(lowered, config.StructureType, config.EarlyExits.Optimize, optimizeBitmapCursor, conditionalLookup);
     }
 
     /// <summary>Prepares a validated lookup using the target's text encoding and builtin support.</summary>
@@ -78,6 +78,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         bool frontendLookup = frontendStructure.HasValue;
         IrProgram raw = lowered.Lookup.Program;
         List<IrCallable>? callables = null;
+
         if (lowered.EmissionFind is {} find)
         {
             callables = new List<IrCallable>(raw.Callables);
@@ -113,7 +114,8 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
         IReadOnlySet<int>? unusedCallables = UnusedCallables(optimized, prefix, trailingZeroCount, replacedHash, packedScan);
         (IReadOnlyList<PreparedFunction> functions, IReadOnlyList<PreparedCall> calls, IrBuiltinOperation required) =
             FunctionPreparation.Run(emissionLookup.Program, "fdFunction", SupportedBuiltins, unusedCallables);
-        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, frontendLookup: frontendLookup, cancellationToken: CancellationToken);
+
+        return new PreparedLookup(lowered.Lookup, emissionLookup, functions, calls, required, frontendStructure?.ToString() ?? "Custom", Encoding, InlineArrayElements, lowered.KeyStorage, lowered.ValueStorage, lowered.InlineRecords, lowered.ClrRecords, lowered.ValuesMayBeNull, frontendLookup, CancellationToken);
     }
 
     private static IrShortAsciiPrefixBuiltins? PreparePrefixBuiltins(IrProgram program, ref List<IrCallable>? callables)
@@ -153,6 +155,7 @@ public abstract class CodeGenerator(CodeGeneratorConfig config) : ICodeGenerator
     private static IrFunctionId? FindBuiltin(IReadOnlyList<IrCallable> callables, IrBuiltinOperation operation)
     {
         string symbol = IrBuiltins.GetSymbol(operation);
+
         for (int i = 0; i < callables.Count; i++)
         {
             if (callables[i] is IrExternalFunction external && external.Symbol == symbol)

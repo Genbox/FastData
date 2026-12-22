@@ -9,8 +9,7 @@ namespace Genbox.FastData;
 public static partial class FastDataGenerator
 {
     /// <summary>Analyzes an owned copy of numeric keys using immutable settings without rendering source. Automatic selection constructs the chosen structure to confirm it is buildable; an explicitly requested structure is constructed on first render.</summary>
-    public static GenerationInfo<TKey> Analyze<TKey>(ReadOnlyMemory<TKey> keys, NumericDataConfig config) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> =>
-        Analyze(keys, config, CancellationToken.None);
+    public static GenerationInfo<TKey> Analyze<TKey>(ReadOnlyMemory<TKey> keys, NumericDataConfig config) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => Analyze(keys, config, CancellationToken.None);
 
     /// <summary>Analyzes numeric keys with cancellation scoped to this request.</summary>
     public static GenerationInfo<TKey> Analyze<TKey>(ReadOnlyMemory<TKey> keys, NumericDataConfig config, CancellationToken token) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey>
@@ -47,8 +46,7 @@ public static partial class FastDataGenerator
     public static GenerationInfo<TKey> Analyze<TKey>(TKey[] keys, NumericDataConfig config, CancellationToken token) where TKey : unmanaged, INumber<TKey>, IMinMaxValue<TKey> => Analyze((ReadOnlyMemory<TKey>)keys, config, token);
 
     /// <summary>Analyzes an owned copy of string keys using immutable settings for the specified encoding.</summary>
-    public static GenerationInfo<string> Analyze(ReadOnlyMemory<string> keys, StringDataConfig config, GeneratorEncoding encoding = GeneratorEncoding.Utf16CodeUnits) =>
-        Analyze(keys, config, encoding, CancellationToken.None);
+    public static GenerationInfo<string> Analyze(ReadOnlyMemory<string> keys, StringDataConfig config, GeneratorEncoding encoding = GeneratorEncoding.Utf16CodeUnits) => Analyze(keys, config, encoding, CancellationToken.None);
 
     /// <summary>Analyzes string keys for the specified encoding with cancellation scoped to this request.</summary>
     public static GenerationInfo<string> Analyze(ReadOnlyMemory<string> keys, StringDataConfig config, GeneratorEncoding encoding, CancellationToken token)

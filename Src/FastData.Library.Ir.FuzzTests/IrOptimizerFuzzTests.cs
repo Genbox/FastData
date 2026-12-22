@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Text;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
@@ -19,6 +18,7 @@ public sealed class IrOptimizerFuzzTests
     private const int ProgramsPerSeed = 400;
     private const int InputsPerProgram = 8;
     private const int CoveragePrograms = 4;
+
     // Four source body executions plus the lowered condition/exit guard.
     private const int LoopBound = 5;
 
@@ -40,6 +40,7 @@ public sealed class IrOptimizerFuzzTests
         int programsChecked = 0;
         List<string> inconclusive = new List<string>();
         IrFuzzCoverage coverage = new IrFuzzCoverage();
+
         for (int index = -CoveragePrograms; index < ProgramsPerSeed; index++)
         {
             programsChecked++;
@@ -47,6 +48,7 @@ public sealed class IrOptimizerFuzzTests
                 TestContext.Current.TestOutputHelper?.WriteLine($"SMT fuzz seed={seed}: checked {index}/{ProgramsPerSeed} programs; {proved} full proofs, {boundedEquivalent} bounded equivalents, {inconclusive.Count} inconclusive.");
 
             IrProgram? original = null;
+
             try
             {
                 IrOptimizerFuzzGenerator generator = new IrOptimizerFuzzGenerator(new Random((seed * 1000003) + index));
@@ -56,14 +58,15 @@ public sealed class IrOptimizerFuzzTests
                 IrProgram once = IrOptimizer.Optimize(original, options);
                 IrProgram twice = IrOptimizer.Optimize(once, options);
                 bool loopFree = !ContainsLoop(original.Resolve(generator.FunctionId).Body);
-                bool checkOriginal = IrSmtFunctionEncoder.Supports(original.Resolve(generator.FunctionId), original, allowLoops: true, allowExternalCalls: true);
-                bool checkOnce = IrSmtFunctionEncoder.Supports(once.Resolve(generator.FunctionId), once, allowLoops: true, allowExternalCalls: true);
-                bool checkTwice = IrSmtFunctionEncoder.Supports(twice.Resolve(generator.FunctionId), twice, allowLoops: true, allowExternalCalls: true);
+                bool checkOriginal = IrSmtFunctionEncoder.Supports(original.Resolve(generator.FunctionId), original, true, true);
+                bool checkOnce = IrSmtFunctionEncoder.Supports(once.Resolve(generator.FunctionId), once, true, true);
+                bool checkTwice = IrSmtFunctionEncoder.Supports(twice.Resolve(generator.FunctionId), twice, true, true);
                 IrTestInterpreter originalInterpreter = new IrTestInterpreter(original);
                 IrTestInterpreter onceInterpreter = new IrTestInterpreter(once);
                 IrTestInterpreter twiceInterpreter = new IrTestInterpreter(twice);
 
                 List<IrLiteral[]> cases = new List<IrLiteral[]>();
+
                 for (int t = 0; t < InputsPerProgram; t++)
                 {
                     IrLiteral[] input = generator.Inputs();
@@ -108,14 +111,16 @@ public sealed class IrOptimizerFuzzTests
     }
 
     private static void VerifyEncoding(int seed, int index, string label, IrProgram program, IrFunctionId function, List<IrLiteral[]> cases,
-        IrOptimizerOptions options, ref int concreteChecks)
+                                       IrOptimizerOptions options, ref int concreteChecks)
     {
         int? bound = ContainsLoop(program.Resolve(function).Body) ? LoopBound : null;
         string scope = bound.HasValue ? $"loop replay within bound {bound.Value}; bounded checks are not full proofs" : "loop-free replay";
+
         try
         {
-            IrSmtVerifier.AssertMatchesInterpreterCases(program, function, cases, maxLoopIterations: bound, options: options,
+            IrSmtVerifier.AssertMatchesInterpreterCases(program, function, cases, bound, options: options,
                 handlerFactory: static () => new ExternalEnvironment().Invoke, assumeSourceReadStability: label == "original");
+
             concreteChecks += cases.Count;
         }
         catch (Exception exception)
@@ -125,13 +130,14 @@ public sealed class IrOptimizerFuzzTests
     }
 
     private static void VerifyBoundedSmt(int seed, int index, string label, IrProgram original, IrProgram optimized, IrFunctionId function,
-        IrOptimizerOptions options, List<string> inconclusive, ref int boundedEquivalent)
+                                         IrOptimizerOptions options, List<string> inconclusive, ref int boundedEquivalent)
     {
         string identity = $"seed={seed} program={index} ({label}), bound={LoopBound}; bounded check, not a full proof";
         IrFunction before = original.Resolve(function);
         IrFunction after = optimized.Resolve(function);
-        if (!IrSmtFunctionEncoder.Supports(before, original, allowLoops: true, allowExternalCalls: true)
-            || !IrSmtFunctionEncoder.Supports(after, optimized, allowLoops: true, allowExternalCalls: true))
+
+        if (!IrSmtFunctionEncoder.Supports(before, original, true, true)
+            || !IrSmtFunctionEncoder.Supports(after, optimized, true, true))
         {
             string unsupported = "SMT bounded inconclusive (unsupported IR): " + identity;
             inconclusive.Add(unsupported);
@@ -160,11 +166,12 @@ public sealed class IrOptimizerFuzzTests
     }
 
     private static void VerifySmt(int seed, int index, string label, IrProgram original, IrProgram optimized, IrFunctionId function,
-        IrOptimizerOptions options, List<string> inconclusive, ref int proved)
+                                  IrOptimizerOptions options, List<string> inconclusive, ref int proved)
     {
         string identity = $"seed={seed} program={index} ({label})";
         IrFunction before = original.Resolve(function);
         IrFunction after = optimized.Resolve(function);
+
         if (!IrSmtFunctionEncoder.Supports(before, original, allowExternalCalls: true) || !IrSmtFunctionEncoder.Supports(after, optimized, allowExternalCalls: true))
         {
             string unsupported = "SMT inconclusive (unsupported IR): " + identity;
@@ -234,6 +241,7 @@ public sealed class IrOptimizerFuzzTests
         internal IrLiteral Invoke(IrExternalFunction function, IReadOnlyList<IrLiteral> arguments)
         {
             uint x = ((IrU32Literal)arguments[0]).Value;
+
             switch (function.Symbol)
             {
                 case "unk":
@@ -241,6 +249,7 @@ public sealed class IrOptimizerFuzzTests
                         coverage.UnknownCalls++;
 
                     trace?.Add(x.ToString(CultureInfo.InvariantCulture));
+
                     // An odd stride distinguishes repeated identical calls in the
                     // generated executions. Pure calls stay stateless.
                     return U32(unchecked((x * 7) + 3 + (++_unknownCalls * 0x9E3779B9U)));

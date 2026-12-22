@@ -12,6 +12,55 @@ using static IrFactory;
 
 public sealed class IrOptimizerExternalSmtTests
 {
+    [Fact]
+    public void ArgumentTrapsAndShortCircuitGuardsPreserveEffectPrefixes()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        IrFunctionId pair = builder.ExternalFunction("Pair", new IrFunctionSignature(IrType.U32, [IrType.U32, IrType.U32]));
+        IrFunctionBuilder function = builder.Function("Arguments", IrType.U32);
+        IrVariableId saved = function.Local("saved", IrType.U32);
+        function.Define(Block(Return(U32(0))));
+        IrProgram template = builder.Build();
+        IrExpression failure = Divide(U32(1), U32(0));
+        (IrBlock Before, IrBlock After)[] equivalent =
+        [
+            (Block(Return(Call(pair, failure, Call(mark, U32(1))))), Block(Return(failure))),
+            (Block(Return(Call(pair, Call(mark, U32(1)), failure))), Block(Assign(saved, Call(mark, U32(1))), Return(failure))),
+            (Block(Return(Index(new IrNullLiteral(IrType.ArrayOf(IrType.U32)), Convert(IrType.I32, Call(mark, U32(1)))))),
+             Block(Assign(saved, Call(mark, U32(1))), Return(Index(new IrNullLiteral(IrType.ArrayOf(IrType.U32)), I32(0)))))
+        ];
+
+        foreach ((IrBlock a, IrBlock b) in equivalent)
+        {
+            IrProgram before = WithBody(template, function.Id, a);
+            IrProgram after = WithBody(template, function.Id, b);
+            IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after);
+            IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [], handler: (_, arguments) => U32(((IrU32Literal)arguments[0]).Value));
+        }
+
+        IrProgram oldOrder = WithBody(template, function.Id, Block(Return(Add(failure, Call(mark, U32(1))))));
+        IrProgram newOrder = WithBody(template, function.Id, Block(Return(Add(Call(mark, U32(1)), failure))));
+        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(oldOrder.Resolve(function.Id), newOrder.Resolve(function.Id), oldOrder, newOrder).Status);
+
+        IrFunctionBuilder guarded = builder.Function("Guarded", IrType.Bool);
+        IrVariableId enabled = guarded.Parameter("enabled", IrType.Bool);
+        IrExpression repeated = Call(mark, U32(0));
+        guarded.Define(Block(Return(AndAlso(Read(enabled), Greater(Add(repeated, repeated), U32(0))))));
+        IrProgram source = builder.Build();
+        IrProgram optimized = IrOptimizer.Optimize(source);
+        IrSmtVerifier.AssertEquivalent(source.Resolve(guarded.Id), optimized.Resolve(guarded.Id), source, optimized);
+
+        foreach (bool condition in new[] { false, true })
+        {
+            uint calls = 0;
+            IrSmtVerifier.AssertMatchesInterpreter(source, guarded.Id, [Bool(condition)], handler: (_, _) => U32(++calls));
+        }
+
+        IrProgram throwing = WithBody(template, function.Id, Block(Return(Call(pair, Call(mark, U32(13)), Call(mark, U32(2))))));
+        IrSmtVerifier.AssertMatchesInterpreter(throwing, function.Id, [], handler: (_, _) => throw new FormatException("external trap"));
+    }
+
     [Theory]
     [InlineData(IrFunctionEffects.None)]
     [InlineData(IrFunctionEffects.Pure)]
@@ -42,8 +91,10 @@ public sealed class IrOptimizerExternalSmtTests
             foreach (uint value in new[] { 0U, 3U, 17U })
             {
                 foreach (bool condition in new[] { false, true })
+                {
                     IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [U32(value), Bool(condition)], handler: Handler(effects), options: options,
                         assumeSourceReadStability: ReferenceEquals(program, before));
+                }
             }
         }
 
@@ -54,38 +105,116 @@ public sealed class IrOptimizerExternalSmtTests
             IrSmtVerifier.CheckEquivalent(discard.Resolve(function.Id), removed.Resolve(function.Id), discard, removed, options).Status);
     }
 
-    [Fact]
-    public void UnknownInvocationsCannotBeMergedDeletedOrReordered()
+    [Theory]
+    [InlineData(IrFunctionEffects.None)]
+    [InlineData(IrFunctionEffects.Pure)]
+    [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
+    public void ExternalCallsInLoopsRetainBoundedVerification(IrFunctionEffects effects)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId a = builder.ExternalFunction("A", new IrFunctionSignature(IrType.U32, [IrType.U32]));
-        IrFunctionId b = builder.ExternalFunction("B", new IrFunctionSignature(IrType.U32, [IrType.U32]));
-        IrFunctionId pair = builder.ExternalFunction("Pair", new IrFunctionSignature(IrType.U32, [IrType.U32, IrType.U32]));
-        IrFunctionBuilder function = builder.Function("Effects", IrType.U32);
-        IrVariableId first = function.Local("first", IrType.U32);
-        IrVariableId second = function.Local("second", IrType.U32);
-        function.Define(Block(Return(U32(0))));
-        IrProgram template = builder.Build();
-        IrExpression shared = Call(a, U32(1));
-        (IrBlock Before, IrBlock After)[] pairs =
-        [
-            (Block(Assign(first, shared), Return(U32(0))), Block(Return(U32(0)))),
-            (Block(Return(Xor(shared, shared))), Block(Assign(first, shared), Return(Xor(Read(first), Read(first))))),
-            (Block(Return(Add(Call(a, U32(1)), Call(b, U32(2))))), Block(Return(Add(Call(b, U32(2)), Call(a, U32(1)))))),
-            (Block(Return(Call(pair, Call(a, U32(1)), Call(a, U32(2))))), Block(Return(Call(pair, Call(a, U32(2)), Call(a, U32(1)))))),
-            (Block(Assign(first, Call(a, U32(1))), Return(U32(0))), Block(Assign(first, Call(a, U32(2))), Return(U32(0)))),
-            (Block(Assign(first, shared), Assign(second, shared), Return(Xor(Read(first), Read(second)))),
-             Block(Assign(first, shared), Assign(second, shared), Return(U32(0))))
-        ];
+        IrFunctionId call = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        IrFunctionBuilder function = builder.Function("Loop", IrType.U32);
+        IrVariableId n = function.Parameter("n", IrType.U32);
+        IrVariableId i = function.Local("i", IrType.U32);
+        IrVariableId sum = function.Local("sum", IrType.U32);
+        function.Define(Block(Assign(i, U32(0)), Assign(sum, U32(0)), While(Less(Read(i), And(Read(n), U32(3))),
+            Assign(sum, Add(Read(sum), Call(call, U32(0)))), Assign(i, Add(Read(i), U32(1)))), Return(Read(sum))));
 
-        foreach ((IrBlock beforeBody, IrBlock afterBody) in pairs)
+        IrProgram before = builder.Build();
+        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => effects };
+
+        IrProgram after = IrOptimizer.Optimize(before, options);
+        IrSmtVerifier.AssertBoundedEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), 3, before, after, options);
+
+        foreach (IrProgram program in new[] { before, after })
         {
-            IrProgram before = WithBody(template, function.Id, beforeBody);
-            IrProgram after = WithBody(template, function.Id, afterBody);
-            IrSmtVerifier.Result result = IrSmtVerifier.CheckEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after);
-            Assert.Equal(Status.SATISFIABLE, result.Status);
-            Assert.Contains("before_effects", result.Diagnostic, StringComparison.Ordinal);
-            Assert.Contains("after_effects", result.Diagnostic, StringComparison.Ordinal);
+            foreach (uint count in new[] { 0U, 1U, 3U })
+            {
+                IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [U32(count)], 3, Handler(effects), options,
+                    ReferenceEquals(program, before));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(IrFunctionEffects.None)]
+    [InlineData(IrFunctionEffects.Pure)]
+    [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
+    public void NonterminationIsDistinctFromLoopBoundExhaustion(IrFunctionEffects effects)
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId call = builder.ExternalFunction("Call", new IrFunctionSignature(IrType.U32, []));
+        IrFunctionBuilder function = builder.Function("Run", IrType.U32);
+        function.Define(Block(Return(Call(call))));
+        IrProgram program = builder.Build();
+        using Context context = new Context();
+        IrSmtEncoder inputs = new IrSmtEncoder(context, program: program);
+        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => effects };
+
+        IrSmtExternalModel externals = new IrSmtExternalModel(context, inputs, program, options);
+        IrSmtFunctionEncoder.Outcome outcome = new IrSmtFunctionEncoder(context, inputs, program, externalModel: externals).Encode(program.Resolve(function.Id));
+        using Solver solver = context.MkSolver();
+        using Params parameters = context.MkParams();
+        parameters.Add("timeout", IrSmtSolver.TimeoutMilliseconds);
+        solver.Parameters = parameters;
+        solver.Assert(inputs.Assumptions.ToArray());
+        solver.Assert(context.MkEq(outcome.Value.Trap, context.MkInt(4)), context.MkNot(outcome.BoundExceeded), context.MkNot(outcome.Returned));
+        Assert.Equal(effects == (IrFunctionEffects.Pure | IrFunctionEffects.Total) ? Status.UNSATISFIABLE : Status.SATISFIABLE, solver.Check());
+    }
+
+    [Fact]
+    public void SourceExpressionReadStabilityDoesNotDependOnTheTarget()
+    {
+        IrProgramBuilder builder = new IrProgramBuilder();
+        IrFunctionId read = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, []));
+        IrFunctionId effect = builder.ExternalFunction("Effect", new IrFunctionSignature(IrType.U32, []));
+        IrFunctionBuilder function = builder.Function("Stable", IrType.U32);
+        function.Define(Block(Return(Xor(Call(read), Xor(Call(effect), Call(read))))));
+        IrProgram before = builder.Build();
+        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = id => id == read ? IrFunctionEffects.Pure | IrFunctionEffects.Total : IrFunctionEffects.None };
+
+        IrProgram after = IrOptimizer.Optimize(before, options);
+        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after, options);
+        IrProgram expected = WithBody(before, function.Id, Block(Return(Call(effect))));
+        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), expected.Resolve(function.Id), before, expected, options);
+        IrProgram unchanged = WithBody(before, function.Id, Block(Return(Xor(Call(read), Call(read)))));
+        IrProgram zero = WithBody(before, function.Id, Block(Return(U32(0))));
+        IrSmtVerifier.AssertEquivalent(unchanged.Resolve(function.Id), zero.Resolve(function.Id), unchanged, zero, options);
+        uint effects = 0;
+        IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [], handler: (declaration, _) =>
+            declaration.Symbol == "Effect" ? U32(++effects) : U32(7), options: options);
+    }
+
+    [Theory]
+    [InlineData(IrTextEncoding.Utf8)]
+    [InlineData(IrTextEncoding.Utf16)]
+    public void TypedExternalResultsPreserveEncodedStringsRecordsAndFloatBits(IrTextEncoding encoding)
+    {
+        IrProgramBuilder builder = new IrProgramBuilder(encoding);
+        IrRecordId record = builder.DeclareRecord("Result");
+        builder.AddField(record, "text", IrType.String);
+        builder.AddField(record, "bits", IrType.F64);
+        IrType resultType = IrType.Record(record);
+        IrFunctionId call = builder.ExternalFunction("Make", new IrFunctionSignature(resultType, [IrType.String]));
+        IrFunctionBuilder function = builder.Function("Read", resultType);
+        IrVariableId input = function.Parameter("text", IrType.String);
+        IrVariableId first = function.Local("first", resultType);
+        IrVariableId second = function.Local("second", resultType);
+        function.Define(Block(Assign(first, Call(call, Read(input))), Assign(second, Call(call, Read(input))), Return(Read(second))));
+        IrProgram before = builder.Build();
+        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => IrFunctionEffects.Pure | IrFunctionEffects.Total };
+
+        IrProgram after = IrOptimizer.Optimize(before, options);
+        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after, options);
+
+        foreach (IrProgram program in new[] { before, after })
+        {
+            foreach (IrLiteral text in new IrLiteral[] { new IrNullLiteral(IrType.String), new IrStringLiteral(""), new IrStringLiteral("😀\0") })
+            {
+                IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [text], handler: (_, arguments) =>
+                        new IrRecordLiteral(record, [arguments[0], new IrF64Literal(0x7FF0123456789ABC)]), options: options,
+                    assumeSourceReadStability: ReferenceEquals(program, before));
+            }
         }
     }
 
@@ -149,162 +278,37 @@ public sealed class IrOptimizerExternalSmtTests
     }
 
     [Fact]
-    public void SourceExpressionReadStabilityDoesNotDependOnTheTarget()
+    public void UnknownInvocationsCannotBeMergedDeletedOrReordered()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId read = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, []));
-        IrFunctionId effect = builder.ExternalFunction("Effect", new IrFunctionSignature(IrType.U32, []));
-        IrFunctionBuilder function = builder.Function("Stable", IrType.U32);
-        function.Define(Block(Return(Xor(Call(read), Xor(Call(effect), Call(read))))));
-        IrProgram before = builder.Build();
-        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = id => id == read ? IrFunctionEffects.Pure | IrFunctionEffects.Total : IrFunctionEffects.None };
-
-        IrProgram after = IrOptimizer.Optimize(before, options);
-        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after, options);
-        IrProgram expected = WithBody(before, function.Id, Block(Return(Call(effect))));
-        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), expected.Resolve(function.Id), before, expected, options);
-        IrProgram unchanged = WithBody(before, function.Id, Block(Return(Xor(Call(read), Call(read)))));
-        IrProgram zero = WithBody(before, function.Id, Block(Return(U32(0))));
-        IrSmtVerifier.AssertEquivalent(unchanged.Resolve(function.Id), zero.Resolve(function.Id), unchanged, zero, options);
-        uint effects = 0;
-        IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [], handler: (declaration, _) =>
-            declaration.Symbol == "Effect" ? U32(++effects) : U32(7), options: options);
-    }
-
-    [Fact]
-    public void ArgumentTrapsAndShortCircuitGuardsPreserveEffectPrefixes()
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        IrFunctionId a = builder.ExternalFunction("A", new IrFunctionSignature(IrType.U32, [IrType.U32]));
+        IrFunctionId b = builder.ExternalFunction("B", new IrFunctionSignature(IrType.U32, [IrType.U32]));
         IrFunctionId pair = builder.ExternalFunction("Pair", new IrFunctionSignature(IrType.U32, [IrType.U32, IrType.U32]));
-        IrFunctionBuilder function = builder.Function("Arguments", IrType.U32);
-        IrVariableId saved = function.Local("saved", IrType.U32);
+        IrFunctionBuilder function = builder.Function("Effects", IrType.U32);
+        IrVariableId first = function.Local("first", IrType.U32);
+        IrVariableId second = function.Local("second", IrType.U32);
         function.Define(Block(Return(U32(0))));
         IrProgram template = builder.Build();
-        IrExpression failure = Divide(U32(1), U32(0));
-        (IrBlock Before, IrBlock After)[] equivalent =
+        IrExpression shared = Call(a, U32(1));
+        (IrBlock Before, IrBlock After)[] pairs =
         [
-            (Block(Return(Call(pair, failure, Call(mark, U32(1))))), Block(Return(failure))),
-            (Block(Return(Call(pair, Call(mark, U32(1)), failure))), Block(Assign(saved, Call(mark, U32(1))), Return(failure))),
-            (Block(Return(Index(new IrNullLiteral(IrType.ArrayOf(IrType.U32)), Convert(IrType.I32, Call(mark, U32(1)))))),
-             Block(Assign(saved, Call(mark, U32(1))), Return(Index(new IrNullLiteral(IrType.ArrayOf(IrType.U32)), I32(0)))))
+            (Block(Assign(first, shared), Return(U32(0))), Block(Return(U32(0)))),
+            (Block(Return(Xor(shared, shared))), Block(Assign(first, shared), Return(Xor(Read(first), Read(first))))),
+            (Block(Return(Add(Call(a, U32(1)), Call(b, U32(2))))), Block(Return(Add(Call(b, U32(2)), Call(a, U32(1)))))),
+            (Block(Return(Call(pair, Call(a, U32(1)), Call(a, U32(2))))), Block(Return(Call(pair, Call(a, U32(2)), Call(a, U32(1)))))),
+            (Block(Assign(first, Call(a, U32(1))), Return(U32(0))), Block(Assign(first, Call(a, U32(2))), Return(U32(0)))),
+            (Block(Assign(first, shared), Assign(second, shared), Return(Xor(Read(first), Read(second)))),
+             Block(Assign(first, shared), Assign(second, shared), Return(U32(0))))
         ];
 
-        foreach ((IrBlock a, IrBlock b) in equivalent)
+        foreach ((IrBlock beforeBody, IrBlock afterBody) in pairs)
         {
-            IrProgram before = WithBody(template, function.Id, a);
-            IrProgram after = WithBody(template, function.Id, b);
-            IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after);
-            IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [], handler: (_, arguments) => U32(((IrU32Literal)arguments[0]).Value));
-        }
-
-        IrProgram oldOrder = WithBody(template, function.Id, Block(Return(Add(failure, Call(mark, U32(1))))));
-        IrProgram newOrder = WithBody(template, function.Id, Block(Return(Add(Call(mark, U32(1)), failure))));
-        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(oldOrder.Resolve(function.Id), newOrder.Resolve(function.Id), oldOrder, newOrder).Status);
-
-        IrFunctionBuilder guarded = builder.Function("Guarded", IrType.Bool);
-        IrVariableId enabled = guarded.Parameter("enabled", IrType.Bool);
-        IrExpression repeated = Call(mark, U32(0));
-        guarded.Define(Block(Return(AndAlso(Read(enabled), Greater(Add(repeated, repeated), U32(0))))));
-        IrProgram source = builder.Build();
-        IrProgram optimized = IrOptimizer.Optimize(source);
-        IrSmtVerifier.AssertEquivalent(source.Resolve(guarded.Id), optimized.Resolve(guarded.Id), source, optimized);
-
-        foreach (bool condition in new[] { false, true })
-        {
-            uint calls = 0;
-            IrSmtVerifier.AssertMatchesInterpreter(source, guarded.Id, [Bool(condition)], handler: (_, _) => U32(++calls));
-        }
-
-        IrProgram throwing = WithBody(template, function.Id, Block(Return(Call(pair, Call(mark, U32(13)), Call(mark, U32(2))))));
-        IrSmtVerifier.AssertMatchesInterpreter(throwing, function.Id, [], handler: (_, _) => throw new FormatException("external trap"));
-    }
-
-    [Theory]
-    [InlineData(IrFunctionEffects.None)]
-    [InlineData(IrFunctionEffects.Pure)]
-    [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
-    public void NonterminationIsDistinctFromLoopBoundExhaustion(IrFunctionEffects effects)
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId call = builder.ExternalFunction("Call", new IrFunctionSignature(IrType.U32, []));
-        IrFunctionBuilder function = builder.Function("Run", IrType.U32);
-        function.Define(Block(Return(Call(call))));
-        IrProgram program = builder.Build();
-        using Context context = new Context();
-        IrSmtEncoder inputs = new IrSmtEncoder(context, program: program);
-        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => effects };
-
-        IrSmtExternalModel externals = new IrSmtExternalModel(context, inputs, program, options);
-        IrSmtFunctionEncoder.Outcome outcome = new IrSmtFunctionEncoder(context, inputs, program, externalModel: externals).Encode(program.Resolve(function.Id));
-        using Solver solver = context.MkSolver();
-        using Params parameters = context.MkParams();
-        parameters.Add("timeout", IrSmtSolver.TimeoutMilliseconds);
-        solver.Parameters = parameters;
-        solver.Assert(inputs.Assumptions.ToArray());
-        solver.Assert(context.MkEq(outcome.Value.Trap, context.MkInt(4)), context.MkNot(outcome.BoundExceeded), context.MkNot(outcome.Returned));
-        Assert.Equal(effects == (IrFunctionEffects.Pure | IrFunctionEffects.Total) ? Status.UNSATISFIABLE : Status.SATISFIABLE, solver.Check());
-    }
-
-    [Theory]
-    [InlineData(IrFunctionEffects.None)]
-    [InlineData(IrFunctionEffects.Pure)]
-    [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
-    public void ExternalCallsInLoopsRetainBoundedVerification(IrFunctionEffects effects)
-    {
-        IrProgramBuilder builder = new IrProgramBuilder();
-        IrFunctionId call = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, [IrType.U32]));
-        IrFunctionBuilder function = builder.Function("Loop", IrType.U32);
-        IrVariableId n = function.Parameter("n", IrType.U32);
-        IrVariableId i = function.Local("i", IrType.U32);
-        IrVariableId sum = function.Local("sum", IrType.U32);
-        function.Define(Block(Assign(i, U32(0)), Assign(sum, U32(0)), While(Less(Read(i), And(Read(n), U32(3))),
-            Assign(sum, Add(Read(sum), Call(call, U32(0)))), Assign(i, Add(Read(i), U32(1)))), Return(Read(sum))));
-
-        IrProgram before = builder.Build();
-        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => effects };
-
-        IrProgram after = IrOptimizer.Optimize(before, options);
-        IrSmtVerifier.AssertBoundedEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), 3, before, after, options);
-
-        foreach (IrProgram program in new[] { before, after })
-        {
-            foreach (uint count in new[] { 0U, 1U, 3U })
-                IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [U32(count)], 3, Handler(effects), options,
-                    assumeSourceReadStability: ReferenceEquals(program, before));
-        }
-    }
-
-    [Theory]
-    [InlineData(IrTextEncoding.Utf8)]
-    [InlineData(IrTextEncoding.Utf16)]
-    public void TypedExternalResultsPreserveEncodedStringsRecordsAndFloatBits(IrTextEncoding encoding)
-    {
-        IrProgramBuilder builder = new IrProgramBuilder(encoding);
-        IrRecordId record = builder.DeclareRecord("Result");
-        builder.AddField(record, "text", IrType.String);
-        builder.AddField(record, "bits", IrType.F64);
-        IrType resultType = IrType.Record(record);
-        IrFunctionId call = builder.ExternalFunction("Make", new IrFunctionSignature(resultType, [IrType.String]));
-        IrFunctionBuilder function = builder.Function("Read", resultType);
-        IrVariableId input = function.Parameter("text", IrType.String);
-        IrVariableId first = function.Local("first", resultType);
-        IrVariableId second = function.Local("second", resultType);
-        function.Define(Block(Assign(first, Call(call, Read(input))), Assign(second, Call(call, Read(input))), Return(Read(second))));
-        IrProgram before = builder.Build();
-        IrOptimizerOptions options = new IrOptimizerOptions { FunctionEffects = _ => IrFunctionEffects.Pure | IrFunctionEffects.Total };
-
-        IrProgram after = IrOptimizer.Optimize(before, options);
-        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after, options);
-
-        foreach (IrProgram program in new[] { before, after })
-        {
-            foreach (IrLiteral text in new IrLiteral[] { new IrNullLiteral(IrType.String), new IrStringLiteral(""), new IrStringLiteral("😀\0") })
-            {
-                IrSmtVerifier.AssertMatchesInterpreter(program, function.Id, [text], handler: (_, arguments) =>
-                    new IrRecordLiteral(record, [arguments[0], new IrF64Literal(0x7FF0123456789ABC)]), options: options,
-                    assumeSourceReadStability: ReferenceEquals(program, before));
-            }
+            IrProgram before = WithBody(template, function.Id, beforeBody);
+            IrProgram after = WithBody(template, function.Id, afterBody);
+            IrSmtVerifier.Result result = IrSmtVerifier.CheckEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after);
+            Assert.Equal(Status.SATISFIABLE, result.Status);
+            Assert.Contains("before_effects", result.Diagnostic, StringComparison.Ordinal);
+            Assert.Contains("after_effects", result.Diagnostic, StringComparison.Ordinal);
         }
     }
 

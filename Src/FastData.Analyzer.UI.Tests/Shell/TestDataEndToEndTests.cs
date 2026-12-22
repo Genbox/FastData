@@ -3,13 +3,13 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Features.AnalyzeFile;
 using Genbox.FastData.Analyzer.UI.Features.Recommendations;
 using Genbox.FastData.Analyzer.UI.Shell;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
+using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Library.Import.Enums;
 using static Genbox.FastData.Analyzer.UI.Tests.Code.HeadlessSessionFixture;
 
@@ -25,6 +25,7 @@ public sealed class TestDataEndToEndTests(HeadlessSessionFixture fixture)
         DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "TestData")))
             directory = directory.Parent;
+
         string root = configuredRoot ?? Path.Combine(directory?.FullName ?? throw new InvalidOperationException("TestData directory not found. Set FASTDATA_TESTDATA_ROOT when using an external build output."), "TestData");
         return new[] { "Integers/sparse.txt", "FloatingPoint/mixed.txt", "Strings/unicode.txt" }.Select(name => new object[] { Path.Combine(root, name) });
     }
@@ -63,6 +64,7 @@ public sealed class TestDataEndToEndTests(HeadlessSessionFixture fixture)
             {
                 if ((tab == 1 && !model.IsSegmentsTabVisible) || (tab == 3 && !model.IsBitsTabVisible))
                     continue;
+
                 navigation.SelectedIndex = tab;
                 main.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
@@ -79,6 +81,7 @@ public sealed class TestDataEndToEndTests(HeadlessSessionFixture fixture)
             Assert.True(selected.MeasurementDetails.HasTiming);
             GeneratedCodeViewModel code = new GeneratedCodeViewModel(selected.RequestedStructure,
                 async (language, token) => await service.GetSourceAsync(new BenchmarkDataset(type.ToTypeCode(), ToArray(keys, type)), selected.RequestedStructure, language, token));
+
             GeneratedCodeWindow source = new GeneratedCodeWindow { DataContext = code };
 
             try
@@ -100,7 +103,9 @@ public sealed class TestDataEndToEndTests(HeadlessSessionFixture fixture)
     {
         Array values = Array.CreateInstance(Type.GetType($"System.{type}", true)!, keys.Count);
         int index = 0;
-        foreach (object key in keys) values.SetValue(key, index++);
+        foreach (object key in keys)
+            values.SetValue(key, index++);
+
         return values;
     }
 
@@ -114,6 +119,7 @@ public sealed class TestDataEndToEndTests(HeadlessSessionFixture fixture)
         {
             if (line.Length == 0 || line.StartsWith('#'))
                 continue;
+
             object key = type == StorageType.String ? line : Convert.ChangeType(line, Type.GetType($"System.{type}", true)!, CultureInfo.InvariantCulture);
             keys.Add(key);
             count++;

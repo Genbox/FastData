@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Extensions;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -8,7 +9,7 @@ using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Library.Ir.Optimization;
 
-using static Genbox.FastData.Library.Ir.Building.IrFactory;
+using static IrFactory;
 
 /// <summary>Propagates integer ranges through the surviving paths of structured control flow.</summary>
 internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockSummaries blocks)
@@ -30,6 +31,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
         RuntimeHelpers.EnsureSufficientExecutionStack();
         fallsThrough = true;
         IrStatement[]? result = null;
+
         for (int i = 0; i < block.Statements.Count && fallsThrough; i++)
         {
             IrStatement original = block.Statements[i];
@@ -44,6 +46,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
     private IrStatement Statement(IrStatement statement, Facts facts, out bool fallsThrough)
     {
         fallsThrough = true;
+
         switch (statement)
         {
             case IrAssignmentStatement assignment:
@@ -86,6 +89,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
         IrBlock yes = branch.IfTrue;
         IrBlock? no = branch.IfFalse;
         fallsThrough = true;
+
         if (condition is IrBoolLiteral literal)
         {
             if (literal.Value)
@@ -151,12 +155,13 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
         Stack<(IrExpression Expression, bool Value)> pending = new Stack<(IrExpression, bool)>();
         HashSet<(IrExpression Expression, bool Value)> seen = new HashSet<(IrExpression, bool)>();
         pending.Push((condition, value));
+
         while (pending.TryPop(out (IrExpression Expression, bool Value) assumption))
         {
             if (!seen.Add(assumption))
                 continue;
 
-            if (assumption.Expression is IrLogicalExpression logical && (logical.Operation == LogicalOperation.AndAlso) == assumption.Value)
+            if (assumption.Expression is IrLogicalExpression logical && logical.Operation == LogicalOperation.AndAlso == assumption.Value)
             {
                 pending.Push((logical.Left, assumption.Value));
                 pending.Push((logical.Right, assumption.Value));
@@ -169,6 +174,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
             IrExpression operand = comparison.Left;
             IrExpression bound = comparison.Right;
             BinaryOperation operation = assumption.Value ? comparison.Operation : Complement(comparison.Operation);
+
             if (operand is IrLiteral && bound is not IrLiteral)
             {
                 (operand, bound) = (bound, operand);
@@ -198,6 +204,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
                 BinaryOperation.GreaterThanOrEqual => current with { Min = bound },
                 _ => current
             };
+
             facts.Narrow(variable.VariableId, restriction);
             return;
         }
@@ -226,6 +233,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
 
         IrType unsigned = operand.Type;
         ulong startBits = 0;
+
         if (operand is IrBinaryExpression { Operation: BinaryOperation.Subtract, Right: IrLiteral start } subtraction && IrExpressionReducer.Bits(start) is ulong bits)
         {
             startBits = bits;
@@ -238,7 +246,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
         if (operand is IrVariableExpression input && input.Type.IsIntegral && input.Type.BitWidth == unsigned.BitWidth)
         {
             BigInteger min = facts.Range(IntegerBits(input.Type, startBits)).Min;
-            IrValueRange interval = new IrValueRange(min, min + bound - (operation == BinaryOperation.LessThan ? 1 : 0));
+            IrValueRange interval = new IrValueRange(min, (min + bound) - (operation == BinaryOperation.LessThan ? 1 : 0));
             if (interval.Fits(input.Type))
                 facts.Narrow(input.VariableId, interval);
         }
@@ -257,17 +265,16 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
 
     private sealed class Facts
     {
-        private readonly record struct ValueFact(IrValueRange Bounds, IrValueRange BitmapBounds, ulong Residues)
-        {
-            internal ValueFact(IrValueRange bounds) : this(bounds, bounds, ulong.MaxValue) {}
-        }
+        private readonly Dictionary<IrExpression, IrValueRange> _ranges = new Dictionary<IrExpression, IrValueRange>(ReferenceEqualityComparer.Instance);
 
         private ImmutableDictionary<IrVariableId, ValueFact> _values;
-        private readonly Dictionary<IrExpression, IrValueRange> _ranges = new Dictionary<IrExpression, IrValueRange>(ReferenceEqualityComparer.Instance);
 
         internal Facts() : this(ImmutableDictionary<IrVariableId, ValueFact>.Empty) {}
 
-        private Facts(ImmutableDictionary<IrVariableId, ValueFact> values) => _values = values;
+        private Facts(ImmutableDictionary<IrVariableId, ValueFact> values)
+        {
+            _values = values;
+        }
 
         internal bool HasRanges => _values.Count != 0;
         internal Facts Fork() => new Facts(_values);
@@ -328,6 +335,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
             }
 
             ImmutableDictionary<IrVariableId, ValueFact>.Builder joined = first._values.ToBuilder();
+
             foreach ((IrVariableId id, ValueFact fact) in first._values)
             {
                 if (!second._values.TryGetValue(id, out ValueFact other))
@@ -348,10 +356,6 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
 
         private ValueFact Get(IrVariableId id) => _values.TryGetValue(id, out ValueFact fact) ? fact : Full(id);
 
-        private static ValueFact Full(IrVariableId id) => new ValueFact(IrValueRange.Full(id.Type));
-
-        private static IrValueRange Hull(IrValueRange first, IrValueRange second) => new IrValueRange(BigInteger.Min(first.Min, second.Min), BigInteger.Max(first.Max, second.Max));
-
         private void Set(IrVariableId id, ValueFact fact) => Update(fact == Full(id) ? _values.Remove(id) : _values.SetItem(id, fact));
 
         private void SetNarrowed(IrVariableId id, IrValueRange bounds, ulong residues)
@@ -360,6 +364,7 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
                 return;
 
             IrValueRange narrowed = bounds;
+
             if (residues != ulong.MaxValue)
             {
                 // Align each endpoint's residue with its end of the word, then count to the nearest allowed value.
@@ -379,6 +384,15 @@ internal sealed class IrRangePropagation(IrOptimizationContext context, IrBlockS
 
             _values = values;
             _ranges.Clear();
+        }
+
+        private static ValueFact Full(IrVariableId id) => new ValueFact(IrValueRange.Full(id.Type));
+
+        private static IrValueRange Hull(IrValueRange first, IrValueRange second) => new IrValueRange(BigInteger.Min(first.Min, second.Min), BigInteger.Max(first.Max, second.Max));
+
+        private readonly record struct ValueFact(IrValueRange Bounds, IrValueRange BitmapBounds, ulong Residues)
+        {
+            internal ValueFact(IrValueRange bounds) : this(bounds, bounds, ulong.MaxValue) {}
         }
     }
 }

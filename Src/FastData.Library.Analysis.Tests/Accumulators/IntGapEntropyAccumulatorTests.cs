@@ -8,16 +8,6 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class IntGapEntropyAccumulatorTests
 {
     [Fact]
-    public void Complete_RemainsExactThrough256DistinctValuesAndTransitionsOn257th()
-    {
-        IntGapEntropyAccumulator exact = CreateSequentialAccumulator(IntGapEntropyAccumulator.ExactDistinctLimit);
-        IntGapEntropyAccumulator hashed = CreateSequentialAccumulator(IntGapEntropyAccumulator.ExactDistinctLimit + 1);
-
-        Assert.Equal(EntropyEstimationMode.Exact, exact.Complete().Mode);
-        Assert.Equal(EntropyEstimationMode.HashedBuckets, hashed.Complete().Mode);
-    }
-
-    [Fact]
     public void Complete_IsBitForBitEquivalentToExactFrequencyEntropyAtLowCardinality()
     {
         ulong[] values = [11UL, 7UL, 11UL, 3UL, 7UL, 11UL, 19UL, 3UL, 11UL];
@@ -36,6 +26,16 @@ public class IntGapEntropyAccumulatorTests
         Assert.Equal(EntropyEstimationMode.Exact, stats.Mode);
         Assert.Equal(BitConverter.DoubleToInt64Bits(expectedEntropy), BitConverter.DoubleToInt64Bits(stats.EntropyEstimate));
         Assert.Equal(BitConverter.DoubleToInt64Bits(MathHelper.NormalizeEntropy(expectedEntropy, values.Length)), BitConverter.DoubleToInt64Bits(stats.NormalizedEntropy));
+    }
+
+    [Fact]
+    public void Complete_RemainsExactThrough256DistinctValuesAndTransitionsOn257th()
+    {
+        IntGapEntropyAccumulator exact = CreateSequentialAccumulator(IntGapEntropyAccumulator.ExactDistinctLimit);
+        IntGapEntropyAccumulator hashed = CreateSequentialAccumulator(IntGapEntropyAccumulator.ExactDistinctLimit + 1);
+
+        Assert.Equal(EntropyEstimationMode.Exact, exact.Complete().Mode);
+        Assert.Equal(EntropyEstimationMode.HashedBuckets, hashed.Complete().Mode);
     }
 
     private static IntGapEntropyAccumulator CreateSequentialAccumulator(int observationCount)

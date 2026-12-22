@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Model;
@@ -9,9 +8,9 @@ namespace Genbox.FastData.Library.Ir.Optimization;
 /// <summary>Caches variable writes, unknown effects, and discardable expression work within a function.</summary>
 internal sealed class IrBlockSummaries(IrOptimizationContext context)
 {
-    private readonly ConditionalWeakTable<IrBlock, Summary> _summaries = new ConditionalWeakTable<IrBlock, Summary>();
     private readonly Dictionary<IrExpression, ExpressionWork> _discardableWork = new Dictionary<IrExpression, ExpressionWork>(ReferenceEqualityComparer.Instance);
     private readonly Stack<(IrExpression Node, bool Expanded)> _pending = new Stack<(IrExpression, bool)>();
+    private readonly ConditionalWeakTable<IrBlock, Summary> _summaries = new ConditionalWeakTable<IrBlock, Summary>();
 
     internal int MaxDiscardableWork(IrExpression expression, bool allowCalls)
     {
@@ -25,6 +24,7 @@ internal sealed class IrBlockSummaries(IrOptimizationContext context)
             return known;
 
         _pending.Push((expression, false));
+
         while (_pending.Count > 0)
         {
             (IrExpression node, bool expanded) = _pending.Pop();
@@ -33,6 +33,7 @@ internal sealed class IrBlockSummaries(IrOptimizationContext context)
 
             int work = context.Cost.Work(node);
             bool discardable = work != 0 && context.Discardable(node);
+
             // A parent weighs at least as much as its children, and any call saturates the work.
             if (work == 0 || (discardable && work < IrCost.Saturation))
             {
@@ -43,6 +44,7 @@ internal sealed class IrBlockSummaries(IrOptimizationContext context)
             if (!expanded)
             {
                 _pending.Push((node, true));
+
                 foreach (IrExpression child in IrOptimizationContext.Children(node))
                 {
                     if (!_discardableWork.ContainsKey(child))
@@ -55,6 +57,7 @@ internal sealed class IrBlockSummaries(IrOptimizationContext context)
             int maximum = 0;
             int callFreeMaximum = 0;
             bool containsCall = node is IrFunctionCallExpression;
+
             foreach (IrExpression child in IrOptimizationContext.Children(node))
             {
                 ExpressionWork childWork = _discardableWork[child];
@@ -86,6 +89,7 @@ internal sealed class IrBlockSummaries(IrOptimizationContext context)
         bool unknownEffects = false;
         int maxDiscardableWork = 0;
         int maxCallFreeWork = 0;
+
         foreach (IrStatement statement in block.Statements)
         {
             switch (statement)
@@ -126,6 +130,7 @@ internal sealed class IrBlockSummaries(IrOptimizationContext context)
         void IncludeBlock(IrBlock child)
         {
             Summary childSummary = Get(child);
+
             // Extend the larger set so nested scopes can share their descendants' write sets.
             writes = writes.Count >= childSummary.Writes.Count ? writes.Union(childSummary.Writes) : childSummary.Writes.Union(writes);
             unknownEffects |= childSummary.HasUnknownEffects;
@@ -134,10 +139,10 @@ internal sealed class IrBlockSummaries(IrOptimizationContext context)
         }
     }
 
-    private readonly record struct ExpressionWork(int Maximum, int CallFreeMaximum, bool ContainsCall);
-
     internal sealed record Summary(ImmutableHashSet<int> Writes, bool HasUnknownEffects, int MaxDiscardableWork, int MaxCallFreeWork)
     {
         internal int WorkBound(bool allowCalls) => allowCalls ? MaxDiscardableWork : MaxCallFreeWork;
     }
+
+    private readonly record struct ExpressionWork(int Maximum, int CallFreeMaximum, bool ContainsCall);
 }

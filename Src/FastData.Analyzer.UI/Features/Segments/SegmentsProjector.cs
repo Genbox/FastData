@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Numerics;
-using Genbox.FastData.Library.Analysis.Reports;
-using Genbox.FastData.Library.Analysis.Stats;
-using Genbox.FastData.Library.Analysis.Metadata;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Presentation;
 using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
+using Genbox.FastData.Library.Analysis.Metadata;
+using Genbox.FastData.Library.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Segments;
+using Genbox.FastData.Library.Analysis.Stats;
 using static Genbox.FastData.Analyzer.UI.Presentation.Charts.AnalyzerChartFactory;
 
 namespace Genbox.FastData.Analyzer.UI.Features.Segments;
@@ -33,6 +33,7 @@ internal static class SegmentsProjector
                 IntegerSegmentStateItem last = state.Segments[segment.LastSegmentIndex];
                 (string values, string? exactValues) = AnalyzerNumberFormat.FormatCompactRange((double)first.MinimumValue, first.MinimumValue.ToInvariant("N0"),
                     (double)last.MaximumValue, last.MaximumValue.ToInvariant("N0"));
+
                 rows[i] = new MergedSegmentViewModel(i,
                     $"{segment.FirstSegmentIndex} - {segment.LastSegmentIndex}",
                     $"{segment.StartIndex} - {segment.EndIndex - 1}",

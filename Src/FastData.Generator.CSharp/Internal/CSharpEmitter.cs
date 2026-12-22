@@ -5,7 +5,6 @@ using Genbox.FastData.Generator.Prepared;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
-using static Genbox.FastData.Generator.Emission.LiteralFormatter;
 using static Genbox.FastData.Generator.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.CSharp.Internal;
@@ -16,39 +15,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     private string Declaration => config.ClassType switch { ClassType.Static => "static class", ClassType.Struct => "partial struct", _ => "partial class" };
     private string PublicModifier => config.ClassType == ClassType.Static ? "static " : "";
 
-    private static CSharpText CreateText(CSharpCodeGeneratorConfig config, EmissionContext context)
-    {
-        HashSet<string> reserved = new HashSet<string>(StringComparer.Ordinal) { config.ClassName.TrimStart('@') };
-        foreach (PreparedData data in context.Lookup.Data)
-        {
-            if (data.Exported)
-                reserved.Add(data.Name.TrimStart('@'));
-        }
-
-        foreach (PreparedRecord record in context.Lookup.Records)
-            reserved.Add(record.Name.TrimStart('@'));
-
-        string typeName = config.Namespace is {} ns ? ns + "." + config.ClassName : config.ClassName;
-        string prefix = context.CustomExpression == null ? "" : "global::" + typeName + ".";
-        return new CSharpText(context.Lookup.Encoding, HelperName, prefix);
-
-        string HelperName(string name)
-        {
-            string candidate = name;
-            int suffix = 0;
-            while (reserved.Contains(candidate))
-                candidate = name + "_" + InvariantNumber(suffix++);
-
-            return candidate;
-        }
-    }
-
-    private static string? Reference(EmissionContext context, IrLiteral literal)
-    {
-        string? name = context.Plan.Reference(literal);
-        // Each inline byte string previously produced a fresh array. Keep the private backing array isolated.
-        return name != null && literal is IrStringLiteral && context.Lookup.Encoding != GeneratorEncoding.Utf16CodeUnits ? $"((byte[]){name}.Clone())" : name;
-    }
+    private bool NonNullTextKeys => Lookup.Lookup.KeyType == IrType.String && !Lookup.KeysMayBeNull;
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new CSharpEmitter(config, context);
 
@@ -106,12 +73,15 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     {
         HashSet<IrRecordId> setters = new HashSet<IrRecordId>();
         int factoryIndex = 0;
+
         foreach (PreparedData declaration in data)
         {
             CancellationToken.ThrowIfCancellationRequested();
+
             if (!declaration.InlineElements)
             {
                 yield return Data(declaration);
+
                 continue;
             }
 
@@ -159,7 +129,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     {
         string[] arguments = record.FieldNames.Select((_, i) => "field" + InvariantNumber(i)).ToArray();
         string parameters = string.Join(", ", record.Record.Fields.Select((field, i) => Parameter(arguments[i], field.Type))
-            .Prepend("int index").Prepend($"{record.Name}[] entries"));
+                                                    .Prepend("int index").Prepend($"{record.Name}[] entries"));
 
         // Construct the struct in the non-inlined setter so the JIT can reuse one record temporary for every row.
         // On .NET 10.0.15, both 50,000-key HashTable fixtures passed on a 1 MiB stack with ordinary and collectible
@@ -207,8 +177,6 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                                                                                 }
                                                                                                             }
                                                                                                             """;
-
-    private bool NonNullTextKeys => Lookup.Lookup.KeyType == IrType.String && !Lookup.KeysMayBeNull;
 
     protected override string Contains(RenderedLookupApi api) => $"""
                                                                   [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -270,6 +238,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     protected override string IndexAccess(string collection, string index) => $"({collection})[{index}]";
     protected override string FieldAccess(string receiver, IrFieldId field) => $"({receiver}!).{Lookup.FieldName(field)}";
     protected override string NullCheck(string operand, bool isNull) => $"({operand} {(isNull ? "==" : "!=")} null)";
+
     protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => operation switch
     {
         IrBuiltinOperation.MultiplyHigh => $"Math.BigMul({arguments[0]}, {arguments[1]}, out _)",
@@ -296,5 +265,41 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
             expression = $"(({Type(type)}){expression})";
 
         return expression;
+    }
+
+    private static CSharpText CreateText(CSharpCodeGeneratorConfig config, EmissionContext context)
+    {
+        HashSet<string> reserved = new HashSet<string>(StringComparer.Ordinal) { config.ClassName.TrimStart('@') };
+
+        foreach (PreparedData data in context.Lookup.Data)
+        {
+            if (data.Exported)
+                reserved.Add(data.Name.TrimStart('@'));
+        }
+
+        foreach (PreparedRecord record in context.Lookup.Records)
+            reserved.Add(record.Name.TrimStart('@'));
+
+        string typeName = config.Namespace is {} ns ? ns + "." + config.ClassName : config.ClassName;
+        string prefix = context.CustomExpression == null ? "" : "global::" + typeName + ".";
+        return new CSharpText(context.Lookup.Encoding, HelperName, prefix);
+
+        string HelperName(string name)
+        {
+            string candidate = name;
+            int suffix = 0;
+            while (reserved.Contains(candidate))
+                candidate = name + "_" + InvariantNumber(suffix++);
+
+            return candidate;
+        }
+    }
+
+    private static string? Reference(EmissionContext context, IrLiteral literal)
+    {
+        string? name = context.Plan.Reference(literal);
+
+        // Each inline byte string previously produced a fresh array. Keep the private backing array isolated.
+        return name != null && literal is IrStringLiteral && context.Lookup.Encoding != GeneratorEncoding.Utf16CodeUnits ? $"((byte[]){name}.Clone())" : name;
     }
 }

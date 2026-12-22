@@ -12,24 +12,6 @@ namespace Genbox.FastData.Tests;
 public class IrHashBuilderTests
 {
     [Fact]
-    public void Build_RightAlignedSegmentReadsFromEndOfInput()
-    {
-        StringHashFunc func = IrHashBuilder.Build(new ArraySegment(0, 1, Alignment.Right), static (_, read) => HashIr.Convert(read, IrType.U64), static hash => hash).Compile();
-
-        Assert.Equal(func([1, 2], 2), func([9, 2], 2));
-        Assert.NotEqual(func([1, 2], 2), func([1, 9], 2));
-    }
-
-    [Fact]
-    public void Build_FullTailUsesInitialSeedForEmptyInput()
-    {
-        const ulong seed = 17UL;
-        StringHashFunc func = IrHashBuilder.Build(new ArraySegment(0, -1, Alignment.Left), MixExpression, static hash => hash, initialSeed: seed).Compile();
-
-        Assert.Equal(seed, func([], 0));
-    }
-
-    [Fact]
     public void Build_FullTailProcessesLargeInputsThroughParallelLanes()
     {
         const int startOffset = 3;
@@ -42,6 +24,24 @@ public class IrHashBuilderTests
         StringHashFunc func = IrHashBuilder.Build(new ArraySegment(startOffset, -1, Alignment.Left), MixExpression, static hash => hash, initialSeed: seed).Compile();
 
         Assert.Equal(15424232090363977065ul, func(data, data.Length));
+    }
+
+    [Fact]
+    public void Build_FullTailUsesInitialSeedForEmptyInput()
+    {
+        const ulong seed = 17UL;
+        StringHashFunc func = IrHashBuilder.Build(new ArraySegment(0, -1, Alignment.Left), MixExpression, static hash => hash, initialSeed: seed).Compile();
+
+        Assert.Equal(seed, func([], 0));
+    }
+
+    [Fact]
+    public void Build_RightAlignedSegmentReadsFromEndOfInput()
+    {
+        StringHashFunc func = IrHashBuilder.Build(new ArraySegment(0, 1, Alignment.Right), static (_, read) => HashIr.Convert(read, IrType.U64), static hash => hash).Compile();
+
+        Assert.Equal(func([1, 2], 2), func([9, 2], 2));
+        Assert.NotEqual(func([1, 2], 2), func([1, 9], 2));
     }
 
     private static IrExpression MixExpression(IrExpression hash, IrExpression read) => IrFactory.Add(IrFactory.Multiply(hash, HashIr.Constant(131UL)), read);

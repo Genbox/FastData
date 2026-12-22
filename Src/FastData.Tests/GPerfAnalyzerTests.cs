@@ -43,235 +43,12 @@ public class GPerfAnalyzerTests
         void Add(string name, bool ignoreCase, params string[] data) => cases.Add(name, data, ignoreCase);
     }
 
-    [Theory]
-    [MemberData(nameof(UpstreamGPerfDataSets))]
-    public void GetCandidates_UpstreamGPerfDataSets_GeneratesUsableHash(string name, string[] data, bool ignoreCase)
-    {
-        ArgumentNullException.ThrowIfNull(data);
-
-        Candidate candidate = GetCandidate(data, ignoreCase);
-        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
-        AssertRawHashesUnique(name, data, func, GeneratorEncoding.AsciiBytes);
-
-        HashTableContext<string, byte> context = CreateHashTable(data, func, GeneratorEncoding.AsciiBytes);
-        StringComparer comparer = ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-
-        foreach (string key in data)
-            Assert.True(Contains(context, func, key, comparer, GeneratorEncoding.AsciiBytes), $"{name} did not find {key}");
-
-        Assert.False(Contains(context, func, "Dave", comparer, GeneratorEncoding.AsciiBytes), $"{name} unexpectedly found Dave");
-    }
-
-    [Fact]
-    public void GetCandidates_IgnoreCase_UsesUnifiedAssociationValues()
-    {
-        string[] data = ["while", "return", "switch", "case"];
-        Candidate candidate = GetCandidate(data, true);
-        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
-
-        byte[] lower = "return"u8.ToArray();
-        byte[] upper = "RETURN"u8.ToArray();
-
-        Assert.Equal(func(lower, lower.Length), func(upper, upper.Length));
-    }
-
-    [Fact]
-    public void GetCandidates_UpstreamSmtpIgnoreCase_UsesUnifiedAssociationValues()
-    {
-        Candidate candidate = GetCandidate(GetSmtpHeaderFields(), true);
-        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
-
-        byte[] original = "Content-MD5"u8.ToArray();
-        byte[] swappedCase = "cONTENT-md5"u8.ToArray();
-
-        Assert.Equal(func(original, original.Length), func(swappedCase, swappedCase.Length));
-    }
-
-    [Fact]
-    public void GetCandidates_UniqueLengths_AllowsLengthOnlyHash()
-    {
-        string[] data = ["a", "bb", "ccc", "dddd"];
-        Candidate candidate = GetCandidate(data, false);
-        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
-
-        foreach (string key in data)
-        {
-            byte[] bytes = Encoding.ASCII.GetBytes(key);
-            Assert.Equal((ulong)bytes.Length, func(bytes, bytes.Length));
-        }
-    }
-
-    [Fact]
-    public void GetCandidates_KeyPositions_UsesOneBasedBytePositions()
-    {
-        string[] data = ["\u00e9a", "\u00e9b"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes, config);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = hash.GetProgram().Compile();
-
-        Assert.Equal(_thirdBytePosition, hash.Positions);
-        AssertRawHashesUnique("utf8 explicit key position", data, func, GeneratorEncoding.Utf8Bytes);
-    }
-
-    [Fact]
-    public void GetCandidates_KeyPositions_UsesLastBytePosition()
-    {
-        string[] data = ["abx", "aby", "abz"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "$", NoLength = true };
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = hash.GetProgram().Compile();
-
-        Assert.Equal(new[] { -1 }, hash.Positions);
-        AssertRawHashesUnique("last byte key position", data, func, GeneratorEncoding.AsciiBytes);
-    }
-
-    [Fact]
-    public void GetCandidates_KeyPositions_UsesRanges()
-    {
-        string[] data = ["abcd", "abce", "abcf"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "1-4", NoLength = true };
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-
-        Assert.Equal(_descendingBytePositions, hash.Positions);
-    }
-
-    [Fact]
-    public void GetCandidates_KeyPositions_UsesAllDatasetPositions()
-    {
-        string[] data = ["ab", "ac"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "*", NoLength = true };
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = hash.GetProgram().Compile();
-
-        Assert.Equal(2, hash.Positions.Length);
-        Assert.Equal(1, hash.Positions[0]);
-        Assert.Equal(0, hash.Positions[^1]);
-        AssertRawHashesUnique("all key positions", data, func, GeneratorEncoding.AsciiBytes);
-    }
-
-    [Fact]
-    public void GetCandidates_KeyPositionsWildcard_UsesSupportedDatasetPositions()
-    {
-        string[] data = [new string('a', 300)];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "*", NoLength = true };
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-
-        Assert.Equal(255, hash.Positions.Length);
-        Assert.Equal(254, hash.Positions[0]);
-        Assert.Equal(0, hash.Positions[^1]);
-    }
-
-    [Fact]
-    public void GetCandidates_KeyPositions_RejectsPositionsOutsideDataset()
-    {
-        string[] data = ["ab", "ac"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
-
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(() => GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config));
-        Assert.Contains("outside the maximum encoded key length", ex.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void GetCandidates_NoLength_OmitsLengthContribution()
-    {
-        string[] data = ["a", "bb", "ccc"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { NoLength = true };
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-
-        Assert.False(hash.HashIncludesLength);
-    }
-
-    [Fact]
-    public void GetCandidates_ConfiguredAssociationSearchOptions_GeneratesUsableHash()
-    {
-        string[] data = ["xy", "yx", "xz", "zx"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig
-        {
-            InitialAssociationValue = 1,
-            Jump = 2,
-            SizeMultiple = 0.5
-        };
-
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
-
-        AssertRawHashesUnique("configured association search", data, func, GeneratorEncoding.AsciiBytes);
-    }
-
-    [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_ParsesKeyPositions()
-    {
-        GPerfAnalyzerOptions options = new GPerfAnalyzerConfig { KeyPositions = "1-3,$" }.CreateOptions();
-
-        Assert.Equal(new[] { 0, 1, 2, -1 }, options.KeyPositions);
-    }
-
     [Fact]
     public void GPerfAnalyzerConfig_CreateOptions_AllowsRepeatedCommas()
     {
         GPerfAnalyzerOptions repeatedCommas = new GPerfAnalyzerConfig { KeyPositions = "1,,2," }.CreateOptions();
 
         Assert.Equal(_twoParsedPositions, repeatedCommas.KeyPositions);
-    }
-
-    [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsMalformedWildcardKeyPositions()
-    {
-        ArgumentException withPosition = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "*,1" }.CreateOptions());
-        ArgumentException afterPosition = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,*" }.CreateOptions());
-        ArgumentException range = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "*-3" }.CreateOptions());
-
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), withPosition.ParamName);
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), afterPosition.ParamName);
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), range.ParamName);
-    }
-
-    [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsInvalidKeyPositions()
-    {
-        ArgumentException ex = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,$-4" }.CreateOptions());
-        ArgumentException range = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1-1" }.CreateOptions());
-
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), ex.ParamName);
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), range.ParamName);
-    }
-
-    [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsDuplicateKeyPositions()
-    {
-        ArgumentException first = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,1" }.CreateOptions());
-        ArgumentException last = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "$,$" }.CreateOptions());
-
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), first.ParamName);
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), last.ParamName);
-    }
-
-    [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsOutOfRangeKeyPositions()
-    {
-        ArgumentOutOfRangeException below = Assert.Throws<ArgumentOutOfRangeException>(() => new GPerfAnalyzerConfig { KeyPositions = "0" }.CreateOptions());
-        ArgumentOutOfRangeException above = Assert.Throws<ArgumentOutOfRangeException>(() => new GPerfAnalyzerConfig { KeyPositions = "256" }.CreateOptions());
-
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), below.ParamName);
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), above.ParamName);
-    }
-
-    [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsMalformedKeyPositionTokens()
-    {
-        ArgumentException text = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "abc" }.CreateOptions());
-        ArgumentException openRange = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1-" }.CreateOptions());
-        ArgumentException negative = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "-1" }.CreateOptions());
-
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), text.ParamName);
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), openRange.ParamName);
-        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), negative.ParamName);
     }
 
     [Fact]
@@ -290,6 +67,34 @@ public class GPerfAnalyzerTests
         Assert.Equal(2, options.MaxConfiguredPosition);
         Assert.Equal(0, options.MultipleIterations);
         Assert.Equal(0.5, options.SizeMultiple);
+    }
+
+    [Fact]
+    public void GPerfAnalyzerConfig_CreateOptions_ParsesKeyPositions()
+    {
+        GPerfAnalyzerOptions options = new GPerfAnalyzerConfig { KeyPositions = "1-3,$" }.CreateOptions();
+
+        Assert.Equal(new[] { 0, 1, 2, -1 }, options.KeyPositions);
+    }
+
+    [Fact]
+    public void GPerfAnalyzerConfig_CreateOptions_RejectsDuplicateKeyPositions()
+    {
+        ArgumentException first = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,1" }.CreateOptions());
+        ArgumentException last = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "$,$" }.CreateOptions());
+
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), first.ParamName);
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), last.ParamName);
+    }
+
+    [Fact]
+    public void GPerfAnalyzerConfig_CreateOptions_RejectsInvalidKeyPositions()
+    {
+        ArgumentException ex = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,$-4" }.CreateOptions());
+        ArgumentException range = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1-1" }.CreateOptions());
+
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), ex.ParamName);
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), range.ParamName);
     }
 
     [Fact]
@@ -319,6 +124,183 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
+    public void GPerfAnalyzerConfig_CreateOptions_RejectsMalformedKeyPositionTokens()
+    {
+        ArgumentException text = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "abc" }.CreateOptions());
+        ArgumentException openRange = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1-" }.CreateOptions());
+        ArgumentException negative = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "-1" }.CreateOptions());
+
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), text.ParamName);
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), openRange.ParamName);
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), negative.ParamName);
+    }
+
+    [Fact]
+    public void GPerfAnalyzerConfig_CreateOptions_RejectsMalformedWildcardKeyPositions()
+    {
+        ArgumentException withPosition = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "*,1" }.CreateOptions());
+        ArgumentException afterPosition = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,*" }.CreateOptions());
+        ArgumentException range = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "*-3" }.CreateOptions());
+
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), withPosition.ParamName);
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), afterPosition.ParamName);
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), range.ParamName);
+    }
+
+    [Fact]
+    public void GPerfAnalyzerConfig_CreateOptions_RejectsOutOfRangeKeyPositions()
+    {
+        ArgumentOutOfRangeException below = Assert.Throws<ArgumentOutOfRangeException>(() => new GPerfAnalyzerConfig { KeyPositions = "0" }.CreateOptions());
+        ArgumentOutOfRangeException above = Assert.Throws<ArgumentOutOfRangeException>(() => new GPerfAnalyzerConfig { KeyPositions = "256" }.CreateOptions());
+
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), below.ParamName);
+        Assert.Equal(nameof(GPerfAnalyzerConfig.KeyPositions), above.ParamName);
+    }
+
+    [Fact]
+    public void GetCandidates_AsciiBytes_ReturnsLengthAndAsciiOnlyMandatoryExits()
+    {
+        string[] data = ["a", "bb", "ccc"];
+        Candidate candidate = GetCandidate(data, false);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+        IEarlyExit[] exits = hash.GetMandatoryExits().ToArray();
+
+        LengthLessThanEarlyExit length = Assert.IsType<LengthLessThanEarlyExit>(exits[0]);
+        Assert.Equal(1, length.Value);
+        Assert.IsType<IsAsciiOnlyEarlyExit>(exits[1]);
+    }
+
+    [Fact]
+    public void GetCandidates_ConfiguredAssociationSearchOptions_GeneratesUsableHash()
+    {
+        string[] data = ["xy", "yx", "xz", "zx"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig
+        {
+            InitialAssociationValue = 1,
+            Jump = 2,
+            SizeMultiple = 0.5
+        };
+
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
+
+        AssertRawHashesUnique("configured association search", data, func, GeneratorEncoding.AsciiBytes);
+    }
+
+    [Fact]
+    public void GetCandidates_IgnoreCase_UsesUnifiedAssociationValues()
+    {
+        string[] data = ["while", "return", "switch", "case"];
+        Candidate candidate = GetCandidate(data, true);
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
+
+        byte[] lower = "return"u8.ToArray();
+        byte[] upper = "RETURN"u8.ToArray();
+
+        Assert.Equal(func(lower, lower.Length), func(upper, upper.Length));
+    }
+
+    [Fact]
+    public void GetCandidates_KeyPositionsWildcard_UsesSupportedDatasetPositions()
+    {
+        string[] data = [new string('a', 300)];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "*", NoLength = true };
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+
+        Assert.Equal(255, hash.Positions.Length);
+        Assert.Equal(254, hash.Positions[0]);
+        Assert.Equal(0, hash.Positions[^1]);
+    }
+
+    [Fact]
+    public void GetCandidates_KeyPositions_RejectsPositionsOutsideDataset()
+    {
+        string[] data = ["ab", "ac"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
+
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(() => GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config));
+        Assert.Contains("outside the maximum encoded key length", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GetCandidates_KeyPositions_UsesAllDatasetPositions()
+    {
+        string[] data = ["ab", "ac"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "*", NoLength = true };
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+        StringHashFunc func = hash.GetProgram().Compile();
+
+        Assert.Equal(2, hash.Positions.Length);
+        Assert.Equal(1, hash.Positions[0]);
+        Assert.Equal(0, hash.Positions[^1]);
+        AssertRawHashesUnique("all key positions", data, func, GeneratorEncoding.AsciiBytes);
+    }
+
+    [Fact]
+    public void GetCandidates_KeyPositions_UsesLastBytePosition()
+    {
+        string[] data = ["abx", "aby", "abz"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "$", NoLength = true };
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+        StringHashFunc func = hash.GetProgram().Compile();
+
+        Assert.Equal(new[] { -1 }, hash.Positions);
+        AssertRawHashesUnique("last byte key position", data, func, GeneratorEncoding.AsciiBytes);
+    }
+
+    [Fact]
+    public void GetCandidates_KeyPositions_UsesOneBasedBytePositions()
+    {
+        string[] data = ["\u00e9a", "\u00e9b"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes, config);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+        StringHashFunc func = hash.GetProgram().Compile();
+
+        Assert.Equal(_thirdBytePosition, hash.Positions);
+        AssertRawHashesUnique("utf8 explicit key position", data, func, GeneratorEncoding.Utf8Bytes);
+    }
+
+    [Fact]
+    public void GetCandidates_KeyPositions_UsesRanges()
+    {
+        string[] data = ["abcd", "abce", "abcf"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "1-4", NoLength = true };
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+
+        Assert.Equal(_descendingBytePositions, hash.Positions);
+    }
+
+    [Fact]
+    public void GetCandidates_MaxPositionsBelowMandatoryPosition_KeepsMandatoryPosition()
+    {
+        string[] data = ["aaXaa", "aaYaa"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { MaxPositions = 2, NoLength = true };
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+        StringHashFunc func = hash.GetProgram().Compile();
+
+        Assert.Equal(_thirdBytePosition, hash.Positions);
+        AssertRawHashesUnique("mandatory position outside max positions", data, func, GeneratorEncoding.AsciiBytes);
+    }
+
+    [Fact]
+    public void GetCandidates_MultipleIterationsUsesGeneratedInitialJumpSequence()
+    {
+        string[] data = ["abc", "acb", "bca", "cab"];
+        GPerfAnalyzerConfig leftConfig = new GPerfAnalyzerConfig { MultipleIterations = 4 };
+        GPerfAnalyzerConfig rightConfig = new GPerfAnalyzerConfig { MultipleIterations = 4, InitialAssociationValue = 11, Jump = 13, Random = true, RandomSeed = 123 };
+        GPerfStringHash left = Assert.IsType<GPerfStringHash>(GetCandidate(data, false, GeneratorEncoding.AsciiBytes, leftConfig).StringHash);
+        GPerfStringHash right = Assert.IsType<GPerfStringHash>(GetCandidate(data, false, GeneratorEncoding.AsciiBytes, rightConfig).StringHash);
+
+        Assert.Equal(left.AssociationValues, right.AssociationValues);
+    }
+
+    [Fact]
     public void GetCandidates_MultipleIterations_GeneratesUsableHash()
     {
         string[] data = ["abc", "acb", "bca", "cab"];
@@ -327,6 +309,28 @@ public class GPerfAnalyzerTests
         StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
         AssertRawHashesUnique("multiple iterations", data, func, GeneratorEncoding.AsciiBytes);
+    }
+
+    [Fact]
+    public void GetCandidates_NoLength_OmitsLengthContribution()
+    {
+        string[] data = ["a", "bb", "ccc"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { NoLength = true };
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+
+        Assert.False(hash.HashIncludesLength);
+    }
+
+    [Fact]
+    public void GetCandidates_NulBytes_GeneratesUsableHash()
+    {
+        string[] data = ["a\0x", "a\0y"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes, config);
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
+
+        AssertRawHashesUnique("nul byte input", data, func, GeneratorEncoding.Utf8Bytes);
     }
 
     [Fact]
@@ -353,41 +357,34 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_MultipleIterationsUsesGeneratedInitialJumpSequence()
+    public void GetCandidates_ReusedAnalyzer_DoesNotLeakInternalState()
     {
-        string[] data = ["abc", "acb", "bca", "cab"];
-        GPerfAnalyzerConfig leftConfig = new GPerfAnalyzerConfig { MultipleIterations = 4 };
-        GPerfAnalyzerConfig rightConfig = new GPerfAnalyzerConfig { MultipleIterations = 4, InitialAssociationValue = 11, Jump = 13, Random = true, RandomSeed = 123 };
-        GPerfStringHash left = Assert.IsType<GPerfStringHash>(GetCandidate(data, false, GeneratorEncoding.AsciiBytes, leftConfig).StringHash);
-        GPerfStringHash right = Assert.IsType<GPerfStringHash>(GetCandidate(data, false, GeneratorEncoding.AsciiBytes, rightConfig).StringHash);
+        string[] data = GetSmtpHeaderFields();
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, true, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
+        Simulator sim = new Simulator(data, GeneratorEncoding.AsciiBytes);
+        GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, new GPerfAnalyzerConfig(), sim, NullLogger<GPerfAnalyzer>.Instance, GeneratorEncoding.AsciiBytes, true);
 
-        Assert.Equal(left.AssociationValues, right.AssociationValues);
+        Assert.True(analyzer.IsAppropriate());
+
+        for (int run = 0; run < 2; run++)
+        {
+            Candidate candidate = Assert.Single(analyzer.GetCandidates(data));
+            StringHashFunc func = candidate.StringHash.GetProgram().Compile();
+            AssertRawHashesUnique($"smtp.gperf run {run}", data, func, GeneratorEncoding.AsciiBytes);
+        }
     }
 
     [Fact]
-    public void GetCandidates_Utf8Input_UsesEncodedBytes()
+    public void GetCandidates_SevenBitRejectsNonAsciiBytes()
     {
-        string[] data = ["\u010desky", "Dansk", "Fran\u00e7ais", "\u65e5\u672c\u8a9e", "\ud55c\uae00"];
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
+        string[] data = ["\u00e9a", "\u00e9b"];
+        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { SevenBit = true };
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.Utf8Bytes, TestContext.Current.CancellationToken);
+        Simulator sim = new Simulator(data, GeneratorEncoding.Utf8Bytes);
+        GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, config, sim, NullLogger<GPerfAnalyzer>.Instance, GeneratorEncoding.Utf8Bytes, false);
 
-        LengthLessThanEarlyExit exit = Assert.IsType<LengthLessThanEarlyExit>(Assert.Single(hash.GetMandatoryExits()));
-        Assert.Equal(5, exit.Value);
-        AssertRawHashesUnique("utf8 input", data, func, GeneratorEncoding.Utf8Bytes);
-    }
-
-    [Fact]
-    public void GetCandidates_AsciiBytes_ReturnsLengthAndAsciiOnlyMandatoryExits()
-    {
-        string[] data = ["a", "bb", "ccc"];
-        Candidate candidate = GetCandidate(data, false);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        IEarlyExit[] exits = hash.GetMandatoryExits().ToArray();
-
-        LengthLessThanEarlyExit length = Assert.IsType<LengthLessThanEarlyExit>(exits[0]);
-        Assert.Equal(1, length.Value);
-        Assert.IsType<IsAsciiOnlyEarlyExit>(exits[1]);
+        Assert.True(analyzer.IsAppropriate());
+        Assert.Empty(analyzer.GetCandidates(data));
     }
 
     [Fact]
@@ -405,45 +402,61 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_MaxPositionsBelowMandatoryPosition_KeepsMandatoryPosition()
+    public void GetCandidates_UniqueLengths_AllowsLengthOnlyHash()
     {
-        string[] data = ["aaXaa", "aaYaa"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { MaxPositions = 2, NoLength = true };
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.AsciiBytes, config);
-        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
-        StringHashFunc func = hash.GetProgram().Compile();
-
-        Assert.Equal(_thirdBytePosition, hash.Positions);
-        AssertRawHashesUnique("mandatory position outside max positions", data, func, GeneratorEncoding.AsciiBytes);
-    }
-
-    [Fact]
-    public void GetCandidates_NulBytes_GeneratesUsableHash()
-    {
-        string[] data = ["a\0x", "a\0y"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
-        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes, config);
+        string[] data = ["a", "bb", "ccc", "dddd"];
+        Candidate candidate = GetCandidate(data, false);
         StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
-        AssertRawHashesUnique("nul byte input", data, func, GeneratorEncoding.Utf8Bytes);
+        foreach (string key in data)
+        {
+            byte[] bytes = Encoding.ASCII.GetBytes(key);
+            Assert.Equal((ulong)bytes.Length, func(bytes, bytes.Length));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(UpstreamGPerfDataSets))]
+    public void GetCandidates_UpstreamGPerfDataSets_GeneratesUsableHash(string name, string[] data, bool ignoreCase)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        Candidate candidate = GetCandidate(data, ignoreCase);
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
+        AssertRawHashesUnique(name, data, func, GeneratorEncoding.AsciiBytes);
+
+        HashTableContext<string, byte> context = CreateHashTable(data, func, GeneratorEncoding.AsciiBytes);
+        StringComparer comparer = ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+        foreach (string key in data)
+            Assert.True(Contains(context, func, key, comparer, GeneratorEncoding.AsciiBytes), $"{name} did not find {key}");
+
+        Assert.False(Contains(context, func, "Dave", comparer, GeneratorEncoding.AsciiBytes), $"{name} unexpectedly found Dave");
     }
 
     [Fact]
-    public void GetCandidates_ReusedAnalyzer_DoesNotLeakInternalState()
+    public void GetCandidates_UpstreamSmtpIgnoreCase_UsesUnifiedAssociationValues()
     {
-        string[] data = GetSmtpHeaderFields();
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, true, GeneratorEncoding.AsciiBytes, token: TestContext.Current.CancellationToken);
-        Simulator sim = new Simulator(data, GeneratorEncoding.AsciiBytes);
-        GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, new GPerfAnalyzerConfig(), sim, NullLogger<GPerfAnalyzer>.Instance, GeneratorEncoding.AsciiBytes, true);
+        Candidate candidate = GetCandidate(GetSmtpHeaderFields(), true);
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
 
-        Assert.True(analyzer.IsAppropriate());
+        byte[] original = "Content-MD5"u8.ToArray();
+        byte[] swappedCase = "cONTENT-md5"u8.ToArray();
 
-        for (int run = 0; run < 2; run++)
-        {
-            Candidate candidate = Assert.Single(analyzer.GetCandidates(data));
-            StringHashFunc func = candidate.StringHash.GetProgram().Compile();
-            AssertRawHashesUnique($"smtp.gperf run {run}", data, func, GeneratorEncoding.AsciiBytes);
-        }
+        Assert.Equal(func(original, original.Length), func(swappedCase, swappedCase.Length));
+    }
+
+    [Fact]
+    public void GetCandidates_Utf8Input_UsesEncodedBytes()
+    {
+        string[] data = ["\u010desky", "Dansk", "Fran\u00e7ais", "\u65e5\u672c\u8a9e", "\ud55c\uae00"];
+        Candidate candidate = GetCandidate(data, false, GeneratorEncoding.Utf8Bytes);
+        GPerfStringHash hash = Assert.IsType<GPerfStringHash>(candidate.StringHash);
+        StringHashFunc func = candidate.StringHash.GetProgram().Compile();
+
+        LengthLessThanEarlyExit exit = Assert.IsType<LengthLessThanEarlyExit>(Assert.Single(hash.GetMandatoryExits()));
+        Assert.Equal(5, exit.Value);
+        AssertRawHashesUnique("utf8 input", data, func, GeneratorEncoding.Utf8Bytes);
     }
 
     [Fact]
@@ -455,7 +468,7 @@ public class GPerfAnalyzerTests
 
         static void AssertAppropriate(string[] data, bool ignoreCase, GeneratorEncoding encoding, GPerfAnalyzerConfig config)
         {
-            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, token: TestContext.Current.CancellationToken);
+            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, TestContext.Current.CancellationToken);
             Simulator sim = new Simulator(data, encoding);
             GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, config, sim, NullLogger<GPerfAnalyzer>.Instance, encoding, ignoreCase);
 
@@ -464,7 +477,7 @@ public class GPerfAnalyzerTests
 
         static void AssertInappropriate(string[] data, bool ignoreCase, GeneratorEncoding encoding)
         {
-            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, token: TestContext.Current.CancellationToken);
+            StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, TestContext.Current.CancellationToken);
             Simulator sim = new Simulator(data, encoding);
             GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, new GPerfAnalyzerConfig(), sim, NullLogger<GPerfAnalyzer>.Instance, encoding, ignoreCase);
 
@@ -472,22 +485,9 @@ public class GPerfAnalyzerTests
         }
     }
 
-    [Fact]
-    public void GetCandidates_SevenBitRejectsNonAsciiBytes()
-    {
-        string[] data = ["\u00e9a", "\u00e9b"];
-        GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { SevenBit = true };
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, false, GeneratorEncoding.Utf8Bytes, token: TestContext.Current.CancellationToken);
-        Simulator sim = new Simulator(data, GeneratorEncoding.Utf8Bytes);
-        GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, config, sim, NullLogger<GPerfAnalyzer>.Instance, GeneratorEncoding.Utf8Bytes, false);
-
-        Assert.True(analyzer.IsAppropriate());
-        Assert.Empty(analyzer.GetCandidates(data));
-    }
-
     private static Candidate GetCandidate(string[] data, bool ignoreCase, GeneratorEncoding encoding = GeneratorEncoding.AsciiBytes, GPerfAnalyzerConfig? config = null)
     {
-        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, token: TestContext.Current.CancellationToken);
+        StringKeyProperties props = KeyAnalyzer.GetStringProperties(data, ignoreCase, encoding, TestContext.Current.CancellationToken);
         Simulator sim = new Simulator(data, encoding);
         GPerfAnalyzer analyzer = new GPerfAnalyzer(data.Length, props, config ?? new GPerfAnalyzerConfig(), sim, NullLogger<GPerfAnalyzer>.Instance, encoding, ignoreCase);
 

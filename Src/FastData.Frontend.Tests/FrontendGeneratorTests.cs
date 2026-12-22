@@ -20,19 +20,18 @@ public class FrontendGeneratorTests
     }
 
     [Fact]
-    public void Generate_SupportsStringKeysWithValues()
+    public void Generate_RejectsMismatchedConfig()
     {
-        string source = FrontendGenerator.Generate(new[] { "a", "bb", "ccc" }, new[] { true, false, true }, new StringDataConfig(), Generator);
-
-        Assert.Contains("bool", source, StringComparison.Ordinal);
+        Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new[] { "a", "b" }, null, new NumericDataConfig(), Generator));
+        Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new[] { 1, 2 }, null, new StringDataConfig(), Generator));
     }
 
     [Fact]
-    public void Generate_SupportsNumericKeysWithValues()
+    [SuppressMessage("Performance", "CA1814:Prefer jagged arrays over multidimensional", Justification = "The test passes multidimensional arrays on purpose.")]
+    public void Generate_RejectsMultiDimensionalArrays()
     {
-        string source = FrontendGenerator.Generate(new[] { 1L, 5L, 9L }, new[] { "one", "five", "nine" }, new NumericDataConfig(), Generator);
-
-        Assert.Contains("\"five\"", source, StringComparison.Ordinal);
+        Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new int[2, 2], null, new NumericDataConfig(), Generator));
+        Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new[] { 1, 2 }, new int[1, 2], new NumericDataConfig(), Generator));
     }
 
     [Fact]
@@ -45,17 +44,18 @@ public class FrontendGeneratorTests
     }
 
     [Fact]
-    [SuppressMessage("Performance", "CA1814:Prefer jagged arrays over multidimensional", Justification = "The test passes multidimensional arrays on purpose.")]
-    public void Generate_RejectsMultiDimensionalArrays()
+    public void Generate_SupportsNumericKeysWithValues()
     {
-        Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new int[2, 2], null, new NumericDataConfig(), Generator));
-        Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new[] { 1, 2 }, new int[1, 2], new NumericDataConfig(), Generator));
+        string source = FrontendGenerator.Generate(new[] { 1L, 5L, 9L }, new[] { "one", "five", "nine" }, new NumericDataConfig(), Generator);
+
+        Assert.Contains("\"five\"", source, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Generate_RejectsMismatchedConfig()
+    public void Generate_SupportsStringKeysWithValues()
     {
-        Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new[] { "a", "b" }, null, new NumericDataConfig(), Generator));
-        Assert.Throws<ArgumentException>(() => FrontendGenerator.Generate(new[] { 1, 2 }, null, new StringDataConfig(), Generator));
+        string source = FrontendGenerator.Generate(new[] { "a", "bb", "ccc" }, new[] { true, false, true }, new StringDataConfig(), Generator);
+
+        Assert.Contains("bool", source, StringComparison.Ordinal);
     }
 }

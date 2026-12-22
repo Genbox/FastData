@@ -131,17 +131,6 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         return sim.Run(hash, program => FitnessHelper.CalculateFitness(props, WholeInputStringHash.Segment, program));
     }
 
-    // A wider read covers every narrower read inside it at the same cost, so only the widest read that fits the shortest key is used.
-    private static int GetReadSize(int minLength)
-    {
-        int size = 8;
-
-        while (size > minLength)
-            size >>= 1;
-
-        return size;
-    }
-
     private void AddCandidates(List<Column> selected, int distinct, List<Candidate> candidates, ulong[] combined, ulong[] scratch)
     {
         // The hash folds the reads first and the length last.
@@ -354,6 +343,157 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
         return selected;
     }
 
+    private (Combination? Alternate, Combination? CheapOnly) SelectAlternates(List<ulong[]> values, Combination primary, ulong[] scratch, int collisionFloor)
+    {
+        Combination bestBare = primary;
+        Combination bestCheap = primary;
+        ulong[]? hashCodes = null;
+
+        foreach ((ProjectionCombine kind, ulong parameter) in GetCombines())
+        {
+            if (kind == primary.Kind && parameter == primary.Parameter)
+                continue;
+
+            int work = CombineWork(kind, parameter) * (values.Count - 1);
+            (int Collisions, int Work) bestPossible = (collisionFloor, work);
+            (int Collisions, int Work) bestCheapRank = CheapQuality(bestCheap);
+            if (bestPossible.CompareTo((bestBare.Collisions, bestBare.Work)) >= 0 && bestPossible.CompareTo(bestCheapRank) >= 0)
+                continue;
+
+            hashCodes ??= new ulong[scratch.Length];
+            ApplyCombine(values, kind, parameter, hashCodes);
+            int collisions = CountCollisions(hashCodes);
+
+            // A shift has to justify its extra work. The full ladder can evaluate it later if this becomes the bare alternate.
+            FinalizerScore? shift = null;
+            if (collisions > collisionFloor && (collisionFloor, work + XorShiftWork).CompareTo(bestCheapRank) < 0)
+                shift = FindFinalizer(ProjectionFinalizer.XorShift, hashCodes, scratch, collisions, collisionFloor);
+
+            Combination option = new Combination(kind, parameter, work, collisions, hashCodes, shift);
+            if ((collisions, work).CompareTo((bestBare.Collisions, bestBare.Work)) < 0)
+                bestBare = option;
+
+            if (CheapQuality(option).CompareTo(bestCheapRank) < 0)
+                bestCheap = option;
+        }
+
+        if (hashCodes == null)
+            return (null, null);
+
+        // Run the full finalizer search for the best bare alternate. Other combines compete on cheap results.
+        Combination? alternate = SameCombine(bestBare, primary) ? null : Restore(bestBare, hashCodes);
+        Combination? cheapOnly = null;
+        if (!SameCombine(bestCheap, primary) && !SameCombine(bestCheap, bestBare))
+            cheapOnly = Restore(bestCheap, alternate == null ? hashCodes : new ulong[scratch.Length]);
+
+        return (alternate, cheapOnly);
+
+        Combination Restore(Combination combine, ulong[] target)
+        {
+            ApplyCombine(values, combine.Kind, combine.Parameter, target);
+            return combine with { HashCodes = target };
+        }
+
+        static bool SameCombine(Combination left, Combination right) => left.Kind == right.Kind && left.Parameter == right.Parameter;
+    }
+
+    // Run the full ladder for at most two combines. Let the extra cheap probe compete in the same work order.
+    private List<Finalist> SelectFinalists(Combination primary, Combination? alternate, Combination? cheapOnly, ulong[] scratch, int collisionFloor)
+    {
+        int rungCount = (FinalizerWork.Length * (alternate == null ? 1 : 2)) + (cheapOnly == null ? 0 : 2);
+        List<(Combination Combine, ProjectionFinalizer Finalizer, int Work)> rungs = new List<(Combination, ProjectionFinalizer, int)>(rungCount);
+
+        foreach ((ProjectionFinalizer finalizer, int work) in FinalizerWork)
+        {
+            rungs.Add((primary, finalizer, primary.Work + work));
+            if (alternate is {} other)
+                rungs.Add((other, finalizer, other.Work + work));
+        }
+
+        if (cheapOnly is {} probe)
+        {
+            rungs.Add((probe, ProjectionFinalizer.None, probe.Work));
+            rungs.Add((probe, ProjectionFinalizer.XorShift, probe.Work + XorShiftWork));
+        }
+
+        List<Finalist> picks = new List<Finalist>(FinalizerWork.Length);
+        int best = int.MaxValue;
+
+        foreach ((Combination combine, ProjectionFinalizer finalizer, int work) in rungs.OrderBy(static rung => rung.Work))
+        {
+            FinalizerScore score = finalizer switch
+            {
+                ProjectionFinalizer.None => new FinalizerScore(0, combine.Collisions),
+                ProjectionFinalizer.XorShift when combine.CheapShift is {} cached => cached,
+                _ => FindFinalizer(finalizer, combine.HashCodes, scratch, best, collisionFloor)
+            };
+
+            if (score.Collisions >= best)
+                continue;
+
+            Finalist finalist = new Finalist(combine, finalizer, score.Parameter, work, score.Collisions);
+            if (picks.Count > 0 && picks[^1].Work == work)
+                picks[^1] = finalist;
+            else
+                picks.Add(finalist);
+
+            best = score.Collisions;
+
+            if (best == collisionFloor)
+            {
+                // The relative collision tolerance cannot admit an imperfect hash once the layout is perfect.
+                if (best == 0 && selectionLayout != null && picks.Count > 1)
+                    picks.RemoveRange(0, picks.Count - 1);
+
+                break;
+            }
+        }
+
+        return picks;
+    }
+
+    private FinalizerScore FindFinalizer(ProjectionFinalizer finalizer, ulong[] combined, ulong[] scratch, int maxCollisions, int collisionFloor)
+    {
+        FinalizerScore best = new FinalizerScore(0, maxCollisions);
+        if (maxCollisions == collisionFloor)
+            return best;
+
+        foreach (ulong option in FinalizerParameters(finalizer))
+        {
+            ApplyFinalizer(finalizer, option, combined, scratch);
+            int collisions = CountCollisions(scratch);
+            if (collisions >= best.Collisions)
+                continue;
+
+            best = new FinalizerScore(option, collisions);
+            if (collisions == collisionFloor)
+                break;
+        }
+
+        return best;
+    }
+
+    private IEnumerable<ulong> FinalizerParameters(ProjectionFinalizer finalizer) => finalizer switch
+    {
+        ProjectionFinalizer.XorShift => XorShifts.Select(static shift => (ulong)shift),
+        ProjectionFinalizer.MultiplyFold or ProjectionFinalizer.FoldMultiplyFold => Enumerable.Range(0, config.MaxMultipliers).Select(GetMultiplier),
+        ProjectionFinalizer.Avalanche => [0UL],
+        _ => throw new InvalidOperationException($"No parameters to search for {finalizer}.")
+    };
+
+    private int CountCollisions(ReadOnlySpan<ulong> hashCodes) => selectionLayout is {} layout ? layout.Measure(hashCodes).Collisions : sim.CountCollisions(hashCodes);
+
+    // A wider read covers every narrower read inside it at the same cost, so only the widest read that fits the shortest key is used.
+    private static int GetReadSize(int minLength)
+    {
+        int size = 8;
+
+        while (size > minLength)
+            size >>= 1;
+
+        return size;
+    }
+
     /// <summary>Drops columns that later picks made redundant.</summary>
     private static List<Column> Prune(List<Column> greedy, int distinct, Grouping grouping)
     {
@@ -361,6 +501,7 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
             return greedy;
 
         List<Column> selected = new List<Column>(greedy);
+
         // The last pick strictly increased the distinct count over its prefix and so cannot be redundant.
         for (int i = selected.Count - 2; i >= 0; i--)
         {
@@ -403,59 +544,6 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
 
         ApplyCombine(values, best.Combine, best.Parameter, combined);
         return best;
-    }
-
-    private (Combination? Alternate, Combination? CheapOnly) SelectAlternates(List<ulong[]> values, Combination primary, ulong[] scratch, int collisionFloor)
-    {
-        Combination bestBare = primary;
-        Combination bestCheap = primary;
-        ulong[]? hashCodes = null;
-
-        foreach ((ProjectionCombine kind, ulong parameter) in GetCombines())
-        {
-            if (kind == primary.Kind && parameter == primary.Parameter)
-                continue;
-
-            int work = CombineWork(kind, parameter) * (values.Count - 1);
-            (int Collisions, int Work) bestPossible = (collisionFloor, work);
-            (int Collisions, int Work) bestCheapRank = CheapQuality(bestCheap);
-            if (bestPossible.CompareTo((bestBare.Collisions, bestBare.Work)) >= 0 && bestPossible.CompareTo(bestCheapRank) >= 0)
-                continue;
-
-            hashCodes ??= new ulong[scratch.Length];
-            ApplyCombine(values, kind, parameter, hashCodes);
-            int collisions = CountCollisions(hashCodes);
-            // A shift has to justify its extra work. The full ladder can evaluate it later if this becomes the bare alternate.
-            FinalizerScore? shift = null;
-            if (collisions > collisionFloor && (collisionFloor, work + XorShiftWork).CompareTo(bestCheapRank) < 0)
-                shift = FindFinalizer(ProjectionFinalizer.XorShift, hashCodes, scratch, collisions, collisionFloor);
-
-            Combination option = new Combination(kind, parameter, work, collisions, hashCodes, shift);
-            if ((collisions, work).CompareTo((bestBare.Collisions, bestBare.Work)) < 0)
-                bestBare = option;
-
-            if (CheapQuality(option).CompareTo(bestCheapRank) < 0)
-                bestCheap = option;
-        }
-
-        if (hashCodes == null)
-            return (null, null);
-
-        // Run the full finalizer search for the best bare alternate. Other combines compete on cheap results.
-        Combination? alternate = SameCombine(bestBare, primary) ? null : Restore(bestBare, hashCodes);
-        Combination? cheapOnly = null;
-        if (!SameCombine(bestCheap, primary) && !SameCombine(bestCheap, bestBare))
-            cheapOnly = Restore(bestCheap, alternate == null ? hashCodes : new ulong[scratch.Length]);
-
-        return (alternate, cheapOnly);
-
-        Combination Restore(Combination combine, ulong[] target)
-        {
-            ApplyCombine(values, combine.Kind, combine.Parameter, target);
-            return combine with { HashCodes = target };
-        }
-
-        static bool SameCombine(Combination left, Combination right) => left.Kind == right.Kind && left.Parameter == right.Parameter;
     }
 
     private static (int Collisions, int Work) CheapQuality(Combination combine) => combine.CheapShift is {} shift && shift.Collisions < combine.Collisions ? (shift.Collisions, combine.Work + XorShiftWork) : (combine.Collisions, combine.Work);
@@ -505,89 +593,6 @@ internal sealed class ProjectionAnalyzer(StringKeyProperties props, ProjectionAn
 
         return distinct;
     }
-
-    // Run the full ladder for at most two combines. Let the extra cheap probe compete in the same work order.
-    private List<Finalist> SelectFinalists(Combination primary, Combination? alternate, Combination? cheapOnly, ulong[] scratch, int collisionFloor)
-    {
-        int rungCount = (FinalizerWork.Length * (alternate == null ? 1 : 2)) + (cheapOnly == null ? 0 : 2);
-        List<(Combination Combine, ProjectionFinalizer Finalizer, int Work)> rungs = new List<(Combination, ProjectionFinalizer, int)>(rungCount);
-        foreach ((ProjectionFinalizer finalizer, int work) in FinalizerWork)
-        {
-            rungs.Add((primary, finalizer, primary.Work + work));
-            if (alternate is {} other)
-                rungs.Add((other, finalizer, other.Work + work));
-        }
-
-        if (cheapOnly is {} probe)
-        {
-            rungs.Add((probe, ProjectionFinalizer.None, probe.Work));
-            rungs.Add((probe, ProjectionFinalizer.XorShift, probe.Work + XorShiftWork));
-        }
-
-        List<Finalist> picks = new List<Finalist>(FinalizerWork.Length);
-        int best = int.MaxValue;
-        foreach ((Combination combine, ProjectionFinalizer finalizer, int work) in rungs.OrderBy(static rung => rung.Work))
-        {
-            FinalizerScore score = finalizer switch
-            {
-                ProjectionFinalizer.None => new FinalizerScore(0, combine.Collisions),
-                ProjectionFinalizer.XorShift when combine.CheapShift is {} cached => cached,
-                _ => FindFinalizer(finalizer, combine.HashCodes, scratch, best, collisionFloor)
-            };
-
-            if (score.Collisions >= best)
-                continue;
-
-            Finalist finalist = new Finalist(combine, finalizer, score.Parameter, work, score.Collisions);
-            if (picks.Count > 0 && picks[^1].Work == work)
-                picks[^1] = finalist;
-            else
-                picks.Add(finalist);
-
-            best = score.Collisions;
-            if (best == collisionFloor)
-            {
-                // The relative collision tolerance cannot admit an imperfect hash once the layout is perfect.
-                if (best == 0 && selectionLayout != null && picks.Count > 1)
-                    picks.RemoveRange(0, picks.Count - 1);
-
-                break;
-            }
-        }
-
-        return picks;
-    }
-
-    private FinalizerScore FindFinalizer(ProjectionFinalizer finalizer, ulong[] combined, ulong[] scratch, int maxCollisions, int collisionFloor)
-    {
-        FinalizerScore best = new FinalizerScore(0, maxCollisions);
-        if (maxCollisions == collisionFloor)
-            return best;
-
-        foreach (ulong option in FinalizerParameters(finalizer))
-        {
-            ApplyFinalizer(finalizer, option, combined, scratch);
-            int collisions = CountCollisions(scratch);
-            if (collisions >= best.Collisions)
-                continue;
-
-            best = new FinalizerScore(option, collisions);
-            if (collisions == collisionFloor)
-                break;
-        }
-
-        return best;
-    }
-
-    private IEnumerable<ulong> FinalizerParameters(ProjectionFinalizer finalizer) => finalizer switch
-    {
-        ProjectionFinalizer.XorShift => XorShifts.Select(static shift => (ulong)shift),
-        ProjectionFinalizer.MultiplyFold or ProjectionFinalizer.FoldMultiplyFold => Enumerable.Range(0, config.MaxMultipliers).Select(GetMultiplier),
-        ProjectionFinalizer.Avalanche => [0UL],
-        _ => throw new InvalidOperationException($"No parameters to search for {finalizer}.")
-    };
-
-    private int CountCollisions(ReadOnlySpan<ulong> hashCodes) => selectionLayout is {} layout ? layout.Measure(hashCodes).Collisions : sim.CountCollisions(hashCodes);
 
     private static void ApplyFinalizer(ProjectionFinalizer finalizer, ulong parameter, ulong[] combined, ulong[] target)
     {

@@ -12,6 +12,7 @@ internal static class NumericHashing
     {
         bool normalizeZero = hasZero && !NumericType<TKey>.IsInteger;
         ulong[] hashes = new ulong[keys.Length];
+
         for (int i = 0; i < keys.Length; i++)
         {
             if ((i & 4095) == 0)

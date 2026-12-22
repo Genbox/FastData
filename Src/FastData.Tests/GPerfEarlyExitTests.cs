@@ -37,6 +37,17 @@ public class GPerfEarlyExitTests
     }
 
     [Fact]
+    public void Generate_IgnoreCaseNonAscii_Throws()
+    {
+        string[] keys = ["\u00c6ther"];
+        StringDataConfig config = new StringDataConfig { IgnoreCase = true };
+        CapturingGenerator generator = new CapturingGenerator(GeneratorEncoding.Utf16CodeUnits);
+
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(() => FastDataGenerator.Generate(keys, config, generator));
+        Assert.Equal("IgnoreCase is only supported for ASCII string keys.", ex.Message);
+    }
+
+    [Fact]
     public void Generate_Utf8GPerfStringHash_DoesNotAddAsciiOnlyMandatoryExit()
     {
         string[] keys = ["\u00e9", "abc", "\u65e5\u672c"];
@@ -57,17 +68,6 @@ public class GPerfEarlyExitTests
 
         StringGeneratorConfig generatorConfig = Assert.IsType<StringGeneratorConfig>(generator.Config);
         Assert.DoesNotContain(generatorConfig.EarlyExits.Exits, static exit => exit is IsAsciiOnlyEarlyExit);
-    }
-
-    [Fact]
-    public void Generate_IgnoreCaseNonAscii_Throws()
-    {
-        string[] keys = ["\u00c6ther"];
-        StringDataConfig config = new StringDataConfig { IgnoreCase = true };
-        CapturingGenerator generator = new CapturingGenerator(GeneratorEncoding.Utf16CodeUnits);
-
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(() => FastDataGenerator.Generate(keys, config, generator));
-        Assert.Equal("IgnoreCase is only supported for ASCII string keys.", ex.Message);
     }
 
     private sealed class CapturingGenerator(GeneratorEncoding encoding = GeneratorEncoding.AsciiBytes) : ICodeGenerator

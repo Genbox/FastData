@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
@@ -31,6 +28,7 @@ internal static class IrDenseRankTable
         int maximum = int.MinValue;
         int highestRank = -1;
         int start = statements.Count - 1;
+
         while (start > 0 && statements[start - 1] is IrIfStatement
                {
                    Condition: IrBinaryExpression
@@ -60,6 +58,7 @@ internal static class IrDenseRankTable
         long extent = (long)maximum - minimum;
         int maximumSpan = MaximumSpanPerEntry * count;
         int shift = 0;
+
         if (extent >= maximumSpan)
         {
             uint offsetBits = 0;
@@ -79,6 +78,7 @@ internal static class IrDenseRankTable
         List<IrStatement> rewritten = new List<IrStatement>(statements.Take(start));
         IrVariableExpression offset = temporary(IrType.U32);
         rewritten.Add(Assign(offset.VariableId, Subtract(Convert(IrType.U32, key), U32(unchecked((uint)minimum)))));
+
         if (shift != 0)
         {
             // Rotate the low bits above the table index so a single check rejects misaligned inputs too.
@@ -87,6 +87,7 @@ internal static class IrDenseRankTable
         }
 
         rewritten.Add(If(GreaterOrEqual(offset, U32((uint)span)), miss));
+
         if (holesCovered)
         {
             rewritten.Add(Return(I32(0)));
@@ -96,10 +97,12 @@ internal static class IrDenseRankTable
         // In a complete ordered map, the normalized input is already its rank.
         IrExpression index = Convert(IrType.I32, offset);
         IrExpression rankResult = index;
-        if (span != count || slots.Any(entry => entry.Value != (((long)entry.Key - minimum) >> shift)))
+
+        if (span != count || slots.Any(entry => entry.Value != ((long)entry.Key - minimum) >> shift))
         {
             // Store rank + 1 so zero-initialized holes produce the existing -1 miss value.
             IrLiteral table;
+
             if (count <= byte.MaxValue)
             {
                 byte[] entries = new byte[span];
@@ -130,6 +133,7 @@ internal static class IrDenseRankTable
             return false;
 
         List<IrIfStatement> guards = new List<IrIfStatement>(start);
+
         for (int i = 0; i < start; i++)
         {
             if (statements[i] is not IrIfStatement { IfFalse: null, IfTrue.Statements: [IrReturnStatement { Value: IrI32Literal { Value: -1 } }] } guard)
@@ -139,6 +143,7 @@ internal static class IrDenseRankTable
         }
 
         IrExpressionReducer reducer = new IrExpressionReducer(context);
+
         for (int position = 0; position < span; position++)
         {
             int value = (int)(minimum + ((long)position << shift));

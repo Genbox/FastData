@@ -11,6 +11,22 @@ public class StringOrderingTests
     [Theory]
     [InlineData(GeneratorEncoding.Utf8Bytes)]
     [InlineData(GeneratorEncoding.Utf16CodeUnits)]
+    public void IgnoreCaseOrderPreservesAssociatedValues(GeneratorEncoding encoding)
+    {
+        string[] keys = ["A", "[", "_", "Z", "`", "a?"];
+        int[] values = [11, 22, 33, 44, 55, 66];
+        CaptureGenerator generator = new CaptureGenerator(encoding);
+        StringDataConfig config = new StringDataConfig { StructureTypeOverride = StructureType.BinarySearch, IgnoreCase = true, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
+        FastDataGenerator.GenerateKeyed(keys, values, config, generator);
+        string[] expectedKeys = encoding == GeneratorEncoding.Utf8Bytes ? ["[", "_", "`", "A", "a?", "Z"] : ["A", "a?", "Z", "[", "_", "`"];
+        int[] expectedValues = encoding == GeneratorEncoding.Utf8Bytes ? [22, 33, 55, 11, 66, 44] : [11, 66, 44, 22, 33, 55];
+        Assert.Equal(expectedKeys, generator.Context.Keys.ToArray());
+        Assert.Equal(expectedValues, generator.Context.Values.ToArray());
+    }
+
+    [Theory]
+    [InlineData(GeneratorEncoding.Utf8Bytes)]
+    [InlineData(GeneratorEncoding.Utf16CodeUnits)]
     public void TargetOrderPreservesAssociatedValues(GeneratorEncoding encoding)
     {
         string[] keys = ["z", "\U0001F600", "\uE000", "a", "prefix\U0001F600", "prefix\uE000", "m"];
@@ -23,22 +39,6 @@ public class StringOrderingTests
             : ["a", "m", "prefix\U0001F600", "prefix\uE000", "z", "\U0001F600", "\uE000"];
 
         int[] expectedValues = encoding == GeneratorEncoding.Utf8Bytes ? [44, 77, 66, 55, 11, 33, 22] : [44, 77, 55, 66, 11, 22, 33];
-        Assert.Equal(expectedKeys, generator.Context.Keys.ToArray());
-        Assert.Equal(expectedValues, generator.Context.Values.ToArray());
-    }
-
-    [Theory]
-    [InlineData(GeneratorEncoding.Utf8Bytes)]
-    [InlineData(GeneratorEncoding.Utf16CodeUnits)]
-    public void IgnoreCaseOrderPreservesAssociatedValues(GeneratorEncoding encoding)
-    {
-        string[] keys = ["A", "[", "_", "Z", "`", "a?"];
-        int[] values = [11, 22, 33, 44, 55, 66];
-        CaptureGenerator generator = new CaptureGenerator(encoding);
-        StringDataConfig config = new StringDataConfig { StructureTypeOverride = StructureType.BinarySearch, IgnoreCase = true, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } };
-        FastDataGenerator.GenerateKeyed(keys, values, config, generator);
-        string[] expectedKeys = encoding == GeneratorEncoding.Utf8Bytes ? ["[", "_", "`", "A", "a?", "Z"] : ["A", "a?", "Z", "[", "_", "`"];
-        int[] expectedValues = encoding == GeneratorEncoding.Utf8Bytes ? [22, 33, 55, 11, 66, 44] : [11, 66, 44, 22, 33, 55];
         Assert.Equal(expectedKeys, generator.Context.Keys.ToArray());
         Assert.Equal(expectedValues, generator.Context.Values.ToArray());
     }

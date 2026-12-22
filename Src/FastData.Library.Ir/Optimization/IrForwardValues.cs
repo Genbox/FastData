@@ -15,6 +15,7 @@ internal sealed class IrForwardValues(IrOptimizationContext context, IrExpressio
     {
         IrStatement[] statements = new IrStatement[block.Statements.Count];
         bool changed = false;
+
         for (int i = 0; i < statements.Length; i++)
         {
             IrStatement original = block.Statements[i];
@@ -28,6 +29,7 @@ internal sealed class IrForwardValues(IrOptimizationContext context, IrExpressio
     private IrBlock RewriteNestedBlock(IrBlock block, Facts facts)
     {
         int checkpoint = facts.BeginScope();
+
         try
         {
             return RewriteBlock(block, facts);
@@ -112,6 +114,16 @@ internal sealed class IrForwardValues(IrOptimizationContext context, IrExpressio
             Record(facts, expression, Read(variable), variable, expression);
     }
 
+    private void InvalidateBlockFacts(Facts facts, IrBlock first, IrBlock? second = null)
+    {
+        if (facts.IsEmpty)
+            return;
+
+        facts.Invalidate(blocks.Get(first));
+        if (second != null && !facts.IsEmpty)
+            facts.Invalidate(blocks.Get(second));
+    }
+
     private static void Record(Facts facts, IrExpression key, IrExpression replacement, IrVariableId variable, IrExpression dependency)
     {
         HashSet<int> dependencies = new HashSet<int>();
@@ -128,21 +140,11 @@ internal sealed class IrForwardValues(IrOptimizationContext context, IrExpressio
         facts.Add(key, new Fact(replacement, dependencies, hasCall));
     }
 
-    private void InvalidateBlockFacts(Facts facts, IrBlock first, IrBlock? second = null)
-    {
-        if (facts.IsEmpty)
-            return;
-
-        facts.Invalidate(blocks.Get(first));
-        if (second != null && !facts.IsEmpty)
-            facts.Invalidate(blocks.Get(second));
-    }
-
     private sealed class Facts
     {
+        private readonly List<(IrExpression Key, Fact? Previous)> _changes = [];
         private readonly Dictionary<IrExpression, Fact> _expressions = new Dictionary<IrExpression, Fact>(IrExpressionComparer.Instance);
         private readonly Dictionary<int, HashSet<IrExpression>> _variables = new Dictionary<int, HashSet<IrExpression>>();
-        private readonly List<(IrExpression Key, Fact? Previous)> _changes = [];
         private HashSet<IrExpression>? _calls;
         private int _scopeDepth;
 
@@ -163,6 +165,7 @@ internal sealed class IrForwardValues(IrOptimizationContext context, IrExpressio
             for (int i = _changes.Count - 1; i >= checkpoint; i--)
             {
                 (IrExpression key, Fact? previous) = _changes[i];
+
                 if (previous == null)
                     RemoveFact(key, _expressions[key]);
                 else
@@ -222,6 +225,7 @@ internal sealed class IrForwardValues(IrOptimizationContext context, IrExpressio
             else
             {
                 List<int>? affected = null;
+
                 foreach (int variable in _variables.Keys)
                 {
                     if (block.Writes.Contains(variable))

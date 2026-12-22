@@ -1,6 +1,6 @@
 using BenchmarkDotNet.Order;
-using Genbox.FastData.Library.Testing.Helpers;
 using Genbox.FastData.Library.Testing;
+using Genbox.FastData.Library.Testing.Helpers;
 
 namespace Genbox.FastData.Benchmarks;
 

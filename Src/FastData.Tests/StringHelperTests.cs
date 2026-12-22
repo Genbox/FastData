@@ -7,17 +7,6 @@ namespace Genbox.FastData.Tests;
 public class StringHelperTests
 {
     [Fact]
-    public void GetLengthFunc_UsesEncodingLength()
-    {
-        const string value = "a\u0101";
-
-        Assert.Equal(Encoding.ASCII.GetByteCount(value), StringHelper.GetLengthFunc(GeneratorEncoding.AsciiBytes)(value));
-        Assert.Equal(Encoding.UTF8.GetByteCount(value), StringHelper.GetLengthFunc(GeneratorEncoding.Utf8Bytes)(value));
-        Assert.Equal(Encoding.Unicode.GetByteCount(value), StringHelper.GetLengthFunc(GeneratorEncoding.Utf16Bytes)(value));
-        Assert.Equal(value.Length, StringHelper.GetLengthFunc(GeneratorEncoding.Utf16CodeUnits)(value));
-    }
-
-    [Fact]
     public void GetBytesFunc_ReturnsEncodingBytes()
     {
         const string value = "A\u00E9\uD83D\uDE00\uD800";
@@ -33,6 +22,17 @@ public class StringHelperTests
 
         byte[] codeUnits = StringHelper.GetBytesFunc(GeneratorEncoding.Utf16CodeUnits)(value);
         Assert.Equal(new byte[] { 0x41, 0x00, 0xE9, 0x00, 0x3D, 0xD8, 0x00, 0xDE, 0x00, 0xD8 }, codeUnits);
+    }
+
+    [Fact]
+    public void GetLengthFunc_UsesEncodingLength()
+    {
+        const string value = "a\u0101";
+
+        Assert.Equal(Encoding.ASCII.GetByteCount(value), StringHelper.GetLengthFunc(GeneratorEncoding.AsciiBytes)(value));
+        Assert.Equal(Encoding.UTF8.GetByteCount(value), StringHelper.GetLengthFunc(GeneratorEncoding.Utf8Bytes)(value));
+        Assert.Equal(Encoding.Unicode.GetByteCount(value), StringHelper.GetLengthFunc(GeneratorEncoding.Utf16Bytes)(value));
+        Assert.Equal(value.Length, StringHelper.GetLengthFunc(GeneratorEncoding.Utf16CodeUnits)(value));
     }
 
     [Fact]

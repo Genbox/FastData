@@ -15,14 +15,17 @@ internal static class IrShortAsciiPrefix
     internal static IrBlock Rewrite(IrBlock body, IrShortAsciiPrefixBuiltins builtins, IrExpressionReducer reducer, Func<IrType, IrVariableExpression> temporary)
     {
         List<IrStatement>? result = null;
+
         for (int index = 0; index < body.Statements.Count; index++)
         {
             IrStatement statement = body.Statements[index];
+
             if (IsRejection(statement, out IrIfStatement? guard))
             {
                 List<IrExpression> terms = new List<IrExpression>();
                 CollectAlternatives(guard.Condition, terms);
                 int start = 0;
+
                 for (int i = 0; i < terms.Count; i++)
                 {
                     if (terms[i] is not IrBinaryExpression
@@ -61,6 +64,7 @@ internal static class IrShortAsciiPrefix
 
         IrVariableExpression length;
         bool canReadTwo = false;
+
         if (firstGuard > 0 && result[firstGuard - 1] is IrAssignmentStatement
             {
                 Value: IrFunctionCallExpression { Arguments: [IrVariableExpression source] } lengthCall
@@ -98,6 +102,7 @@ internal static class IrShortAsciiPrefix
 
         // Cache reads after the length guard so the mismatch remains a bitwise test, including on targets with checked indexing.
         IrExpression difference = U32(0);
+
         for (int i = 0; i < fragment.Length; i++)
         {
             IrVariableExpression unit = temporary(IrType.U32);
@@ -109,7 +114,7 @@ internal static class IrShortAsciiPrefix
         result.Add(new IrIfStatement(NotEqual(difference, U32(0)), rejection));
     }
 
-    private static bool IsRejection(IrStatement statement, [NotNullWhen(true)] out IrIfStatement? guard)
+    private static bool IsRejection(IrStatement statement, [NotNullWhen(true)]out IrIfStatement? guard)
     {
         guard = statement as IrIfStatement;
         return guard is { IfFalse: null, IfTrue.Statements: [IrReturnStatement { Value: IrI32Literal { Value: -1 } }] };
@@ -118,6 +123,7 @@ internal static class IrShortAsciiPrefix
     private static void CollectAlternatives(IrExpression condition, List<IrExpression> terms)
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (condition is IrLogicalExpression { Operation: LogicalOperation.OrElse } logical)
         {
             CollectAlternatives(logical.Left, terms);

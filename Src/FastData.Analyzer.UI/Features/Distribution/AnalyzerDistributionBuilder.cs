@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Genbox.FastData.Analyzer.UI.Analysis;
+using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
 using Genbox.FastData.Library.Analysis.Accumulators;
 using Genbox.FastData.Library.Analysis.Normalization;
 using Genbox.FastData.Library.Analysis.Stats;
-using Genbox.FastData.Analyzer.UI.Analysis;
-using Genbox.FastData.Analyzer.UI.Presentation.Statistics;
 
 namespace Genbox.FastData.Analyzer.UI.Features.Distribution;
 
@@ -121,8 +121,7 @@ internal static class AnalyzerDistributionBuilder
         return buckets;
     }
 
-    private static ValueDistributionBucketViewModel CreateBucket(int index, string range, string? exactRange, int count, EqualRangeBucketStats stats, string? axisLabel) =>
-        new ValueDistributionBucketViewModel(index + 1, range, count, count / (double)stats.TotalCount, exactRange, axisLabel);
+    private static ValueDistributionBucketViewModel CreateBucket(int index, string range, string? exactRange, int count, EqualRangeBucketStats stats, string? axisLabel) => new ValueDistributionBucketViewModel(index + 1, range, count, count / (double)stats.TotalCount, exactRange, axisLabel);
 
     private static SummaryStatViewModel[] CreateStats(ValueDistributionBucketViewModel[] buckets, DistributionBucketCountSelection selection, EqualRangeBucketStats bucketStats)
     {

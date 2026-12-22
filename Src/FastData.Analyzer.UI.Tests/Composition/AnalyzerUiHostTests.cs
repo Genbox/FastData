@@ -1,10 +1,9 @@
-using Genbox.FastData.Library.Analysis.Orchestration;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Composition;
 using Genbox.FastData.Analyzer.UI.Settings;
 using Genbox.FastData.Analyzer.UI.Shell;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
+using Genbox.FastData.Library.Analysis.Segments;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -20,6 +19,7 @@ public class AnalyzerUiHostTests
         using IHost host = AnalyzerUiHost.Build(CreateConfiguration(("SegmentAnalysis:SegmentSize", "768"),
             ("SegmentMerge:MergeThreshold", "0.42"),
             ("UserInterface:DefaultDistributionBucketCount", "23")));
+
         await host.StartAsync(TestContext.Current.CancellationToken);
 
         try

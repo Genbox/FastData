@@ -85,6 +85,7 @@ internal sealed class IrLoopInvariants(IrOptimizationContext context, IrBlockSum
         IrBlock body = IrVariableUsage.RewriteBlock(loop.Body,
             expression => IrVariableUsage.Substitute(expression, Replace, memo),
             skip: block => blocks.Get(block).WorkBound(allowCalls) < sharingWeight);
+
         if (before.Count == 0)
             return loop;
 

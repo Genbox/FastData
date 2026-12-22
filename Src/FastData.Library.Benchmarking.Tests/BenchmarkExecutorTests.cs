@@ -2,6 +2,14 @@ namespace Genbox.FastData.Library.Benchmarking.Tests;
 
 public class BenchmarkExecutorTests
 {
+    [Fact]
+    public void Compile_HashUsesTheSuppliedLengthUnit()
+    {
+        const string source = "public static class Lookup { public static bool Contains(string key) => true; private static ulong Hash(string key, int length) => (ulong)length; }";
+        using CompiledBenchmark<string> compiled = RoslynBenchmarkCompiler.Compile<string>(source, "Lookup", TestContext.Current.CancellationToken, new BenchmarkHashTarget("Hash", 2));
+        Assert.Equal(16, compiled.Hash!(["abc", "d"], 2, TestContext.Current.CancellationToken));
+    }
+
     [Theory]
     [InlineData("Run")]
     [InlineData("Baseline")]
@@ -70,14 +78,6 @@ public class BenchmarkExecutorTests
 
         using CompiledBenchmark<ulong> compiled = RoslynBenchmarkCompiler.Compile<ulong>(source, "Example.Lookup", TestContext.Current.CancellationToken, target);
         Assert.Equal(18, compiled.Hash!(values, 3, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public void Compile_HashUsesTheSuppliedLengthUnit()
-    {
-        const string source = "public static class Lookup { public static bool Contains(string key) => true; private static ulong Hash(string key, int length) => (ulong)length; }";
-        using CompiledBenchmark<string> compiled = RoslynBenchmarkCompiler.Compile<string>(source, "Lookup", TestContext.Current.CancellationToken, new BenchmarkHashTarget("Hash", 2));
-        Assert.Equal(16, compiled.Hash!(["abc", "d"], 2, TestContext.Current.CancellationToken));
     }
 
     [Fact]

@@ -4,12 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
-using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Features.Recommendations;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
@@ -19,6 +17,7 @@ using Genbox.FastData.Analyzer.UI.Settings;
 using Genbox.FastData.Analyzer.UI.Shell;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
 using Genbox.FastData.Enums;
+using Genbox.FastData.Library.Benchmarking;
 using LiveChartsCore.Measure;
 using LiveChartsCore.SkiaSharpView;
 using static Genbox.FastData.Analyzer.UI.Tests.Code.HeadlessSessionFixture;
@@ -29,58 +28,6 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
 [Collection(HeadlessCollection.Name)]
 public class HeadlessShellTests(HeadlessSessionFixture fixture)
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task MainWindow_CancelOrCloseStopsActiveBenchmark(bool close) => fixture.RunAsync(async () =>
-    {
-        using TempFile file = TempFile.Create([1, 3, 5, 7]);
-        using ManualResetEventSlim wait = new ManualResetEventSlim();
-        bool stopped = false;
-        TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue((_, token) =>
-        {
-            started.SetResult();
-
-            try
-            {
-                wait.Wait(token);
-                throw new InvalidOperationException("Execution should be canceled.");
-            }
-            finally
-            {
-                stopped = true;
-            }
-        });
-        using BenchmarkService service = new BenchmarkService(queue);
-        using MainWindowViewModel viewModel = ViewModels.CreateMain(benchmarkService: service);
-        MainWindow window = new MainWindow { DataContext = viewModel };
-
-        try
-        {
-            window.Show();
-            await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
-            await viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
-            await viewModel.RecommendationsTab.PlanningTask;
-            RecommendationRowViewModel row = viewModel.RecommendationsTab.Recommendations.Single(static item => item.StructureType == StructureType.Conditional);
-            Task benchmark = viewModel.RecommendationsTab.BenchmarkRecommendationAsync(row, TestContext.Current.CancellationToken);
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
-            if (close)
-                window.Close();
-            else
-                viewModel.RecommendationsTab.CancelBenchmarkCommand.Execute(null);
-            await benchmark;
-            Assert.True(stopped);
-            Assert.False(row.IsBenchmarking);
-            Assert.False(row.MeasurementDetails.HasBenchmarkResult);
-            Assert.False(row.MeasurementDetails.HasBenchmarkError);
-        }
-        finally
-        {
-            window.Close();
-        }
-    });
-
     [Fact]
     public Task Analyze_KeyboardShortcutsAndSidebarToggleDriveTheShell() => fixture.RunAsync(async () =>
     {
@@ -118,60 +65,35 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task SegmentsTable_SortHeaderClickSortsRowsByMinimumFit() => fixture.RunAsync(async () =>
+    public Task ChartPanel_ResetIsGreyedOutUntilZoomedAndHiddenWhenTheChartCannotZoom() => fixture.RunAsync(async () =>
     {
-        using TempFile file = TempFile.Create(Enumerable.Range(0, 4000).Select(static value => value < 2000 ? value : value * value));
-        using MainWindowViewModel viewModel = ViewModels.CreateMain();
-        MainWindow window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 900 };
+        ChartViewModel chart = new ChartViewModel();
+        chart.Update([new LineSeries<double> { Values = [1.0d, 3.0d, 2.0d] }], [new Axis()], [new Axis()]);
+        ChartPanel panel = new ChartPanel { Title = "Test", Chart = chart };
+        Window window = new Window { Content = panel, Width = 600, Height = 400 };
 
         try
         {
-            window.Show();
-            await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
-            await viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
-            viewModel.SelectedTabIndex = 1;
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(viewModel.SegmentsTab.HasSegmentAnalysis);
-            Button header = FindNamed<Button>(window, "minimumFitSortHeader");
+            ShowFocused(window);
+            Button reset = FindNamed<Button>(panel, ChartPanel.PartResetButton);
+            Assert.True(reset.IsVisible);
+            Assert.False(reset.IsEffectivelyEnabled);
 
-            Click(window, header);
-            Assert.Equal(SortDirection.Ascending, viewModel.SegmentsTab.MinimumFitSort.Direction);
-            double[] ascending = viewModel.SegmentsTab.SegmentRowsView.Select(static row => row.MinimumConfidenceValue).ToArray();
-            Assert.Equal(ascending.Order(), ascending);
-        }
-        finally
-        {
-            window.Close();
-        }
-    });
+            // Reset stays greyed out until the view moves away from where it started.
+            chart.XAxes[0].MinLimit = 0.5d;
+            chart.XAxes[0].MaxLimit = 1.5d;
+            await Wait.UntilAsync(() =>
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                return reset.IsEffectivelyEnabled;
+            }, true);
 
-    [Fact]
-    public Task GeneratedCodeWindow_SwitchesLanguagesAndShowsTheSource() => fixture.RunAsync(async () =>
-    {
-        TaskCompletionSource<string> generated = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.HashTable, async (language, _) =>
-            new GeneratedFastDataSource(language == GeneratedLanguage.CSharp ? await generated.Task : $"// {language} source", new BenchmarkPlanResult(StructureType.HashTable, StructureType.HashTable, null, [])));
-        GeneratedCodeWindow window = new GeneratedCodeWindow { DataContext = viewModel };
+            Click(window, reset);
+            Assert.False(chart.IsZoomed);
+            Assert.False(reset.IsEffectivelyEnabled);
 
-        try
-        {
-            window.Show();
-            Task loading = viewModel.LoadingTask;
-            Dispatcher.UIThread.RunJobs();
-            BusySpinner spinner = FindNamed<BusySpinner>(window, "generationSpinner");
-            Assert.True(spinner.IsEffectivelyVisible);
-            generated.SetResult("// CSharp source");
-            await loading;
-            Dispatcher.UIThread.RunJobs();
-            Assert.False(spinner.IsEffectivelyVisible);
-            TextEditor source = FindNamed<TextEditor>(window, "sourceText");
-            Assert.Equal("// CSharp source", source.Text);
-
-            ListBoxItem rust = window.GetVisualDescendants().OfType<ListBoxItem>().First(static item => item.DataContext is GeneratedLanguageOption { Name: "Rust" });
-            Click(window, rust);
-            await viewModel.LoadingTask;
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal("FastDataLookup.rs", viewModel.SuggestedFileName);
+            panel.ZoomMode = ZoomAndPanMode.None;
+            Assert.False(reset.IsVisible);
         }
         finally
         {
@@ -188,6 +110,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
             GeneratedLanguage.CPlusPlus => "// Generated lookup\nstatic bool contains(int key) { return key == 42; }\nconst char* name = \"lookup\";",
             _ => "// Generated lookup\npub fn contains(key: i32) -> bool { key == 42 }\nconst NAME: &str = \"lookup\";"
         }, new BenchmarkPlanResult(StructureType.Array, StructureType.Array, null, []))));
+
         GeneratedCodeWindow window = new GeneratedCodeWindow { DataContext = viewModel };
 
         try
@@ -221,6 +144,191 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
             }
         }
         finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task GeneratedCodeWindow_SwitchesLanguagesAndShowsTheSource() => fixture.RunAsync(async () =>
+    {
+        TaskCompletionSource<string> generated = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.HashTable, async (language, _) =>
+            new GeneratedFastDataSource(language == GeneratedLanguage.CSharp ? await generated.Task : $"// {language} source", new BenchmarkPlanResult(StructureType.HashTable, StructureType.HashTable, null, [])));
+
+        GeneratedCodeWindow window = new GeneratedCodeWindow { DataContext = viewModel };
+
+        try
+        {
+            window.Show();
+            Task loading = viewModel.LoadingTask;
+            Dispatcher.UIThread.RunJobs();
+            BusySpinner spinner = FindNamed<BusySpinner>(window, "generationSpinner");
+            Assert.True(spinner.IsEffectivelyVisible);
+            generated.SetResult("// CSharp source");
+            await loading;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(spinner.IsEffectivelyVisible);
+            TextEditor source = FindNamed<TextEditor>(window, "sourceText");
+            Assert.Equal("// CSharp source", source.Text);
+
+            ListBoxItem rust = window.GetVisualDescendants().OfType<ListBoxItem>().First(static item => item.DataContext is GeneratedLanguageOption { Name: "Rust" });
+            Click(window, rust);
+            await viewModel.LoadingTask;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("FastDataLookup.rs", viewModel.SuggestedFileName);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task MainWindow_CancelOrCloseStopsActiveBenchmark(bool close) => fixture.RunAsync(async () =>
+    {
+        using TempFile file = TempFile.Create([1, 3, 5, 7]);
+        using ManualResetEventSlim wait = new ManualResetEventSlim();
+        bool stopped = false;
+        TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue((_, token) =>
+        {
+            started.SetResult();
+
+            try
+            {
+                wait.Wait(token);
+                throw new InvalidOperationException("Execution should be canceled.");
+            }
+            finally
+            {
+                stopped = true;
+            }
+        });
+
+        using BenchmarkService service = new BenchmarkService(queue);
+        using MainWindowViewModel viewModel = ViewModels.CreateMain(benchmarkService: service);
+        MainWindow window = new MainWindow { DataContext = viewModel };
+
+        try
+        {
+            window.Show();
+            await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+            await viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
+            await viewModel.RecommendationsTab.PlanningTask;
+            RecommendationRowViewModel row = viewModel.RecommendationsTab.Recommendations.Single(static item => item.StructureType == StructureType.Conditional);
+            Task benchmark = viewModel.RecommendationsTab.BenchmarkRecommendationAsync(row, TestContext.Current.CancellationToken);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+            if (close)
+                window.Close();
+            else
+                viewModel.RecommendationsTab.CancelBenchmarkCommand.Execute(null);
+
+            await benchmark;
+            Assert.True(stopped);
+            Assert.False(row.IsBenchmarking);
+            Assert.False(row.MeasurementDetails.HasBenchmarkResult);
+            Assert.False(row.MeasurementDetails.HasBenchmarkError);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task MainWindow_RestoresAndSavesItsPlacement() => fixture.RunAsync(() =>
+    {
+        RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Window = new WindowPlacement(40, 60, 1000, 700, true) });
+        using AppPreferencesService settings = new AppPreferencesService(Application.Current!, store);
+        settings.Initialize();
+        MainWindow window = new MainWindow { DataContext = ViewModels.CreateMain() };
+        window.RestorePlacement(settings);
+
+        window.Show();
+        Assert.Equal(1000, window.Width);
+        Assert.Equal(700, window.Height);
+        Assert.Equal(WindowState.Maximized, window.WindowState);
+
+        window.Close();
+
+        WindowPlacement saved = Assert.IsType<WindowPlacement>(store.Saved?.Window);
+        Assert.True(saved.IsMaximized);
+        Assert.Equal(1000, saved.Width);
+        Assert.Equal(700, saved.Height);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task RecommendationsTable_ViewCodeButtonUsesTheWorker() => fixture.RunAsync(async () =>
+    {
+        using TempFile file = TempFile.Create([1, 3, 5, 7]);
+        SourceWorkerClient worker = new SourceWorkerClient();
+        RecordingWindowService windows = new RecordingWindowService();
+        using MainWindowViewModel viewModel = ViewModels.CreateMain(windowService: windows, benchmarkService: worker);
+        MainWindow window = new MainWindow { DataContext = viewModel, Width = 1400, Height = 900 };
+
+        try
+        {
+            ShowFocused(window);
+            await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+            await viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
+            await viewModel.RecommendationsTab.PlanningTask;
+            window.KeyPressQwerty(PhysicalKey.Digit5, RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.NotNull(viewModel.RecommendationsTab.SelectedRecommendation);
+
+            Click(window, FindNamed<Button>(window, "viewCodeButton"));
+            GeneratedCodeViewModel code = Assert.Single(windows.GeneratedCode);
+            GeneratedCodeWindow sourceWindow = new GeneratedCodeWindow { DataContext = code };
+            ShowFocused(sourceWindow);
+            await code.LoadingTask;
+            sourceWindow.Close();
+            Assert.Contains("FastDataLookup", code.Source, StringComparison.Ordinal);
+
+            RecommendationRowViewModel unsupported = Assert.Single(viewModel.RecommendationsTab.RecommendationsView, static row => !row.IsSupported);
+            ListBox table = FindNamed<ListBox>(window, "recommendationList");
+            table.ScrollIntoView(unsupported);
+            window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            ListBoxItem unsupportedItem = table.GetVisualDescendants().OfType<ListBoxItem>().Single(item => ReferenceEquals(item.DataContext, unsupported));
+            Click(window, unsupportedItem);
+            Assert.Same(unsupported, viewModel.RecommendationsTab.SelectedRecommendation);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), static block => block.IsEffectivelyVisible && block.Text == "Single value requires one unique key.");
+            Assert.False(FindNamed<Button>(window, "viewCodeButton").IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task SegmentsTable_SortHeaderClickSortsRowsByMinimumFit() => fixture.RunAsync(async () =>
+    {
+        using TempFile file = TempFile.Create(Enumerable.Range(0, 4000).Select(static value => value < 2000 ? value : value * value));
+        using MainWindowViewModel viewModel = ViewModels.CreateMain();
+        MainWindow window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 900 };
+
+        try
+        {
+            window.Show();
+            await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
+            await viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
+            viewModel.SelectedTabIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(viewModel.SegmentsTab.HasSegmentAnalysis);
+            Button header = FindNamed<Button>(window, "minimumFitSortHeader");
+
+            Click(window, header);
+            Assert.Equal(SortDirection.Ascending, viewModel.SegmentsTab.MinimumFitSort.Direction);
+            double[] ascending = viewModel.SegmentsTab.SegmentRowsView.Select(static row => row.MinimumConfidenceValue).ToArray();
+            Assert.Equal(ascending.Order(), ascending);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [Fact]
@@ -295,115 +403,10 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
         }
     });
 
-    [Fact]
-    public Task MainWindow_RestoresAndSavesItsPlacement() => fixture.RunAsync(() =>
-    {
-        RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Window = new WindowPlacement(40, 60, 1000, 700, true) });
-        using AppPreferencesService settings = new AppPreferencesService(Application.Current!, store);
-        settings.Initialize();
-        MainWindow window = new MainWindow { DataContext = ViewModels.CreateMain() };
-        window.RestorePlacement(settings);
-
-        window.Show();
-        Assert.Equal(1000, window.Width);
-        Assert.Equal(700, window.Height);
-        Assert.Equal(WindowState.Maximized, window.WindowState);
-
-        window.Close();
-
-        WindowPlacement saved = Assert.IsType<WindowPlacement>(store.Saved?.Window);
-        Assert.True(saved.IsMaximized);
-        Assert.Equal(1000, saved.Width);
-        Assert.Equal(700, saved.Height);
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task ChartPanel_ResetIsGreyedOutUntilZoomedAndHiddenWhenTheChartCannotZoom() => fixture.RunAsync(async () =>
-    {
-        ChartViewModel chart = new ChartViewModel();
-        chart.Update([new LineSeries<double> { Values = [1.0d, 3.0d, 2.0d] }], [new Axis()], [new Axis()]);
-        ChartPanel panel = new ChartPanel { Title = "Test", Chart = chart };
-        Window window = new Window { Content = panel, Width = 600, Height = 400 };
-
-        try
-        {
-            ShowFocused(window);
-            Button reset = FindNamed<Button>(panel, ChartPanel.PartResetButton);
-            Assert.True(reset.IsVisible);
-            Assert.False(reset.IsEffectivelyEnabled);
-
-            // Reset stays greyed out until the view moves away from where it started.
-            chart.XAxes[0].MinLimit = 0.5d;
-            chart.XAxes[0].MaxLimit = 1.5d;
-            await Wait.UntilAsync(() =>
-            {
-                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                return reset.IsEffectivelyEnabled;
-            }, true);
-            Click(window, reset);
-            Assert.False(chart.IsZoomed);
-            Assert.False(reset.IsEffectivelyEnabled);
-
-            panel.ZoomMode = ZoomAndPanMode.None;
-            Assert.False(reset.IsVisible);
-        }
-        finally
-        {
-            window.Close();
-        }
-    });
-
-    [Fact]
-    public Task RecommendationsTable_ViewCodeButtonUsesTheWorker() => fixture.RunAsync(async () =>
-    {
-        using TempFile file = TempFile.Create([1, 3, 5, 7]);
-        SourceWorkerClient worker = new SourceWorkerClient();
-        RecordingWindowService windows = new RecordingWindowService();
-        using MainWindowViewModel viewModel = ViewModels.CreateMain(windowService: windows, benchmarkService: worker);
-        MainWindow window = new MainWindow { DataContext = viewModel, Width = 1400, Height = 900 };
-
-        try
-        {
-            ShowFocused(window);
-            await viewModel.AnalyzeFile.SelectFilePathAsync(file.FilePath, TestContext.Current.CancellationToken);
-            await viewModel.AnalyzeFile.AnalyzeCommand.ExecuteAsync(null);
-            await viewModel.RecommendationsTab.PlanningTask;
-            window.KeyPressQwerty(PhysicalKey.Digit5, RawInputModifiers.Control);
-            Dispatcher.UIThread.RunJobs();
-
-            Assert.NotNull(viewModel.RecommendationsTab.SelectedRecommendation);
-
-            Click(window, FindNamed<Button>(window, "viewCodeButton"));
-            GeneratedCodeViewModel code = Assert.Single(windows.GeneratedCode);
-            GeneratedCodeWindow sourceWindow = new GeneratedCodeWindow { DataContext = code };
-            ShowFocused(sourceWindow);
-            await code.LoadingTask;
-            sourceWindow.Close();
-            Assert.Contains("FastDataLookup", code.Source, StringComparison.Ordinal);
-
-            RecommendationRowViewModel unsupported = Assert.Single(viewModel.RecommendationsTab.RecommendationsView, static row => !row.IsSupported);
-            ListBox table = FindNamed<ListBox>(window, "recommendationList");
-            table.ScrollIntoView(unsupported);
-            window.UpdateLayout();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            ListBoxItem unsupportedItem = table.GetVisualDescendants().OfType<ListBoxItem>().Single(item => ReferenceEquals(item.DataContext, unsupported));
-            Click(window, unsupportedItem);
-            Assert.Same(unsupported, viewModel.RecommendationsTab.SelectedRecommendation);
-            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), static block => block.IsEffectivelyVisible && block.Text == "Single value requires one unique key.");
-            Assert.False(FindNamed<Button>(window, "viewCodeButton").IsEffectivelyVisible);
-        }
-        finally
-        {
-            window.Close();
-        }
-    });
-
     /// <summary>Answers plan requests with a minimal applicable plan and source requests with a fixed snippet.</summary>
     private sealed class SourceWorkerClient : IBenchmarkService
     {
-        public async Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) =>
-            new GeneratedFastDataSource("public static class FastDataLookup {}", await PlanAsync(dataset, structure, token));
+        public async Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) => new GeneratedFastDataSource("public static class FastDataLookup {}", await PlanAsync(dataset, structure, token));
 
         public Task<BenchmarkPlanResult> PlanAsync(BenchmarkDataset dataset, StructureType structure, CancellationToken token = default)
         {

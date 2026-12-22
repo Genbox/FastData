@@ -94,8 +94,6 @@ public sealed class CSharpHarnessBackend : HarnessBackend
         return type.Kind == IrTypeKind.Record ? $"object.Equals({left}, {right})" : base.ValueEquals(emitter, type, left, right);
     }
 
-    private static string FloatingBits(IrType type, string value) => $"System.BitConverter.{(type == IrType.F32 ? "ToUInt32" : "ToUInt64")}(System.BitConverter.GetBytes({value}), 0)";
-
     protected override string ApiAdapters(SourceEmitter emitter)
     {
         ArgumentNullException.ThrowIfNull(emitter);
@@ -147,4 +145,6 @@ public sealed class CSharpHarnessBackend : HarnessBackend
                                                return 0L;
                                            }
                                            """;
+
+    private static string FloatingBits(IrType type, string value) => $"System.BitConverter.{(type == IrType.F32 ? "ToUInt32" : "ToUInt64")}(System.BitConverter.GetBytes({value}), 0)";
 }

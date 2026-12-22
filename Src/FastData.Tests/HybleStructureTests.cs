@@ -21,7 +21,7 @@ public sealed class HybleStructureTests
         HashData hashData = HashData.Create(keys, 1f, static key => SplitMix64.Next((uint)key));
         HybleStructure<int, byte> structure = new HybleStructure<int, byte>(hashData, false);
 
-        HybleContext<int, byte>? context = structure.Create(keys, ReadOnlyMemory<byte>.Empty, token: TestContext.Current.CancellationToken);
+        HybleContext<int, byte>? context = structure.Create(keys, ReadOnlyMemory<byte>.Empty, TestContext.Current.CancellationToken);
 
         Assert.NotNull(context);
         HashSet<(int Key, ulong Hash)> entries = new HashSet<(int Key, ulong Hash)>();
@@ -47,7 +47,7 @@ public sealed class HybleStructureTests
         HashData hashData = HashData.Create(keys, 1f, key => baseHashes[Array.IndexOf(keys, key)]);
         HybleStructure<string, int> structure = new HybleStructure<string, int>(hashData, true);
 
-        HybleContext<string, int>? context = structure.Create(keys, ReadOnlyMemory<int>.Empty, token: TestContext.Current.CancellationToken);
+        HybleContext<string, int>? context = structure.Create(keys, ReadOnlyMemory<int>.Empty, TestContext.Current.CancellationToken);
 
         Assert.NotNull(context);
         Assert.True(context.Data.Length > keys.Length);

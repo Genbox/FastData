@@ -12,6 +12,70 @@ using static IrSmtCompositionalVerifier;
 
 public sealed class IrOptimizerCompositionalSmtTests
 {
+    [Fact]
+    public void ConditionalLoopsComposeWithLaterLoops()
+    {
+        IrVariableId enabled = new IrVariableId(0, IrType.Bool);
+        IrVariableId n = new IrVariableId(1, IrType.U32);
+        IrVariableId m = new IrVariableId(2, IrType.U32);
+        IrVariableId i = new IrVariableId(3, IrType.U32);
+        IrVariableId j = new IrVariableId(4, IrType.U32);
+        IrVariableId sum = new IrVariableId(5, IrType.U32);
+        IrFunction before = new IrFunction("Conditional", IrType.U32,
+            [new IrVariable("enabled", IrType.Bool), new IrVariable("n", IrType.U32), new IrVariable("m", IrType.U32)],
+            [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32), new IrVariable("sum", IrType.U32)],
+            Block(Assign(i, U32(0)), Assign(j, U32(0)), Assign(sum, U32(0)), IfElse(Read(enabled),
+                    Block(While(Less(Read(i), Read(n)), Assign(sum, Add(Read(sum), U32(1))), Assign(i, Add(Read(i), U32(1))))),
+                    Block(While(Less(Read(j), Read(m)), Assign(sum, Add(Read(sum), U32(2))), Assign(j, Add(Read(j), U32(1)))))),
+                While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1)))), Return(Read(sum))));
+
+        IrFunction after = IrOptimizer.Optimize(before);
+        Assert.Equal(before.VariableCount, after.VariableCount);
+        IrLoopStatement[] a = IrSmtTraversal.LoopOccurrences(before.Body).ToArray();
+        IrLoopStatement[] b = IrSmtTraversal.LoopOccurrences(after.Body).ToArray();
+        Plan plan = new Plan([new LoopPair(a[0], b[0], Counter(6, 1, 3)), new LoopPair(a[1], b[1], Counter(6, 2, 4)), new LoopPair(a[2], b[2], Counter(6, 1, 3))]);
+        IrSmtVerifier.AssertInductiveEquivalent(before, after, plan);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryInnerLoopNeedsItsOwnProgressArgument(bool missingRank)
+    {
+        (IrFunction function, IrLoopStatement outer, IrLoopStatement inner) = NestedInfinite();
+        Certificate innerCertificate = new Certificate((context, a, b) => EqualState(context, a, b, function.VariableCount),
+            missingRank ? null : (context, _, _) => context.MkInt(0), (context, _, _) => context.MkFalse());
+
+        Plan plan = new Plan([new LoopPair(outer, outer, Counter(function.VariableCount, 0, 1)), new LoopPair(inner, inner, innerCertificate)]);
+        Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, plan);
+        Assert.Equal(ProofStatus.Inconclusive, result.Status);
+        Assert.Contains(missingRank ? "ranking function" : "strict decrease", result.Diagnostic, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExitSummariesMustBeProvedBeforeComposition(bool breakExit)
+    {
+        IrVariableId n = new IrVariableId(0, IrType.U32);
+        IrVariableId i = new IrVariableId(1, IrType.U32);
+        IrVariableId j = new IrVariableId(2, IrType.U32);
+        IrLoopStatement first = breakExit
+            ? While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))), new IrBreakStatement())
+            : While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))));
+
+        IrLoopStatement second = While(Less(Read(j), Read(n)), Assign(j, Add(Read(j), U32(1))));
+        IrFunction function = new IrFunction("Summaries", IrType.U32, [new IrVariable("n", IrType.U32)],
+            [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32)], Block(Assign(i, U32(0)), Assign(j, U32(0)), first, second, Return(Read(j))));
+
+        Certificate valid = Counter(3, 0, 1);
+        Certificate invalid = valid with { Summary = (context, a, _) => context.MkEq(a[1], breakExit ? a[0] : context.MkBVAdd((BitVecExpr)a[0], context.MkBV(1, 32))) };
+        Plan plan = new Plan([new LoopPair(first, first, invalid), new LoopPair(second, second, Counter(3, 0, 2))]);
+        Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, plan);
+        Assert.Equal(ProofStatus.Inconclusive, result.Status);
+        Assert.Contains(breakExit ? "break exit summary" : "false-condition exit summary", result.Diagnostic, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -82,6 +146,53 @@ public sealed class IrOptimizerCompositionalSmtTests
         }
     }
 
+    [Fact]
+    public void InnerReturnValuesMustAgreeBeforeTheOuterLoopCanUseASummary()
+    {
+        IrVariableId n = new IrVariableId(0, IrType.U32);
+        IrVariableId m = new IrVariableId(1, IrType.U32);
+        IrVariableId i = new IrVariableId(2, IrType.U32);
+        IrVariableId j = new IrVariableId(3, IrType.U32);
+        IrLoopStatement innerA = While(Less(Read(j), Read(m)), Return(Read(i)));
+        IrLoopStatement innerB = While(Less(Read(j), Read(m)), Return(Add(Read(i), U32(1))));
+        IrLoopStatement outerA = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))), Assign(j, U32(0)), innerA);
+        IrLoopStatement outerB = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))), Assign(j, U32(0)), innerB);
+        IrVariable[] parameters = [new IrVariable("n", IrType.U32), new IrVariable("m", IrType.U32)];
+        IrVariable[] locals = [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32)];
+        IrFunction before = new IrFunction("Returns", IrType.U32, parameters, locals,
+            Block(Assign(i, U32(0)), Assign(j, U32(0)), outerA, Return(Read(i))));
+
+        IrFunction after = new IrFunction("ChangedReturn", IrType.U32, parameters, locals,
+            Block(Assign(i, U32(0)), Assign(j, U32(0)), outerB, Return(Read(i))));
+
+        Plan plan = new Plan([new LoopPair(outerA, outerB, Counter(4, 0, 2)), new LoopPair(innerA, innerB, Counter(4, 1, 3))]);
+        Result result = IrSmtVerifier.CheckInductiveEquivalent(before, after, plan);
+        Assert.Equal(ProofStatus.Inconclusive, result.Status);
+        Assert.Contains("body completion", result.Diagnostic, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NestedConditionTrapsCannotBecomeNormalExits()
+    {
+        IrVariableId n = new IrVariableId(0, IrType.U32);
+        IrVariableId i = new IrVariableId(1, IrType.U32);
+        IrVariableId j = new IrVariableId(2, IrType.U32);
+        IrLoopStatement inner = While(Less(Divide(U32(12), Subtract(U32(3), Read(j))), U32(100)), Assign(j, Add(Read(j), U32(1))));
+        IrLoopStatement outer = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))), Assign(j, U32(0)), inner);
+        IrFunction function = new IrFunction("NestedTrap", IrType.U32, [new IrVariable("n", IrType.U32)],
+            [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32)], Block(Assign(i, U32(0)), Assign(j, U32(0)), outer, Return(Read(i))));
+
+        Certificate innerCertificate = new Certificate((context, a, b) => context.MkAnd(EqualState(context, a, b, 3),
+                context.MkBVULE((BitVecExpr)a[2], context.MkBV(3, 32))),
+            (context, a, _) => context.MkBVSub(context.MkBV(3, 32), (BitVecExpr)a[2]), (context, _, _) => context.MkFalse());
+
+        Plan plan = new Plan([new LoopPair(outer, outer, Counter(3, 0, 1)), new LoopPair(inner, inner, innerCertificate)]);
+        IrSmtVerifier.AssertInductiveEquivalent(function, function, plan);
+        IrProgram program = new IrProgram([function]);
+        IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, IrType.U32), [U32(0)], 3);
+        IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, IrType.U32), [U32(1)], 3);
+    }
+
     [Theory]
     [InlineData(IrFunctionEffects.None)]
     [InlineData(IrFunctionEffects.Pure)]
@@ -137,70 +248,6 @@ public sealed class IrOptimizerCompositionalSmtTests
     }
 
     [Fact]
-    public void ConditionalLoopsComposeWithLaterLoops()
-    {
-        IrVariableId enabled = new IrVariableId(0, IrType.Bool);
-        IrVariableId n = new IrVariableId(1, IrType.U32);
-        IrVariableId m = new IrVariableId(2, IrType.U32);
-        IrVariableId i = new IrVariableId(3, IrType.U32);
-        IrVariableId j = new IrVariableId(4, IrType.U32);
-        IrVariableId sum = new IrVariableId(5, IrType.U32);
-        IrFunction before = new IrFunction("Conditional", IrType.U32,
-            [new IrVariable("enabled", IrType.Bool), new IrVariable("n", IrType.U32), new IrVariable("m", IrType.U32)],
-            [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32), new IrVariable("sum", IrType.U32)],
-            Block(Assign(i, U32(0)), Assign(j, U32(0)), Assign(sum, U32(0)), IfElse(Read(enabled),
-                    Block(While(Less(Read(i), Read(n)), Assign(sum, Add(Read(sum), U32(1))), Assign(i, Add(Read(i), U32(1))))),
-                    Block(While(Less(Read(j), Read(m)), Assign(sum, Add(Read(sum), U32(2))), Assign(j, Add(Read(j), U32(1)))))),
-                While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1)))), Return(Read(sum))));
-
-        IrFunction after = IrOptimizer.Optimize(before);
-        Assert.Equal(before.VariableCount, after.VariableCount);
-        IrLoopStatement[] a = IrSmtTraversal.LoopOccurrences(before.Body).ToArray();
-        IrLoopStatement[] b = IrSmtTraversal.LoopOccurrences(after.Body).ToArray();
-        Plan plan = new Plan([new LoopPair(a[0], b[0], Counter(6, 1, 3)), new LoopPair(a[1], b[1], Counter(6, 2, 4)), new LoopPair(a[2], b[2], Counter(6, 1, 3))]);
-        IrSmtVerifier.AssertInductiveEquivalent(before, after, plan);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void EveryInnerLoopNeedsItsOwnProgressArgument(bool missingRank)
-    {
-        (IrFunction function, IrLoopStatement outer, IrLoopStatement inner) = NestedInfinite();
-        Certificate innerCertificate = new Certificate((context, a, b) => EqualState(context, a, b, function.VariableCount),
-            missingRank ? null : (context, _, _) => context.MkInt(0), (context, _, _) => context.MkFalse());
-
-        Plan plan = new Plan([new LoopPair(outer, outer, Counter(function.VariableCount, 0, 1)), new LoopPair(inner, inner, innerCertificate)]);
-        Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, plan);
-        Assert.Equal(ProofStatus.Inconclusive, result.Status);
-        Assert.Contains(missingRank ? "ranking function" : "strict decrease", result.Diagnostic, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ExitSummariesMustBeProvedBeforeComposition(bool breakExit)
-    {
-        IrVariableId n = new IrVariableId(0, IrType.U32);
-        IrVariableId i = new IrVariableId(1, IrType.U32);
-        IrVariableId j = new IrVariableId(2, IrType.U32);
-        IrLoopStatement first = breakExit
-            ? While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))), new IrBreakStatement())
-            : While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))));
-
-        IrLoopStatement second = While(Less(Read(j), Read(n)), Assign(j, Add(Read(j), U32(1))));
-        IrFunction function = new IrFunction("Summaries", IrType.U32, [new IrVariable("n", IrType.U32)],
-            [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32)], Block(Assign(i, U32(0)), Assign(j, U32(0)), first, second, Return(Read(j))));
-
-        Certificate valid = Counter(3, 0, 1);
-        Certificate invalid = valid with { Summary = (context, a, _) => context.MkEq(a[1], breakExit ? a[0] : context.MkBVAdd((BitVecExpr)a[0], context.MkBV(1, 32))) };
-        Plan plan = new Plan([new LoopPair(first, first, invalid), new LoopPair(second, second, Counter(3, 0, 2))]);
-        Result result = IrSmtVerifier.CheckInductiveEquivalent(function, function, plan);
-        Assert.Equal(ProofStatus.Inconclusive, result.Status);
-        Assert.Contains(breakExit ? "break exit summary" : "false-condition exit summary", result.Diagnostic, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void SequentialSummariesCannotHideEffectsBetweenLoops()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
@@ -225,53 +272,6 @@ public sealed class IrOptimizerCompositionalSmtTests
         Result result = IrSmtVerifier.CheckInductiveEquivalent(old, changed, plan, before, after);
         Assert.Equal(ProofStatus.Inconclusive, result.Status);
         Assert.Contains("loop entry outcomes and effects", result.Diagnostic, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void InnerReturnValuesMustAgreeBeforeTheOuterLoopCanUseASummary()
-    {
-        IrVariableId n = new IrVariableId(0, IrType.U32);
-        IrVariableId m = new IrVariableId(1, IrType.U32);
-        IrVariableId i = new IrVariableId(2, IrType.U32);
-        IrVariableId j = new IrVariableId(3, IrType.U32);
-        IrLoopStatement innerA = While(Less(Read(j), Read(m)), Return(Read(i)));
-        IrLoopStatement innerB = While(Less(Read(j), Read(m)), Return(Add(Read(i), U32(1))));
-        IrLoopStatement outerA = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))), Assign(j, U32(0)), innerA);
-        IrLoopStatement outerB = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))), Assign(j, U32(0)), innerB);
-        IrVariable[] parameters = [new IrVariable("n", IrType.U32), new IrVariable("m", IrType.U32)];
-        IrVariable[] locals = [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32)];
-        IrFunction before = new IrFunction("Returns", IrType.U32, parameters, locals,
-            Block(Assign(i, U32(0)), Assign(j, U32(0)), outerA, Return(Read(i))));
-
-        IrFunction after = new IrFunction("ChangedReturn", IrType.U32, parameters, locals,
-            Block(Assign(i, U32(0)), Assign(j, U32(0)), outerB, Return(Read(i))));
-
-        Plan plan = new Plan([new LoopPair(outerA, outerB, Counter(4, 0, 2)), new LoopPair(innerA, innerB, Counter(4, 1, 3))]);
-        Result result = IrSmtVerifier.CheckInductiveEquivalent(before, after, plan);
-        Assert.Equal(ProofStatus.Inconclusive, result.Status);
-        Assert.Contains("body completion", result.Diagnostic, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void NestedConditionTrapsCannotBecomeNormalExits()
-    {
-        IrVariableId n = new IrVariableId(0, IrType.U32);
-        IrVariableId i = new IrVariableId(1, IrType.U32);
-        IrVariableId j = new IrVariableId(2, IrType.U32);
-        IrLoopStatement inner = While(Less(Divide(U32(12), Subtract(U32(3), Read(j))), U32(100)), Assign(j, Add(Read(j), U32(1))));
-        IrLoopStatement outer = While(Less(Read(i), Read(n)), Assign(i, Add(Read(i), U32(1))), Assign(j, U32(0)), inner);
-        IrFunction function = new IrFunction("NestedTrap", IrType.U32, [new IrVariable("n", IrType.U32)],
-            [new IrVariable("i", IrType.U32), new IrVariable("j", IrType.U32)], Block(Assign(i, U32(0)), Assign(j, U32(0)), outer, Return(Read(i))));
-
-        Certificate innerCertificate = new Certificate((context, a, b) => context.MkAnd(EqualState(context, a, b, 3),
-                context.MkBVULE((BitVecExpr)a[2], context.MkBV(3, 32))),
-            (context, a, _) => context.MkBVSub(context.MkBV(3, 32), (BitVecExpr)a[2]), (context, _, _) => context.MkFalse());
-
-        Plan plan = new Plan([new LoopPair(outer, outer, Counter(3, 0, 1)), new LoopPair(inner, inner, innerCertificate)]);
-        IrSmtVerifier.AssertInductiveEquivalent(function, function, plan);
-        IrProgram program = new IrProgram([function]);
-        IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, IrType.U32), [U32(0)], 3);
-        IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, IrType.U32), [U32(1)], 3);
     }
 
     private static (IrFunction Function, IrLoopStatement Outer, IrLoopStatement Inner) NestedInfinite()

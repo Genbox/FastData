@@ -33,6 +33,7 @@ internal sealed class RecommendationPlanner(IBenchmarkService benchmarkService)
 
                 if (candidate == StructureType.Auto)
                     automatic = plan.ActualStructureId;
+
                 if (!plan.IsApplicable)
                     recommendation = new PlannedRecommendation(plan, candidate, RecommendationTier.Candidate, plan.InapplicableReason ?? "The candidate is unavailable.", false);
                 else if (displayed.Add(plan.ActualStructureId!.Value))
@@ -93,8 +94,10 @@ internal sealed class RecommendationPlanner(IBenchmarkService benchmarkService)
 
         if (structure == StructureType.BinarySearch)
             return (RecommendationTier.Baseline, "General exact ordered-search baseline that does not depend on a density or model assumption.");
+
         if (structure == StructureType.HashTable)
             return (RecommendationTier.Baseline, "General exact hash-table baseline for point membership lookups.");
+
         if (structure == StructureType.Array)
             return (RecommendationTier.Baseline, $"Direct exact array baseline over {evidence.UniqueCount.ToInvariant("N0")} unique keys.");
 
@@ -111,6 +114,7 @@ internal sealed class RecommendationPlanner(IBenchmarkService benchmarkService)
             StructureType.SingleValue => "Exact single-value specialization candidate.",
             _ => "Exact generated structure candidate retained for direct size and workload comparison."
         };
+
         return (RecommendationTier.Candidate, reason);
     }
 }

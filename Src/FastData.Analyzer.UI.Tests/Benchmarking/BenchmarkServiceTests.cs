@@ -1,8 +1,7 @@
-using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Benchmarking;
 using Genbox.FastData.Analyzer.UI.Features.Recommendations;
 using Genbox.FastData.Enums;
-using Genbox.FastData.Generators;
+using Genbox.FastData.Library.Benchmarking;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Benchmarking;
 
@@ -21,37 +20,6 @@ public sealed class BenchmarkServiceTests : IDisposable
     {
         _service.Dispose();
         _queue.Dispose();
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Preparation_CancelsPreparationAndAllowsAnotherRequest(bool planning)
-    {
-        BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 1, 3, 5 });
-        bool preparationStarted = false;
-        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        using BenchmarkService service = new BenchmarkService(_queue, (input, structure, language, token) =>
-        {
-            CancelDuringPreparation(token);
-            return GeneratedSourceBuilder.Build(input, structure, language, token);
-        });
-
-        // Planning has no generation hook, so it observes a token canceled before the request is sent.
-        if (planning)
-            await cancellation.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => planning ? service.PlanAsync(dataset, StructureType.Array, cancellation.Token) : service.BenchmarkAsync(dataset, StructureType.Array, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Existing), new BenchmarkRunSettings(1, 1, 1), cancellation.Token));
-        Assert.Equal(!planning, preparationStarted);
-
-        BenchmarkPlanResult next = await service.PlanAsync(Int32Dataset, StructureType.Array, TestContext.Current.CancellationToken);
-        Assert.True(next.IsApplicable);
-
-        void CancelDuringPreparation(CancellationToken token)
-        {
-            preparationStarted = true;
-            cancellation.Cancel();
-            token.ThrowIfCancellationRequested();
-        }
     }
 
     [Fact]
@@ -93,6 +61,38 @@ public sealed class BenchmarkServiceTests : IDisposable
         GenerationMemoryComponent words = Assert.Single(Assert.IsType<GenerationMemoryInfo>(result.Plan.MemoryUsage).Components, static component => component.Name == "structure");
         Assert.True(words.Bytes > 0);
         Assert.Equal(0, Assert.Single(Assert.IsType<GenerationMemoryInfo>(result.Plan.MemoryUsage).Components, static component => component.Name == "keys").Bytes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Preparation_CancelsPreparationAndAllowsAnotherRequest(bool planning)
+    {
+        BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 1, 3, 5 });
+        bool preparationStarted = false;
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using BenchmarkService service = new BenchmarkService(_queue, (input, structure, language, token) =>
+        {
+            CancelDuringPreparation(token);
+            return GeneratedSourceBuilder.Build(input, structure, language, token);
+        });
+
+        // Planning has no generation hook, so it observes a token canceled before the request is sent.
+        if (planning)
+            await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => planning ? service.PlanAsync(dataset, StructureType.Array, cancellation.Token) : service.BenchmarkAsync(dataset, StructureType.Array, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Existing), new BenchmarkRunSettings(1, 1, 1), cancellation.Token));
+        Assert.Equal(!planning, preparationStarted);
+
+        BenchmarkPlanResult next = await service.PlanAsync(Int32Dataset, StructureType.Array, TestContext.Current.CancellationToken);
+        Assert.True(next.IsApplicable);
+
+        void CancelDuringPreparation(CancellationToken token)
+        {
+            preparationStarted = true;
+            cancellation.Cancel();
+            token.ThrowIfCancellationRequested();
+        }
     }
 
     [Fact]

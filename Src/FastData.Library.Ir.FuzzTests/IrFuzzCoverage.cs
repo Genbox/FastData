@@ -5,25 +5,31 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 internal sealed class IrFuzzCoverage
 {
-    internal int Loops;
     internal int Breaks;
     internal int Continues;
-    internal int UnknownCalls;
+    internal int ExternalTraps;
+    internal int Loops;
     internal int PureCalls;
     internal int TotalCalls;
-    internal int ExternalTraps;
+    internal int UnknownCalls;
+
+    internal string Summary => $"Live source execution: {Loops} loop iterations, {Breaks} breaks, {Continues} continues; {UnknownCalls} unknown, {PureCalls} pure, {TotalCalls} total calls; {ExternalTraps} external traps.";
 
     internal void Observe(IrStatement statement)
     {
         switch (statement)
         {
-            case IrLoopStatement: Loops++; break;
-            case IrBreakStatement: Breaks++; break;
-            case IrContinueStatement: Continues++; break;
+            case IrLoopStatement:
+                Loops++;
+                break;
+            case IrBreakStatement:
+                Breaks++;
+                break;
+            case IrContinueStatement:
+                Continues++;
+                break;
         }
     }
-
-    internal string Summary => $"Live source execution: {Loops} loop iterations, {Breaks} breaks, {Continues} continues; {UnknownCalls} unknown, {PureCalls} pure, {TotalCalls} total calls; {ExternalTraps} external traps.";
 
     internal void Require()
     {

@@ -1,14 +1,13 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
+using Genbox.FastData.Analyzer.UI.Analysis;
+using Genbox.FastData.Analyzer.UI.Features.Bits;
+using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Library.Analysis.Enums;
 using Genbox.FastData.Library.Analysis.Helpers;
 using Genbox.FastData.Library.Analysis.Normalization;
 using Genbox.FastData.Library.Analysis.Reports;
 using Genbox.FastData.Library.Analysis.Stats;
-using Genbox.FastData.Analyzer.UI.Analysis;
-using Genbox.FastData.Analyzer.UI.Features.Bits;
-using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.Measure;
@@ -24,32 +23,21 @@ internal static class AnalyzerChartFactory
     private const int MaxChartPointCount = 4096;
     private const double MaxExactlyRepresentedInteger = 9007199254740992.0d;
 
-    public static ChartDefinition CreateValueLine(ChartData chart, string name, AnalyzerChartPalette palette, string valueLabel) =>
-        new ChartDefinition(CreateValueLineSeries(chart, name, palette, valueLabel), CreateIndexAxes(chart, palette), CreateValueAxes(chart, palette));
+    public static ChartDefinition CreateValueLine(ChartData chart, string name, AnalyzerChartPalette palette, string valueLabel) => new ChartDefinition(CreateValueLineSeries(chart, name, palette, valueLabel), CreateIndexAxes(chart, palette), CreateValueAxes(chart, palette));
 
-    public static ChartDefinition CreateSegments(ChartData chart, IReadOnlyList<IntMergedSegmentReport> segments, IReadOnlyList<IntegerSegmentStateItem> source, AnalyzerChartPalette palette) =>
-        new ChartDefinition(CreateSegmentSeries(chart, segments, source, palette), CreateIndexAxes(chart, palette), CreateValueAxes(chart, palette));
+    public static ChartDefinition CreateSegments(ChartData chart, IReadOnlyList<IntMergedSegmentReport> segments, IReadOnlyList<IntegerSegmentStateItem> source, AnalyzerChartPalette palette) => new ChartDefinition(CreateSegmentSeries(chart, segments, source, palette), CreateIndexAxes(chart, palette), CreateValueAxes(chart, palette));
 
-    public static ChartDefinition CreateFloatingPointSegments(ChartData chart, IReadOnlyList<FloatingPointSegmentStateItem> segments, AnalyzerChartPalette palette) =>
-        new ChartDefinition(CreateFloatingPointSegmentSeries(chart, segments), CreateIndexAxes(chart, palette), CreateValueAxes(chart, palette));
+    public static ChartDefinition CreateFloatingPointSegments(ChartData chart, IReadOnlyList<FloatingPointSegmentStateItem> segments, AnalyzerChartPalette palette) => new ChartDefinition(CreateFloatingPointSegmentSeries(chart, segments), CreateIndexAxes(chart, palette), CreateValueAxes(chart, palette));
 
-    public static ChartDefinition CreateDistribution(IReadOnlyList<ValueDistributionBucketViewModel> buckets, bool percent, bool log, AnalyzerChartPalette palette) =>
-        new ChartDefinition(CreateDistributionSeries(buckets, percent, log, palette), CreateDistributionXAxes(buckets, palette), CreateDistributionYAxes(buckets, percent, log, palette));
+    public static ChartDefinition CreateDistribution(IReadOnlyList<ValueDistributionBucketViewModel> buckets, bool percent, bool log, AnalyzerChartPalette palette) => new ChartDefinition(CreateDistributionSeries(buckets, percent, log, palette), CreateDistributionXAxes(buckets, palette), CreateDistributionYAxes(buckets, percent, log, palette));
 
-    public static ChartDefinition CreateBitDistribution(IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) =>
-        CreateBits(CreateBitDistributionSeries(buckets, palette), buckets, palette);
+    public static ChartDefinition CreateBitDistribution(IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) => CreateBits(CreateBitDistributionSeries(buckets, palette), buckets, palette);
 
-    public static ChartDefinition CreateBitEntropy(IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) =>
-        CreateBits(CreateBitEntropySeries(buckets, palette), buckets, palette);
+    public static ChartDefinition CreateBitEntropy(IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) => CreateBits(CreateBitEntropySeries(buckets, palette), buckets, palette);
 
-    public static ChartDefinition CreateDeltaBitDistribution(IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) =>
-        CreateBits(CreateDeltaBitDistributionSeries(buckets, palette), buckets, palette);
+    public static ChartDefinition CreateDeltaBitDistribution(IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) => CreateBits(CreateDeltaBitDistributionSeries(buckets, palette), buckets, palette);
 
-    private static ChartDefinition CreateBits(ISeries[] series, IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) =>
-        new ChartDefinition(series, CreateBitDistributionXAxes(buckets, palette), CreatePercentAxes(palette), CreateBitGroupSections(buckets.Count, palette));
-
-    public static ChartDefinition CreatePopcount(IReadOnlyList<PopcountBucketViewModel> buckets, AnalyzerChartPalette palette) =>
-        new ChartDefinition(CreatePopcountSeries(buckets, palette), CreatePopcountXAxes(buckets, palette), CreatePopcountYAxes(buckets, palette));
+    public static ChartDefinition CreatePopcount(IReadOnlyList<PopcountBucketViewModel> buckets, AnalyzerChartPalette palette) => new ChartDefinition(CreatePopcountSeries(buckets, palette), CreatePopcountXAxes(buckets, palette), CreatePopcountYAxes(buckets, palette));
 
     public static ChartDefinition CreateTradeoff((string Name, double Bytes, double Nanoseconds, bool IsPareto)[] points, bool logTime, AnalyzerChartPalette palette)
     {
@@ -186,75 +174,11 @@ internal static class AnalyzerChartFactory
         return series.ToArray();
     }
 
-    public static ISeries[] CreateFloatingPointSegmentSeries(ChartData chart, IReadOnlyList<FloatingPointSegmentStateItem> segments) =>
-        CreateModelLineSeries(chart, segments.Select(static segment => (segment.StartIndex, segment.EndIndex, segment.ModelType, segment.Confidence)));
+    public static ISeries[] CreateFloatingPointSegmentSeries(ChartData chart, IReadOnlyList<FloatingPointSegmentStateItem> segments) => CreateModelLineSeries(chart, segments.Select(static segment => (segment.StartIndex, segment.EndIndex, segment.ModelType, segment.Confidence)));
 
-    /// <summary>One line per region, colored by its model. Each region shares its first point with the previous one so the line stays continuous.</summary>
-    private static ISeries[] CreateModelLineSeries(ChartData chart, IEnumerable<(int StartIndex, int EndIndex, ModelType ModelType, double Confidence)> segments)
-    {
-        List<ISeries> series = new List<ISeries>();
-        IReadOnlyList<ChartPoint> points = chart.Points;
-        int next = 0;
-        int regionIndex = 0;
-        ChartToolTipPoint? lastPoint = null;
+    public static Axis[] CreateIndexAxes(ChartData chart, AnalyzerChartPalette palette) => [CreateValueAxis(null, 0.0d, Math.Max(0.0d, chart.TotalValueCount - 1.0d), 1.0d, FormatIntegerAxisLabel, palette)];
 
-        foreach ((int startIndex, int endIndex, ModelType modelType, double confidence) in segments)
-        {
-            List<ObservablePoint> values = new List<ObservablePoint>();
-            if (lastPoint != null)
-                values.Add(new ChartToolTipPoint(lastPoint.X!.Value, lastPoint.Y!.Value, lastPoint.ToolTipTitle, lastPoint.ToolTipRows));
-
-            int connecting = values.Count;
-
-            while (next < points.Count && points[next].Index < endIndex)
-            {
-                if (points[next].Index >= startIndex)
-                {
-                    ChartPoint point = points[next];
-                    lastPoint = CreateSegmentPoint(chart, point.Index, point.Value, regionIndex, modelType, confidence, point.ExactValue);
-                    values.Add(lastPoint);
-                }
-
-                next++;
-            }
-
-            regionIndex++;
-
-            // A region narrower than the sampling stride has no point of its own.
-            if (values.Count == connecting)
-                continue;
-
-            series.Add(CreateLine(FormatModelType(modelType), values.ToArray(), GetModelColor(modelType, 255), 2.5f));
-        }
-
-        return series.ToArray();
-    }
-
-    private static LineSeries<ObservablePoint> CreateLine(string name, ObservablePoint[] values, SKColor color, float thickness) => new LineSeries<ObservablePoint>
-    {
-        Name = name,
-        Values = values,
-        Fill = null,
-        GeometrySize = 0.0d,
-        GeometryFill = null,
-        GeometryStroke = null,
-        LineSmoothness = 0.0d,
-        Stroke = new SolidColorPaint(color, thickness)
-    };
-
-    private static ChartToolTipPoint CreateSegmentPoint(ChartData chart, double index, double value, int regionIndex, ModelType modelType, double confidence, string? exactValue = null) =>
-        new ChartToolTipPoint(index, value, $"Segment S{regionIndex.ToString(CultureInfo.InvariantCulture)} · {FormatModelType(modelType)}",
-        [
-            new ChartToolTipRow("Index", index.ToInvariant("N0")),
-            new ChartToolTipRow("Value", exactValue ?? chart.FormatValueAxisLabel(value)),
-            new ChartToolTipRow("Confidence", confidence.ToInvariant("P1"))
-        ]);
-
-    public static Axis[] CreateIndexAxes(ChartData chart, AnalyzerChartPalette palette) =>
-        [CreateValueAxis(null, 0.0d, Math.Max(0.0d, chart.TotalValueCount - 1.0d), 1.0d, FormatIntegerAxisLabel, palette)];
-
-    public static Axis[] CreateValueAxes(ChartData chart, AnalyzerChartPalette palette) =>
-        [CreateValueAxis(null, chart.MinimumValue, chart.MaximumValue, chart.MinimumStep, chart.FormatValueAxisLabel, palette)];
+    public static Axis[] CreateValueAxes(ChartData chart, AnalyzerChartPalette palette) => [CreateValueAxis(null, chart.MinimumValue, chart.MaximumValue, chart.MinimumStep, chart.FormatValueAxisLabel, palette)];
 
     public static ISeries[] CreateDistributionSeries(IReadOnlyList<ValueDistributionBucketViewModel> buckets, bool usePercent, bool useLogScale, AnalyzerChartPalette palette)
     {
@@ -270,6 +194,7 @@ internal static class AnalyzerChartFactory
             double displayed = value;
             if (useLogScale)
                 displayed = value > 0.0d ? Math.Log10(value) : double.NaN;
+
             cumulativeShare = Math.Min(1.0d, cumulativeShare + bucket.Share);
             values[i] = new ChartToolTipPoint(i, displayed, $"Bucket {bucket.Bucket}",
             [
@@ -278,6 +203,7 @@ internal static class AnalyzerChartFactory
                 new ChartToolTipRow("Share", bucket.Percent),
                 new ChartToolTipRow("Cumulative share", cumulativeShare.ToInvariant("P1"))
             ]);
+
             cdfValues[i] = new ObservablePoint(i, cumulativeShare);
         }
 
@@ -368,40 +294,10 @@ internal static class AnalyzerChartFactory
         new ChartToolTipRow("Total values", bucket.TotalValueCount.ToInvariant("N0"))
     ], 28.0d);
 
-    private static ISeries[] CreateBucketSeries<T>(IReadOnlyList<T> buckets, string name, SKColor color,
-                                                   Func<T, double> getValue, Func<T, string> formatLabel, Func<T, IReadOnlyList<ChartToolTipRow>> createRows, double maxBarWidth = 20.0d)
-    {
-        ObservablePoint[] values = new ObservablePoint[buckets.Count];
-        for (int i = 0; i < buckets.Count; i++)
-            values[i] = new ChartToolTipPoint(i, getValue(buckets[i]), formatLabel(buckets[i]), createRows(buckets[i]));
-
-        return
-        [
-            new ColumnSeries<ObservablePoint>
-            {
-                Name = name,
-                Values = values,
-                Fill = new SolidColorPaint(color),
-                Stroke = null,
-                MaxBarWidth = maxBarWidth,
-                Padding = 3.0d,
-                Rx = 3.0d,
-                Ry = 3.0d,
-                ShowDataLabels = false
-            }
-        ];
-    }
-
     // The small Bits charts omit axis titles: the panel title and subtitle name both axes, and the titles cost a third of the plot.
     public static Axis[] CreateBitDistributionXAxes(IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) => CreateCategoryAxes(null, buckets.Select(static bucket => bucket.Bit.ToInvariant("D")).ToArray(), palette);
 
     public static Axis[] CreatePopcountXAxes(IReadOnlyList<PopcountBucketViewModel> buckets, AnalyzerChartPalette palette) => CreateCategoryAxes(null, buckets.Select(static bucket => bucket.Popcount.ToInvariant("D")).ToArray(), palette);
-
-    private static Axis[] CreateCategoryAxes(string? name, string[] labels, AnalyzerChartPalette palette, double minStep = 1.0d) =>
-    [
-        // Exactly one unit per category: with a label step above 1, automatic bounds would pad the plot out to the next step.
-        new Axis { Name = name, Labels = labels, MinLimit = -0.5d, MaxLimit = labels.Length - 0.5d, NamePaint = name == null ? null : new SolidColorPaint(palette.LabelColor), NameTextSize = 12.0d, LabelsPaint = new SolidColorPaint(palette.LabelColor), SeparatorsPaint = null, MinStep = minStep, UnitWidth = 1.0d, TextSize = 12.0d, Labeler = value => FormatIndexedAxisLabel(labels, value) }
-    ];
 
     public static Axis[] CreatePopcountYAxes(IReadOnlyList<PopcountBucketViewModel> buckets, AnalyzerChartPalette palette) =>
     [
@@ -409,22 +305,7 @@ internal static class AnalyzerChartFactory
             1.0d, static value => value.ToInvariant("N0"), palette)
     ];
 
-    public static Axis[] CreatePercentAxes(AnalyzerChartPalette palette) =>
-        [CreateValueAxis(null, 0.0d, 1.0d, 0.25d, static value => value.ToInvariant("P0"), palette)];
-
-    private static Axis CreateValueAxis(string? name, double minimum, double maximum, double minimumStep, Func<double, string> labeler, AnalyzerChartPalette palette) => new Axis
-    {
-        Name = name,
-        MinLimit = minimum,
-        MaxLimit = maximum,
-        MinStep = minimumStep,
-        NamePaint = name == null ? null : new SolidColorPaint(palette.LabelColor),
-        NameTextSize = 12.0d,
-        LabelsPaint = new SolidColorPaint(palette.LabelColor),
-        SeparatorsPaint = new SolidColorPaint(palette.GridColor, 1.0f),
-        TextSize = 12.0d,
-        Labeler = labeler
-    };
+    public static Axis[] CreatePercentAxes(AnalyzerChartPalette palette) => [CreateValueAxis(null, 0.0d, 1.0d, 0.25d, static value => value.ToInvariant("P0"), palette)];
 
     /// <summary>
     /// Plots measured structures by memory (log) and time (linear or log). Only Pareto-optimal points carry a label;
@@ -501,6 +382,7 @@ internal static class AnalyzerChartFactory
         (string Name, double Bytes, double Nanoseconds, bool IsPareto)[] focus = points.Where(static point => point.IsPareto).ToArray();
         if (focus.Length == 0)
             focus = points.ToArray();
+
         double minimum = focus.Min(static point => point.Nanoseconds);
         double maximum = focus.Max(static point => point.Nanoseconds);
         double padding = Math.Max(Math.Max(maximum * 0.1d, (maximum - minimum) * 0.15d), 0.1d);
@@ -515,12 +397,6 @@ internal static class AnalyzerChartFactory
 
         return AnalyzerNumberFormat.FormatDuration(nanoseconds, nanoseconds is >= 10.0d and < 1_000.0d ? "N1" : "N2");
     }
-
-    /// <summary>Corrected times can be zero (below measurement resolution); the log axis floors them at 0.01 ns.</summary>
-    // Conditional and single-value lookups have no table data; plot them at one byte on the log axis.
-    private static double TradeoffBytes(double bytes) => Math.Log10(Math.Max(bytes, 1.0d));
-
-    private static double TradeoffTime(double nanoseconds, bool logTime) => logTime ? Math.Log10(Math.Max(nanoseconds, 0.01d)) : nanoseconds;
 
     public static RectangularSection[] CreateBitGroupSections(int bitWidth, AnalyzerChartPalette palette)
     {
@@ -546,6 +422,119 @@ internal static class AnalyzerChartFactory
 
         return sections.ToArray();
     }
+
+    private static ChartDefinition CreateBits(ISeries[] series, IReadOnlyList<BitDistributionBucketViewModel> buckets, AnalyzerChartPalette palette) => new ChartDefinition(series, CreateBitDistributionXAxes(buckets, palette), CreatePercentAxes(palette), CreateBitGroupSections(buckets.Count, palette));
+
+    /// <summary>One line per region, colored by its model. Each region shares its first point with the previous one so the line stays continuous.</summary>
+    private static ISeries[] CreateModelLineSeries(ChartData chart, IEnumerable<(int StartIndex, int EndIndex, ModelType ModelType, double Confidence)> segments)
+    {
+        List<ISeries> series = new List<ISeries>();
+        IReadOnlyList<ChartPoint> points = chart.Points;
+        int next = 0;
+        int regionIndex = 0;
+        ChartToolTipPoint? lastPoint = null;
+
+        foreach ((int startIndex, int endIndex, ModelType modelType, double confidence) in segments)
+        {
+            List<ObservablePoint> values = new List<ObservablePoint>();
+            if (lastPoint != null)
+                values.Add(new ChartToolTipPoint(lastPoint.X!.Value, lastPoint.Y!.Value, lastPoint.ToolTipTitle, lastPoint.ToolTipRows));
+
+            int connecting = values.Count;
+
+            while (next < points.Count && points[next].Index < endIndex)
+            {
+                if (points[next].Index >= startIndex)
+                {
+                    ChartPoint point = points[next];
+                    lastPoint = CreateSegmentPoint(chart, point.Index, point.Value, regionIndex, modelType, confidence, point.ExactValue);
+                    values.Add(lastPoint);
+                }
+
+                next++;
+            }
+
+            regionIndex++;
+
+            // A region narrower than the sampling stride has no point of its own.
+            if (values.Count == connecting)
+                continue;
+
+            series.Add(CreateLine(FormatModelType(modelType), values.ToArray(), GetModelColor(modelType, 255), 2.5f));
+        }
+
+        return series.ToArray();
+    }
+
+    private static LineSeries<ObservablePoint> CreateLine(string name, ObservablePoint[] values, SKColor color, float thickness) => new LineSeries<ObservablePoint>
+    {
+        Name = name,
+        Values = values,
+        Fill = null,
+        GeometrySize = 0.0d,
+        GeometryFill = null,
+        GeometryStroke = null,
+        LineSmoothness = 0.0d,
+        Stroke = new SolidColorPaint(color, thickness)
+    };
+
+    private static ChartToolTipPoint CreateSegmentPoint(ChartData chart, double index, double value, int regionIndex, ModelType modelType, double confidence, string? exactValue = null) => new ChartToolTipPoint(index, value, $"Segment S{regionIndex.ToString(CultureInfo.InvariantCulture)} · {FormatModelType(modelType)}",
+    [
+        new ChartToolTipRow("Index", index.ToInvariant("N0")),
+        new ChartToolTipRow("Value", exactValue ?? chart.FormatValueAxisLabel(value)),
+        new ChartToolTipRow("Confidence", confidence.ToInvariant("P1"))
+    ]);
+
+    private static ISeries[] CreateBucketSeries<T>(IReadOnlyList<T> buckets, string name, SKColor color,
+                                                   Func<T, double> getValue, Func<T, string> formatLabel, Func<T, IReadOnlyList<ChartToolTipRow>> createRows, double maxBarWidth = 20.0d)
+    {
+        ObservablePoint[] values = new ObservablePoint[buckets.Count];
+        for (int i = 0; i < buckets.Count; i++)
+            values[i] = new ChartToolTipPoint(i, getValue(buckets[i]), formatLabel(buckets[i]), createRows(buckets[i]));
+
+        return
+        [
+            new ColumnSeries<ObservablePoint>
+            {
+                Name = name,
+                Values = values,
+                Fill = new SolidColorPaint(color),
+                Stroke = null,
+                MaxBarWidth = maxBarWidth,
+                Padding = 3.0d,
+                Rx = 3.0d,
+                Ry = 3.0d,
+                ShowDataLabels = false
+            }
+        ];
+    }
+
+    private static Axis[] CreateCategoryAxes(string? name, string[] labels, AnalyzerChartPalette palette, double minStep = 1.0d) =>
+    [
+        // Exactly one unit per category: with a label step above 1, automatic bounds would pad the plot out to the next step.
+        new Axis { Name = name, Labels = labels, MinLimit = -0.5d, MaxLimit = labels.Length - 0.5d, NamePaint = name == null ? null : new SolidColorPaint(palette.LabelColor), NameTextSize = 12.0d, LabelsPaint = new SolidColorPaint(palette.LabelColor), SeparatorsPaint = null, MinStep = minStep, UnitWidth = 1.0d, TextSize = 12.0d, Labeler = value => FormatIndexedAxisLabel(labels, value) }
+    ];
+
+    private static Axis CreateValueAxis(string? name, double minimum, double maximum, double minimumStep, Func<double, string> labeler, AnalyzerChartPalette palette) => new Axis
+    {
+        Name = name,
+        MinLimit = minimum,
+        MaxLimit = maximum,
+        MinStep = minimumStep,
+        NamePaint = name == null ? null : new SolidColorPaint(palette.LabelColor),
+        NameTextSize = 12.0d,
+        LabelsPaint = new SolidColorPaint(palette.LabelColor),
+        SeparatorsPaint = new SolidColorPaint(palette.GridColor, 1.0f),
+        TextSize = 12.0d,
+        Labeler = labeler
+    };
+
+    /// <summary>Corrected times can be zero (below measurement resolution); the log axis floors them at 0.01 ns.</summary>
+
+    // Conditional and single-value lookups have no table data; plot them at one byte on the log axis.
+    private static double TradeoffBytes(double bytes) => Math.Log10(Math.Max(bytes, 1.0d));
+
+    private static double TradeoffTime(double nanoseconds, bool logTime) => logTime ? Math.Log10(Math.Max(nanoseconds, 0.01d)) : nanoseconds;
 
     private static SKColor GetModelColor(ModelType type, byte alpha) => type switch
     {
@@ -579,6 +568,7 @@ internal static class AnalyzerChartFactory
             decimal maximumValue = sourceSegments[segment.LastSegmentIndex].MaximumValue;
             points.Add(CreateSegmentPoint(chart, segment.StartIndex, chart.ToChartValue(minimumValue), i, segment.ModelType, segment.AverageRecognitionScore,
                 minimumValue.ToInvariant("N0")));
+
             points.Add(CreateSegmentPoint(chart, segment.EndIndex - 1, chart.ToChartValue(maximumValue), i, segment.ModelType, segment.AverageRecognitionScore,
                 maximumValue.ToInvariant("N0")));
         }

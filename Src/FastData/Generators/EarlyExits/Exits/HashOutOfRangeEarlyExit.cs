@@ -10,6 +10,7 @@ namespace Genbox.FastData.Generators.EarlyExits.Exits;
 /// <param name="Max">The inclusive maximum hash.</param>
 public sealed record HashOutOfRangeEarlyExit(ulong Min, ulong Max) : IEarlyExit
 {
+    internal double RejectionRatio => Math.ScaleB(KeyspaceSize, -64);
     bool IEarlyExit.RequiresHash => true;
 
     IrExpression IEarlyExit.GetCondition(IEarlyExitIrContext context) => EarlyExitIr.OutsideRange(context.Hash, Min, Max);
@@ -19,8 +20,6 @@ public sealed record HashOutOfRangeEarlyExit(ulong Min, ulong Max) : IEarlyExit
 
     /// <inheritdoc />
     public bool IsWorseThan(IEarlyExit other) => false;
-
-    internal double RejectionRatio => Math.ScaleB((double)KeyspaceSize, -64);
 
     internal static HashOutOfRangeEarlyExit? CreateCandidate(HashData? hashData, EarlyExitConfig config)
     {

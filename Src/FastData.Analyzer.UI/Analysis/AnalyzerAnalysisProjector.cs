@@ -1,15 +1,15 @@
 using System.Numerics;
-using Genbox.FastData.Library.Analysis;
-using Genbox.FastData.Library.Analysis.Abstracts;
-using Genbox.FastData.Library.Analysis.Reports;
-using Genbox.FastData.Library.Analysis.Orchestration;
-using Genbox.FastData.Library.Analysis.Segments;
-using Genbox.FastData.Library.Analysis.Stats;
 using Genbox.FastData.Analyzer.UI.Features.Bits;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Analyzer.UI.Features.Recommendations;
 using Genbox.FastData.Analyzer.UI.Features.Summary;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
+using Genbox.FastData.Library.Analysis;
+using Genbox.FastData.Library.Analysis.Abstracts;
+using Genbox.FastData.Library.Analysis.Orchestration;
+using Genbox.FastData.Library.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Segments;
+using Genbox.FastData.Library.Analysis.Stats;
 using static Genbox.FastData.Analyzer.UI.Presentation.Charts.AnalyzerChartFactory;
 
 namespace Genbox.FastData.Analyzer.UI.Analysis;

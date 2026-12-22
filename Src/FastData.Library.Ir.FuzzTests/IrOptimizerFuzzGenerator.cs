@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -148,6 +149,7 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
             -2 => Block(Return(Call(TotalId, input))),
             _ => Block(Assign(value, Call(UnknownId, input)), Return(Call(UnknownId, input)))
         };
+
         function.Define(body);
         return builder.Build();
     }
@@ -262,7 +264,6 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
 
         foreach (IrVariableId v in destinations)
         {
-
             // The counter is only assigned by the loop's own increment, which is what bounds the loop.
             if (v == counter)
                 continue;
@@ -281,32 +282,6 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
             return AndAlso(condition, CreateInvariantExpression(IrType.Bool, assigned, 2));
 
         return condition;
-    }
-
-    private static void Assigned(IrStatement statement, HashSet<int> result)
-    {
-        switch (statement)
-        {
-            case IrAssignmentStatement assignment:
-                result.Add(assignment.VariableId.Value);
-                break;
-            case IrIfStatement branch:
-                foreach (IrStatement inner in branch.IfTrue.Statements)
-                    Assigned(inner, result);
-
-                if (branch.IfFalse != null)
-                {
-                    foreach (IrStatement inner in branch.IfFalse.Statements)
-                        Assigned(inner, result);
-                }
-
-                break;
-            case IrLoopStatement inner:
-                foreach (IrStatement nested in inner.Body.Statements)
-                    Assigned(nested, result);
-
-                break;
-        }
     }
 
     // Builds an expression from variables outside the assigned set, mixing total and trapping operations and calls.
@@ -411,17 +386,6 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
         return IntegerBits(type, v & mask);
     }
 
-    private static BinaryOperation? GetCommutedOperation(IrBinaryExpression binary) => binary.Operation switch
-    {
-        BinaryOperation.Add or BinaryOperation.Multiply or BinaryOperation.And or BinaryOperation.Or or BinaryOperation.ExclusiveOr
-            or BinaryOperation.Equal or BinaryOperation.NotEqual => binary.Operation,
-        BinaryOperation.LessThan => BinaryOperation.GreaterThan,
-        BinaryOperation.LessThanOrEqual => BinaryOperation.GreaterThanOrEqual,
-        BinaryOperation.GreaterThan => BinaryOperation.LessThan,
-        BinaryOperation.GreaterThanOrEqual => BinaryOperation.LessThanOrEqual,
-        _ => null
-    };
-
     // Reuses an already generated node ~30% of the time so that equal subtrees (the same instance) occur in many places.
     private IrExpression CreateExpression(IrType type, int depth)
     {
@@ -513,12 +477,10 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
     {
         Span<byte> bytes = stackalloc byte[8];
         random.NextBytes(bytes);
-        return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes);
+        return BinaryPrimitives.ReadUInt64LittleEndian(bytes);
     }
 
     private IrLiteral CreateSmallLiteral(IrType type) => IntegerBits(type, (ulong)random.Next(0, 10) & Mask(type));
-
-    private static ulong Mask(IrType type) => type.BitWidth == 64 ? ulong.MaxValue : (1UL << type.BitWidth) - 1;
 
     // A value with a narrow range: masked below the type's sign bit, or reduced by a small literal for unsigned types.
     private IrExpression CreateBoundedExpression(IrType type, int depth)
@@ -557,4 +519,43 @@ internal sealed class IrOptimizerFuzzGenerator(Random random)
                 return new IrConversionExpression(type, ConversionKind.Numeric, CreateBoundedExpression(_integerTypes[random.Next(_integerTypes.Length)], depth - 1));
         }
     }
+
+    private static void Assigned(IrStatement statement, HashSet<int> result)
+    {
+        switch (statement)
+        {
+            case IrAssignmentStatement assignment:
+                result.Add(assignment.VariableId.Value);
+                break;
+            case IrIfStatement branch:
+                foreach (IrStatement inner in branch.IfTrue.Statements)
+                    Assigned(inner, result);
+
+                if (branch.IfFalse != null)
+                {
+                    foreach (IrStatement inner in branch.IfFalse.Statements)
+                        Assigned(inner, result);
+                }
+
+                break;
+            case IrLoopStatement inner:
+                foreach (IrStatement nested in inner.Body.Statements)
+                    Assigned(nested, result);
+
+                break;
+        }
+    }
+
+    private static BinaryOperation? GetCommutedOperation(IrBinaryExpression binary) => binary.Operation switch
+    {
+        BinaryOperation.Add or BinaryOperation.Multiply or BinaryOperation.And or BinaryOperation.Or or BinaryOperation.ExclusiveOr
+            or BinaryOperation.Equal or BinaryOperation.NotEqual => binary.Operation,
+        BinaryOperation.LessThan => BinaryOperation.GreaterThan,
+        BinaryOperation.LessThanOrEqual => BinaryOperation.GreaterThanOrEqual,
+        BinaryOperation.GreaterThan => BinaryOperation.LessThan,
+        BinaryOperation.GreaterThanOrEqual => BinaryOperation.LessThanOrEqual,
+        _ => null
+    };
+
+    private static ulong Mask(IrType type) => type.BitWidth == 64 ? ulong.MaxValue : (1UL << type.BitWidth) - 1;
 }

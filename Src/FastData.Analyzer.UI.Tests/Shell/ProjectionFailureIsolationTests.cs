@@ -1,10 +1,8 @@
-using Genbox.FastData.Library.Analysis.Orchestration;
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Features.AnalyzeFile;
-using Genbox.FastData.Analyzer.UI.Presentation;
 using Genbox.FastData.Analyzer.UI.Shell;
 using Genbox.FastData.Analyzer.UI.Tests.Code;
+using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Library.Import.Enums;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
@@ -33,6 +31,7 @@ public class ProjectionFailureIsolationTests
                 }
             }
         };
+
         using MainWindowViewModel viewModel = CreateMainWindowViewModel();
         viewModel.AnalyzeFile.AnalysisState = AnalysisRunState.Analyzing;
 
@@ -78,6 +77,7 @@ public class ProjectionFailureIsolationTests
                 }
             }
         };
+
         using MainWindowViewModel viewModel = CreateMainWindowViewModel();
 
         await viewModel.ApplyReportAsync(result, AnalysisTestData.CreateScan(result), TestContext.Current.CancellationToken);

@@ -6,6 +6,19 @@ namespace Genbox.FastData.Library.Import.Tests;
 public class ValueParserTests
 {
     [Theory]
+    [InlineData("a", 'a')]
+    [InlineData("é", 'é')]
+    [InlineData("東", '東')]
+    [InlineData("\0", '\0')]
+    public void Parse_ParsesChar(string input, char expected) => AssertParses(input, expected);
+
+    [Theory]
+    [InlineData("1.5", 1.5d)]
+    [InlineData("-2.25e2", -225.0d)]
+    [InlineData("3E-3", 0.003d)]
+    public void Parse_ParsesFloatingPoint(string input, double expected) => AssertParses(input, expected);
+
+    [Theory]
     [InlineData("-128", sbyte.MinValue)]
     [InlineData("255", byte.MaxValue)]
     [InlineData("-32768", short.MinValue)]
@@ -15,22 +28,6 @@ public class ValueParserTests
     [InlineData("-9223372036854775808", long.MinValue)]
     [InlineData("18446744073709551615", ulong.MaxValue)]
     public void Parse_ParsesInteger<T>(string input, T expected) => AssertParses(input, expected);
-
-    [Theory]
-    [InlineData("1.5", 1.5d)]
-    [InlineData("-2.25e2", -225.0d)]
-    [InlineData("3E-3", 0.003d)]
-    public void Parse_ParsesFloatingPoint(string input, double expected) => AssertParses(input, expected);
-
-    [Theory]
-    [InlineData("a", 'a')]
-    [InlineData("é", 'é')]
-    [InlineData("東", '東')]
-    [InlineData("\0", '\0')]
-    public void Parse_ParsesChar(string input, char expected) => AssertParses(input, expected);
-
-    [Fact]
-    public void Parse_ParsesString() => AssertParses("alpha 😀", "alpha 😀");
 
     [Fact]
     public void Parse_ParsesMultiSegmentSequence()
@@ -43,6 +40,9 @@ public class ValueParserTests
 
         Assert.Equal(123456, value);
     }
+
+    [Fact]
+    public void Parse_ParsesString() => AssertParses("alpha 😀", "alpha 😀");
 
     private static void AssertParses<T>(string input, T expected) => Assert.Equal(expected, Parse<T>(input, 1));
 

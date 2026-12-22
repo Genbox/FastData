@@ -16,6 +16,7 @@ internal static class RecommendationComparison
         RecommendationMetrics[] comparable = timed.Where(static candidate => candidate.HasCompleteMemory).ToArray();
         double? bestCost = comparable.Where(static candidate => candidate.GeneratedBytes > 0 && candidate.NanosecondsPerQuery > 0)
                                      .Select(static candidate => (double?)(candidate.GeneratedBytes * candidate.NanosecondsPerQuery!.Value)).Min();
+
         long[] sizes = candidates.Select(static candidate => candidate.GeneratedBytes).Where(static bytes => bytes > 0).ToArray();
         double minLog = sizes.Length == 0 ? 0.0d : Math.Log(sizes.Min());
         double maxLog = sizes.Length == 0 ? 0.0d : Math.Log(sizes.Max());

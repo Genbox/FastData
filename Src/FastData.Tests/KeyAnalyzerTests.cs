@@ -25,64 +25,112 @@ public class KeyAnalyzerTests
     private static readonly ReadOnlyMemory<float> _nonzeroSingles = new[] { 1.25F, 2.5F };
 
     [Fact]
-    public void GetProperties_IsConsecutive_Test()
+    public void GetNumericProperties_DoubleClampsRange_Test()
     {
-        Assert.True(GetNumericProperties(_consecutiveChars, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties(_nonConsecutiveChars, token: TestContext.Current.CancellationToken).IsConsecutive);
+        NumericKeyProperties<double> props = GetNumericProperties<double>(new[] { 0.0d, double.MaxValue }, TestContext.Current.CancellationToken);
 
-        Assert.True(GetNumericProperties<sbyte>(new sbyte[] { -1, 0, 1 }, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties<sbyte>(new sbyte[] { -1, 1, 2 }, token: TestContext.Current.CancellationToken).IsConsecutive);
-
-        Assert.True(GetNumericProperties<byte>(new byte[] { 1, 2, 3 }, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties<byte>(new byte[] { 1, 3, 4 }, token: TestContext.Current.CancellationToken).IsConsecutive);
-
-        Assert.True(GetNumericProperties<short>(new short[] { 10, 11, 12 }, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties<short>(new short[] { 10, 11, 13 }, token: TestContext.Current.CancellationToken).IsConsecutive);
-
-        Assert.True(GetNumericProperties<ushort>(new ushort[] { 10, 11, 12 }, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties<ushort>(new ushort[] { 10, 11, 13 }, token: TestContext.Current.CancellationToken).IsConsecutive);
-
-        Assert.True(GetNumericProperties(_consecutiveInts, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties(_nonConsecutiveInts, token: TestContext.Current.CancellationToken).IsConsecutive);
-
-        Assert.True(GetNumericProperties(_consecutiveUInts, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties(_nonConsecutiveUInts, token: TestContext.Current.CancellationToken).IsConsecutive);
-
-        Assert.True(GetNumericProperties<long>(new[] { long.MaxValue - 2, long.MaxValue - 1, long.MaxValue }, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties(_nonConsecutiveLongs, token: TestContext.Current.CancellationToken).IsConsecutive);
-
-        Assert.True(GetNumericProperties(_consecutiveUlongs, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties(_nonConsecutiveUlongs, token: TestContext.Current.CancellationToken).IsConsecutive);
-
-        Assert.False(GetNumericProperties(_nonConsecutiveSingles, token: TestContext.Current.CancellationToken).IsConsecutive);
-        Assert.False(GetNumericProperties(_nonConsecutiveDoubles, token: TestContext.Current.CancellationToken).IsConsecutive);
-    }
-
-    [Fact]
-    public void GetProperties_Density_Test()
-    {
-        Assert.Equal(1.0f, GetNumericProperties(_denseInts, token: TestContext.Current.CancellationToken).Density);
-        Assert.Equal(2.0f / 101.0f, GetNumericProperties(_sparseInts, token: TestContext.Current.CancellationToken).Density, 12);
-        Assert.Equal(1.0f, GetNumericProperties(_singleInt, token: TestContext.Current.CancellationToken).Density);
+        Assert.True(props.HasZero);
+        Assert.Equal(ulong.MaxValue, props.Range);
     }
 
     [Fact]
     public void GetNumericProperties_FloatHasZero_Test()
     {
-        NumericKeyProperties<float> withZero = GetNumericProperties<float>(new[] { -0.0f, 1.25f }, token: TestContext.Current.CancellationToken);
-        NumericKeyProperties<float> withoutZero = GetNumericProperties(_nonzeroSingles, token: TestContext.Current.CancellationToken);
+        NumericKeyProperties<float> withZero = GetNumericProperties<float>(new[] { -0.0f, 1.25f }, TestContext.Current.CancellationToken);
+        NumericKeyProperties<float> withoutZero = GetNumericProperties(_nonzeroSingles, TestContext.Current.CancellationToken);
 
         Assert.True(withZero.HasZero);
         Assert.False(withoutZero.HasZero);
     }
 
     [Fact]
-    public void GetNumericProperties_DoubleClampsRange_Test()
+    public void GetProperties_Density_Test()
     {
-        NumericKeyProperties<double> props = GetNumericProperties<double>(new[] { 0.0d, double.MaxValue }, token: TestContext.Current.CancellationToken);
+        Assert.Equal(1.0f, GetNumericProperties(_denseInts, TestContext.Current.CancellationToken).Density);
+        Assert.Equal(2.0f / 101.0f, GetNumericProperties(_sparseInts, TestContext.Current.CancellationToken).Density, 12);
+        Assert.Equal(1.0f, GetNumericProperties(_singleInt, TestContext.Current.CancellationToken).Density);
+    }
 
-        Assert.True(props.HasZero);
-        Assert.Equal(ulong.MaxValue, props.Range);
+    [Fact]
+    public void GetProperties_IsConsecutive_Test()
+    {
+        Assert.True(GetNumericProperties(_consecutiveChars, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties(_nonConsecutiveChars, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.True(GetNumericProperties<sbyte>(new sbyte[] { -1, 0, 1 }, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties<sbyte>(new sbyte[] { -1, 1, 2 }, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.True(GetNumericProperties<byte>(new byte[] { 1, 2, 3 }, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties<byte>(new byte[] { 1, 3, 4 }, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.True(GetNumericProperties<short>(new short[] { 10, 11, 12 }, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties<short>(new short[] { 10, 11, 13 }, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.True(GetNumericProperties<ushort>(new ushort[] { 10, 11, 12 }, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties<ushort>(new ushort[] { 10, 11, 13 }, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.True(GetNumericProperties(_consecutiveInts, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties(_nonConsecutiveInts, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.True(GetNumericProperties(_consecutiveUInts, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties(_nonConsecutiveUInts, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.True(GetNumericProperties<long>(new[] { long.MaxValue - 2, long.MaxValue - 1, long.MaxValue }, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties(_nonConsecutiveLongs, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.True(GetNumericProperties(_consecutiveUlongs, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties(_nonConsecutiveUlongs, TestContext.Current.CancellationToken).IsConsecutive);
+
+        Assert.False(GetNumericProperties(_nonConsecutiveSingles, TestContext.Current.CancellationToken).IsConsecutive);
+        Assert.False(GetNumericProperties(_nonConsecutiveDoubles, TestContext.Current.CancellationToken).IsConsecutive);
+    }
+
+    [Fact]
+    public void GetStringProperties_AllAscii_False_Test()
+    {
+        StringKeyProperties res = GetStringProperties(new[] { "abc", "\u0101bc" }, false, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
+
+        Assert.False(res.CharacterData.AllAscii);
+    }
+
+    [Fact]
+    public void GetStringProperties_AsciiEarlyExitData_Test()
+    {
+        (LengthData lengthData, _, CharacterData data) = GetStringProperties(new[] { "ab", "ac", "bd" }, true, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
+        Assert.Equal(4, lengthData.MinByteLength); // Utf16CodeUnits: 2 bytes per char, "ab" = 4 bytes
+        Assert.Equal(4, lengthData.MaxByteLength);
+        Assert.True(data.AllAscii);
+    }
+
+    [Fact]
+    public void GetStringProperties_CharRange_IgnoreCase_Test()
+    {
+        StringKeyProperties res = GetStringProperties(new[] { "Apple", "banana", "Cherry" }, true, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
+        CharacterData data = res.CharacterData;
+        Assert.Equal('a', data.FirstCharMap.Min);
+        Assert.Equal('c', data.FirstCharMap.Max);
+        Assert.Equal('a', data.LastCharMap.Min);
+        Assert.Equal('y', data.LastCharMap.Max);
+    }
+
+    [Fact]
+    public void GetStringProperties_CharRange_Test()
+    {
+        StringKeyProperties res = GetStringProperties(new[] { "Apple", "banana", "Cherry" }, false, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
+        CharacterData data = res.CharacterData;
+        Assert.Equal('A', data.FirstCharMap.Min);
+        Assert.Equal('b', data.FirstCharMap.Max);
+        Assert.Equal('a', data.LastCharMap.Min);
+        Assert.Equal('y', data.LastCharMap.Max);
+    }
+
+    [Fact]
+    public void GetStringProperties_CharacterClasses_Test()
+    {
+        StringKeyProperties res = GetStringProperties(new[] { "A b1$", "c" }, false, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
+        CharacterClass expected = CharacterClass.Uppercase | CharacterClass.Lowercase | CharacterClass.Number | CharacterClass.Symbol | CharacterClass.Whitespace;
+
+        Assert.Equal(expected, res.CharacterData.CharacterClasses);
     }
 
     [Theory]
@@ -95,7 +143,7 @@ public class KeyAnalyzerTests
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        StringKeyProperties res = GetStringProperties(data, false, GeneratorEncoding.Utf16CodeUnits, token: TestContext.Current.CancellationToken);
+        StringKeyProperties res = GetStringProperties(data, false, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         LengthData lengthData = res.LengthData;
 
         HashSet<int> expectedLengths = [];
@@ -131,58 +179,10 @@ public class KeyAnalyzerTests
     [InlineData(GeneratorEncoding.Utf16CodeUnits, "😀", 2)]
     public void GetStringProperties_UsesEncodingLength(GeneratorEncoding encoding, string value, int expectedLength)
     {
-        StringKeyProperties properties = GetStringProperties([value], false, encoding, token: TestContext.Current.CancellationToken);
+        StringKeyProperties properties = GetStringProperties([value], false, encoding, TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedLength, properties.LengthData.LengthRanges.Min);
         Assert.Equal(expectedLength, properties.LengthData.LengthRanges.Max);
-    }
-
-    [Fact]
-    public void GetStringProperties_CharRange_Test()
-    {
-        StringKeyProperties res = GetStringProperties(new[] { "Apple", "banana", "Cherry" }, false, GeneratorEncoding.Utf16CodeUnits, token: TestContext.Current.CancellationToken);
-        CharacterData data = res.CharacterData;
-        Assert.Equal('A', data.FirstCharMap.Min);
-        Assert.Equal('b', data.FirstCharMap.Max);
-        Assert.Equal('a', data.LastCharMap.Min);
-        Assert.Equal('y', data.LastCharMap.Max);
-    }
-
-    [Fact]
-    public void GetStringProperties_CharRange_IgnoreCase_Test()
-    {
-        StringKeyProperties res = GetStringProperties(new[] { "Apple", "banana", "Cherry" }, true, GeneratorEncoding.Utf16CodeUnits, token: TestContext.Current.CancellationToken);
-        CharacterData data = res.CharacterData;
-        Assert.Equal('a', data.FirstCharMap.Min);
-        Assert.Equal('c', data.FirstCharMap.Max);
-        Assert.Equal('a', data.LastCharMap.Min);
-        Assert.Equal('y', data.LastCharMap.Max);
-    }
-
-    [Fact]
-    public void GetStringProperties_AsciiEarlyExitData_Test()
-    {
-        (LengthData lengthData, _, CharacterData data) = GetStringProperties(new[] { "ab", "ac", "bd" }, true, GeneratorEncoding.Utf16CodeUnits, token: TestContext.Current.CancellationToken);
-        Assert.Equal(4, lengthData.MinByteLength); // Utf16CodeUnits: 2 bytes per char, "ab" = 4 bytes
-        Assert.Equal(4, lengthData.MaxByteLength);
-        Assert.True(data.AllAscii);
-    }
-
-    [Fact]
-    public void GetStringProperties_CharacterClasses_Test()
-    {
-        StringKeyProperties res = GetStringProperties(new[] { "A b1$", "c" }, false, GeneratorEncoding.Utf16CodeUnits, token: TestContext.Current.CancellationToken);
-        CharacterClass expected = CharacterClass.Uppercase | CharacterClass.Lowercase | CharacterClass.Number | CharacterClass.Symbol | CharacterClass.Whitespace;
-
-        Assert.Equal(expected, res.CharacterData.CharacterClasses);
-    }
-
-    [Fact]
-    public void GetStringProperties_AllAscii_False_Test()
-    {
-        StringKeyProperties res = GetStringProperties(new[] { "abc", "\u0101bc" }, false, GeneratorEncoding.Utf16CodeUnits, token: TestContext.Current.CancellationToken);
-
-        Assert.False(res.CharacterData.AllAscii);
     }
 
     private static int CountLengths(DataRanges<int> ranges)

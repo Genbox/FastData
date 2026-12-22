@@ -18,33 +18,13 @@ public class ParserTests
     private static readonly ParserConfig LineLengthConfig = new ParserConfig { MaximumLineLength = 4 };
     private static readonly int[] LineLengthChunkSizes = [1, 2, 3, int.MaxValue];
 
-    [Theory]
-    [InlineData("0\n", StorageType.Byte)]
-    [InlineData("-0\n", StorageType.SByte)]
-    [InlineData("255\n", StorageType.Byte)]
-    [InlineData("256\n", StorageType.UInt16)]
-    [InlineData("-128\n", StorageType.SByte)]
-    [InlineData("-129\n", StorageType.Int16)]
-    [InlineData("65535\n", StorageType.UInt16)]
-    [InlineData("65536\n", StorageType.UInt32)]
-    [InlineData("-32768\n", StorageType.Int16)]
-    [InlineData("-32769\n", StorageType.Int32)]
-    [InlineData("4294967295\n", StorageType.UInt32)]
-    [InlineData("4294967296\n", StorageType.UInt64)]
-    [InlineData("-2147483648\n", StorageType.Int32)]
-    [InlineData("-2147483649\n", StorageType.Int64)]
-    [InlineData("18446744073709551615\n", StorageType.UInt64)]
-    [InlineData("-9223372036854775808\n", StorageType.Int64)]
-    [InlineData("00000000000000000127\n", StorageType.Byte)]
-    [InlineData("+000255\n", StorageType.Byte)]
-    [InlineData("-000128\n", StorageType.SByte)]
-    [InlineData("-1\n200\n", StorageType.Int16)]
-    [InlineData("-1\n40000\n", StorageType.Int32)]
-    public void Parse_InfersNarrowestIntegerType(string contents, StorageType expected)
+    public static TheoryData<string, StorageType> FloatingPointBoundaryPairs() => new TheoryData<string, StorageType>
     {
-        ParserResult result = Parse(contents);
-        AssertSuccess(result, expected, contents.Count(static value => value == '\n'));
-    }
+        // The exact boundary values carry far more than 6 digits, so even values inside the Single range need Double.
+        { $"{Format(SingleMaximum)}.0\n{Format(SingleMinimumSubnormalDigits)}e-149\n", StorageType.Double },
+        { $"{Format(SingleMaximum + BigInteger.One)}.0\n{Format(SingleMinimumSubnormalDigits - BigInteger.One)}e-149\n", StorageType.Double },
+        { $"{Format(DoubleMaximum)}.0\n{Format(DoubleMinimumSubnormalDigits)}e-1074\n", StorageType.Double }
+    };
 
     [Theory]
     [InlineData("1.0\n", StorageType.Single)]
@@ -81,38 +61,6 @@ public class ParserTests
     }
 
     [Theory]
-    [InlineData("12345\n", 0, 1, 0)]
-    [InlineData("12\r34\n", 0, 1, 0)]
-    [InlineData("1234\r5\n", 0, 1, 0)]
-    [InlineData("1234\r\r\n", 0, 1, 0)]
-    [InlineData("12.50\n", 0, 1, 0)]
-    [InlineData("1234x\n", 0, 1, 0)]
-    [InlineData("abcd\r\r\n", 0, 1, 0)]
-    [InlineData("abcde", 0, 1, 0)]
-    [InlineData("1\nabcde\n", 1, 2, 1)]
-    [InlineData("abc\n\n12345", 2, 3, 1)]
-    public void Parse_ReturnsLineTooLongForLinesAboveMaximumLength(string contents, long expectedPhysicalLines, long expectedErrorLine, long expectedValues)
-    {
-        foreach (int chunkSize in LineLengthChunkSizes)
-            AssertFailure(Parse(contents, LineLengthConfig, chunkSize), ParserStatus.LineTooLong, expectedPhysicalLines, expectedErrorLine, expectedValues);
-    }
-
-    [Theory]
-    [InlineData("1.00000001\n1.00000002\n", StorageType.Double)]
-    [InlineData("3.141592653589793\n", StorageType.Double)]
-    [InlineData("1.5\n16777217\n", StorageType.Double)]
-    [InlineData("16777217\n1.5\n", StorageType.Double)]
-    [InlineData("0.5\n1.25\n", StorageType.Single)]
-    [InlineData("1.5\n1.500000\n16777216\n", StorageType.Double)]
-    [InlineData("1.5\n123456\n", StorageType.Single)]
-    [InlineData("123456\n1.5\n", StorageType.Single)]
-    public void Parse_SelectsSingleOnlyWhenEveryValueIsSinglePrecise(string contents, StorageType expected)
-    {
-        foreach (int chunkSize in new[] { 1, 3, int.MaxValue })
-            AssertSuccess(Parse(contents, chunkSize: chunkSize), expected, contents.Count(static value => value == '\n'));
-    }
-
-    [Theory]
     [InlineData("1.5\n99999999999999999999999\n", StorageType.Double)]
     [InlineData("99999999999999999999999\n1.5\n", StorageType.Double)]
     [InlineData("99999999999999999999999\n1\n2\n1.5\n3\n", StorageType.Double)]
@@ -125,35 +73,8 @@ public class ParserTests
     }
 
     [Theory]
-    [InlineData("99999999999999999999999\n", 1, 1)]
-    [InlineData("1\n99999999999999999999999\n", 2, 2)]
-    [InlineData("1\n99999999999999999999999\n2\n18446744073709551616\n", 2, 4)]
-    [InlineData("-1\n18446744073709551615\n", 2, 2)]
-    public void Parse_ReturnsIntegerOutOfRangeAtFirstOffendingLineWithoutFloatingPointSyntax(string contents, long expectedErrorLine, long expectedLines)
-    {
-        foreach (int chunkSize in new[] { 1, 3, int.MaxValue })
-            AssertFailure(Parse(contents, chunkSize: chunkSize), ParserStatus.IntegerOutOfRange, expectedLines, expectedErrorLine);
-    }
-
-    [Fact]
-    public void Parse_ReportsFloatingPointOutOfRangeAfterEarlierOutOfRangeInteger() => AssertFailure(Parse("99999999999999999999999\n1e999\n"), ParserStatus.FloatingPointOutOfRange, 2, 2);
-
-    public static TheoryData<string, StorageType> FloatingPointBoundaryPairs() => new TheoryData<string, StorageType>
-    {
-        // The exact boundary values carry far more than 6 digits, so even values inside the Single range need Double.
-        { $"{Format(SingleMaximum)}.0\n{Format(SingleMinimumSubnormalDigits)}e-149\n", StorageType.Double },
-        { $"{Format(SingleMaximum + BigInteger.One)}.0\n{Format(SingleMinimumSubnormalDigits - BigInteger.One)}e-149\n", StorageType.Double },
-        { $"{Format(DoubleMaximum)}.0\n{Format(DoubleMinimumSubnormalDigits)}e-1074\n", StorageType.Double }
-    };
-
-    [Theory]
     [MemberData(nameof(FloatingPointBoundaryPairs))]
     public void Parse_ClassifiesFloatingPointBoundaryPairs(string contents, StorageType expectedType) => AssertSuccess(Parse(contents), expectedType, 2);
-
-    [Theory]
-    [InlineData("", 0)]
-    [InlineData("\n\r\n\r", 3)]
-    public void Parse_ReturnsEmptyInputForDocumentsWithoutValues(string contents, long expectedPhysicalLines) => AssertFailure(Parse(contents), ParserStatus.EmptyInput, expectedPhysicalLines, 0, 0);
 
     [Theory]
     [InlineData("e1\n")]
@@ -191,39 +112,65 @@ public class ParserTests
         AssertSuccess(result, StorageType.String, expectedPhysicalLines, expectedValues);
     }
 
-    [Theory]
-    [InlineData("-128\n0\n127", StorageType.SByte)]
-    [InlineData("+128\r\n255\n", StorageType.Byte)]
-    [InlineData("-129\n256\n", StorageType.Int16)]
-    [InlineData("+32768\n65535\n", StorageType.UInt16)]
-    [InlineData("-32769\n65536\n", StorageType.Int32)]
-    [InlineData("+2147483648\n4294967295\n", StorageType.UInt32)]
-    [InlineData("-2147483649\n4294967296\n", StorageType.Int64)]
-    [InlineData("+9223372036854775808\n18446744073709551615\n", StorageType.UInt64)]
-    [InlineData("-1.25e-10\n0.5\n1E+10\n", StorageType.Single)]
-    [InlineData("1e100\n-2.5E-100\n", StorageType.Double)]
-    public async Task Parse_SuccessfulInvariantScanLoadsEveryValueWithSelectedType(string contents, StorageType expectedType)
+    [Fact]
+    public void Parse_FloatingClassificationMatchesExactBigIntegerOracle()
     {
-        byte[] data = Encoding.ASCII.GetBytes(contents);
-        ParserResult scan = Parse(data, chunkSize: 3);
+        Random random = new Random(0x71f10a7);
 
-        Assert.Equal(ParserStatus.Success, scan.Status);
-        Assert.Equal(expectedType, scan.StorageType);
-
-        await (expectedType switch
+        for (int iteration = 0; iteration < 256; iteration++)
         {
-            StorageType.SByte => AssertLoadsAsync<sbyte>(data, scan),
-            StorageType.Byte => AssertLoadsAsync<byte>(data, scan),
-            StorageType.Int16 => AssertLoadsAsync<short>(data, scan),
-            StorageType.UInt16 => AssertLoadsAsync<ushort>(data, scan),
-            StorageType.Int32 => AssertLoadsAsync<int>(data, scan),
-            StorageType.UInt32 => AssertLoadsAsync<uint>(data, scan),
-            StorageType.Int64 => AssertLoadsAsync<long>(data, scan),
-            StorageType.UInt64 => AssertLoadsAsync<ulong>(data, scan),
-            StorageType.Single => AssertLoadsAsync<float>(data, scan),
-            StorageType.Double => AssertLoadsAsync<double>(data, scan),
-            _ => throw new InvalidOperationException($"Unexpected selected storage type {expectedType}.")
-        });
+            int digitCount = random.Next(2, 97);
+            char[] digitCharacters = new char[digitCount];
+            digitCharacters[0] = iteration % 16 == 0 ? '0' : (char)('1' + random.Next(9));
+
+            for (int i = 1; i < digitCharacters.Length; i++)
+                digitCharacters[i] = (char)('0' + random.Next(10));
+
+            string digits = new string(digitCharacters);
+            int decimalIndex = random.Next(1, digits.Length);
+            int explicitExponent = random.Next(-1200, 401);
+            string token = $"{digits[..decimalIndex]}.{digits[decimalIndex..]}e{explicitExponent.ToString(CultureInfo.InvariantCulture)}\n";
+            BigInteger significand = BigInteger.Parse(digits, CultureInfo.InvariantCulture);
+            int decimalPower = explicitExponent - (digits.Length - decimalIndex);
+            bool fitsSingle = FitsExactRange(significand, decimalPower, SingleMaximum, SingleMinimumSubnormalDigits, 149);
+            bool fitsDouble = FitsExactRange(significand, decimalPower, DoubleMaximum, DoubleMinimumSubnormalDigits, 1074);
+            ParserResult result = Parse(Encoding.ASCII.GetBytes(token));
+
+            if (fitsSingle && HasAtMostSingleDigits(digits))
+                AssertSuccess(result, StorageType.Single, 1);
+            else if (fitsDouble || fitsSingle)
+                AssertSuccess(result, StorageType.Double, 1);
+            else
+                AssertFailure(result, ParserStatus.FloatingPointOutOfRange, 1, 1);
+        }
+    }
+
+    [Theory]
+    [InlineData("0\n", StorageType.Byte)]
+    [InlineData("-0\n", StorageType.SByte)]
+    [InlineData("255\n", StorageType.Byte)]
+    [InlineData("256\n", StorageType.UInt16)]
+    [InlineData("-128\n", StorageType.SByte)]
+    [InlineData("-129\n", StorageType.Int16)]
+    [InlineData("65535\n", StorageType.UInt16)]
+    [InlineData("65536\n", StorageType.UInt32)]
+    [InlineData("-32768\n", StorageType.Int16)]
+    [InlineData("-32769\n", StorageType.Int32)]
+    [InlineData("4294967295\n", StorageType.UInt32)]
+    [InlineData("4294967296\n", StorageType.UInt64)]
+    [InlineData("-2147483648\n", StorageType.Int32)]
+    [InlineData("-2147483649\n", StorageType.Int64)]
+    [InlineData("18446744073709551615\n", StorageType.UInt64)]
+    [InlineData("-9223372036854775808\n", StorageType.Int64)]
+    [InlineData("00000000000000000127\n", StorageType.Byte)]
+    [InlineData("+000255\n", StorageType.Byte)]
+    [InlineData("-000128\n", StorageType.SByte)]
+    [InlineData("-1\n200\n", StorageType.Int16)]
+    [InlineData("-1\n40000\n", StorageType.Int32)]
+    public void Parse_InfersNarrowestIntegerType(string contents, StorageType expected)
+    {
+        ParserResult result = Parse(contents);
+        AssertSuccess(result, expected, contents.Count(static value => value == '\n'));
     }
 
     [Fact]
@@ -263,36 +210,89 @@ public class ParserTests
     }
 
     [Fact]
-    public void Parse_FloatingClassificationMatchesExactBigIntegerOracle()
+    public void Parse_ReportsFloatingPointOutOfRangeAfterEarlierOutOfRangeInteger() => AssertFailure(Parse("99999999999999999999999\n1e999\n"), ParserStatus.FloatingPointOutOfRange, 2, 2);
+
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData("\n\r\n\r", 3)]
+    public void Parse_ReturnsEmptyInputForDocumentsWithoutValues(string contents, long expectedPhysicalLines) => AssertFailure(Parse(contents), ParserStatus.EmptyInput, expectedPhysicalLines, 0, 0);
+
+    [Theory]
+    [InlineData("99999999999999999999999\n", 1, 1)]
+    [InlineData("1\n99999999999999999999999\n", 2, 2)]
+    [InlineData("1\n99999999999999999999999\n2\n18446744073709551616\n", 2, 4)]
+    [InlineData("-1\n18446744073709551615\n", 2, 2)]
+    public void Parse_ReturnsIntegerOutOfRangeAtFirstOffendingLineWithoutFloatingPointSyntax(string contents, long expectedErrorLine, long expectedLines)
     {
-        Random random = new Random(0x71f10a7);
+        foreach (int chunkSize in new[] { 1, 3, int.MaxValue })
+            AssertFailure(Parse(contents, chunkSize: chunkSize), ParserStatus.IntegerOutOfRange, expectedLines, expectedErrorLine);
+    }
 
-        for (int iteration = 0; iteration < 256; iteration++)
+    [Theory]
+    [InlineData("12345\n", 0, 1, 0)]
+    [InlineData("12\r34\n", 0, 1, 0)]
+    [InlineData("1234\r5\n", 0, 1, 0)]
+    [InlineData("1234\r\r\n", 0, 1, 0)]
+    [InlineData("12.50\n", 0, 1, 0)]
+    [InlineData("1234x\n", 0, 1, 0)]
+    [InlineData("abcd\r\r\n", 0, 1, 0)]
+    [InlineData("abcde", 0, 1, 0)]
+    [InlineData("1\nabcde\n", 1, 2, 1)]
+    [InlineData("abc\n\n12345", 2, 3, 1)]
+    public void Parse_ReturnsLineTooLongForLinesAboveMaximumLength(string contents, long expectedPhysicalLines, long expectedErrorLine, long expectedValues)
+    {
+        foreach (int chunkSize in LineLengthChunkSizes)
+            AssertFailure(Parse(contents, LineLengthConfig, chunkSize), ParserStatus.LineTooLong, expectedPhysicalLines, expectedErrorLine, expectedValues);
+    }
+
+    [Theory]
+    [InlineData("1.00000001\n1.00000002\n", StorageType.Double)]
+    [InlineData("3.141592653589793\n", StorageType.Double)]
+    [InlineData("1.5\n16777217\n", StorageType.Double)]
+    [InlineData("16777217\n1.5\n", StorageType.Double)]
+    [InlineData("0.5\n1.25\n", StorageType.Single)]
+    [InlineData("1.5\n1.500000\n16777216\n", StorageType.Double)]
+    [InlineData("1.5\n123456\n", StorageType.Single)]
+    [InlineData("123456\n1.5\n", StorageType.Single)]
+    public void Parse_SelectsSingleOnlyWhenEveryValueIsSinglePrecise(string contents, StorageType expected)
+    {
+        foreach (int chunkSize in new[] { 1, 3, int.MaxValue })
+            AssertSuccess(Parse(contents, chunkSize: chunkSize), expected, contents.Count(static value => value == '\n'));
+    }
+
+    [Theory]
+    [InlineData("-128\n0\n127", StorageType.SByte)]
+    [InlineData("+128\r\n255\n", StorageType.Byte)]
+    [InlineData("-129\n256\n", StorageType.Int16)]
+    [InlineData("+32768\n65535\n", StorageType.UInt16)]
+    [InlineData("-32769\n65536\n", StorageType.Int32)]
+    [InlineData("+2147483648\n4294967295\n", StorageType.UInt32)]
+    [InlineData("-2147483649\n4294967296\n", StorageType.Int64)]
+    [InlineData("+9223372036854775808\n18446744073709551615\n", StorageType.UInt64)]
+    [InlineData("-1.25e-10\n0.5\n1E+10\n", StorageType.Single)]
+    [InlineData("1e100\n-2.5E-100\n", StorageType.Double)]
+    public async Task Parse_SuccessfulInvariantScanLoadsEveryValueWithSelectedType(string contents, StorageType expectedType)
+    {
+        byte[] data = Encoding.ASCII.GetBytes(contents);
+        ParserResult scan = Parse(data, chunkSize: 3);
+
+        Assert.Equal(ParserStatus.Success, scan.Status);
+        Assert.Equal(expectedType, scan.StorageType);
+
+        await (expectedType switch
         {
-            int digitCount = random.Next(2, 97);
-            char[] digitCharacters = new char[digitCount];
-            digitCharacters[0] = iteration % 16 == 0 ? '0' : (char)('1' + random.Next(9));
-
-            for (int i = 1; i < digitCharacters.Length; i++)
-                digitCharacters[i] = (char)('0' + random.Next(10));
-
-            string digits = new string(digitCharacters);
-            int decimalIndex = random.Next(1, digits.Length);
-            int explicitExponent = random.Next(-1200, 401);
-            string token = $"{digits[..decimalIndex]}.{digits[decimalIndex..]}e{explicitExponent.ToString(CultureInfo.InvariantCulture)}\n";
-            BigInteger significand = BigInteger.Parse(digits, CultureInfo.InvariantCulture);
-            int decimalPower = explicitExponent - (digits.Length - decimalIndex);
-            bool fitsSingle = FitsExactRange(significand, decimalPower, SingleMaximum, SingleMinimumSubnormalDigits, 149);
-            bool fitsDouble = FitsExactRange(significand, decimalPower, DoubleMaximum, DoubleMinimumSubnormalDigits, 1074);
-            ParserResult result = Parse(Encoding.ASCII.GetBytes(token));
-
-            if (fitsSingle && HasAtMostSingleDigits(digits))
-                AssertSuccess(result, StorageType.Single, 1);
-            else if (fitsDouble || fitsSingle)
-                AssertSuccess(result, StorageType.Double, 1);
-            else
-                AssertFailure(result, ParserStatus.FloatingPointOutOfRange, 1, 1);
-        }
+            StorageType.SByte => AssertLoadsAsync<sbyte>(data, scan),
+            StorageType.Byte => AssertLoadsAsync<byte>(data, scan),
+            StorageType.Int16 => AssertLoadsAsync<short>(data, scan),
+            StorageType.UInt16 => AssertLoadsAsync<ushort>(data, scan),
+            StorageType.Int32 => AssertLoadsAsync<int>(data, scan),
+            StorageType.UInt32 => AssertLoadsAsync<uint>(data, scan),
+            StorageType.Int64 => AssertLoadsAsync<long>(data, scan),
+            StorageType.UInt64 => AssertLoadsAsync<ulong>(data, scan),
+            StorageType.Single => AssertLoadsAsync<float>(data, scan),
+            StorageType.Double => AssertLoadsAsync<double>(data, scan),
+            _ => throw new InvalidOperationException($"Unexpected selected storage type {expectedType}.")
+        });
     }
 
     private static ParserResult Parse(string contents, ParserConfig? config = null, int chunkSize = int.MaxValue) => Parse(Encoding.UTF8.GetBytes(contents), config, chunkSize);

@@ -25,6 +25,17 @@ public class MandatoryFloatingEarlyExitTests
     }
 
     [Fact]
+    public void OptimizationRemovesValueBoundsCoveredByThePgmGuard()
+    {
+        NaNOrOutOfRangeEarlyExit<double> guard = new NaNOrOutOfRangeEarlyExit<double>(-2.0, 3.0);
+        List<IEarlyExit> exits = EarlyExitPipeline.CombineAndDedup([guard], [new ValueLessThanEarlyExit<double>(-2.0), new ValueGreaterThanEarlyExit<double>(3.0), guard]);
+        Assert.Equal(3, exits.Count);
+
+        EarlyExitPipeline.Optimize(exits);
+        Assert.Equal(guard, Assert.Single(exits));
+    }
+
+    [Fact]
     public void PgmGuardRejectsNaNAndValuesOutsideInclusiveBounds()
     {
         Func<double, bool> rejects = Create<double>(new NaNOrOutOfRangeEarlyExit<double>(-2.0, 3.0));
@@ -36,17 +47,6 @@ public class MandatoryFloatingEarlyExitTests
         Assert.False(rejects(-2.0));
         Assert.False(rejects(0.0));
         Assert.False(rejects(3.0));
-    }
-
-    [Fact]
-    public void OptimizationRemovesValueBoundsCoveredByThePgmGuard()
-    {
-        NaNOrOutOfRangeEarlyExit<double> guard = new NaNOrOutOfRangeEarlyExit<double>(-2.0, 3.0);
-        List<IEarlyExit> exits = EarlyExitPipeline.CombineAndDedup([guard], [new ValueLessThanEarlyExit<double>(-2.0), new ValueGreaterThanEarlyExit<double>(3.0), guard]);
-        Assert.Equal(3, exits.Count);
-
-        EarlyExitPipeline.Optimize(exits);
-        Assert.Equal(guard, Assert.Single(exits));
     }
 
     private static Func<T, bool> Create<T>(IEarlyExit exit)

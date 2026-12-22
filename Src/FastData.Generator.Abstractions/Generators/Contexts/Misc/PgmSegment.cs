@@ -7,15 +7,6 @@ namespace Genbox.FastData.Generators.Contexts.Misc;
 /// </remarks>
 public readonly record struct PgmSegment<T>
 {
-    /// <summary>Gets the first key that this segment indexes.</summary>
-    public T Key { get; }
-
-    /// <summary>Gets the slope of the linear model.</summary>
-    public float Slope { get; }
-
-    /// <summary>Gets the intercept of the linear model. Always non-negative by construction.</summary>
-    public int Intercept { get; }
-
     /// <summary>Initializes a PGM segment.</summary>
     /// <param name="key">The first key indexed by the segment.</param>
     /// <param name="slope">The slope of the linear model.</param>
@@ -26,4 +17,13 @@ public readonly record struct PgmSegment<T>
         Slope = slope;
         Intercept = intercept;
     }
+
+    /// <summary>Gets the first key that this segment indexes.</summary>
+    public T Key { get; }
+
+    /// <summary>Gets the slope of the linear model.</summary>
+    public float Slope { get; }
+
+    /// <summary>Gets the intercept of the linear model. Always non-negative by construction.</summary>
+    public int Intercept { get; }
 }

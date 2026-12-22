@@ -26,10 +26,10 @@ public class HybleConstructionBenchmarks
         HashData hashData = HashData.Create(_keys, 1f, static key => SplitMix64.Next((uint)key));
         _structure = new HybleStructure<int, byte>(hashData, false);
 
-        if (_structure.Create(_keys, ReadOnlyMemory<byte>.Empty, token: CancellationToken.None) == null)
+        if (_structure.Create(_keys, ReadOnlyMemory<byte>.Empty, CancellationToken.None) == null)
             throw new InvalidOperationException("Hyble construction failed for the benchmark data set.");
     }
 
     [Benchmark]
-    public HybleContext<int, byte>? Create() => _structure.Create(_keys, ReadOnlyMemory<byte>.Empty, token: CancellationToken.None);
+    public HybleContext<int, byte>? Create() => _structure.Create(_keys, ReadOnlyMemory<byte>.Empty, CancellationToken.None);
 }

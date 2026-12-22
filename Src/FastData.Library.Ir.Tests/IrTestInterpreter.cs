@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Execution;
 using Genbox.FastData.Library.Ir.Model;
@@ -13,34 +10,40 @@ namespace Genbox.FastData.Library.Ir.Tests;
 internal sealed class IrTestInterpreter
 {
     internal const int DefaultBudget = 4096;
-    private readonly IrProgram _program;
-    private readonly IrExternalFunction _tick = new IrExternalFunction("testInterpreterFuel", new IrFunctionSignature(IrType.Bool, [IrType.U32]));
     private readonly int _budget;
     private readonly List<IrStatement?> _events = new List<IrStatement?> { null };
+    private readonly IrProgram _program;
+    private readonly IrExternalFunction _tick = new IrExternalFunction("testInterpreterFuel", new IrFunctionSignature(IrType.Bool, [IrType.U32]));
 
     internal IrTestInterpreter(IrProgram program, int budget = DefaultBudget)
     {
         _budget = budget;
         IrFunctionId tick = new IrFunctionId(program.Callables.Count, IrType.Bool);
+
         IrCallable Instrument(IrCallable callable)
         {
             if (callable is not IrFunction function)
                 return callable;
 
             IrVariableId fuel = new IrVariableId(function.VariableCount, IrType.Bool);
+
             IrStatement Step(IrStatement? statement = null)
             {
                 int index = 0;
+
                 if (statement != null)
                 {
                     index = _events.Count;
                     _events.Add(statement);
                 }
+
                 return IrFactory.Assign(fuel, IrFactory.Call(tick, IrFactory.U32((uint)index)));
             }
+
             IrBlock Block(IrBlock block)
             {
                 List<IrStatement> result = new List<IrStatement>();
+
                 foreach (IrStatement statement in block.Statements)
                 {
                     if (statement is IrBreakStatement or IrContinueStatement)
@@ -53,6 +56,7 @@ internal sealed class IrTestInterpreter
                         _ => statement
                     });
                 }
+
                 return new IrBlock(result.ToArray());
             }
 
@@ -66,6 +70,7 @@ internal sealed class IrTestInterpreter
     internal IrLiteral Invoke(IrFunctionId id, IrLiteral[] arguments, IrExternalHandler? handler = null, Action<IrStatement>? observe = null, IrExternalSlotHandler? slotHandler = null)
     {
         int remaining = _budget;
+
         IrLiteral External(IrFunctionId externalId, IrExternalFunction function, IReadOnlyList<IrLiteral> values)
         {
             if (ReferenceEquals(function, _tick))

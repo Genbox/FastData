@@ -7,7 +7,7 @@ public class TableSortTests
     [Fact]
     public void SortCommand_CyclesFirstDirectionReverseAndNaturalOrderWithMissingKeysLast()
     {
-        TableSort<int?> sort = new TableSort<int?>(static () => { });
+        TableSort<int?> sort = new TableSort<int?>(static () => {});
         SortColumnViewModel value = sort.Add("Value", static item => item);
         SortColumnViewModel other = sort.Add("Other", static item => item, SortDirection.Descending);
         int?[] items = [3, null, 1, 2];

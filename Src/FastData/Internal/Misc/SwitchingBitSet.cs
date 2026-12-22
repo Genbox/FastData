@@ -63,8 +63,6 @@ internal sealed class SwitchingBitSet
         return _set!.Contains(index);
     }
 
-    private static int GetWordLength(int length) => (int)(((long)length + 63) >> 6);
-
     private void GetPosition(uint index, out uint wordIndex, out ulong mask)
     {
         wordIndex = index >> 6;
@@ -124,4 +122,6 @@ internal sealed class SwitchingBitSet
 
         Array.Resize(ref _bits, (int)wordLength);
     }
+
+    private static int GetWordLength(int length) => (int)(((long)length + 63) >> 6);
 }

@@ -1,5 +1,5 @@
-using Genbox.FastData.Library.Analysis.Segments;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
+using Genbox.FastData.Library.Analysis.Segments;
 
 namespace Genbox.FastData.Analyzer.UI.Settings;
 

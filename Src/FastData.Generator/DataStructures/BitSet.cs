@@ -4,7 +4,6 @@ using Genbox.FastData.Generators.Contexts;
 using Genbox.FastData.Library.Ir.Interop;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
-using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Generator.DataStructures;
 
@@ -17,6 +16,7 @@ internal static class BitSet<TKey, TValue>
         ulong span = unchecked(ToUnsigned((TKey)numeric.Constants.MaxValue) - ToUnsigned(min));
         bool singleWord = context.BitSet.Length == 1;
         IrExpression? bits = null;
+
         if (context.HasOccupancy)
         {
             IrLiteral words = IrClrConverter.FromValue(context.BitSet);
@@ -28,6 +28,7 @@ internal static class BitSet<TKey, TValue>
         IrExpression BitIsSet(IrExpression bit)
         {
             IrExpression withinWord = And(bit, U64(63));
+
             // A one-word array covers the low six bits. Encode that bound even for raw cursor calls.
             IrExpression wordIndex = Int(ShiftRight(singleWord ? withinWord : bit, I32(6)));
             IrExpression word = Index(bits, wordIndex);

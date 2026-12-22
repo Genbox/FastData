@@ -8,6 +8,23 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class IntDistributionStatsAccumulatorTests
 {
     [Fact]
+    public void Complete_ComputesUniformSpatialEvidence()
+    {
+        const int valueCount = 256;
+        IntDistributionStatsAccumulator accumulator = new IntDistributionStatsAccumulator(AnalysisConstants.DefaultDistributionBucketCount, valueCount - 1);
+
+        for (int i = 0; i < valueCount; i++)
+        {
+            double normalizedValue = i / (valueCount - 1.0d);
+            accumulator.Update((ulong)i, normalizedValue, normalizedValue);
+        }
+
+        IntDistributionStats stats = accumulator.Complete();
+        Assert.Equal(0.0d, stats.MaximumQuantileDeviation);
+        Assert.InRange(stats.OccupancyDispersion, 0.0d, 2.0d);
+    }
+
+    [Fact]
     public void Complete_MatchesExactDivisionForEverySmallSortedSequence()
     {
         for (int totalRange = 1; totalRange <= 10; totalRange++)
@@ -43,22 +60,5 @@ public class IntDistributionStatsAccumulatorTests
                 Assert.Equal(expectedNormalizedEntropy, stats.NormalizedEntropy);
             }
         }
-    }
-
-    [Fact]
-    public void Complete_ComputesUniformSpatialEvidence()
-    {
-        const int valueCount = 256;
-        IntDistributionStatsAccumulator accumulator = new IntDistributionStatsAccumulator(AnalysisConstants.DefaultDistributionBucketCount, valueCount - 1);
-
-        for (int i = 0; i < valueCount; i++)
-        {
-            double normalizedValue = i / (valueCount - 1.0d);
-            accumulator.Update((ulong)i, normalizedValue, normalizedValue);
-        }
-
-        IntDistributionStats stats = accumulator.Complete();
-        Assert.Equal(0.0d, stats.MaximumQuantileDeviation);
-        Assert.InRange(stats.OccupancyDispersion, 0.0d, 2.0d);
     }
 }

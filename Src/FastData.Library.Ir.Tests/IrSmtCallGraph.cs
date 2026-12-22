@@ -1,5 +1,4 @@
 using Genbox.FastData.Library.Ir.Model;
-using Genbox.FastData.Library.Ir.Model.Abstracts;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
@@ -12,9 +11,11 @@ internal sealed class IrSmtCallGraph
     internal IrSmtCallGraph(IrSmtCallGraph before, IrSmtCallGraph after)
     {
         List<HashSet<IrFunctionId>> groups = new List<HashSet<IrFunctionId>>();
+
         foreach (Component component in before._recursive.Values.Concat(after._recursive.Values).Distinct())
         {
             HashSet<IrFunctionId> members = new HashSet<IrFunctionId>(component.Members);
+
             for (int i = groups.Count - 1; i >= 0; i--)
             {
                 if (!groups[i].Overlaps(members))
@@ -23,8 +24,10 @@ internal sealed class IrSmtCallGraph
                 members.UnionWith(groups[i]);
                 groups.RemoveAt(i);
             }
+
             groups.Add(members);
         }
+
         foreach (HashSet<IrFunctionId> members in groups)
         {
             Component component = new Component(members.Min(id => id.Value), members.OrderBy(id => id.Value).ToArray());
@@ -48,6 +51,7 @@ internal sealed class IrSmtCallGraph
                 ids.Add(i, new IrFunctionId(i, function.ReturnType));
                 HashSet<int> children = new HashSet<int>();
                 edges.Add(i, children);
+
                 foreach (IrFunctionCallExpression call in IrSmtTraversal.Nodes(function.Body).OfType<IrFunctionCallExpression>())
                 {
                     if (program.ResolveCallable(call.FunctionId) is IrFunction)
@@ -104,6 +108,7 @@ internal sealed class IrSmtCallGraph
             Stack<(int Vertex, int[] Children, int Next)> pending = new Stack<(int, int[], int)>();
             Enter(vertex);
             pending.Push((vertex, edges[vertex].ToArray(), 0));
+
             while (pending.TryPop(out (int Vertex, int[] Children, int Next) frame))
             {
                 if (frame.Next == frame.Children.Length)
@@ -117,6 +122,7 @@ internal sealed class IrSmtCallGraph
 
                 int child = frame.Children[frame.Next];
                 pending.Push((frame.Vertex, frame.Children, frame.Next + 1));
+
                 if (!index.TryGetValue(child, out int childIndex))
                 {
                     Enter(child);

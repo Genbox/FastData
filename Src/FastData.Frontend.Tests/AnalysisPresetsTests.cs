@@ -5,9 +5,6 @@ namespace Genbox.FastData.Frontend.Tests;
 public class AnalysisPresetsTests
 {
     [Fact]
-    public void Create_DisabledReturnsNull() => Assert.Null(AnalysisPresets.Create(AnalysisLevel.Disabled));
-
-    [Fact]
     public void Create_BalancedUsesDefaults() => Assert.Equal(new StringAnalyzerConfig(), AnalysisPresets.Create(AnalysisLevel.Balanced));
 
     [Theory]
@@ -25,6 +22,9 @@ public class AnalysisPresetsTests
         Assert.Equal(normal.BruteForceAnalyzerConfig, deterministic.BruteForceAnalyzerConfig);
         Assert.Equal(normal.GPerfAnalyzerConfig, deterministic.GPerfAnalyzerConfig);
     }
+
+    [Fact]
+    public void Create_DisabledReturnsNull() => Assert.Null(AnalysisPresets.Create(AnalysisLevel.Disabled));
 
     [Fact]
     public void Create_RejectsUnknownLevel() => Assert.Throws<ArgumentOutOfRangeException>(() => AnalysisPresets.Create((AnalysisLevel)99));

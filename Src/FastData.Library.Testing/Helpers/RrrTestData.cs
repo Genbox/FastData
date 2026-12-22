@@ -19,7 +19,7 @@ internal static class RrrTestData
     public static RrrTestSet<int> AlignedRunsInt32 { get; } = new RrrTestSet<int>("AlignedRuns_Int32", CreateAlignedRuns(), false);
 
     /// <summary>Gets clusters from Int64.MinValue to Int64.MaxValue whose smallest layout is sparse RRR.</summary>
-    public static RrrTestSet<long> SparseRrrInt64 { get; } = new RrrTestSet<long>("SparseRrr_Int64", CreateClusters<long>([long.MinValue, -4_000_000_000_007, -100, 1L << 40, long.MaxValue - 499]), true);
+    public static RrrTestSet<long> SparseRrrInt64 { get; } = new RrrTestSet<long>("SparseRrr_Int64", CreateClusters([long.MinValue, -4_000_000_000_007, -100, 1L << 40, long.MaxValue - 499]), true);
 
     /// <summary>Gets clusters over the whole UInt64 range whose smallest layout is sparse RRR.</summary>
     public static RrrTestSet<ulong> SparseRrrUInt64 { get; } = new RrrTestSet<ulong>("SparseRrr_UInt64", CreateClusters<ulong>([0, (1UL << 63) - 250, ulong.MaxValue - 499]), true);
@@ -93,7 +93,7 @@ internal static class RrrTestData
         TKey[] sample = new TKey[limit];
 
         for (int i = 0; i < sample.Length; i++)
-            sample[i] = absent[(int)((long)i * absent.Count / limit)];
+            sample[i] = absent[(int)(((long)i * absent.Count) / limit)];
 
         return sample;
     }

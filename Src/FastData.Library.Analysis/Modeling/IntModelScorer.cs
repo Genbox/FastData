@@ -35,6 +35,8 @@ internal static class IntModelScorer
         return new IntModelScores(models, exponential.Residuals, powerLaw.Residuals);
     }
 
+    internal static bool PowerLawGapShapeMatches(double exponent, in IntGapStats gaps) => exponent >= 1.0d ? gaps.Last == gaps.Max : gaps.First == gaps.Max;
+
     private static ModelFit CalculateLinearFit(IntRegressionEvidence regression, CurveResidualStats residuals, in IntGapStats gaps)
     {
         if (regression.Count < 3)
@@ -85,8 +87,6 @@ internal static class IntModelScorer
         double score = gapShapeMatches ? CurveFitHelper.ResidualQuality(residuals) * strength : 0.0d;
         return ModelFitHelper.Create(ModelType.PowerLaw, score, curves.ObservationCount);
     }
-
-    internal static bool PowerLawGapShapeMatches(double exponent, in IntGapStats gaps) => exponent >= 1.0d ? gaps.Last == gaps.Max : gaps.First == gaps.Max;
 
     private static ModelFit CalculatePeriodicGapsFit(in IntGapStats gaps, int totalCount)
     {

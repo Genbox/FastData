@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -8,21 +5,22 @@ using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
-internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, int bound, IrProgram? program = null,
+internal sealed class IrSmtBoundedEncoder(
+    Context context, IrSmtEncoder inputs, int bound, IrProgram? program = null,
     IrSmtExternalModel? externals = null, bool assumeSourceReadStability = false, IrSmtBoundedState? state = null, bool recordLoopStates = false)
 {
-    private readonly IrSmtEncoder _inputs = inputs;
-    private readonly int _bound = bound;
-    private readonly IrProgram? _program = program;
-    private readonly IrSmtExternalModel? _externals = externals;
     private readonly bool _assumeSourceReadStability = assumeSourceReadStability;
-    private readonly bool _recordLoopStates = recordLoopStates;
+    private readonly int _bound = bound;
+    private readonly IrSmtExternalModel? _externals = externals;
+    private readonly IrSmtEncoder _inputs = inputs;
     private readonly IrSmtPredicateProver _predicates = new IrSmtPredicateProver(context);
+    private readonly IrProgram? _program = program;
+    private readonly bool _recordLoopStates = recordLoopStates;
     private readonly IrSmtBoundedState _state = state ?? new IrSmtBoundedState();
 
     internal IrSmtFunctionEncoder.Outcome Encode(IrFunction function, IReadOnlyList<Expr>? boundArguments = null)
     {
-        if (!IrSmtFunctionEncoder.Supports(function, _program, allowLoops: true, allowExternalCalls: _externals != null))
+        if (!IrSmtFunctionEncoder.Supports(function, _program, true, _externals != null))
             throw new NotSupportedException("Bounded SMT encoding requires supported, acyclic functions.");
 
         IrSmtCompositionalVerifier.Validate(function, _program);
@@ -34,6 +32,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
     private Expr Share(Expr expression)
     {
         expression = expression.Simplify();
+
         // Keep small terms transparent across CSE temporaries, but cap the tree
         // occurrence count so repeated products cannot expand without bound.
         if (expression.IsConst || Small(expression))
@@ -45,29 +44,11 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
         Expr value = context.MkFreshConst("value", expression.Sort);
         _state.SharedValues.Add(expression, value);
         _state.Definitions.Add(value, expression);
+
         // A fresh, acyclic definition is satisfiable for every valuation of the
         // existing symbols. It never assumes a range or an optimizer identity.
         _inputs.Assumptions.Add(context.MkEq(value, expression));
         return value;
-    }
-
-    private static bool Small(Expr expression)
-    {
-        int remaining = 128;
-        Stack<Expr> pending = new Stack<Expr>();
-        pending.Push(expression);
-        while (pending.TryPop(out Expr? current))
-        {
-            if (--remaining < 0)
-                return false;
-
-            if (current.IsApp)
-            {
-                foreach (Expr child in current.Args)
-                    pending.Push(child);
-            }
-        }
-        return true;
     }
 
     private BoolExpr And(BoolExpr a, BoolExpr b) => (BoolExpr)context.MkAnd(a, b).Simplify();
@@ -81,6 +62,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
             return state;
 
         int remaining = 512;
+
         BoolExpr Expand(BoolExpr expression, int depth)
         {
             if (depth == 0 || --remaining < 0)
@@ -97,6 +79,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
 
             return (BoolExpr)expression.FuncDecl.Apply(expression.Args.Select(child => Expand((BoolExpr)child, depth)).ToArray());
         }
+
         path = (BoolExpr)Expand(path, 8).Simplify();
         return path.IsFalse ? null : state with { Path = (BoolExpr)Share(path) };
     }
@@ -117,12 +100,14 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
 
         using Solver solver = IrSmtSolver.Create(context);
         int domainBits = 0;
+
         // Only exact definitions in the query dependency cone are needed. Omitting
         // contracts and unrelated facts enlarges the domain, so UNSAT is still a
         // valid theorem, while unrelated nonlinear arithmetic cannot impede it.
         HashSet<Expr> visited = new HashSet<Expr>();
         Stack<Expr> pending = new Stack<Expr>();
         pending.Push(path);
+
         while (pending.TryPop(out Expr? expression))
         {
             if (!visited.Add(expression))
@@ -142,6 +127,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                     pending.Push(child);
             }
         }
+
         IrSmtSolver.Configure(context, solver, domainBits <= 8 ? 1000U : 10U);
         solver.Assert(path);
         bool proven = solver.Check() == Status.UNSATISFIABLE;
@@ -162,6 +148,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
             return predicate;
 
         BoolExpr reduced = _predicates.Reduce(predicate);
+
         if (!reduced.Equals(predicate))
         {
             _inputs.Assumptions.Add(context.MkEq(predicate, reduced));
@@ -182,17 +169,23 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
             return null;
 
         State result = states[0];
+
         for (int index = 1; index < states.Count; index++)
         {
             State next = states[index];
             Expr[] variables = new Expr[result.Variables.Length];
+
             for (int variable = 0; variable < variables.Length; variable++)
-                variables[variable] = result.Variables[variable].Equals(next.Variables[variable]) ? result.Variables[variable]
+            {
+                variables[variable] = result.Variables[variable].Equals(next.Variables[variable])
+                    ? result.Variables[variable]
                     : Share(context.MkITE(next.Path, next.Variables[variable], result.Variables[variable]));
+            }
 
             Expr effects = result.Effects.Equals(next.Effects) ? result.Effects : Share(context.MkITE(next.Path, next.Effects, result.Effects));
             result = new State((BoolExpr)Share(context.MkOr(result.Path, next.Path)), variables, effects);
         }
+
         return result;
     }
 
@@ -208,6 +201,27 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
         Expr defaultResult = _inputs.Encode(IrFactory.Default(function.ReturnType)).Result;
         ExecutionFrame frame = new ExecutionFrame(this, context, function, enclosingRegion);
         return frame.Run(variables, defaultResult, path, initialEffects);
+    }
+
+    private static bool Small(Expr expression)
+    {
+        int remaining = 128;
+        Stack<Expr> pending = new Stack<Expr>();
+        pending.Push(expression);
+
+        while (pending.TryPop(out Expr? current))
+        {
+            if (--remaining < 0)
+                return false;
+
+            if (current.IsApp)
+            {
+                foreach (Expr child in current.Args)
+                    pending.Push(child);
+            }
+        }
+
+        return true;
     }
 
     private sealed class ExecutionFrame(IrSmtBoundedEncoder owner, Context context, IrFunction function, IrSmtExternalModel.Region? enclosingRegion)
@@ -231,10 +245,12 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
             IntExpr trap = context.MkInt(0);
             Expr finalEffects = initialEffects;
             BoolExpr returned = context.MkFalse();
+
             foreach (Observation observation in _observations)
             {
                 finalEffects = context.MkITE(observation.Path, observation.Effects, finalEffects);
                 trap = (IntExpr)context.MkITE(observation.Path, observation.Trap, trap);
+
                 if (observation.Result != null)
                 {
                     result = context.MkITE(observation.Path, observation.Result, result);
@@ -244,6 +260,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                 if (observation.LoopCutoff)
                     _cutoff = context.MkOr(_cutoff, observation.Path);
             }
+
             return new IrSmtFunctionEncoder.Outcome(new IrSmtEncoder.Value(owner.Share(result), (IntExpr)owner.Share(trap)),
                 (BoolExpr)owner.Share(returned), (BoolExpr)owner.Share(_cutoff), owner.Share(finalEffects));
         }
@@ -255,14 +272,17 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                 effects.Trace = state.Effects;
 
             IrSmtExternalModel.Region? region = enclosingRegion ?? (owner._assumeSourceReadStability && owner._externals != null ? new IrSmtExternalModel.Region() : null);
+
             IrSmtEncoder.Value Invoke(IrFunctionId id, IReadOnlyList<Expr> values, BoolExpr relativePath)
             {
                 BoolExpr callPath = owner.And(state.Path, relativePath);
+
                 if (owner._program!.ResolveCallable(id) is IrFunction defined)
                 {
                     Expr previous = effects?.Trace ?? context.MkInt(0);
                     IrSmtExternalModel.Region? inherited = region != null && owner._externals!.IsReadOnly(defined, owner._program) ? region : null;
                     IrSmtFunctionEncoder.Outcome called = owner.Execute(defined, values, callPath, previous, inherited);
+
                     // The callee's cutoff already includes its actual global call
                     // guard, including short-circuit and argument evaluation order.
                     _cutoff = context.MkOr(_cutoff, called.BoundExceeded);
@@ -278,6 +298,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                     values = aligned;
                     effects.Trace = context.MkITE(relativePath, history, effects.Trace);
                 }
+
                 return owner._externals!.Invoke(id, values, callPath, effects!, region, relativePath);
             }
 
@@ -303,6 +324,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
             State? current = entry;
             List<State> breaks = new List<State>();
             List<State> continues = new List<State>();
+
             foreach (IrStatement statement in block.Statements)
             {
                 if (current == null)
@@ -331,6 +353,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                     case IrBreakStatement:
                         if (!owner.Impossible(current.Path))
                             breaks.Add(current);
+
                         current = null;
                         break;
                     case IrContinueStatement:
@@ -341,6 +364,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                         throw new NotSupportedException($"Unsupported bounded statement {statement.GetType().Name}.");
                 }
             }
+
             return new Flow(current, breaks, continues);
         }
 
@@ -353,13 +377,15 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
             Expr[] updated = (Expr[])current.Variables.Clone();
             int variable = assignment.VariableId.Value;
             updated[variable] = owner.Share(value);
+
             if (owner._state.LoopLemmas != null && (!updated[variable].Equals(previous.Variables[variable])
-                                       || !current.Path.Equals(previous.Path) || !current.Effects.Equals(previous.Effects)))
+                                                    || !current.Path.Equals(previous.Path) || !current.Effects.Equals(previous.Effects)))
             {
                 (BoolExpr path, Expr aligned, Expr history) = owner._state.LoopLemmas.Assignment(Scope(), variable, current.Path, updated[variable], current.Effects, owner._recordLoopStates);
                 updated[variable] = aligned;
                 current = current with { Path = path, Effects = history };
             }
+
             return current with { Variables = updated };
         }
 
@@ -372,6 +398,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
             BoolExpr test = (BoolExpr)value;
             if (!test.IsTrue && !test.IsFalse)
                 owner._state.Decisions?.Add(test);
+
             State? yesEntry = owner.WithPath(success, owner.And(success.Path, test));
             if (yesEntry != null && owner.Impossible(yesEntry.Path))
                 yesEntry = null;
@@ -380,6 +407,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
             State? noEntry = owner.WithPath(success, owner.And(success.Path, context.MkNot(test)));
             if (noEntry != null && owner.Impossible(noEntry.Path))
                 noEntry = null;
+
             Flow no = branch.IfFalse == null ? new Flow(noEntry, [], []) : Block(branch.IfFalse, noEntry);
             breaks.AddRange(yes.Breaks);
             breaks.AddRange(no.Breaks);
@@ -389,12 +417,18 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                 return yes.Normal ?? no.Normal;
 
             Expr[] joined = new Expr[success.Variables.Length];
-            for (int index = 0; index < joined.Length; index++)
-                joined[index] = yes.Normal.Variables[index].Equals(no.Normal.Variables[index]) ? yes.Normal.Variables[index]
-                    : owner.Share(context.MkITE(test, yes.Normal.Variables[index], no.Normal.Variables[index]));
 
-            Expr effects = yes.Normal.Effects.Equals(no.Normal.Effects) ? yes.Normal.Effects
+            for (int index = 0; index < joined.Length; index++)
+            {
+                joined[index] = yes.Normal.Variables[index].Equals(no.Normal.Variables[index])
+                    ? yes.Normal.Variables[index]
+                    : owner.Share(context.MkITE(test, yes.Normal.Variables[index], no.Normal.Variables[index]));
+            }
+
+            Expr effects = yes.Normal.Effects.Equals(no.Normal.Effects)
+                ? yes.Normal.Effects
                 : owner.Share(context.MkITE(test, yes.Normal.Effects, no.Normal.Effects));
+
             return new State((BoolExpr)owner.Share(context.MkOr(yes.Normal.Path, no.Normal.Path)), joined, effects);
         }
 
@@ -404,17 +438,20 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                 return null;
 
             int counter = -1;
+
             foreach (IrStatement candidate in loop.Body.Statements)
             {
                 if (candidate is IrAssignmentStatement increment && increment.Value is IrBinaryExpression { Left: IrVariableExpression read, Right: IrU32Literal { Value: 1 } }
-                    && read.VariableId == increment.VariableId)
+                                                                 && read.VariableId == increment.VariableId)
                 {
                     counter = increment.VariableId.Value;
                     break;
                 }
             }
+
             List<State> exits = new List<State>();
             State? head = current;
+
             for (int iteration = 0; iteration <= owner._bound && head != null; iteration++)
             {
                 (State? success, Expr value) = Evaluate(loop.Condition, head);
@@ -424,6 +461,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                 BoolExpr test = (BoolExpr)value;
                 if (!test.IsTrue && !test.IsFalse)
                     owner._state.Decisions?.Add(test);
+
                 State? exited = owner.WithPath(success, owner.And(success.Path, context.MkNot(test)));
                 if (exited != null && !owner.Impossible(exited.Path))
                     exits.Add(exited);
@@ -440,6 +478,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
 
                 _scopes.Add(counter + "@" + iteration);
                 Flow bodyFlow;
+
                 try
                 {
                     bodyFlow = Block(loop.Body, bodyEntry);
@@ -448,6 +487,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
                 {
                     _scopes.RemoveAt(_scopes.Count - 1);
                 }
+
                 exits.AddRange(bodyFlow.Breaks);
                 List<State> backedges = bodyFlow.Continues;
                 if (bodyFlow.Normal != null)
@@ -455,6 +495,7 @@ internal sealed class IrSmtBoundedEncoder(Context context, IrSmtEncoder inputs, 
 
                 head = owner.Merge(backedges);
             }
+
             State? exit = owner.Merge(exits);
             if (exit != null)
                 owner._state.LoopLemmas?.Observe(function, loop, exit.Path, exit.Variables, exit.Effects, owner._recordLoopStates, Scope());

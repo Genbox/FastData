@@ -89,8 +89,7 @@ internal sealed partial class RecommendationRowViewModel : ObservableObject
     public string EarlyExitCountText => PlanDetails.EarlyExits.Count.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>A row for a candidate that could not be planned.</summary>
-    internal static RecommendationRowViewModel Unavailable(string structureName, string reason, StructureType structure = StructureType.Auto) =>
-        new RecommendationRowViewModel(BenchmarkPlanResult.Inapplicable(structure, reason), structure, RecommendationTier.Candidate, reason, false, structureName: structureName);
+    internal static RecommendationRowViewModel Unavailable(string structureName, string reason, StructureType structure = StructureType.Auto) => new RecommendationRowViewModel(BenchmarkPlanResult.Inapplicable(structure, reason), structure, RecommendationTier.Candidate, reason, false, structureName: structureName);
 
     internal void ApplyState(BenchmarkPlanResult plan, RecommendationMeasurementDetails measurement)
     {

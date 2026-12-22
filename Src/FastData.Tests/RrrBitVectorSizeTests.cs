@@ -17,7 +17,6 @@ namespace Genbox.FastData.Tests;
 public class RrrBitVectorSizeTests
 {
     private const int Count = 20000;
-    private static readonly string[] Layouts = ["dense", "sparse", "dense masks", "sparse masks"];
 
     private const string Expected = """
                                     shape                                 density    dense   sparse    masks  s.masks  Elias-Fano  bit set  emitted
@@ -35,6 +34,7 @@ public class RrrBitVectorSizeTests
                                     runs 500-2000, gaps 1-3                0.9984     0.50     0.53     1.07     2.14        2.25     1.00  dense
                                     natural sparse (1000 keys)             0.0370    16.72    14.02    28.83    25.31        7.62    27.07  sparse
                                     """;
+    private static readonly string[] Layouts = ["dense", "sparse", "dense masks", "sparse masks"];
 
     [Fact]
     public void AutomaticSelectionBalancesDirectIndexingAndSparseStorage()
@@ -71,7 +71,7 @@ public class RrrBitVectorSizeTests
             table.Append(CultureInfo.InvariantCulture, $"{shape,-36}{keys.Length / (range + 1d),9:F4}");
             table.Append(CultureInfo.InvariantCulture, $"{Bits(layouts[0]),9:F2}{Bits(layouts[1]),9:F2}{Bits(layouts[2]),9:F2}{Bits(layouts[3]),9:F2}{Bits(eliasFano),12:F2}{Bits(bitSet),9:F2}  {Layouts[emitted]}");
 
-            double Bits(long bytes) => bytes * 8d / keys.Length;
+            double Bits(long bytes) => (bytes * 8d) / keys.Length;
         }
 
         string actual = table.ToString();

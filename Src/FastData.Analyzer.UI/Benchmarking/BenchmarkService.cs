@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
-using Genbox.FastData.Library.Benchmarking;
 using Genbox.FastData.Enums;
+using Genbox.FastData.Library.Benchmarking;
 
 namespace Genbox.FastData.Analyzer.UI.Benchmarking;
 
@@ -15,11 +15,9 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
     private readonly SemaphoreSlim _generationGate = new SemaphoreSlim(1, 1);
     private readonly CancellationTokenSource _shutdown = new CancellationTokenSource();
 
-    public Task<BenchmarkPlanResult> PlanAsync(BenchmarkDataset dataset, StructureType structure, CancellationToken token = default) =>
-        GenerateAsync(linked => dataset.Plan(structure, linked), token);
+    public Task<BenchmarkPlanResult> PlanAsync(BenchmarkDataset dataset, StructureType structure, CancellationToken token = default) => GenerateAsync(linked => dataset.Plan(structure, linked), token);
 
-    public Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) =>
-        GenerateAsync(linked => GetOrGenerate(dataset, structure, language, linked), token);
+    public Task<GeneratedFastDataSource> GetSourceAsync(BenchmarkDataset dataset, StructureType structure, GeneratedLanguage language, CancellationToken token = default) => GenerateAsync(linked => GetOrGenerate(dataset, structure, language, linked), token);
 
     public async Task<BenchmarkResult> BenchmarkAsync(BenchmarkDataset dataset, StructureType structure, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationToken token = default)
     {
@@ -35,6 +33,8 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
             throw new TimeoutException($"The benchmark exceeded the {settings.TimeoutSeconds}-second timeout including preparation.", exception);
         }
     }
+
+    public void Dispose() => _shutdown.Cancel();
 
     private async Task<BenchmarkResult> RunBenchmarkAsync(BenchmarkDataset dataset, StructureType structure, BenchmarkWorkloadSpec workload, BenchmarkRunSettings settings, CancellationToken token)
     {
@@ -55,12 +55,11 @@ internal sealed class BenchmarkService(IBenchmarkRunner runner, Func<BenchmarkDa
         // The IR backends inline the hash into the lookup, so there is no standalone hash method to time separately.
         BenchmarkExecutionRequest execution = new BenchmarkExecutionRequest(source, GeneratedSourceBuilder.LookupTypeName, queries.Queries!, queries.ExpectedHits,
             plan.IsApproximate, settings);
+
         BenchmarkExecutionResult result = await runner.ExecuteAsync(execution, token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         return new BenchmarkResult(plan, workload.Kind, queries.HitCount, result) { OutsideDomainMissCount = queries.OutsideDomainMissCount };
     }
-
-    public void Dispose() => _shutdown.Cancel();
 
     private async Task<T> GenerateAsync<T>(Func<CancellationToken, T> work, CancellationToken token)
     {

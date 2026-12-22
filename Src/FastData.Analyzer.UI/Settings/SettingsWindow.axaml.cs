@@ -14,6 +14,7 @@ internal partial class SettingsWindow : DialogWindow
         // The working area is in physical pixels; window dimensions use device-independent pixels.
         if (Screens.ScreenFromWindow(this) is {} screen)
             Height = Math.Min(Height, Math.Max(MinHeight, (screen.WorkingArea.Height / screen.Scaling) - 48.0d));
+
         base.OnOpened(e);
     }
 }

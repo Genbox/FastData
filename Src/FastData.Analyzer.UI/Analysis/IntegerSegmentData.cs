@@ -4,5 +4,6 @@ using Genbox.FastData.Library.Analysis.Stats;
 
 namespace Genbox.FastData.Analyzer.UI.Analysis;
 
-internal sealed record IntegerSegmentData(IReadOnlyList<IntegerSegmentStateItem> Segments,
-                                          Func<SegmentMergeConfig, CancellationToken, (IReadOnlyList<IntMergedSegmentReport> Regions, SegmentSummaryStats Summary)> Merge);
+internal sealed record IntegerSegmentData(
+    IReadOnlyList<IntegerSegmentStateItem> Segments,
+    Func<SegmentMergeConfig, CancellationToken, (IReadOnlyList<IntMergedSegmentReport> Regions, SegmentSummaryStats Summary)> Merge);

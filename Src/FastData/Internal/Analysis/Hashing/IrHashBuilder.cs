@@ -19,7 +19,7 @@ internal static class IrHashBuilder
     {
         (HashBuildContext context, List<IrStatement> statements, IrVariableExpression hash) = BuildOneByOneBody(initialSeed, mixer, encoding, ignoreCase);
         statements.Add(Assign(hash, avalanche(hash)));
-        return context.Finish(statements, hash, unrollSerialLoop: true);
+        return context.Finish(statements, hash, true);
     }
 
     /// <summary>Produces a serial hash with the standard 64-bit avalanche finalizer.</summary>
@@ -27,31 +27,7 @@ internal static class IrHashBuilder
     {
         (HashBuildContext context, List<IrStatement> statements, IrVariableExpression hash) = BuildOneByOneBody(initialSeed, mixer, encoding, ignoreCase);
         IrExpression result = AvalancheNumericHash.Finalize(context, statements, hash);
-        return context.Finish(statements, result, unrollSerialLoop: true);
-    }
-
-    private static (HashBuildContext Context, List<IrStatement> Statements, IrVariableExpression Hash) BuildOneByOneBody(ulong initialSeed, Mixer mixer, GeneratorEncoding encoding, bool ignoreCase)
-    {
-        HashBuildContext context = HashBuildContext.ForStringHash();
-        IrVariableExpression input = context.Parameter(0);
-        IrVariableExpression length = context.Parameter(1);
-        IrVariableExpression offset = context.Variable(IrType.I32, "offset");
-        IrVariableExpression hash = context.Variable(IrType.U64, "hash");
-        List<IrStatement> statements =
-        [
-            // int offset = 0
-            Assign(offset, Constant(0)),
-
-            // ulong hash = <seed>
-            Assign(hash, Constant(initialSeed))
-        ];
-
-        int size = StringHelper.GetSize(encoding);
-        statements.Add(While(Less(offset, length),
-            Assign(hash, mixer(hash, GetReadFunc(input, offset, size, ignoreCase))),
-            AddAssign(offset, Constant(size))));
-
-        return (context, statements, hash);
+        return context.Finish(statements, result, true);
     }
 
     /// <summary>Produces a hash IR for a string byte segment.</summary>
@@ -104,6 +80,56 @@ internal static class IrHashBuilder
         statements.Add(Assign(hash, avalanche(hash)));
 
         return context.Finish(statements, hash);
+    }
+
+    /// <summary>Builds a call to the generated unaligned read helper for a 1, 2, 4, or 8 byte chunk.</summary>
+    internal static IrExpression GetReadFunc(IrExpression data, IrExpression idx, int length, bool ignoreCase)
+    {
+        IrExpression read = Convert(new IrFunctionCallExpression(HashRead.FromSize(length).Id, [data, idx]), IrType.U64);
+
+        if (ignoreCase)
+        {
+            // Apply ASCII case folding by setting bit 5 in every byte: read | mask.
+            // This maps A-Z to a-z. Non-letter bytes are also affected, but since the
+            // same transformation is applied at both build time and lookup time, the hash
+            // values remain consistent.
+            ulong mask = length switch
+            {
+                1 => 0x20UL,
+                2 => 0x2020UL,
+                4 => 0x20202020UL,
+                8 => 0x2020202020202020UL,
+                _ => throw new InvalidOperationException("Invalid size")
+            };
+
+            read = Or(read, Constant(mask));
+        }
+
+        return read;
+    }
+
+    private static (HashBuildContext Context, List<IrStatement> Statements, IrVariableExpression Hash) BuildOneByOneBody(ulong initialSeed, Mixer mixer, GeneratorEncoding encoding, bool ignoreCase)
+    {
+        HashBuildContext context = HashBuildContext.ForStringHash();
+        IrVariableExpression input = context.Parameter(0);
+        IrVariableExpression length = context.Parameter(1);
+        IrVariableExpression offset = context.Variable(IrType.I32, "offset");
+        IrVariableExpression hash = context.Variable(IrType.U64, "hash");
+        List<IrStatement> statements =
+        [
+            // int offset = 0
+            Assign(offset, Constant(0)),
+
+            // ulong hash = <seed>
+            Assign(hash, Constant(initialSeed))
+        ];
+
+        int size = StringHelper.GetSize(encoding);
+        statements.Add(While(Less(offset, length),
+            Assign(hash, mixer(hash, GetReadFunc(input, offset, size, ignoreCase))),
+            AddAssign(offset, Constant(size))));
+
+        return (context, statements, hash);
     }
 
     /// <summary>Adds the full-tail hash body for an unconstrained segment.</summary>
@@ -164,31 +190,5 @@ internal static class IrHashBuilder
                 SubtractAssign(length, Constant(chunk)))
             : Block(Assign(hash, mixer(hash, readCall)),
                 AddAssign(offset, Constant(chunk)));
-    }
-
-    /// <summary>Builds a call to the generated unaligned read helper for a 1, 2, 4, or 8 byte chunk.</summary>
-    internal static IrExpression GetReadFunc(IrExpression data, IrExpression idx, int length, bool ignoreCase)
-    {
-        IrExpression read = Convert(new IrFunctionCallExpression(HashRead.FromSize(length).Id, [data, idx]), IrType.U64);
-
-        if (ignoreCase)
-        {
-            // Apply ASCII case folding by setting bit 5 in every byte: read | mask.
-            // This maps A-Z to a-z. Non-letter bytes are also affected, but since the
-            // same transformation is applied at both build time and lookup time, the hash
-            // values remain consistent.
-            ulong mask = length switch
-            {
-                1 => 0x20UL,
-                2 => 0x2020UL,
-                4 => 0x20202020UL,
-                8 => 0x2020202020202020UL,
-                _ => throw new InvalidOperationException("Invalid size")
-            };
-
-            read = Or(read, Constant(mask));
-        }
-
-        return read;
     }
 }

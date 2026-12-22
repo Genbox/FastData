@@ -97,13 +97,6 @@ internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? re
         _ => false
     };
 
-    private static int Width(IrType type) => type.CharacterKind switch
-    {
-        IrCharacterKind.Ascii => 8,
-        IrCharacterKind.Utf16CodeUnit => 16,
-        _ => type.BitWidth
-    };
-
     private Value Variable(IrVariableExpression variable)
     {
         if (readVariable != null)
@@ -361,6 +354,13 @@ internal sealed class IrSmtEncoder(Context context, Func<IrVariableId, Expr>? re
             _ => throw new NotSupportedException($"SMT floating-point verification does not support {operation}.")
         };
     }
+
+    private static int Width(IrType type) => type.CharacterKind switch
+    {
+        IrCharacterKind.Ascii => 8,
+        IrCharacterKind.Utf16CodeUnit => 16,
+        _ => type.BitWidth
+    };
 
     // Trap codes describe interpreter exception classes, not diagnostic messages: 0 = success,
     // 1 = IrExecutionException, 2 = DivideByZeroException. In bounded function checks only,

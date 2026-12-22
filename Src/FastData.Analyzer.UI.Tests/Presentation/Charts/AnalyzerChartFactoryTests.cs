@@ -1,9 +1,9 @@
-using Genbox.FastData.Library.Analysis.Enums;
-using Genbox.FastData.Library.Analysis.Reports;
-using Genbox.FastData.Library.Analysis.Stats;
 using Genbox.FastData.Analyzer.UI.Analysis;
 using Genbox.FastData.Analyzer.UI.Features.Distribution;
 using Genbox.FastData.Analyzer.UI.Presentation.Charts;
+using Genbox.FastData.Library.Analysis.Enums;
+using Genbox.FastData.Library.Analysis.Reports;
+using Genbox.FastData.Library.Analysis.Stats;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
@@ -12,6 +12,68 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Presentation.Charts;
 
 public class AnalyzerChartFactoryTests
 {
+    [Fact]
+    public void ChartViewModel_UpdatePublishesCompleteStateAndResetRestoresHomeLimits()
+    {
+        ISeries[] series = AnalyzerChartFactory.CreateValueLineSeries(AnalyzerChartFactory.CreateBaseChart([0, 1]), "Values", AnalyzerChartPalette.Light);
+        Axis[] xAxes = [new Axis { MinLimit = 1.0d, MaxLimit = 5.0d }];
+        Axis[] yAxes = [new Axis { MinLimit = -2.0d, MaxLimit = 8.0d }];
+        RectangularSection[] sections = [new RectangularSection { Xi = 2.0d, Xj = 3.0d }];
+        ChartViewModel viewModel = new ChartViewModel();
+
+        viewModel.Update(series, xAxes, yAxes, sections);
+        xAxes[0].MinLimit = 2.0d;
+        xAxes[0].MaxLimit = 4.0d;
+        yAxes[0].MinLimit = 0.0d;
+        yAxes[0].MaxLimit = 6.0d;
+        Assert.False(viewModel.ResetCommand.CanExecute(null));
+        viewModel.RefreshZoomState();
+        Assert.True(viewModel.IsZoomed);
+        Assert.True(viewModel.ResetCommand.CanExecute(null));
+
+        viewModel.ResetCommand.Execute(null);
+
+        Assert.False(viewModel.IsZoomed);
+        Assert.False(viewModel.ResetCommand.CanExecute(null));
+        Assert.Equal(1.0d, xAxes[0].MinLimit);
+        Assert.Equal(5.0d, xAxes[0].MaxLimit);
+        Assert.Equal(-2.0d, yAxes[0].MinLimit);
+        Assert.Equal(8.0d, yAxes[0].MaxLimit);
+    }
+
+    [Fact]
+    public void CreateStringLengthChart_SamplesSparseFrequenciesWithoutExpandedValues()
+    {
+        StringLengthStats lengths = new StringLengthStats(1,
+            8,
+            20,
+            5,
+            new[] { new StringLengthFrequency(1, 2), new StringLengthFrequency(4, 2), new StringLengthFrequency(8, 1) });
+
+        ChartData chart = AnalyzerChartFactory.CreateStringLengthChart(lengths);
+
+        Assert.Equal(5, chart.TotalValueCount);
+        Assert.Equal([0.0d, 1.0d, 2.0d, 3.0d, 4.0d], chart.Points.Select(static point => point.Index));
+        Assert.Equal([1.0d, 1.0d, 4.0d, 4.0d, 8.0d], chart.Points.Select(static point => point.Value));
+        LineSeries<ObservablePoint> line = Assert.IsType<LineSeries<ObservablePoint>>(Assert.Single(AnalyzerChartFactory.CreateValueLineSeries(chart, "UTF-8 length overview", AnalyzerChartPalette.Light, "UTF-8 bytes")));
+        ChartToolTipPoint point = Assert.IsAssignableFrom<ChartToolTipPoint>(line.Values!.Last());
+        Assert.Equal([new ChartToolTipRow("Index", "4"), new ChartToolTipRow("UTF-8 bytes", "8")], point.ToolTipRows);
+    }
+
+    [Fact]
+    public void DistributionAxis_UsesActualValuesAndRanges()
+    {
+        ValueDistributionBucketViewModel[] buckets =
+        [
+            new ValueDistributionBucketViewModel(1, "4 - 4", 6, 0.5d, AxisLabel: "4"),
+            new ValueDistributionBucketViewModel(2, "5 - 8", 6, 0.5d)
+        ];
+
+        Axis axis = AnalyzerChartFactory.CreateDistributionXAxes(buckets, AnalyzerChartPalette.Light)[0];
+        Assert.Equal("4", axis.Labeler(0));
+        Assert.Equal("5 - 8", axis.Labeler(1));
+    }
+
     [Theory]
     [InlineData(512.0d, "512 B")]
     [InlineData(66_304.0d, "64.75 KiB")]
@@ -50,6 +112,7 @@ public class AnalyzerChartFactoryTests
             new ChartToolTipRow("Share", "90.0 %"),
             new ChartToolTipRow("Cumulative share", "100.0 %")
         ], source.ToolTipRows);
+
         Assert.Equal(3.0d, points[3].X);
 
         LineSeries<ObservablePoint> cdf = Assert.IsType<LineSeries<ObservablePoint>>(series[1]);
@@ -85,64 +148,21 @@ public class AnalyzerChartFactoryTests
     }
 
     [Fact]
-    public void DistributionAxis_UsesActualValuesAndRanges()
+    public void OverviewTooltips_KeepOriginalValuesWhenPlotCoordinatesLosePrecision()
     {
-        ValueDistributionBucketViewModel[] buckets =
-        [
-            new ValueDistributionBucketViewModel(1, "4 - 4", 6, 0.5d, AxisLabel: "4"),
-            new ValueDistributionBucketViewModel(2, "5 - 8", 6, 0.5d)
-        ];
-        Axis axis = AnalyzerChartFactory.CreateDistributionXAxes(buckets, AnalyzerChartPalette.Light)[0];
-        Assert.Equal("4", axis.Labeler(0));
-        Assert.Equal("5 - 8", axis.Labeler(1));
-    }
+        ChartData integers = AnalyzerChartFactory.CreateBaseChart(new[] { long.MinValue, 9007199254740993, long.MaxValue });
+        ChartData floatingPoint = AnalyzerChartFactory.CreateFloatingPointChart(new[] { -double.MaxValue, 1.2345678901234567d, double.MaxValue });
 
-    [Fact]
-    public void CreateStringLengthChart_SamplesSparseFrequenciesWithoutExpandedValues()
-    {
-        StringLengthStats lengths = new StringLengthStats(1,
-            8,
-            20,
-            5,
-            new[] { new StringLengthFrequency(1, 2), new StringLengthFrequency(4, 2), new StringLengthFrequency(8, 1) });
+        AssertValue(integers, "9,007,199,254,740,993");
+        AssertValue(floatingPoint, "1.2345678901234567");
 
-        ChartData chart = AnalyzerChartFactory.CreateStringLengthChart(lengths);
-
-        Assert.Equal(5, chart.TotalValueCount);
-        Assert.Equal([0.0d, 1.0d, 2.0d, 3.0d, 4.0d], chart.Points.Select(static point => point.Index));
-        Assert.Equal([1.0d, 1.0d, 4.0d, 4.0d, 8.0d], chart.Points.Select(static point => point.Value));
-        LineSeries<ObservablePoint> line = Assert.IsType<LineSeries<ObservablePoint>>(Assert.Single(AnalyzerChartFactory.CreateValueLineSeries(chart, "UTF-8 length overview", AnalyzerChartPalette.Light, "UTF-8 bytes")));
-        ChartToolTipPoint point = Assert.IsAssignableFrom<ChartToolTipPoint>(line.Values!.Last());
-        Assert.Equal([new ChartToolTipRow("Index", "4"), new ChartToolTipRow("UTF-8 bytes", "8")], point.ToolTipRows);
-    }
-
-    [Fact]
-    public void ChartViewModel_UpdatePublishesCompleteStateAndResetRestoresHomeLimits()
-    {
-        ISeries[] series = AnalyzerChartFactory.CreateValueLineSeries(AnalyzerChartFactory.CreateBaseChart([0, 1]), "Values", AnalyzerChartPalette.Light);
-        Axis[] xAxes = [new Axis { MinLimit = 1.0d, MaxLimit = 5.0d }];
-        Axis[] yAxes = [new Axis { MinLimit = -2.0d, MaxLimit = 8.0d }];
-        RectangularSection[] sections = [new RectangularSection { Xi = 2.0d, Xj = 3.0d }];
-        ChartViewModel viewModel = new ChartViewModel();
-
-        viewModel.Update(series, xAxes, yAxes, sections);
-        xAxes[0].MinLimit = 2.0d;
-        xAxes[0].MaxLimit = 4.0d;
-        yAxes[0].MinLimit = 0.0d;
-        yAxes[0].MaxLimit = 6.0d;
-        Assert.False(viewModel.ResetCommand.CanExecute(null));
-        viewModel.RefreshZoomState();
-        Assert.True(viewModel.IsZoomed);
-        Assert.True(viewModel.ResetCommand.CanExecute(null));
-
-        viewModel.ResetCommand.Execute(null);
-
-        Assert.False(viewModel.IsZoomed);
-        Assert.False(viewModel.ResetCommand.CanExecute(null));
-        Assert.Equal(1.0d, xAxes[0].MinLimit);
-        Assert.Equal(5.0d, xAxes[0].MaxLimit);
-        Assert.Equal(-2.0d, yAxes[0].MinLimit);
-        Assert.Equal(8.0d, yAxes[0].MaxLimit);
+        static void AssertValue(ChartData chart, string expected)
+        {
+            LineSeries<ObservablePoint> line = Assert.IsType<LineSeries<ObservablePoint>>(Assert.Single(AnalyzerChartFactory.CreateValueLineSeries(chart, "Value overview", AnalyzerChartPalette.Light)));
+            ChartToolTipPoint point = Assert.IsAssignableFrom<ChartToolTipPoint>(line.Values!.ElementAt(1));
+            Assert.Equal("Value overview", point.ToolTipTitle);
+            Assert.Equal([new ChartToolTipRow("Index", "1"), new ChartToolTipRow("Value", expected)], point.ToolTipRows);
+        }
     }
 
     [Fact]
@@ -155,6 +175,7 @@ public class AnalyzerChartFactoryTests
             new IntMergedSegmentReport(0, 0, 0, 2, ModelType.Linear, 0.9d, 0.9d),
             new IntMergedSegmentReport(1, 1, 2, 4, ModelType.PowerLaw, 0.8d, 0.8d)
         ];
+
         IntegerSegmentStateItem[] source = [new IntegerSegmentStateItem(values[0], values[1]), new IntegerSegmentStateItem(values[2], values[3])];
 
         ISeries[] series = AnalyzerChartFactory.CreateSegmentSeries(chart, segments, source, AnalyzerChartPalette.Light);
@@ -173,24 +194,6 @@ public class AnalyzerChartFactoryTests
         ChartToolTipPoint boundary = Assert.IsAssignableFrom<ChartToolTipPoint>(boundaries.Values!.Last());
         Assert.Equal(last.ToolTipTitle, boundary.ToolTipTitle);
         Assert.Equal("9,007,199,254,740,996", boundary.ToolTipRows[1].Value);
-    }
-
-    [Fact]
-    public void OverviewTooltips_KeepOriginalValuesWhenPlotCoordinatesLosePrecision()
-    {
-        ChartData integers = AnalyzerChartFactory.CreateBaseChart(new[] { long.MinValue, 9007199254740993, long.MaxValue });
-        ChartData floatingPoint = AnalyzerChartFactory.CreateFloatingPointChart(new[] { -double.MaxValue, 1.2345678901234567d, double.MaxValue });
-
-        AssertValue(integers, "9,007,199,254,740,993");
-        AssertValue(floatingPoint, "1.2345678901234567");
-
-        static void AssertValue(ChartData chart, string expected)
-        {
-            LineSeries<ObservablePoint> line = Assert.IsType<LineSeries<ObservablePoint>>(Assert.Single(AnalyzerChartFactory.CreateValueLineSeries(chart, "Value overview", AnalyzerChartPalette.Light)));
-            ChartToolTipPoint point = Assert.IsAssignableFrom<ChartToolTipPoint>(line.Values!.ElementAt(1));
-            Assert.Equal("Value overview", point.ToolTipTitle);
-            Assert.Equal([new ChartToolTipRow("Index", "1"), new ChartToolTipRow("Value", expected)], point.ToolTipRows);
-        }
     }
 
     private static ValueDistributionBucketViewModel[] CreateDistributionBuckets() =>

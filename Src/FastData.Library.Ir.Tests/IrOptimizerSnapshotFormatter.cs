@@ -15,6 +15,8 @@ internal static class IrOptimizerSnapshotFormatter
 
     internal static string Format(IrProgram program) => Limited(() => Program(program));
 
+    internal static string Format(IrFunction function, IrProgram? program) => program == null ? Format(function) : Format(program) + "\nCompared function:\n" + Format(function);
+
     private static string Program(IrProgram program)
     {
         Budget budget = new Budget();
@@ -56,15 +58,13 @@ internal static class IrOptimizerSnapshotFormatter
         }
     }
 
-    internal static string Format(IrFunction function, IrProgram? program)
-        => program == null ? Format(function) : Format(program) + "\nCompared function:\n" + Format(function);
-
     private static string Quote(string value)
     {
         if (!value.Any(char.IsSurrogate))
             return JsonSerializer.Serialize(value);
 
         StringBuilder result = new StringBuilder("\"");
+
         foreach (char unit in value)
         {
             if (char.IsSurrogate(unit))
@@ -75,6 +75,7 @@ internal static class IrOptimizerSnapshotFormatter
                 result.Append(encoded, 1, encoded.Length - 2);
             }
         }
+
         return result.Append('"').ToString();
     }
 
@@ -91,12 +92,14 @@ internal static class IrOptimizerSnapshotFormatter
     private sealed class Budget
     {
         private int _steps;
+
         internal void Step()
         {
             RuntimeHelpers.EnsureSufficientExecutionStack();
             if (++_steps > 4096)
                 throw new SnapshotLimitException();
         }
+
         internal static void CheckLength(int length)
         {
             if (length > 65_536)
@@ -177,9 +180,11 @@ internal static class IrOptimizerSnapshotFormatter
         private void Statements(StringBuilder text, IrBlock block, int indent)
         {
             RuntimeHelpers.EnsureSufficientExecutionStack();
+
             foreach (IrStatement statement in block.Statements)
             {
                 _budget.Step();
+
                 switch (statement)
                 {
                     case IrAssignmentStatement assignment:
@@ -224,9 +229,17 @@ internal static class IrOptimizerSnapshotFormatter
             return $"{parameter.Name}#{index}: {parameter.Type}";
         }
 
+        private void Line(StringBuilder text, int indent, string line)
+        {
+            _budget.Step();
+            Budget.CheckLength(text.Length + (indent * 4) + line.Length + 1);
+            text.Append(' ', indent * 4).Append(line).Append('\n');
+        }
+
         private static string Join(IEnumerable<string> values)
         {
             StringBuilder text = new StringBuilder();
+
             foreach (string value in values)
             {
                 int separator = text.Length == 0 ? 0 : 2;
@@ -236,14 +249,8 @@ internal static class IrOptimizerSnapshotFormatter
 
                 text.Append(value);
             }
-            return text.ToString();
-        }
 
-        private void Line(StringBuilder text, int indent, string line)
-        {
-            _budget.Step();
-            Budget.CheckLength(text.Length + (indent * 4) + line.Length + 1);
-            text.Append(' ', indent * 4).Append(line).Append('\n');
+            return text.ToString();
         }
 
         private static string Integer(IrLiteral literal) => literal switch

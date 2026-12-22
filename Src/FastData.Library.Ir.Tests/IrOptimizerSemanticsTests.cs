@@ -16,25 +16,17 @@ public sealed class IrOptimizerSemanticsTests
         [Read(new IrVariableId(0, IrType.Bool)), Read(new IrVariableId(1, IrType.Bool)), Read(new IrVariableId(2, IrType.Bool))];
 
     [Fact]
-    public async Task RandomBooleanExpressionsKeepTheirTruthTable()
+    public async Task ConstantFoldingUsesTheDeclaredWidth()
     {
-        Random random = new Random(42);
-        List<(IrExpression Before, IrExpression After)> samples = new List<(IrExpression, IrExpression)>(8);
+        // Before: (x * 17) * (250 + 8), evaluated as U8.
+        // After: x * 34, with wrapping at eight bits.
+        IrVariableExpression x = Read(new IrVariableId(0, IrType.U8));
+        IrExpression expression = Multiply(Multiply(x, new IrU8Literal(17)), Add(new IrU8Literal(250), new IrU8Literal(8)));
+        IrFunction function = IrOptimizer.Optimize(new IrFunction("ByteHash", IrType.U8, [new IrVariable("x", IrType.U8)], [], Block(Return(expression))));
+        IrInterpreter interpreter = new IrInterpreter(new IrProgram([function]));
 
-        for (int i = 0; i < 20_000; i++)
-        {
-            IrExpression expression = CreateExpression(random, 4);
-            IrExpression optimized = IrOptimizer.Simplify(expression);
-            if (samples.Count < 8)
-                samples.Add((expression, optimized));
-
-            // Three Boolean variables have only eight input combinations, so this check is exhaustive and cheap.
-            // Keep it independent of the SMT encoder; SMT is useful when larger input domains make enumeration expensive.
-            for (int mask = 0; mask < 8; mask++)
-                Assert.Equal(EvaluateBoolean(expression, mask), EvaluateBoolean(optimized, mask));
-        }
-
-        await VerifySamplesAsync(samples);
+        await AssertOptimizedAsync(expression, Multiply(x, new IrU8Literal(34)));
+        Assert.Equal(new IrU8Literal(222), interpreter.Invoke(new IrFunctionId(0, IrType.U8), new IrU8Literal(255)));
     }
 
     [Fact]
@@ -54,17 +46,25 @@ public sealed class IrOptimizerSemanticsTests
     }
 
     [Fact]
-    public async Task ConstantFoldingUsesTheDeclaredWidth()
+    public async Task RandomBooleanExpressionsKeepTheirTruthTable()
     {
-        // Before: (x * 17) * (250 + 8), evaluated as U8.
-        // After: x * 34, with wrapping at eight bits.
-        IrVariableExpression x = Read(new IrVariableId(0, IrType.U8));
-        IrExpression expression = Multiply(Multiply(x, new IrU8Literal(17)), Add(new IrU8Literal(250), new IrU8Literal(8)));
-        IrFunction function = IrOptimizer.Optimize(new IrFunction("ByteHash", IrType.U8, [new IrVariable("x", IrType.U8)], [], Block(Return(expression))));
-        IrInterpreter interpreter = new IrInterpreter(new IrProgram([function]));
+        Random random = new Random(42);
+        List<(IrExpression Before, IrExpression After)> samples = new List<(IrExpression, IrExpression)>(8);
 
-        await AssertOptimizedAsync(expression, Multiply(x, new IrU8Literal(34)));
-        Assert.Equal(new IrU8Literal(222), interpreter.Invoke(new IrFunctionId(0, IrType.U8), new IrU8Literal(255)));
+        for (int i = 0; i < 20_000; i++)
+        {
+            IrExpression expression = CreateExpression(random, 4);
+            IrExpression optimized = IrOptimizer.Simplify(expression);
+            if (samples.Count < 8)
+                samples.Add((expression, optimized));
+
+            // Three Boolean variables have only eight input combinations, so this check is exhaustive and cheap.
+            // Keep it independent of the SMT encoder; SMT is useful when larger input domains make enumeration expensive.
+            for (int mask = 0; mask < 8; mask++)
+                Assert.Equal(EvaluateBoolean(expression, mask), EvaluateBoolean(optimized, mask));
+        }
+
+        await VerifySamplesAsync(samples);
     }
 
     [Theory]

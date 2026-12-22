@@ -1,47 +1,15 @@
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Z3;
 
 namespace Genbox.FastData.Library.Ir.Tests;
 
 internal sealed class IrSmtPredicateProver(Context context)
 {
-    private static readonly ConcurrentDictionary<string, int> Results = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
-
     private const int CacheCapacity = 4096;
     private const int CacheCharacters = 8 * 1024 * 1024;
+    private static readonly ConcurrentDictionary<string, int> Results = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
     private static int _cachedCharacters;
     private static readonly Lock CacheGate = new Lock();
-
-    private static void Remember(string key, int result)
-    {
-        // Only managed schema results survive a context. Bound retained
-        // serialization as well as entries, including under parallel campaigns.
-        if (key.Length > 65_536)
-            return;
-
-        lock (CacheGate)
-        {
-            if (Results.TryGetValue(key, out int existing))
-            {
-                if (existing == 0)
-                    Results[key] = result;
-
-                return;
-            }
-
-            if (Results.Count >= CacheCapacity || _cachedCharacters + key.Length > CacheCharacters)
-            {
-                Results.Clear();
-                _cachedCharacters = 0;
-            }
-
-            Results[key] = result;
-            _cachedCharacters += key.Length;
-        }
-    }
 
     private readonly Dictionary<Expr, Expr> _reduced = new Dictionary<Expr, Expr>();
 
@@ -69,6 +37,7 @@ internal sealed class IrSmtPredicateProver(Context context)
     {
         Dictionary<Expr, int> depths = new Dictionary<Expr, int>();
         HashSet<Expr> cuts = new HashSet<Expr>();
+
         static bool Shell(Expr expression)
         {
             if (!expression.IsApp)
@@ -77,7 +46,7 @@ internal sealed class IrSmtPredicateProver(Context context)
             Z3_decl_kind kind = expression.FuncDecl.DeclKind;
             return kind is Z3_decl_kind.Z3_OP_CONCAT or Z3_decl_kind.Z3_OP_EXTRACT or Z3_decl_kind.Z3_OP_ZERO_EXT or Z3_decl_kind.Z3_OP_SIGN_EXT
                    || (kind is Z3_decl_kind.Z3_OP_BAND or Z3_decl_kind.Z3_OP_BOR or Z3_decl_kind.Z3_OP_BLSHR or Z3_decl_kind.Z3_OP_BASHR or Z3_decl_kind.Z3_OP_BSHL or Z3_decl_kind.Z3_OP_BUREM or Z3_decl_kind.Z3_OP_BUREM_I
-                   && expression.Args.Any(child => child is BitVecNum));
+                       && expression.Args.Any(child => child is BitVecNum));
         }
 
         void FindCuts(Expr expression, int depth)
@@ -90,6 +59,7 @@ internal sealed class IrSmtPredicateProver(Context context)
 
             depths[expression] = depth;
             bool symbolic = expression.IsApp && expression.FuncDecl.DeclKind == Z3_decl_kind.Z3_OP_UNINTERPRETED;
+
             if (symbolic || expression.IsVar || expression.IsQuantifier || (depth == 0 && !expression.IsConst && !Shell(expression)))
             {
                 cuts.Add(expression);
@@ -103,10 +73,12 @@ internal sealed class IrSmtPredicateProver(Context context)
             foreach (Expr child in expression.Args)
                 FindCuts(child, next);
         }
+
         FindCuts(predicate, 5);
 
         Dictionary<Expr, Expr> inputs = new Dictionary<Expr, Expr>();
         Dictionary<Expr, Expr> rebuilt = new Dictionary<Expr, Expr>();
+
         Expr Abstract(Expr expression)
         {
             if (cuts.Contains(expression))
@@ -116,6 +88,7 @@ internal sealed class IrSmtPredicateProver(Context context)
                     value = context.MkConst("predicate_input" + inputs.Count, expression.Sort);
                     inputs.Add(expression, value);
                 }
+
                 return value;
             }
 
@@ -140,14 +113,17 @@ internal sealed class IrSmtPredicateProver(Context context)
 
         using Solver problem = context.MkSolver();
         problem.Assert(schema);
+
         // Declarations (including widths/sorts) are part of the cache key. All
         // symbolic names above are canonical; no context-owned AST is cached.
         string key = problem.ToString();
+
         if (!Results.TryGetValue(key, out int result))
         {
             result = Prove(schema);
             Remember(key, result);
         }
+
         return result switch { 1 => context.MkTrue(), -1 => context.MkFalse(), _ => predicate };
     }
 
@@ -155,6 +131,7 @@ internal sealed class IrSmtPredicateProver(Context context)
     {
         Dictionary<Expr, Expr> values = new Dictionary<Expr, Expr>();
         int remaining = 4096;
+
         Expr Arbitrary(Expr expression)
         {
             if (!values.TryGetValue(expression, out Expr? value))
@@ -162,6 +139,7 @@ internal sealed class IrSmtPredicateProver(Context context)
                 value = context.MkConst("path_input" + values.Count, expression.Sort);
                 values.Add(expression, value);
             }
+
             return value;
         }
 
@@ -245,5 +223,33 @@ internal sealed class IrSmtPredicateProver(Context context)
         IrSmtSolver.Configure(context, solver, 5000);
         solver.Assert(context.MkNot(schema));
         return solver.Check() == Status.UNSATISFIABLE ? 1 : 0;
+    }
+
+    private static void Remember(string key, int result)
+    {
+        // Only managed schema results survive a context. Bound retained
+        // serialization as well as entries, including under parallel campaigns.
+        if (key.Length > 65_536)
+            return;
+
+        lock (CacheGate)
+        {
+            if (Results.TryGetValue(key, out int existing))
+            {
+                if (existing == 0)
+                    Results[key] = result;
+
+                return;
+            }
+
+            if (Results.Count >= CacheCapacity || _cachedCharacters + key.Length > CacheCharacters)
+            {
+                Results.Clear();
+                _cachedCharacters = 0;
+            }
+
+            Results[key] = result;
+            _cachedCharacters += key.Length;
+        }
     }
 }

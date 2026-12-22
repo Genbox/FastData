@@ -56,16 +56,6 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
             GetBaseTableSize(hashCodes.Length, capacityFactor), minHashCode, maxHashCode, token);
     }
 
-    private static HashData CreateLayout(ulong[] hashCodes, float capacityFactor, bool optimizeHashTableBucketSize, bool roundModuloToPowerOfTwo, float roundModuloToPowerOfTwoThreshold, int baseTableSize, ulong minHashCode, ulong maxHashCode, CancellationToken token = default)
-    {
-        int collisions = -1;
-        int tableSize = optimizeHashTableBucketSize ? GetOptimizedBucketTableSize(baseTableSize, hashCodes, out collisions, token) : baseTableSize;
-        int roundedSize = GetModuloLength(tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold);
-        (tableSize, collisions) = new CollisionLayout(tableSize, roundedSize).Measure(hashCodes, collisions);
-        bool perfect = collisions == 0;
-        return new HashData(hashCodes, capacityFactor, tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold, perfect, collisions, minHashCode, maxHashCode);
-    }
-
     internal static CollisionLayout GetSelectionLayout(int keyCount, StructureSettings settings)
     {
         int baseSize = GetBaseTableSize(keyCount, settings.HashTableCapacityFactor);
@@ -75,44 +65,6 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
 
     /// <summary>Round <paramref name="length" /> to the next power of two if within threshold. Does not compare collisions because callers use this for non-bucket dimensions (e.g. bloom filter word count).</summary>
     internal int GetModuloLength(int length) => GetModuloLength(length, RoundModuloToPowerOfTwo, RoundModuloToPowerOfTwoThreshold);
-
-    private static int GetBaseTableSize(int count, float capacityFactor)
-    {
-        if (float.IsNaN(capacityFactor) || float.IsInfinity(capacityFactor) || capacityFactor <= 0)
-            throw new InvalidOperationException("HashTableCapacityFactor must be a finite value greater than 0.");
-
-        double tableSize = Math.Ceiling(count * (double)capacityFactor);
-
-        if (tableSize > int.MaxValue)
-            throw new InvalidOperationException("HashTableCapacityFactor results in a hash table that is too large.");
-
-        return Math.Max(1, (int)tableSize);
-    }
-
-    private static int GetModuloLength(int length, bool roundModuloToPowerOfTwo, float roundingThreshold)
-    {
-        if (length <= 0)
-            throw new InvalidOperationException("Modulo length must be greater than zero.");
-
-        uint current = (uint)length;
-
-        if (!roundModuloToPowerOfTwo || BitOperations.IsPow2(current))
-            return length;
-
-        if (float.IsNaN(roundingThreshold) || float.IsInfinity(roundingThreshold) || roundingThreshold < 0)
-            throw new InvalidOperationException("RoundModuloToPowerOfTwoThreshold must be a finite value greater than or equal to zero.");
-
-        uint rounded = BitOperations.RoundUpToPowerOf2(current);
-
-        if (rounded == 0 || rounded > int.MaxValue)
-            return length;
-
-        double overhead = (double)(rounded - current) / rounded;
-        if (overhead > roundingThreshold)
-            return length;
-
-        return (int)rounded;
-    }
 
     internal static int GetOptimizedBucketTableSize(int baseLength, ReadOnlySpan<ulong> hashCodes, out int collisions, CancellationToken token = default)
     {
@@ -152,6 +104,54 @@ internal record HashData(ulong[] HashCodes, float CapacityFactor, int TableSize,
         {
             ArrayPool<ulong>.Shared.Return(rentedBits);
         }
+    }
+
+    private static HashData CreateLayout(ulong[] hashCodes, float capacityFactor, bool optimizeHashTableBucketSize, bool roundModuloToPowerOfTwo, float roundModuloToPowerOfTwoThreshold, int baseTableSize, ulong minHashCode, ulong maxHashCode, CancellationToken token = default)
+    {
+        int collisions = -1;
+        int tableSize = optimizeHashTableBucketSize ? GetOptimizedBucketTableSize(baseTableSize, hashCodes, out collisions, token) : baseTableSize;
+        int roundedSize = GetModuloLength(tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold);
+        (tableSize, collisions) = new CollisionLayout(tableSize, roundedSize).Measure(hashCodes, collisions);
+        bool perfect = collisions == 0;
+        return new HashData(hashCodes, capacityFactor, tableSize, roundModuloToPowerOfTwo, roundModuloToPowerOfTwoThreshold, perfect, collisions, minHashCode, maxHashCode);
+    }
+
+    private static int GetBaseTableSize(int count, float capacityFactor)
+    {
+        if (float.IsNaN(capacityFactor) || float.IsInfinity(capacityFactor) || capacityFactor <= 0)
+            throw new InvalidOperationException("HashTableCapacityFactor must be a finite value greater than 0.");
+
+        double tableSize = Math.Ceiling(count * (double)capacityFactor);
+
+        if (tableSize > int.MaxValue)
+            throw new InvalidOperationException("HashTableCapacityFactor results in a hash table that is too large.");
+
+        return Math.Max(1, (int)tableSize);
+    }
+
+    private static int GetModuloLength(int length, bool roundModuloToPowerOfTwo, float roundingThreshold)
+    {
+        if (length <= 0)
+            throw new InvalidOperationException("Modulo length must be greater than zero.");
+
+        uint current = (uint)length;
+
+        if (!roundModuloToPowerOfTwo || BitOperations.IsPow2(current))
+            return length;
+
+        if (float.IsNaN(roundingThreshold) || float.IsInfinity(roundingThreshold) || roundingThreshold < 0)
+            throw new InvalidOperationException("RoundModuloToPowerOfTwoThreshold must be a finite value greater than or equal to zero.");
+
+        uint rounded = BitOperations.RoundUpToPowerOf2(current);
+
+        if (rounded == 0 || rounded > int.MaxValue)
+            return length;
+
+        double overhead = (double)(rounded - current) / rounded;
+        if (overhead > roundingThreshold)
+            return length;
+
+        return (int)rounded;
     }
 
     private static int GetOptimizedBucketTableSize(int baseLength, int maxLength, ReadOnlySpan<ulong> hashCodes, Span<ulong> bits, out int collisions, CancellationToken token)

@@ -10,6 +10,18 @@ namespace Genbox.FastData.Library.Ir.Tests;
 
 public class IrCharTests
 {
+    [Theory]
+    [InlineData(IrCharacterKind.Ascii, 0x41u)]
+    [InlineData(IrCharacterKind.Utf16CodeUnit, 0xDC00u)]
+    public void CharacterConversionsBridgeDifferentIntegerWidths(IrCharacterKind characterKind, uint value)
+    {
+        IrCharLiteral character = new IrCharLiteral(characterKind, value);
+        IrLiteral integer = Evaluate(IrType.U64, Convert(IrType.U64, character));
+
+        Assert.Equal(new IrU64Literal(value), integer);
+        Assert.Equal(character, Evaluate(character.Type, Convert(character.Type, integer)));
+    }
+
     [Fact]
     public void CharacterTypesAreDistinctPerKindAndNotNumeric()
     {
@@ -30,18 +42,6 @@ public class IrCharTests
 
         Assert.Equal(VectorLiteral(unitType, value.ToString(CultureInfo.InvariantCulture)), unit);
         Assert.Equal(character, Evaluate(charType, Convert(charType, unit)));
-    }
-
-    [Theory]
-    [InlineData(IrCharacterKind.Ascii, 0x41u)]
-    [InlineData(IrCharacterKind.Utf16CodeUnit, 0xDC00u)]
-    public void CharacterConversionsBridgeDifferentIntegerWidths(IrCharacterKind characterKind, uint value)
-    {
-        IrCharLiteral character = new IrCharLiteral(characterKind, value);
-        IrLiteral integer = Evaluate(IrType.U64, Convert(IrType.U64, character));
-
-        Assert.Equal(new IrU64Literal(value), integer);
-        Assert.Equal(character, Evaluate(character.Type, Convert(character.Type, integer)));
     }
 
     [Theory]

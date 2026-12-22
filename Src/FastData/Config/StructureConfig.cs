@@ -12,32 +12,6 @@ public sealed record StructureConfig
     /// <summary>Gets the default structure selection limits used by FastData.</summary>
     public static StructureConfig Default { get; } = CreateDefault();
 
-    private static StructureConfig CreateDefault()
-    {
-        StructureConfig cfg = new StructureConfig();
-
-        // This representation scales with the observed span, so reserve automatic selection for dense data and let sparse data use compressed forms.
-        cfg.Limits[StructureType.BitSet] = [new ValueDensityMinMaxLimit(0.5f, 1), new ValueMinMaxLimit<ulong>(0, int.MaxValue - 1UL)];
-
-        // Experiments show it is at the ~500-element boundary that Conditional starts to become slower. Use 400 to be safe.
-        cfg.Limits[StructureType.Conditional] = [new ItemCountMinMaxLimit(0, 400)];
-        cfg.Limits[StructureType.KeyLength] = [new ValueDensityMinMaxLimit(0.75f, 1)];
-        cfg.Limits[StructureType.KeyLengthBuckets] = [new ValueDensityMinMaxLimit(0.2f, 1)];
-
-        // Limit automatic RRR candidates before comparing sparse directory storage with Elias-Fano.
-        cfg.Limits[StructureType.RrrBitVector] =
-        [
-            new ItemCountMinMaxLimit(512, uint.MaxValue),
-            new ValueDensityMinMaxLimit(0, 0.015625f), // 1 / 64
-            new ValueMinMaxLimit<ulong>(0, (64UL * 1024UL * 1024UL) - 1UL)
-        ];
-
-        cfg.Limits[StructureType.EliasFano] = [new ItemCountMinMaxLimit(256, uint.MaxValue), new ValueDensityMinMaxLimit(0, 0.083333f)]; // 1 / 12
-        cfg.Limits[StructureType.Range] = [new ItemCountMinMaxLimit(1, 100)];
-
-        return cfg;
-    }
-
     /// <summary>Returns a configuration with an additional selection limit for a structure type.</summary>
     /// <param name="type">The structure type.</param>
     /// <param name="limit">The limit to apply when the structure is considered.</param>
@@ -112,5 +86,31 @@ public sealed record StructureConfig
                     yield return typed;
             }
         }
+    }
+
+    private static StructureConfig CreateDefault()
+    {
+        StructureConfig cfg = new StructureConfig();
+
+        // This representation scales with the observed span, so reserve automatic selection for dense data and let sparse data use compressed forms.
+        cfg.Limits[StructureType.BitSet] = [new ValueDensityMinMaxLimit(0.5f, 1), new ValueMinMaxLimit<ulong>(0, int.MaxValue - 1UL)];
+
+        // Experiments show it is at the ~500-element boundary that Conditional starts to become slower. Use 400 to be safe.
+        cfg.Limits[StructureType.Conditional] = [new ItemCountMinMaxLimit(0, 400)];
+        cfg.Limits[StructureType.KeyLength] = [new ValueDensityMinMaxLimit(0.75f, 1)];
+        cfg.Limits[StructureType.KeyLengthBuckets] = [new ValueDensityMinMaxLimit(0.2f, 1)];
+
+        // Limit automatic RRR candidates before comparing sparse directory storage with Elias-Fano.
+        cfg.Limits[StructureType.RrrBitVector] =
+        [
+            new ItemCountMinMaxLimit(512, uint.MaxValue),
+            new ValueDensityMinMaxLimit(0, 0.015625f), // 1 / 64
+            new ValueMinMaxLimit<ulong>(0, (64UL * 1024UL * 1024UL) - 1UL)
+        ];
+
+        cfg.Limits[StructureType.EliasFano] = [new ItemCountMinMaxLimit(256, uint.MaxValue), new ValueDensityMinMaxLimit(0, 0.083333f)]; // 1 / 12
+        cfg.Limits[StructureType.Range] = [new ItemCountMinMaxLimit(1, 100)];
+
+        return cfg;
     }
 }

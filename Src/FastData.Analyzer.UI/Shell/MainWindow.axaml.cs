@@ -61,6 +61,7 @@ internal partial class MainWindow : Window
             PixelSize outerSize = PixelSize.FromSize(new Size(Width + chromeWidth, Height + chromeHeight), scaling);
             Position = new PixelPoint(Math.Clamp(position.X, area.X, Math.Max(area.X, area.Right - outerSize.Width)),
                 Math.Clamp(position.Y, area.Y, Math.Max(area.Y, area.Bottom - outerSize.Height)));
+
             WindowStartupLocation = WindowStartupLocation.Manual;
         }
         else
@@ -87,6 +88,7 @@ internal partial class MainWindow : Window
     {
         if (DataContext is MainWindowViewModel viewModel)
             viewModel.Dispose();
+
         base.OnClosed(e);
     }
 
@@ -164,8 +166,6 @@ internal partial class MainWindow : Window
         await viewModel.OpenFilePathAsync(filePath, CancellationToken.None);
     }
 
-    private static string? GetDroppedFilePath(DragEventArgs e) => e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault()?.TryGetLocalPath();
-
     private void ToggleFullScreen()
     {
         if (WindowState == WindowState.FullScreen)
@@ -177,4 +177,6 @@ internal partial class MainWindow : Window
         _windowStateBeforeFullScreen = WindowState;
         WindowState = WindowState.FullScreen;
     }
+
+    private static string? GetDroppedFilePath(DragEventArgs e) => e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault()?.TryGetLocalPath();
 }

@@ -58,6 +58,8 @@ public class IntegerValueParserBenchmarks
     [Benchmark(OperationsPerInvoke = ValueCount)]
     public ulong UInt64() => Sum<ulong>(_uint64);
 
+    private ReadOnlySequence<byte>[] CreateLines<T>() where T : IBinaryInteger<T>, IMinMaxValue<T> => BenchmarkSequences.Create(IntegerBenchmarkData.CreateValues<T>(ValueCount), Segmented);
+
     private static T Sum<T>(ReadOnlySequence<byte>[] lines) where T : IBinaryInteger<T>
     {
         T sum = T.Zero;
@@ -66,6 +68,4 @@ public class IntegerValueParserBenchmarks
 
         return sum;
     }
-
-    private ReadOnlySequence<byte>[] CreateLines<T>() where T : IBinaryInteger<T>, IMinMaxValue<T> => BenchmarkSequences.Create(IntegerBenchmarkData.CreateValues<T>(ValueCount), Segmented);
 }

@@ -25,14 +25,6 @@ public class IrClrConverterTests
         { "hello 😀", new IrStringLiteral("hello 😀") }
     };
 
-    [Theory]
-    [MemberData(nameof(Scalars))]
-    public void ScalarCapturePreservesTypeAndValue(object value, IrLiteral expected)
-    {
-        Assert.Equal(expected, IrClrConverter.FromValue(value));
-        Assert.Equal(expected.Type, IrClrConverter.FromClrType(value.GetType()));
-    }
-
     [Fact]
     public void PrimitiveArrayCapturePreservesPayloads()
     {
@@ -43,6 +35,14 @@ public class IrClrConverterTests
         IrPackedArrayLiteral<float> captured = Assert.IsType<IrPackedArrayLiteral<float>>(IrClrConverter.FromValue(source));
         Assert.Equal(bits, MemoryMarshal.Cast<float, int>(captured.AsSpan()).ToArray());
         Assert.Empty(Assert.IsType<IrPackedArrayLiteral<byte>>(IrClrConverter.FromValue(Array.Empty<byte>())).Values);
+    }
+
+    [Theory]
+    [MemberData(nameof(Scalars))]
+    public void ScalarCapturePreservesTypeAndValue(object value, IrLiteral expected)
+    {
+        Assert.Equal(expected, IrClrConverter.FromValue(value));
+        Assert.Equal(expected.Type, IrClrConverter.FromClrType(value.GetType()));
     }
 
     [Theory]

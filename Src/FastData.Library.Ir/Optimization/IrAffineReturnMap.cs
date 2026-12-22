@@ -1,11 +1,11 @@
-using System.Collections.Generic;
+using Genbox.FastData.Library.Ir.Building;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
 
 namespace Genbox.FastData.Library.Ir.Optimization;
 
-using static Genbox.FastData.Library.Ir.Building.IrFactory;
+using static IrFactory;
 
 internal static class IrAffineReturnMap
 {
@@ -47,5 +47,7 @@ internal static class IrAffineReturnMap
         },
         IfTrue.Statements: [IrReturnStatement { Value: IrI32Literal key }],
         IfFalse: null
-    } && input.VariableId == index && label.Value == position ? key.Value : null;
+    } && input.VariableId == index && label.Value == position
+        ? key.Value
+        : null;
 }

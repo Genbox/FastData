@@ -17,7 +17,7 @@ internal sealed class RecordingWindowService : IAnalyzerWindowService
 
     public void ShowGeneratedCode(GeneratedCodeViewModel viewModel) => GeneratedCode.Add(viewModel);
 
-    public void ShowAbout(AboutViewModel viewModel) { }
+    public void ShowAbout(AboutViewModel viewModel) {}
 
     public void ShowSettings(SettingsViewModel viewModel) => Settings.Add(viewModel);
 }

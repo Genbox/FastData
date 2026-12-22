@@ -1,7 +1,7 @@
 using System.Globalization;
+using Genbox.FastData.Analyzer.UI.Features.Bits;
 using Genbox.FastData.Library.Analysis;
 using Genbox.FastData.Library.Analysis.Reports;
-using Genbox.FastData.Analyzer.UI.Features.Bits;
 
 namespace Genbox.FastData.Analyzer.UI.Tests.Features.Bits;
 
@@ -32,6 +32,21 @@ public class BitsNavigationTests
         Assert.EndsWith("/32", viewModel.NavBadge, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void LowByteSelection_DefaultsToTheBusiestBucketAndMovesByRowsAndColumns()
+    {
+        BitsTabViewModel viewModel = CreateViewModel([10, 11, 14, 15, 10 + 256, 14 + 512]);
+        LowByteBucketViewModel busiest = viewModel.LowByteHeatmapView.MaxBy(static bucket => bucket.Intensity)!;
+        Assert.Same(busiest, viewModel.SelectedLowByteBucket);
+
+        int start = viewModel.LowByteHeatmapView.ToList().IndexOf(busiest);
+        viewModel.MoveLowByteSelection(16);
+        Assert.Same(viewModel.LowByteHeatmapView[start + 16], viewModel.SelectedLowByteBucket);
+
+        viewModel.MoveLowByteSelection(-1000);
+        Assert.Same(viewModel.LowByteHeatmapView[0], viewModel.SelectedLowByteBucket);
+    }
+
     [Theory]
     [InlineData(true, "Bit 30", "Bit 22", "Bit 31", "Bit 0")]
     [InlineData(false, "Bit 1", "Bit 9", "Bit 0", "Bit 31")]
@@ -54,21 +69,6 @@ public class BitsNavigationTests
         viewModel.MoveBitSelection(100);
         Assert.Equal(lastBit, viewModel.SelectedBit.Title);
         Assert.Single(viewModel.BitBytes.SelectMany(static group => group.Bits), static cell => cell.IsSelected);
-    }
-
-    [Fact]
-    public void LowByteSelection_DefaultsToTheBusiestBucketAndMovesByRowsAndColumns()
-    {
-        BitsTabViewModel viewModel = CreateViewModel([10, 11, 14, 15, 10 + 256, 14 + 512]);
-        LowByteBucketViewModel busiest = viewModel.LowByteHeatmapView.MaxBy(static bucket => bucket.Intensity)!;
-        Assert.Same(busiest, viewModel.SelectedLowByteBucket);
-
-        int start = viewModel.LowByteHeatmapView.ToList().IndexOf(busiest);
-        viewModel.MoveLowByteSelection(16);
-        Assert.Same(viewModel.LowByteHeatmapView[start + 16], viewModel.SelectedLowByteBucket);
-
-        viewModel.MoveLowByteSelection(-1000);
-        Assert.Same(viewModel.LowByteHeatmapView[0], viewModel.SelectedLowByteBucket);
     }
 
     private static BitsTabViewModel CreateViewModel(int[] values)

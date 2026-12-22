@@ -18,6 +18,7 @@ internal static class IrBitSelectReduction
 
         IrExpression? mask = ComplementOperand(low.Right);
         IrExpression lowWord = low.Left;
+
         if (mask == null)
         {
             mask = ComplementOperand(low.Left);

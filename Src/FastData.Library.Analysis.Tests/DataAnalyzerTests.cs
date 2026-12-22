@@ -38,6 +38,20 @@ public class DataAnalyzerTests
         }
     }
 
+    [Fact]
+    public void Analyze_ParallelAndSequentialProduceSameSegments()
+    {
+        const int SegmentSize = SegmentAnalysisConfig.MinimumSegmentSize;
+
+        int[] values = Enumerable.Range(0, SegmentSize * 4).ToArray();
+        SegmentAnalysisConfig sequentialConfig = AnalysisTestConfig.DefaultAnalysis;
+        SegmentAnalysisConfig parallelConfig = AnalysisTestConfig.ParallelAnalysis;
+
+        RecordingSegmentReport[] sequential = DataAnalyzer.Analyze(values, new RecordingAnalyzer(), sequentialConfig, TestContext.Current.CancellationToken);
+        RecordingSegmentReport[] parallel = DataAnalyzer.Analyze(values, new RecordingAnalyzer(), parallelConfig, TestContext.Current.CancellationToken);
+        Assert.Equal(sequential, parallel);
+    }
+
     [Theory]
     [InlineData(SegmentAnalysisConfig.MinimumSegmentSize, (SegmentAnalysisConfig.MinimumSegmentSize * 3) - 1)]
     [InlineData(300, 300 + SegmentAnalysisConfig.MinimumSegmentSize)]
@@ -53,20 +67,6 @@ public class DataAnalyzerTests
                 new RecordingSegmentReport(1, segmentSize, values.Length, segmentSize, values.Length - 1)
             ],
             segments);
-    }
-
-    [Fact]
-    public void Analyze_ParallelAndSequentialProduceSameSegments()
-    {
-        const int SegmentSize = SegmentAnalysisConfig.MinimumSegmentSize;
-
-        int[] values = Enumerable.Range(0, SegmentSize * 4).ToArray();
-        SegmentAnalysisConfig sequentialConfig = AnalysisTestConfig.DefaultAnalysis;
-        SegmentAnalysisConfig parallelConfig = AnalysisTestConfig.ParallelAnalysis;
-
-        RecordingSegmentReport[] sequential = DataAnalyzer.Analyze(values, new RecordingAnalyzer(), sequentialConfig, TestContext.Current.CancellationToken);
-        RecordingSegmentReport[] parallel = DataAnalyzer.Analyze(values, new RecordingAnalyzer(), parallelConfig, TestContext.Current.CancellationToken);
-        Assert.Equal(sequential, parallel);
     }
 
     private sealed class RecordingAnalyzer : IDataAnalyzer<int, RecordingSegmentReport>

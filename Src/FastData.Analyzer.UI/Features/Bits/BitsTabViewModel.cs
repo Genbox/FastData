@@ -163,6 +163,7 @@ internal sealed partial class BitsTabViewModel : ObservableObject
     {
         if (_selectedCellIndex >= 0)
             _cells[_selectedCellIndex].IsSelected = false;
+
         _selectedCellIndex = Array.IndexOf(_cells, cell);
         if (cell != null)
             cell.IsSelected = true;

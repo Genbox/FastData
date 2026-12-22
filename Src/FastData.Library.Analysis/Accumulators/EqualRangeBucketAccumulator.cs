@@ -138,34 +138,6 @@ internal sealed class EqualRangeBucketAccumulator
         return new EqualRangeBucketStats(_totalCount, _occupiedCount, _peakIndex, _peakCount, entropy, normalizedEntropy);
     }
 
-    private static bool ShouldUseBinarySearch(int valueCount, int bucketCount)
-    {
-        if (valueCount == 0)
-            return false;
-
-        int searchSteps = BitOperations.Log2((uint)valueCount) + 1;
-        long estimatedSearchCost = (long)(bucketCount - 1) * searchSteps * 2L;
-        return valueCount > estimatedSearchCost;
-    }
-
-    private static int FindIntegerLowerBound<T>(ReadOnlySpan<T> sortedValues, T minimum, UInt128 offset, int startIndex, CancellationToken token) where T : struct, IBinaryInteger<T>
-    {
-        int endIndex = sortedValues.Length;
-
-        while (startIndex < endIndex)
-        {
-            token.ThrowIfCancellationRequested();
-            int middleIndex = startIndex + ((endIndex - startIndex) / 2);
-            UInt128 middleOffset = UInt128.CreateChecked(MathHelper.CalculateRange(minimum, sortedValues[middleIndex]));
-            if (middleOffset < offset)
-                startIndex = middleIndex + 1;
-            else
-                endIndex = middleIndex;
-        }
-
-        return startIndex;
-    }
-
     private int FindFloatingPointLowerBound<T>(ReadOnlySpan<T> sortedValues, in FloatNormalizationContext normalizer, int targetBucket, int startIndex, CancellationToken token) where T : struct, IFloatingPointIeee754<T>
     {
         int endIndex = sortedValues.Length;
@@ -210,4 +182,32 @@ internal sealed class EqualRangeBucketAccumulator
     private int GetNormalizedBucketIndex(double coordinate) => Math.Min(_counts.Length - 1, (int)(MathHelper.Clamp01(coordinate) * _counts.Length));
 
     private double GetNormalizedBucketEnd(int bucketIndex) => bucketIndex == _counts.Length - 1 ? 1.0d : (bucketIndex + 1.0d) / _counts.Length;
+
+    private static bool ShouldUseBinarySearch(int valueCount, int bucketCount)
+    {
+        if (valueCount == 0)
+            return false;
+
+        int searchSteps = BitOperations.Log2((uint)valueCount) + 1;
+        long estimatedSearchCost = (long)(bucketCount - 1) * searchSteps * 2L;
+        return valueCount > estimatedSearchCost;
+    }
+
+    private static int FindIntegerLowerBound<T>(ReadOnlySpan<T> sortedValues, T minimum, UInt128 offset, int startIndex, CancellationToken token) where T : struct, IBinaryInteger<T>
+    {
+        int endIndex = sortedValues.Length;
+
+        while (startIndex < endIndex)
+        {
+            token.ThrowIfCancellationRequested();
+            int middleIndex = startIndex + ((endIndex - startIndex) / 2);
+            UInt128 middleOffset = UInt128.CreateChecked(MathHelper.CalculateRange(minimum, sortedValues[middleIndex]));
+            if (middleOffset < offset)
+                startIndex = middleIndex + 1;
+            else
+                endIndex = middleIndex;
+        }
+
+        return startIndex;
+    }
 }
