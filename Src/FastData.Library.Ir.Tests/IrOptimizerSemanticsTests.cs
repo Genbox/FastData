@@ -16,7 +16,7 @@ public sealed class IrOptimizerSemanticsTests
         [Read(new IrVariableId(0, IrType.Bool)), Read(new IrVariableId(1, IrType.Bool)), Read(new IrVariableId(2, IrType.Bool))];
 
     [Fact]
-    public async Task ConstantFoldingUsesTheDeclaredWidth()
+    public async Task Simplify_ConstantFolding_UsesDeclaredWidth()
     {
         // Before: (x * 17) * (250 + 8), evaluated as U8.
         // After: x * 34, with wrapping at eight bits.
@@ -30,7 +30,7 @@ public sealed class IrOptimizerSemanticsTests
     }
 
     [Fact]
-    public async Task OpposingRangeOnDoubleIsNotFoldedToTrue()
+    public async Task Optimize_OpposingRangeOnDouble_IsNotFoldedToTrue()
     {
         // NaN makes both x < y and x >= y false.
         IrVariableExpression x = Read(new IrVariableId(0, IrType.F64));
@@ -46,7 +46,7 @@ public sealed class IrOptimizerSemanticsTests
     }
 
     [Fact]
-    public async Task RandomBooleanExpressionsKeepTheirTruthTable()
+    public async Task Simplify_RandomBooleanExpressions_KeepsTruthTable()
     {
         Random random = new Random(42);
         List<(IrExpression Before, IrExpression After)> samples = new List<(IrExpression, IrExpression)>(8);
@@ -70,7 +70,7 @@ public sealed class IrOptimizerSemanticsTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8, false)]
     [InlineData(IrTextEncoding.Utf16, true)]
-    public async Task StringConstantComparisonsUseTheProgramsEncoding(IrTextEncoding encoding, bool expected)
+    public async Task Simplify_StringConstantComparison_UsesProgramEncoding(IrTextEncoding encoding, bool expected)
     {
         // Before: "😀" < "\uE000"
         // After: the comparison in the program's encoded code-unit order.

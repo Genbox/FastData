@@ -81,7 +81,7 @@ public class DeduplicationTests
     }
 
     [Fact]
-    public void DeduplicateNumericKeys_ShrinkCompaction_ProducesCorrectSlice()
+    public void DeduplicateNumericKeys_ShrinkCompaction_ReturnsSortedUniqueKeys()
     {
         // Create an array where less than half are unique to trigger ShouldShrink
         int[] raw = new int[100];
@@ -137,7 +137,7 @@ public class DeduplicationTests
     }
 
     [Fact]
-    public void DeduplicateStringKeys_CaseInsensitive_SortsAndCompacts()
+    public void DeduplicateStringKeys_CaseInsensitive_CountsUniqueKeys()
     {
         string[] keys = ["Banana", "apple", "BANANA", "Apple"];
 
@@ -147,7 +147,7 @@ public class DeduplicationTests
     }
 
     [Fact]
-    public void DeduplicateStringKeys_SortsAndCompacts()
+    public void DeduplicateStringKeys_DuplicateKeys_SortsAndCompacts()
     {
         string[] keys = ["banana", "apple", "cherry", "banana", "apple", "date"];
         string[] values = ["b1", "a1", "c1", "b2", "a2", "d1"];

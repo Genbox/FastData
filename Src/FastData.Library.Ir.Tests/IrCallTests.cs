@@ -9,7 +9,7 @@ namespace Genbox.FastData.Library.Ir.Tests;
 public class IrCallTests
 {
     [Fact]
-    public void AssigningAParameterDoesNotChangeTheCallersVariable()
+    public void Invoke_CalleeAssignsParameter_KeepsCallersVariable()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder helper = builder.Function("Change", IrType.I32);
@@ -28,7 +28,7 @@ public class IrCallTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DefinedAndExternalCallsBindArgumentsInParameterOrder(bool useDefinedFunction)
+    public void Invoke_DefinedAndExternalCalls_BindsArgumentsInParameterOrder(bool useDefinedFunction)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder caller = builder.Function("Caller", IrType.I32);

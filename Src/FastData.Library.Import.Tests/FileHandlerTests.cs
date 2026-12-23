@@ -9,7 +9,7 @@ public class FileHandlerTests
     [Theory]
     [InlineData("01020304", TextEncoding.Utf8, 0)]
     [InlineData("01", TextEncoding.Utf8, 0)]
-    public void DetectPreamble_DefaultsUnmarkedInputToUtf8(string hex, TextEncoding expected, long expectedPosition)
+    public void DetectPreamble_NoPreamble_ReturnsUtf8AndRestoresPosition(string hex, TextEncoding expected, long expectedPosition)
     {
         using MemoryStream stream = new MemoryStream(Convert.FromHexString(hex));
 
@@ -26,7 +26,7 @@ public class FileHandlerTests
     [InlineData(TextEncoding.Utf16BigEndian, true)]
     [InlineData(TextEncoding.Utf32LittleEndian, true)]
     [InlineData(TextEncoding.Utf32BigEndian, true)]
-    public async Task TranscodeToUTF8_TranscodesSupportedEncodings(TextEncoding textEncoding, bool includePreamble)
+    public async Task TranscodeToUTF8_SupportedEncoding_ReturnsUtf8Contents(TextEncoding textEncoding, bool includePreamble)
     {
         const string Contents = "alpha \U0001f600 \U00010437 omega";
         await using MemoryStream source = new MemoryStream(Encode(Contents, GetEncoding(textEncoding, includePreamble)));

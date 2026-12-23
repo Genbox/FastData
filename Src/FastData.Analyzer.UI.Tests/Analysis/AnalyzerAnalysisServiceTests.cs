@@ -34,7 +34,7 @@ public class AnalyzerAnalysisServiceTests
     [Theory]
     [InlineData(TypeCode.Single)]
     [InlineData(TypeCode.Double)]
-    public async Task FloatingPointValues_SummaryAndDistributionUseDeduplicatedValues(TypeCode dataType)
+    public async Task AnalyzeAsync_FloatingPointValuesWithDuplicates_SummarizesDeduplicatedValues(TypeCode dataType)
     {
         // -0.0 and 0.0 are one value; the continuous distribution spans the deduplicated endpoints.
         Array values = dataType == TypeCode.Single
@@ -59,7 +59,7 @@ public class AnalyzerAnalysisServiceTests
     }
 
     [Fact]
-    public async Task IntegerValues_SummaryBitsAndDistributionUseUniqueValues()
+    public async Task AnalyzeAsync_IntegerValuesWithDuplicates_SummarizesUniqueValues()
     {
         int[] values = [10, 0, 10, 2, 10];
         AnalyzerFileAnalysisService service = new AnalyzerFileAnalysisService();
@@ -89,7 +89,7 @@ public class AnalyzerAnalysisServiceTests
 
     [Theory]
     [MemberData(nameof(ConcreteTypeCases))]
-    public async Task LoadAndAnalyze_DispatchesEveryConcreteType(StorageType dataType, Type arrayType)
+    public async Task LoadAndAnalyzeAsync_EveryConcreteType_DispatchesToMatchingAnalyzer(StorageType dataType, Type arrayType)
     {
         using TempFile file = TempFile.Create("1\n2\n");
         AnalyzerFileAnalysisService service = new AnalyzerFileAnalysisService();
@@ -107,7 +107,7 @@ public class AnalyzerAnalysisServiceTests
     }
 
     [Fact]
-    public async Task StringValues_DistributeDeduplicatedUtf8Lengths()
+    public async Task AnalyzeAsync_StringValuesWithDuplicates_DistributesDeduplicatedUtf8Lengths()
     {
         string[] values = ["beta", "alpha", "gamma", "beta", "alpha", "delta", "beta"];
         AnalyzerFileAnalysisService service = new AnalyzerFileAnalysisService();

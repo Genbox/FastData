@@ -28,7 +28,7 @@ public class BruteForceHashEvaluatorTests
 
     [Theory]
     [MemberData(nameof(Segments))]
-    public void Evaluate_HashesSelectedBytesLikeGeneratedCode(int inputLength, int offset, int length, bool rightAligned, bool ignoreCase)
+    public void Evaluate_SelectedSegment_MatchesGeneratedHash(int inputLength, int offset, int length, bool rightAligned, bool ignoreCase)
     {
         byte[] data = new byte[inputLength + 11];
         for (int i = 0; i < data.Length; i++)

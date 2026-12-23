@@ -26,7 +26,7 @@ public class IrClrConverterTests
     };
 
     [Fact]
-    public void PrimitiveArrayCapturePreservesPayloads()
+    public void FromValue_PrimitiveArrays_PreservesPayloads()
     {
         int[] bits = [0x3FA00000, int.MinValue, 0x7FA12345];
 
@@ -39,7 +39,7 @@ public class IrClrConverterTests
 
     [Theory]
     [MemberData(nameof(Scalars))]
-    public void ScalarCapturePreservesTypeAndValue(object value, IrLiteral expected)
+    public void FromValue_Scalars_PreservesTypeAndValue(object value, IrLiteral expected)
     {
         Assert.Equal(expected, IrClrConverter.FromValue(value));
         Assert.Equal(expected.Type, IrClrConverter.FromClrType(value.GetType()));
@@ -48,7 +48,7 @@ public class IrClrConverterTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void StringArrayCapturePreservesPayloads(IrTextEncoding encoding)
+    public void FromValue_StringArrays_PreservesPayloadsAndEncoding(IrTextEncoding encoding)
     {
         IrPackedStringArrayLiteral strings = Assert.IsType<IrPackedStringArrayLiteral>(IrClrConverter.FromValue(new[] { "é😀", null }, encoding: encoding));
         Assert.Equal(encoding, strings.Encoding);

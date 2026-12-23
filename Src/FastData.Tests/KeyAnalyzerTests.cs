@@ -25,7 +25,7 @@ public class KeyAnalyzerTests
     private static readonly ReadOnlyMemory<float> _nonzeroSingles = new[] { 1.25F, 2.5F };
 
     [Fact]
-    public void GetNumericProperties_DoubleClampsRange_Test()
+    public void GetNumericProperties_ZeroToMaxDouble_ClampsRange()
     {
         NumericKeyProperties<double> props = GetNumericProperties<double>(new[] { 0.0d, double.MaxValue }, TestContext.Current.CancellationToken);
 
@@ -34,7 +34,7 @@ public class KeyAnalyzerTests
     }
 
     [Fact]
-    public void GetNumericProperties_FloatHasZero_Test()
+    public void GetNumericProperties_FloatKeys_DetectsZero()
     {
         NumericKeyProperties<float> withZero = GetNumericProperties<float>(new[] { -0.0f, 1.25f }, TestContext.Current.CancellationToken);
         NumericKeyProperties<float> withoutZero = GetNumericProperties(_nonzeroSingles, TestContext.Current.CancellationToken);
@@ -44,7 +44,7 @@ public class KeyAnalyzerTests
     }
 
     [Fact]
-    public void GetProperties_Density_Test()
+    public void GetNumericProperties_DenseAndSparseKeys_ReturnsDensity()
     {
         Assert.Equal(1.0f, GetNumericProperties(_denseInts, TestContext.Current.CancellationToken).Density);
         Assert.Equal(2.0f / 101.0f, GetNumericProperties(_sparseInts, TestContext.Current.CancellationToken).Density, 12);
@@ -52,7 +52,7 @@ public class KeyAnalyzerTests
     }
 
     [Fact]
-    public void GetProperties_IsConsecutive_Test()
+    public void GetNumericProperties_ConsecutiveAndGappedKeys_ReturnsIsConsecutive()
     {
         Assert.True(GetNumericProperties(_consecutiveChars, TestContext.Current.CancellationToken).IsConsecutive);
         Assert.False(GetNumericProperties(_nonConsecutiveChars, TestContext.Current.CancellationToken).IsConsecutive);
@@ -86,7 +86,7 @@ public class KeyAnalyzerTests
     }
 
     [Fact]
-    public void GetStringProperties_AllAscii_False_Test()
+    public void GetStringProperties_NonAsciiKey_ReturnsAllAsciiFalse()
     {
         StringKeyProperties res = GetStringProperties(new[] { "abc", "\u0101bc" }, false, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
 
@@ -94,7 +94,7 @@ public class KeyAnalyzerTests
     }
 
     [Fact]
-    public void GetStringProperties_AsciiEarlyExitData_Test()
+    public void GetStringProperties_AsciiKeysIgnoreCase_ReturnsByteLengthsAndAllAscii()
     {
         (LengthData lengthData, _, CharacterData data) = GetStringProperties(new[] { "ab", "ac", "bd" }, true, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         Assert.Equal(4, lengthData.MinByteLength); // Utf16CodeUnits: 2 bytes per char, "ab" = 4 bytes
@@ -103,7 +103,7 @@ public class KeyAnalyzerTests
     }
 
     [Fact]
-    public void GetStringProperties_CharRange_IgnoreCase_Test()
+    public void GetStringProperties_IgnoreCase_ReturnsFoldedCharRanges()
     {
         StringKeyProperties res = GetStringProperties(new[] { "Apple", "banana", "Cherry" }, true, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         CharacterData data = res.CharacterData;
@@ -114,7 +114,7 @@ public class KeyAnalyzerTests
     }
 
     [Fact]
-    public void GetStringProperties_CharRange_Test()
+    public void GetStringProperties_CaseSensitive_ReturnsOrdinalCharRanges()
     {
         StringKeyProperties res = GetStringProperties(new[] { "Apple", "banana", "Cherry" }, false, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         CharacterData data = res.CharacterData;
@@ -125,7 +125,7 @@ public class KeyAnalyzerTests
     }
 
     [Fact]
-    public void GetStringProperties_CharacterClasses_Test()
+    public void GetStringProperties_MixedCharacters_ReturnsCharacterClasses()
     {
         StringKeyProperties res = GetStringProperties(new[] { "A b1$", "c" }, false, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         CharacterClass expected = CharacterClass.Uppercase | CharacterClass.Lowercase | CharacterClass.Number | CharacterClass.Symbol | CharacterClass.Whitespace;
@@ -139,7 +139,7 @@ public class KeyAnalyzerTests
     [InlineData((object)new[] { "a", "aaa", "aaaa" })] //Test when there is gaps
     [InlineData((object)new[] { "a" })] //Test when there is only one item
     [InlineData((object)new[] { "a", "a", "aaa", "aaa" })] //Test duplicates
-    public void GetStringProperties_LengthRanges_Test(string[] data)
+    public void GetStringProperties_VariousLengths_ReturnsLengthRangesAndCounts(string[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
 
@@ -177,7 +177,7 @@ public class KeyAnalyzerTests
     [InlineData(GeneratorEncoding.Utf16Bytes, "😀", 4)]
     [InlineData(GeneratorEncoding.Utf16CodeUnits, "é", 1)]
     [InlineData(GeneratorEncoding.Utf16CodeUnits, "😀", 2)]
-    public void GetStringProperties_UsesEncodingLength(GeneratorEncoding encoding, string value, int expectedLength)
+    public void GetStringProperties_NonAsciiKey_UsesEncodingLength(GeneratorEncoding encoding, string value, int expectedLength)
     {
         StringKeyProperties properties = GetStringProperties([value], false, encoding, TestContext.Current.CancellationToken);
 

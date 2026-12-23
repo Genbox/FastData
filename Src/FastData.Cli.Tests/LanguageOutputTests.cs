@@ -4,31 +4,31 @@ namespace Genbox.FastData.Cli.Tests;
 public class LanguageOutputTests
 {
     [Fact]
-    public async Task CPlusPlusHashTableOutput() => await VerifyOutputAsync("cpp", "-s HashTable", "Files/Strings.input");
+    public async Task Generate_CPlusPlusHashTableFromStrings_MatchesSnapshot() => await VerifyOutputAsync("cpp", "-s HashTable", "Files/Strings.input");
 
     [Fact]
-    public async Task CPlusPlusIntegerOutput() => await VerifyOutputAsync("cpp", "-k Byte", "Files/Integers.input");
+    public async Task Generate_CPlusPlusFromByteKeys_MatchesSnapshot() => await VerifyOutputAsync("cpp", "-k Byte", "Files/Integers.input");
 
     [Fact]
-    public async Task CPlusPlusStringOutput() => await VerifyOutputAsync("cpp", "Files/Strings.input");
+    public async Task Generate_CPlusPlusFromStrings_MatchesSnapshot() => await VerifyOutputAsync("cpp", "Files/Strings.input");
 
     [Fact]
-    public async Task CSharpHashTableOutput() => await VerifyOutputAsync("csharp", "-s HashTable", "Files/Strings.input");
+    public async Task Generate_CSharpHashTableFromStrings_MatchesSnapshot() => await VerifyOutputAsync("csharp", "-s HashTable", "Files/Strings.input");
 
     [Fact]
-    public async Task CSharpIntegerOutput() => await VerifyOutputAsync("csharp", "-k Byte", "Files/Integers.input");
+    public async Task Generate_CSharpFromByteKeys_MatchesSnapshot() => await VerifyOutputAsync("csharp", "-k Byte", "Files/Integers.input");
 
     [Fact]
-    public async Task CSharpStringOutput() => await VerifyOutputAsync("csharp", "Files/Strings.input");
+    public async Task Generate_CSharpFromStrings_MatchesSnapshot() => await VerifyOutputAsync("csharp", "Files/Strings.input");
 
     [Fact]
-    public async Task RustHashTableOutput() => await VerifyOutputAsync("rust", "-s HashTable", "Files/Strings.input");
+    public async Task Generate_RustHashTableFromStrings_MatchesSnapshot() => await VerifyOutputAsync("rust", "-s HashTable", "Files/Strings.input");
 
     [Fact]
-    public async Task RustIntegerOutput() => await VerifyOutputAsync("rust", "-k Byte", "Files/Integers.input");
+    public async Task Generate_RustFromByteKeys_MatchesSnapshot() => await VerifyOutputAsync("rust", "-k Byte", "Files/Integers.input");
 
     [Fact]
-    public async Task RustStringOutput() => await VerifyOutputAsync("rust", "Files/Strings.input");
+    public async Task Generate_RustFromStrings_MatchesSnapshot() => await VerifyOutputAsync("rust", "Files/Strings.input");
 
     private static async Task VerifyOutputAsync(params string[] args)
     {

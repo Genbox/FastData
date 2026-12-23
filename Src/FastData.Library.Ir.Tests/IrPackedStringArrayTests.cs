@@ -11,7 +11,7 @@ namespace Genbox.FastData.Library.Ir.Tests;
 public class IrPackedStringArrayTests
 {
     [Fact]
-    public void EmptyAndNonNullArraysOmitTheNullBitmap()
+    public void PackStrings_EmptyAndNonNullArrays_OmitsNullBitmap()
     {
         IrPackedStringArrayLiteral empty = new IrText(IrTextEncoding.Utf16).PackStrings([]);
         Assert.Equal(0, empty.Count);
@@ -27,7 +27,7 @@ public class IrPackedStringArrayTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void PackedStringsPreserveValuesAndEncodedStorage(IrTextEncoding encoding)
+    public void PackStrings_MixedValues_PreservesValuesAndEncodedStorage(IrTextEncoding encoding)
     {
         string?[] values = ["", null, "a\0z", "é😀", encoding == IrTextEncoding.Utf16 ? "\uD800" : "last"];
         IrPackedStringArrayLiteral packed = new IrText(encoding).PackStrings(values);
@@ -49,8 +49,8 @@ public class IrPackedStringArrayTests
     }
 
     [Fact]
-    public void StringArraysRequirePackedStorage() => Assert.Equal(IrDiagnosticCode.InvalidProgram, Assert.Throws<IrValidationException>(() => new IrArrayLiteral(IrType.String, [new IrStringLiteral("value")])).Code);
+    public void Constructor_UnpackedStringArray_ThrowsIrValidationException() => Assert.Equal(IrDiagnosticCode.InvalidProgram, Assert.Throws<IrValidationException>(() => new IrArrayLiteral(IrType.String, [new IrStringLiteral("value")])).Code);
 
     [Fact]
-    public void Utf8StringBoundariesMustContainCompleteSequences() => Assert.Equal(IrDiagnosticCode.InvalidProgram, Assert.Throws<IrValidationException>(() => new IrPackedStringArrayLiteral(IrTextEncoding.Utf8, "é"u8.ToArray(), [0, 1, 2], [])).Code);
+    public void Constructor_IncompleteUtf8Sequences_ThrowsIrValidationException() => Assert.Equal(IrDiagnosticCode.InvalidProgram, Assert.Throws<IrValidationException>(() => new IrPackedStringArrayLiteral(IrTextEncoding.Utf8, "é"u8.ToArray(), [0, 1, 2], [])).Code);
 }

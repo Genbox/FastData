@@ -8,7 +8,7 @@ namespace Genbox.FastData.Library.Ir.Tests;
 public class IrTypeTests
 {
     [Fact]
-    public void ExpressionTypesFollowTheOperatorRules()
+    public void ExpressionType_OperatorRules_ReturnsResultType()
     {
         IrProgramBuilder program = new IrProgramBuilder();
         IrDataId data = program.AddData("values", new IrPackedArrayLiteral<ushort>([1, 2]));
@@ -37,14 +37,14 @@ public class IrTypeTests
     }
 
     [Fact]
-    public void FloatingPointTypesAreNotIntegral()
+    public void IrType_FloatingPoint_IsNotIntegral()
     {
         Assert.False(IrType.F64.IsSignedIntegral);
         Assert.False(IrType.F64.IsUnsignedIntegral);
     }
 
     [Fact]
-    public void TypesCompareByStructureAndRecordIdentity()
+    public void Equals_ArrayAndRecordTypes_ComparesStructureAndRecordIdentity()
     {
         IrType first = IrType.ArrayOf(IrType.Record(new IrRecordId(0)));
         IrType equal = IrType.ArrayOf(IrType.Record(new IrRecordId(0)));
@@ -63,7 +63,7 @@ public class IrTypeTests
     [InlineData(IrTypeKind.U16, IrTypeKind.U16, false)]
     [InlineData(IrTypeKind.I32, IrTypeKind.U32, true)]
     [InlineData(IrTypeKind.I64, IrTypeKind.U64, true)]
-    public void UnsignedOfKeepsTheWidth(IrTypeKind kind, IrTypeKind expected, bool signed)
+    public void UnsignedOf_IntegralTypes_KeepsWidth(IrTypeKind kind, IrTypeKind expected, bool signed)
     {
         IrType type = IrType.Scalar(kind);
         Assert.Equal(IrType.Scalar(expected), IrType.UnsignedOf(type));

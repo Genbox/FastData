@@ -42,7 +42,7 @@ public class GPerfStringHashTests
     }
 
     [Fact]
-    public void GetMandatoryExits_UsesConfiguredMandatoryMinLength()
+    public void GetMandatoryExits_ConfiguredMinLength_ReturnsConfiguredLengthExit()
     {
         GPerfStringHash hash = new GPerfStringHash(new int[256], new int[256], [0], 6, false, mandatoryMinLength: 2);
         IEarlyExit exit = Assert.Single(hash.GetMandatoryExits());
@@ -52,7 +52,7 @@ public class GPerfStringHashTests
     }
 
     [Fact]
-    public void UsesLastByteForLastPosition()
+    public void GetProgram_LastPosition_ReadsLastByte()
     {
         int[] association = Enumerable.Range(0, 256).ToArray();
         GPerfStringHash hash = new GPerfStringHash(association, new int[256], [-1], 1, false);
@@ -64,7 +64,7 @@ public class GPerfStringHashTests
     }
 
     [Fact]
-    public void UsesLogicalLengthWhenGuardingPositions()
+    public void GetProgram_PositionBeyondLogicalLength_IgnoresPosition()
     {
         int[] association = Enumerable.Range(0, 256).ToArray();
         GPerfStringHash hash = new GPerfStringHash(association, new int[256], [3], 2, false);
@@ -77,7 +77,7 @@ public class GPerfStringHashTests
 
     [Fact]
     [SuppressMessage("ReSharper", "UseUtf8StringLiteral")]
-    public void UsesSelectedPositionsOnly()
+    public void GetProgram_SelectedPositions_IgnoresOtherBytes()
     {
         int[] association = Enumerable.Range(0, 256).ToArray();
         GPerfStringHash hash = new GPerfStringHash(association, new int[256], [3, 0], 2, false);

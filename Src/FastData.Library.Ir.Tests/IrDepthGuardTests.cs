@@ -39,7 +39,7 @@ public sealed class IrDepthGuardTests
     }
 
     [Fact]
-    public void InterpreterOfDeepExpressionCompletesOrThrowsCatchably()
+    public void Invoke_DeepExpression_CompletesOrThrowsCatchably()
     {
         IrFunction function = DeepFunction();
 
@@ -51,14 +51,14 @@ public sealed class IrDepthGuardTests
     }
 
     [Fact]
-    public void OptimizeOfDeepFunctionCompletesOrThrowsCatchably()
+    public void Optimize_DeepFunction_CompletesOrThrowsCatchably()
     {
         IrFunction function = DeepFunction();
         AssertCompletesOrGuards(() => IrOptimizer.Optimize(function));
     }
 
     [Fact]
-    public void ProgramOptimizeOfDeepFunctionCompletesOrThrowsCatchably()
+    public void Optimize_ProgramWithDeepFunction_CompletesOrThrowsCatchably()
     {
         IrFunction function = DeepFunction();
 
@@ -66,7 +66,7 @@ public sealed class IrDepthGuardTests
     }
 
     [Fact]
-    public void ShallowExpressionsAreUnaffectedByTheGuard()
+    public void SimplifyAndInvoke_ShallowExpression_IsUnaffectedByGuard()
     {
         IrVariableExpression x = Read(new IrVariableId(0, IrType.U32));
         IrExpression sum = x;
@@ -83,7 +83,7 @@ public sealed class IrDepthGuardTests
     }
 
     [Fact]
-    public void SimplifyOfDeepExpressionCompletesOrThrowsCatchably()
+    public void Simplify_DeepExpression_CompletesOrThrowsCatchably()
     {
         IrExpression expression = DeepSum();
         AssertCompletesOrGuards(() => IrOptimizer.Simplify(expression));

@@ -14,7 +14,7 @@ using static IrFactory;
 public class MandatoryFloatingEarlyExitTests
 {
     [Fact]
-    public void NaNGuardRejectsOnlyNaN()
+    public void Evaluate_NaNGuard_RejectsOnlyNaN()
     {
         Func<float, bool> rejects = Create<float>(new NaNEarlyExit());
         Assert.True(rejects(float.NaN));
@@ -25,7 +25,7 @@ public class MandatoryFloatingEarlyExitTests
     }
 
     [Fact]
-    public void OptimizationRemovesValueBoundsCoveredByThePgmGuard()
+    public void Optimize_BoundsCoveredByPgmGuard_RemovesValueBounds()
     {
         NaNOrOutOfRangeEarlyExit<double> guard = new NaNOrOutOfRangeEarlyExit<double>(-2.0, 3.0);
         List<IEarlyExit> exits = EarlyExitPipeline.CombineAndDedup([guard], [new ValueLessThanEarlyExit<double>(-2.0), new ValueGreaterThanEarlyExit<double>(3.0), guard]);
@@ -36,7 +36,7 @@ public class MandatoryFloatingEarlyExitTests
     }
 
     [Fact]
-    public void PgmGuardRejectsNaNAndValuesOutsideInclusiveBounds()
+    public void Evaluate_PgmGuard_RejectsNaNAndValuesOutsideInclusiveBounds()
     {
         Func<double, bool> rejects = Create<double>(new NaNOrOutOfRangeEarlyExit<double>(-2.0, 3.0));
         Assert.True(rejects(double.NaN));

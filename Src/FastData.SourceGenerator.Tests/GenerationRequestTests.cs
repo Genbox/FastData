@@ -20,7 +20,7 @@ public class GenerationRequestTests
     };
 
     [Fact]
-    public void PreservesFloatingPointBitsAndConfiguration()
+    public void Read_WrittenRequest_PreservesFloatingPointBitsAndConfiguration()
     {
         long[] bits = [long.MinValue, 0x7ff8000000000042L, 0x3ff0000000000001L];
         GenerationRequest request = new GenerationRequest
@@ -55,7 +55,7 @@ public class GenerationRequestTests
 
     [Theory]
     [MemberData(nameof(TypedArrays))]
-    public void TransfersTypedArrays(Array values)
+    public void Read_WrittenTypedArrays_PreservesElementTypesAndValues(Array values)
     {
         GenerationRequest request = new GenerationRequest { Keys = values, Values = values };
         using MemoryStream stream = new MemoryStream();

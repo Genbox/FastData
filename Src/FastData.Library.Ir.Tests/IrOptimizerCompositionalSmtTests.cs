@@ -13,7 +13,7 @@ using static IrSmtCompositionalVerifier;
 public sealed class IrOptimizerCompositionalSmtTests
 {
     [Fact]
-    public void ConditionalLoopsComposeWithLaterLoops()
+    public void Optimize_ConditionalLoopsBeforeLaterLoop_ProvesEquivalence()
     {
         IrVariableId enabled = new IrVariableId(0, IrType.Bool);
         IrVariableId n = new IrVariableId(1, IrType.U32);
@@ -40,7 +40,7 @@ public sealed class IrOptimizerCompositionalSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EveryInnerLoopNeedsItsOwnProgressArgument(bool missingRank)
+    public void CheckInductiveEquivalent_InnerLoopWithoutProgressArgument_IsInconclusive(bool missingRank)
     {
         (IrFunction function, IrLoopStatement outer, IrLoopStatement inner) = NestedInfinite();
         Certificate innerCertificate = new Certificate((context, a, b) => EqualState(context, a, b, function.VariableCount),
@@ -55,7 +55,7 @@ public sealed class IrOptimizerCompositionalSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExitSummariesMustBeProvedBeforeComposition(bool breakExit)
+    public void CheckInductiveEquivalent_InvalidExitSummary_IsInconclusive(bool breakExit)
     {
         IrVariableId n = new IrVariableId(0, IrType.U32);
         IrVariableId i = new IrVariableId(1, IrType.U32);
@@ -79,7 +79,7 @@ public sealed class IrOptimizerCompositionalSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FullProofComposesOptimizedNestedAndSequentialLoops(bool nested)
+    public void Optimize_NestedAndSequentialLoops_ProvesFullEquivalence(bool nested)
     {
         IrVariableId n = new IrVariableId(0, IrType.U32);
         IrVariableId m = new IrVariableId(1, IrType.U32);
@@ -147,7 +147,7 @@ public sealed class IrOptimizerCompositionalSmtTests
     }
 
     [Fact]
-    public void InnerReturnValuesMustAgreeBeforeTheOuterLoopCanUseASummary()
+    public void CheckInductiveEquivalent_DifferentInnerReturnValues_IsInconclusive()
     {
         IrVariableId n = new IrVariableId(0, IrType.U32);
         IrVariableId m = new IrVariableId(1, IrType.U32);
@@ -172,7 +172,7 @@ public sealed class IrOptimizerCompositionalSmtTests
     }
 
     [Fact]
-    public void NestedConditionTrapsCannotBecomeNormalExits()
+    public void AssertInductiveEquivalent_NestedConditionTrap_IsNotNormalExit()
     {
         IrVariableId n = new IrVariableId(0, IrType.U32);
         IrVariableId i = new IrVariableId(1, IrType.U32);
@@ -197,7 +197,7 @@ public sealed class IrOptimizerCompositionalSmtTests
     [InlineData(IrFunctionEffects.None)]
     [InlineData(IrFunctionEffects.Pure)]
     [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
-    public void NestedLoopSummariesPreserveControlTrapsAndExternalHistories(IrFunctionEffects effects)
+    public void AssertInductiveEquivalent_NestedLoopSummaries_PreservesControlTrapsAndExternalHistories(IrFunctionEffects effects)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, [IrType.U32, IrType.U32]));
@@ -248,7 +248,7 @@ public sealed class IrOptimizerCompositionalSmtTests
     }
 
     [Fact]
-    public void SequentialSummariesCannotHideEffectsBetweenLoops()
+    public void CheckInductiveEquivalent_RemovedEffectBetweenLoops_IsInconclusive()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, []));

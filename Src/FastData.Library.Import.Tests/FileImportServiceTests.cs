@@ -12,7 +12,7 @@ public class FileImportServiceTests
     private readonly FileImportService _service = new FileImportService();
 
     [Fact]
-    public async Task ReadPreviewLinesAsync_StopsBeforeLineAboveLimit()
+    public async Task ReadPreviewLinesAsync_LineAboveLimit_StopsBeforeIt()
     {
         string path = CreateTempFile($"first\n\nthird\n{new string('x', (1024 * 1024) + 1)}\nlast\n", GetEncoding(TextEncoding.Utf8, false));
 
@@ -29,7 +29,7 @@ public class FileImportServiceTests
     }
 
     [Fact]
-    public async Task ReadValuesAsync_LoadsArrayInOnePassAcrossBufferGrowth()
+    public async Task ReadValuesAsync_ManyIntegersInUtf16File_ReturnsEveryValue()
     {
         int[] expected = Enumerable.Range(-1024, 2049).ToArray();
         string contents = "\n" + string.Join("\r\n", expected.Select(static value => value.ToString(CultureInfo.InvariantCulture)));
@@ -48,7 +48,7 @@ public class FileImportServiceTests
     }
 
     [Fact]
-    public async Task ReadValuesAsync_LoadsCharacterArray()
+    public async Task ReadValuesAsync_CharacterFile_ReturnsCharacters()
     {
         string path = CreateTempFile("a\né\n東", GetEncoding(TextEncoding.Utf8, false));
 
@@ -65,7 +65,7 @@ public class FileImportServiceTests
     }
 
     [Fact]
-    public async Task ReadValuesAsync_LoadsScannedFileAsSelectedStorageType()
+    public async Task ReadValuesAsync_ExplicitStorageType_ReturnsArrayOfThatType()
     {
         string path = CreateTempFile("1\n2\n3\n", GetEncoding(TextEncoding.Utf8, false));
 
@@ -87,7 +87,7 @@ public class FileImportServiceTests
     }
 
     [Fact]
-    public async Task ReadValuesAsync_StreamsTypedValuesWithPhysicalLineNumbers()
+    public async Task ReadValuesAsync_ValueCallback_ReceivesValuesWithPhysicalLineNumbers()
     {
         string path = CreateTempFile("\r\n+128\r\n\n-3\n65536", GetEncoding(TextEncoding.Utf8, false));
 
@@ -110,7 +110,7 @@ public class FileImportServiceTests
     [Theory]
     [InlineData(TextEncoding.Utf8, false)]
     [InlineData(TextEncoding.Utf16LittleEndian, true)]
-    public async Task ScanReadAndPreviewAsync_TranscodesStringValues(TextEncoding encoding, bool includePreamble)
+    public async Task ScanReadAndPreviewAsync_UnicodeStringsInSupportedEncoding_ReturnsTranscodedValues(TextEncoding encoding, bool includePreamble)
     {
         string path = CreateTempFile(string.Join('\n', UnicodeStrings) + '\n', GetEncoding(encoding, includePreamble));
 

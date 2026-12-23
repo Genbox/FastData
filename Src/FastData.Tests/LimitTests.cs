@@ -10,7 +10,7 @@ public class LimitTests
     [InlineData(1.0f, true)]
     [InlineData(-0.01f, false)]
     [InlineData(1.01f, false)]
-    public void ValueDensityMinMaxLimit_IsWithinLimit_UsesInclusiveBounds(float value, bool expected)
+    public void IsWithinLimit_ValueDensity_UsesInclusiveBounds(float value, bool expected)
     {
         ValueDensityMinMaxLimit limit = new ValueDensityMinMaxLimit(0.0f, 1.0f);
 
@@ -23,7 +23,7 @@ public class LimitTests
     [InlineData(4, true)]
     [InlineData(8, true)]
     [InlineData(9, false)]
-    public void ValueMinMaxLimit_IsWithinLimit_UsesInclusiveBounds(int value, bool expected)
+    public void IsWithinLimit_NumericValue_UsesInclusiveBounds(int value, bool expected)
     {
         ValueMinMaxLimit<int> limit = new ValueMinMaxLimit<int>(2, 8);
 

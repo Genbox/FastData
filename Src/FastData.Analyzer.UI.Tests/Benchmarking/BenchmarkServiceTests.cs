@@ -23,7 +23,7 @@ public sealed class BenchmarkServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Benchmark_CompilesAndTimesTheGeneratedContainsMethod()
+    public async Task BenchmarkAsync_MixedWorkload_MeasuresGeneratedLookup()
     {
         BenchmarkPlanResult plan = await _service.PlanAsync(Int32Dataset, StructureType.Conditional, TestContext.Current.CancellationToken);
         BenchmarkResult result = await _service.BenchmarkAsync(Int32Dataset,
@@ -48,7 +48,7 @@ public sealed class BenchmarkServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task BloomBenchmark_ReportsFalsePositivesWithoutFalseNegatives()
+    public async Task BenchmarkAsync_BloomFilter_ReportsFalsePositivesWithoutFalseNegatives()
     {
         BenchmarkResult result = await _service.BenchmarkAsync(Int32Dataset,
             StructureType.BloomFilter,
@@ -66,7 +66,7 @@ public sealed class BenchmarkServiceTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Preparation_CancelsPreparationAndAllowsAnotherRequest(bool planning)
+    public async Task PlanAndBenchmarkAsync_CanceledPreparation_ThrowsAndAllowsNextRequest(bool planning)
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 1, 3, 5 });
         bool preparationStarted = false;
@@ -96,7 +96,7 @@ public sealed class BenchmarkServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Source_GeneratesTheLookupInEveryLanguage()
+    public async Task GetSourceAsync_EveryLanguage_ReturnsLookupSource()
     {
         foreach (GeneratedLanguage language in Enum.GetValues<GeneratedLanguage>())
         {

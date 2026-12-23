@@ -12,7 +12,7 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerEdgeCaseTests
 {
     [Fact]
-    public async Task ConditionalWithConstantFalseReturnsFalseBranch()
+    public async Task Optimize_ConditionalWithConstantFalse_ReturnsFalseBranch()
     {
         // Before: false ? 1 : x
         // After: x
@@ -24,7 +24,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task ConditionalWithConstantTrueReturnsTrueBranch()
+    public async Task Optimize_ConditionalWithConstantTrue_ReturnsTrueBranch()
     {
         // Before: true ? x : 1
         // After: x
@@ -36,7 +36,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task FloatEqualityWithItselfIsNotFolded()
+    public async Task Simplify_FloatComparedWithItself_IsNotFolded()
     {
         // Before: x == x, for a floating-point x
         // After: x == x, since NaN is unequal to itself
@@ -51,7 +51,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task IndexOnConstantArrayFoldsToConstant()
+    public async Task Simplify_IndexOnConstantArray_ReturnsConstant()
     {
         // Before: [7, 42][1]
         // After: 42
@@ -61,7 +61,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task MemberAccessOnConstantRecordFoldsToConstant()
+    public async Task Simplify_FieldOfConstantRecord_ReturnsConstant()
     {
         // Before: record.Value, where the immutable Value field is 13
         // After: 13
@@ -72,7 +72,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task NaNEqualityFoldsToFalse()
+    public async Task Simplify_NaNEquality_ReturnsFalse()
     {
         // Before: NaN == NaN
         // After: false
@@ -82,7 +82,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task NestedAddWithLeftConstantPreservesParameter()
+    public async Task Simplify_NestedAddWithLeftConstant_CombinesConstants()
     {
         // Before: (2U + x) + 3U
         // After: x + 5U
@@ -93,7 +93,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task NestedMultiplyWithLeftConstantPreservesParameter()
+    public async Task Simplify_NestedMultiplyWithLeftConstant_CombinesConstants()
     {
         // Before: (2U * x) * 3U
         // After: x * 6U
@@ -104,7 +104,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task NestedSubtractWithSubtractInnerPreservesSemantics()
+    public async Task Simplify_NestedSubtract_CombinesConstants()
     {
         // Before: (x - 2U) - 3U
         // After: x - 5U
@@ -115,7 +115,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task NotFalseFoldsToTrue()
+    public async Task Simplify_NotFalse_ReturnsTrue()
     {
         // Before: !false
         // After: true
@@ -125,7 +125,7 @@ public sealed class IrOptimizerEdgeCaseTests
     }
 
     [Fact]
-    public async Task NotTrueFoldsToFalse()
+    public async Task Simplify_NotTrue_ReturnsFalse()
     {
         // Before: !true
         // After: false

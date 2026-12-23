@@ -8,7 +8,7 @@ using static IrFactory;
 public class EarlyExitMetadataTests
 {
     [Fact]
-    public void Instructions_CountOperationsInTheExitCondition()
+    public void Count_ExitCondition_ReturnsOperationCount()
     {
         EarlyExitOperationCounter.Context context = new EarlyExitOperationCounter.Context(typeof(int));
         Assert.Equal(1, EarlyExitOperationCounter.Count(Less(context.Key, I32(10))));

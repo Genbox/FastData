@@ -6,7 +6,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class IntGapStatsAccumulatorTests
 {
     [Fact]
-    public void Complete_IncludesFinalRepeatedRunInPrimaryCounters()
+    public void Complete_FinalRepeatedRun_IncludesRunInCounters()
     {
         IntGapStatsAccumulator accumulator = new IntGapStatsAccumulator();
         accumulator.Update(7UL);

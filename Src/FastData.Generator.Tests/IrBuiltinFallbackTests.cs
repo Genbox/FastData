@@ -163,7 +163,7 @@ public class IrBuiltinFallbackTests
     [InlineData(IrTextEncoding.Utf16, "t[ken", "T{KEN", false)]
     [InlineData(IrTextEncoding.Utf8, "é", "é", false)]
     [InlineData(IrTextEncoding.Utf16, "é", "é", false)]
-    public void AsciiEqualityMatchesRegions(IrTextEncoding encoding, string input, string fragment, bool expected)
+    public void TextEqualsAtAsciiIgnoreCase_NativeAndFallback_ReturnsExpectedMatch(IrTextEncoding encoding, string input, string fragment, bool expected)
     {
         const string prefix = "élan-";
         int offset = new IrText(encoding).GetLength(prefix);
@@ -172,10 +172,10 @@ public class IrBuiltinFallbackTests
 
     [Theory]
     [MemberData(nameof(BitCounts))]
-    public void BitCountsMatchReference(IrBuiltinOperation operation, ulong value, IrLiteral expected) => AssertNativeAndFallback(IrTextEncoding.Utf16, operation, expected, Constant(value));
+    public void CountBits_NativeAndFallback_MatchesReference(IrBuiltinOperation operation, ulong value, IrLiteral expected) => AssertNativeAndFallback(IrTextEncoding.Utf16, operation, expected, Constant(value));
 
     [Fact]
-    public void BitOperationsNeedNoExternals()
+    public void Declare_BitOperationFallbacks_AddsNoExternalFunctions()
     {
         IrProgramBuilder program = new IrProgramBuilder();
         IrBuiltinBuilder builtins = new IrBuiltinBuilder(program, IrBuiltins.Required);
@@ -187,10 +187,10 @@ public class IrBuiltinFallbackTests
 
     [Theory]
     [MemberData(nameof(ByteReads))]
-    public void ByteReadsUseLittleEndian(IrTextEncoding encoding, IrBuiltinOperation operation, string text, int offset, IrLiteral expected) => AssertNativeAndFallback(encoding, operation, expected, Constant(text), Constant(offset));
+    public void ReadLittleEndian_NativeAndFallback_ReturnsExpectedValue(IrTextEncoding encoding, IrBuiltinOperation operation, string text, int offset, IrLiteral expected) => AssertNativeAndFallback(encoding, operation, expected, Constant(text), Constant(offset));
 
     [Fact]
-    public void DeclaresFallbacksOnce()
+    public void Declare_RepeatedOperation_ReusesFallback()
     {
         IrProgramBuilder program = new IrProgramBuilder();
         IrBuiltinBuilder builtins = new IrBuiltinBuilder(program, IrBuiltins.Required);
@@ -208,11 +208,11 @@ public class IrBuiltinFallbackTests
 
     [Theory]
     [MemberData(nameof(MultiplyHighPairs))]
-    public void MultiplyHighMatchesReference(ulong left, ulong right, IrLiteral expected) => AssertNativeAndFallback(IrTextEncoding.Utf16, IrBuiltinOperation.MultiplyHigh, expected, Constant(left), Constant(right));
+    public void MultiplyHigh_NativeAndFallback_MatchesReference(ulong left, ulong right, IrLiteral expected) => AssertNativeAndFallback(IrTextEncoding.Utf16, IrBuiltinOperation.MultiplyHigh, expected, Constant(left), Constant(right));
 
     [Theory]
     [MemberData(nameof(Regions))]
-    public void TextEqualsAtComparesUnits(IrTextEncoding encoding, string text, string prefix, string fragment)
+    public void TextEqualsAt_NativeAndFallback_ComparesUnits(IrTextEncoding encoding, string text, string prefix, string fragment)
     {
         int offset = new IrText(encoding).GetLength(prefix);
         bool expected = text.AsSpan(prefix.Length).StartsWith(fragment.AsSpan(), StringComparison.Ordinal);
@@ -221,7 +221,7 @@ public class IrBuiltinFallbackTests
 
     [Theory]
     [MemberData(nameof(AsciiTexts))]
-    public void TextIsAsciiScansUnits(IrTextEncoding encoding, string text) => AssertNativeAndFallback(encoding, IrBuiltinOperation.TextIsAscii, Constant(text.All(static c => c < 0x80)), Constant(text));
+    public void TextIsAscii_NativeAndFallback_DetectsNonAsciiUnits(IrTextEncoding encoding, string text) => AssertNativeAndFallback(encoding, IrBuiltinOperation.TextIsAscii, Constant(text.All(static c => c < 0x80)), Constant(text));
 
     private static void AssertNativeAndFallback(IrTextEncoding encoding, IrBuiltinOperation operation, IrLiteral expected, params IrExpression[] arguments)
     {

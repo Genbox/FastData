@@ -5,7 +5,7 @@ namespace Genbox.FastData.Tests;
 public class GeneratorFunctionsTests
 {
     [Fact]
-    public void IntegerReadsUseLittleEndianByteOrder()
+    public void ReadIntegers_ByteSequence_ReturnsLittleEndianValues()
     {
         byte[] data = [0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF];
 

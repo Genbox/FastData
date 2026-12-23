@@ -42,7 +42,7 @@ public sealed class IrOptimizerFunctionReductionTests
     }
 
     [Fact]
-    public async Task OptimizesCallArguments()
+    public async Task Simplify_CallArguments_ReducesArguments()
     {
         // Before: f(2 + 3, b && true)
         // After: f(5, b)
@@ -55,10 +55,10 @@ public sealed class IrOptimizerFunctionReductionTests
 
     [Theory]
     [MemberData(nameof(GetSemiComplexExpressions))]
-    public async Task OptimizesSemiComplexExpressions(string name, IrFunction function, IrExpression expected) => await AssertFunctionOptimizedAsync(function, expected, name);
+    public async Task Optimize_SemiComplexExpression_ReturnsReducedExpression(string name, IrFunction function, IrExpression expected) => await AssertFunctionOptimizedAsync(function, expected, name);
 
     [Fact]
-    public async Task SimplifiesConditionalToAndAlso()
+    public async Task Optimize_ConditionalWithFalseElse_ReturnsAndAlso()
     {
         // Before: g ? b : false
         // After: g && b
@@ -70,7 +70,7 @@ public sealed class IrOptimizerFunctionReductionTests
     }
 
     [Fact]
-    public async Task SimplifiesConditionalToNegatedTest()
+    public async Task Optimize_ConditionalSelectingFalseOrTrue_ReturnsNegatedTest()
     {
         // Before: g ? false : true
         // After: !g
@@ -81,7 +81,7 @@ public sealed class IrOptimizerFunctionReductionTests
     }
 
     [Fact]
-    public async Task SimplifiesConditionalToOrElse()
+    public async Task Optimize_ConditionalWithTrueThen_ReturnsOrElse()
     {
         // Before: g ? true : b
         // After: g || b
@@ -93,7 +93,7 @@ public sealed class IrOptimizerFunctionReductionTests
     }
 
     [Fact]
-    public async Task SimplifiesConditionalToTest()
+    public async Task Optimize_ConditionalSelectingTrueOrFalse_ReturnsTest()
     {
         // Before: x > 0 ? true : false
         // After: x > 0
@@ -105,7 +105,7 @@ public sealed class IrOptimizerFunctionReductionTests
     }
 
     [Fact]
-    public async Task SimplifiesConditionalWithSameBranches()
+    public async Task Optimize_ConditionalWithSameBranches_ReturnsBranchValue()
     {
         // Before: g ? x : x
         // After: x

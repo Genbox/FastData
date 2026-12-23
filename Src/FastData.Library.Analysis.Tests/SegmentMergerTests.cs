@@ -21,7 +21,7 @@ public class SegmentMergerTests
     };
 
     [Fact]
-    public void Merge_AbsorbsIsolatedOutlierBetweenMergeableNeighbors()
+    public void Merge_IsolatedOutlierBetweenMergeableNeighbors_AbsorbsOutlier()
     {
         IntSegmentReport<ulong>[] segments = AnalyzeLinearSegments(3, TestContext.Current.CancellationToken);
         ModelFit outlierFit = CreateFit(ModelType.UniformRandom, 0.99d);
@@ -38,7 +38,7 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_AveragesRecognitionScorePerSegmentWithoutValueWeighting()
+    public void Merge_SegmentsOfDifferentSize_AveragesRecognitionScorePerSegment()
     {
         IntSegmentReport<ulong>[] segments =
         [
@@ -58,7 +58,7 @@ public class SegmentMergerTests
     [Theory]
     [InlineData(1000UL, 0.5d, 2)] // A one-sided jump to the next segment's scale breaks continuity.
     [InlineData(100UL, 1.0d, 1)] // A boundary gap between both scales continues a smooth multiplicative change.
-    public void Merge_BoundaryContinuityComparesTheBoundaryGapWithBothScales(ulong gapFromPreviousSegment, double threshold, int expectedRegionCount)
+    public void Merge_BoundaryGapBetweenDifferentScales_ComparesGapWithBothScales(ulong gapFromPreviousSegment, double threshold, int expectedRegionCount)
     {
         IntSegmentReport<ulong>[] segments =
         [
@@ -75,7 +75,7 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_DoesNotMergeWeakBoundaryAtHighThresholdAndIgnoresUniformWeightScaling()
+    public void Merge_WeakBoundaryAtHighThreshold_KeepsSegmentsSeparateForScaledWeights()
     {
         ulong[] values = new ulong[DataGenerator.SegmentSize * 2];
         ulong[] first = DataGenerator.Generate(ModelType.Linear);
@@ -114,7 +114,7 @@ public class SegmentMergerTests
     [InlineData(1.0d, 0.0d, 0.0d)]
     [InlineData(0.0d, 1.0d, 0.0d)]
     [InlineData(0.0d, 0.0d, 1.0d)]
-    public void Merge_EntropyOnlySimilarityUsesEveryEntropyDimension(double normalizedGapEntropy,
+    public void Merge_EntropyWeightOnly_ComparesEveryEntropyDimension(double normalizedGapEntropy,
                                                                      double normalizedBucketEntropy,
                                                                      double normalizedDeltaBitEntropy)
     {
@@ -137,7 +137,7 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_ErrorOnlySimilarityDiscriminatesModelFits()
+    public void Merge_FitWeightOnly_SeparatesDissimilarFits()
     {
         IntSegmentReport<ulong> first = CreateSegmentReport(0, score: 0.9d);
         IntSegmentReport<ulong>[] similar = [first, CreateSegmentReport(1, score: 0.8d)];
@@ -149,7 +149,7 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_GreedilyAbsorbsOverlappingIsolatedOutliers()
+    public void Merge_OverlappingIsolatedOutliers_AbsorbsAllOutliers()
     {
         IntSegmentReport<ulong>[] segments =
         [
@@ -169,7 +169,7 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_PreservesIsolatedOutlierWhenAbsorptionIsDisabled()
+    public void Merge_AbsorptionDisabled_KeepsIsolatedOutlier()
     {
         IntSegmentReport<ulong>[] segments = AnalyzeLinearSegments(3, TestContext.Current.CancellationToken);
         ModelFit outlierFit = CreateFit(ModelType.UniformRandom, 0.99d);
@@ -190,7 +190,7 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_UnrecognizedRegionsHaveNoRecognitionScore()
+    public void Merge_UnrecognizedSegments_ReturnsOtherWithoutRecognitionScore()
     {
         IntSegmentReport<ulong>[] segments = AnalyzeLinearSegments(3, TestContext.Current.CancellationToken);
         double[] strongestRecognitionScores = [0.4d, 0.8d, 0.3d];
@@ -215,7 +215,7 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_UsesEachSegmentFitForTheMergedModelRecognitionScore()
+    public void Merge_SegmentsWithDifferentFits_UsesMergedModelRecognitionScores()
     {
         IntSegmentReport<ulong>[] segments = AnalyzeLinearSegments(3, TestContext.Current.CancellationToken);
         double[] linearRecognitionScores = [0.9d, 0.2d, 0.7d];
@@ -246,7 +246,7 @@ public class SegmentMergerTests
     }
 
     [Fact]
-    public void Merge_UsesSingleLinkSimilarityAcrossMergedSegment()
+    public void Merge_GraduallyChangingGaps_UsesSingleLinkSimilarity()
     {
         IntSegmentReport<ulong>[] segments =
         [

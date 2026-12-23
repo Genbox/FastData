@@ -14,7 +14,7 @@ public class SourceGeneratorTests
     [InlineData(AnalysisLevel.Fast)]
     [InlineData(AnalysisLevel.Balanced)]
     [InlineData(AnalysisLevel.Aggressive)]
-    public void AnalysisLevelTest(AnalysisLevel al)
+    public void Generate_AnalysisLevel_EmitsWorkingLookup(AnalysisLevel al)
     {
         string source = $"""
                          using Genbox.FastData.SourceGenerator.Attributes;
@@ -35,7 +35,7 @@ public class SourceGeneratorTests
     [InlineData(ClassType.Static)]
     [InlineData(ClassType.Instance)]
     [InlineData(ClassType.Struct)]
-    public async Task ClassTypeTest(ClassType type)
+    public async Task Generate_ClassType_MatchesSnapshot(ClassType type)
     {
         string source = $"""
                          using Genbox.FastData.SourceGenerator.Attributes;
@@ -46,14 +46,14 @@ public class SourceGeneratorTests
         string output = RunGenerator(source);
 
         await Verify(output)
-              .UseFileName($"{nameof(ClassTypeTest)}-{type}")
+              .UseFileName($"{nameof(Generate_ClassType_MatchesSnapshot)}-{type}")
               .UseDirectory("Verify");
     }
 
     [Theory]
     [InlineData(ClassVisibility.Internal)]
     [InlineData(ClassVisibility.Public)]
-    public async Task ClassVisibilityTest(ClassVisibility visibility)
+    public async Task Generate_ClassVisibility_MatchesSnapshot(ClassVisibility visibility)
     {
         string source = $"""
                          using Genbox.FastData.SourceGenerator.Attributes;
@@ -64,7 +64,7 @@ public class SourceGeneratorTests
         string output = RunGenerator(source);
 
         await Verify(output)
-              .UseFileName($"{nameof(ClassVisibilityTest)}-{visibility}")
+              .UseFileName($"{nameof(Generate_ClassVisibility_MatchesSnapshot)}-{visibility}")
               .UseDirectory("Verify");
     }
 
@@ -73,7 +73,7 @@ public class SourceGeneratorTests
     [InlineData(StructureType.Conditional)]
     [InlineData(StructureType.BinarySearch)]
     [InlineData(StructureType.HashTable)]
-    public async Task DataStructureTest(StructureType ds)
+    public async Task Generate_StructureType_MatchesSnapshot(StructureType ds)
     {
         string source = $"""
                          using Genbox.FastData.SourceGenerator.Attributes;
@@ -83,7 +83,7 @@ public class SourceGeneratorTests
 
         string output = RunGenerator(source);
         await Verify(output)
-              .UseFileName($"{nameof(DataStructureTest)}-{ds}")
+              .UseFileName($"{nameof(Generate_StructureType_MatchesSnapshot)}-{ds}")
               .UseDirectory("Verify");
     }
 
@@ -91,7 +91,7 @@ public class SourceGeneratorTests
     // For details, see https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/attributes#2224-attribute-parameter-types
 
     [Fact]
-    public void GenericTest()
+    public void Generate_StringKeys_EmitsWorkingLookup()
     {
         const string source = """
                               using Genbox.FastData.SourceGenerator.Attributes;
@@ -113,7 +113,7 @@ public class SourceGeneratorTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void IncrementalGenerationPreservesAttributeCodeUnits(bool characterValues)
+    public void Generate_IncrementalAttributeChanges_PreservesCodeUnits(bool characterValues)
     {
         string[] values = characterValues
             ? ["\ud800", "\ud801", "\udc00", "\udc01", "\ufffd", "\ud800"]
@@ -149,7 +149,7 @@ public class SourceGeneratorTests
     }
 
     [Fact]
-    public async Task NamespaceTest()
+    public async Task Generate_Namespace_MatchesSnapshot()
     {
         const string source = """
                               using Genbox.FastData.SourceGenerator.Attributes;
@@ -159,7 +159,7 @@ public class SourceGeneratorTests
 
         string output = RunGenerator(source);
         await Verify(output)
-              .UseFileName(nameof(NamespaceTest))
+              .UseFileName(nameof(Generate_Namespace_MatchesSnapshot))
               .UseDirectory("Verify");
     }
 
@@ -167,7 +167,7 @@ public class SourceGeneratorTests
     [InlineData("Catalog", "A", "Catalog", "B")]
     [InlineData("Catalog", "A", "catalog", "A")]
     [InlineData("@class", "A", "Catalog", "A")]
-    public void QualifiedIdentifiersProduceDistinctUsableTypes(string first, string firstNamespace, string second, string secondNamespace)
+    public void Generate_QualifiedIdentifiers_EmitsDistinctUsableTypes(string first, string firstNamespace, string second, string secondNamespace)
     {
         string input = $$"""
                          using Genbox.FastData.SourceGenerator.Attributes;
@@ -187,7 +187,7 @@ public class SourceGeneratorTests
     }
 
     [Fact]
-    public void UnsupportedValueTypeReportsDiagnostic()
+    public void Generate_UnsupportedValueType_ReportsDiagnostic()
     {
         const string source = """
                               using Genbox.FastData.SourceGenerator.Attributes;
@@ -202,7 +202,7 @@ public class SourceGeneratorTests
     }
 
     [Fact]
-    public void ValuesTest()
+    public void Generate_KeyValuePairs_EmitsWorkingTryLookup()
     {
         const string source = """
                               using Genbox.FastData.SourceGenerator.Attributes;

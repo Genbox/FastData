@@ -14,7 +14,7 @@ public class HashVectorTests
     private static string Text(ulong value) => value.ToString(CultureInfo.InvariantCulture);
 
     [Fact]
-    public void AvalancheNumericHash_SplitMix64Vectors_MatchesFinalizer()
+    public void Hash_SplitMix64Vectors_MatchesFinalizer()
     {
         Func<ulong, ulong> program = AvalancheNumericHash.Info.Program.CompileNumeric();
 
@@ -66,7 +66,7 @@ public class HashVectorTests
     }
 
     [Fact]
-    public void ProjectionAvalanche_MurmurHash3Vectors_MatchesFinalizer()
+    public void Finish_MurmurHash3Vectors_MatchesFinalizer()
     {
         ProjectionStringHash hash = new ProjectionStringHash([new ProjectionRead(Alignment.Left, 0, 8)], false, ProjectionCombine.XorRotate, 0, ProjectionFinalizer.Avalanche, 0, false, 1);
         StringHashFunc program = hash.GetProgram().Compile();

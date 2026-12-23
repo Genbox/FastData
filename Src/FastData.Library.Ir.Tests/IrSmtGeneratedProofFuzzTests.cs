@@ -15,7 +15,7 @@ public sealed class IrSmtGeneratedProofFuzzTests
     [InlineData(17)]
     [InlineData(43)]
     [InlineData(91)]
-    public void GeneratedDefinedCallsAndLoopsHaveInductiveFullProofs(int seed)
+    public void Optimize_GeneratedCallsAndLoops_ProvesInductiveEquivalence(int seed)
     {
         Random random = new Random(seed);
 
@@ -114,7 +114,7 @@ public sealed class IrSmtGeneratedProofFuzzTests
     [InlineData(19)]
     [InlineData(47)]
     [InlineData(97)]
-    public void GeneratedMutualRecursionUsesRankingSummaries(int seed)
+    public void CheckInductiveEquivalent_GeneratedMutualRecursion_UsesRankingSummaries(int seed)
     {
         Random random = new Random(seed);
 
@@ -207,7 +207,7 @@ public sealed class IrSmtGeneratedProofFuzzTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LoopHeadPreparationAndOppositeBranchesHaveFullProofs(bool prepared)
+    public void AssertInductiveEquivalent_PreparedLoopHeadsAndOppositeBranches_ProvesEquivalence(bool prepared)
     {
         IrVariableId n = new IrVariableId(0, IrType.U32);
         IrVariableId flag = new IrVariableId(1, IrType.Bool);
@@ -243,7 +243,7 @@ public sealed class IrSmtGeneratedProofFuzzTests
     }
 
     [Fact]
-    public void TerminalLoopReturnsSupplyDefinedCallPostconditions()
+    public void AssertInductiveEquivalent_TerminalLoopReturn_SuppliesCallPostcondition()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder root = builder.Function("Root", IrType.Bool);

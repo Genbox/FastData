@@ -15,7 +15,7 @@ public class LookupEnumerationTests
     [Theory]
     [InlineData(0)]
     [InlineData(3)]
-    public void ArrayCursorsEnumerateKeysAndValues(int count)
+    public void Enumerate_ArrayCursor_ReturnsKeysAndValues(int count)
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
         IrDataId keys = builder.Program.AddData("keys", new IrPackedArrayLiteral<int>(new[] { 10, 20, 30 }.Take(count).ToArray()));
@@ -44,7 +44,7 @@ public class LookupEnumerationTests
     }
 
     [Fact]
-    public void EnumerationEvaluatesOnlyRequestedElements()
+    public void EnumerateKeys_PartialEnumeration_EvaluatesOnlyRequestedElements()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
         IrFunctionId read = builder.Program.ExternalFunction("read", new IrFunctionSignature(IrType.I32, [IrType.I64]));

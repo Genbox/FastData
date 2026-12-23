@@ -7,7 +7,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Classification;
 public class IntStructureClassifierTests
 {
     [Fact]
-    public void ClassifyBitStructure_PreservesIndependentThresholds()
+    public void Classify_BitStatisticsAroundThresholds_ReturnsBitStructure()
     {
         IntStructureClassification atThresholds = Classify(bits: CreateBits(10, 0x3fcUL, 0.50d));
         IntStructureClassification belowThresholds = Classify(bits: CreateBits(6, 0x3eUL, Math.BitIncrement(0.50d)));
@@ -22,7 +22,7 @@ public class IntStructureClassifierTests
     }
 
     [Fact]
-    public void ClassifyGapPattern_PreservesPatternThresholds()
+    public void Classify_GapStatisticsAroundThresholds_ReturnsGapPattern()
     {
         Assert.Equal(GapPatternType.Constant, Classify(gaps: CreateGaps(7UL, 7UL)).GapPattern);
         Assert.Equal(GapPatternType.PiecewiseConstant, Classify(gaps: CreateGaps(1UL, 2UL, 2, 8)).GapPattern);
@@ -31,7 +31,7 @@ public class IntStructureClassifierTests
     }
 
     [Fact]
-    public void ClassifyRangeStructure_PreservesDensityAndCoverageThresholds()
+    public void Classify_RangeStatisticsAroundThresholds_ReturnsRangeStructure()
     {
         Assert.Equal(RangeStructureType.DenseRanges, Classify(ranges: CreateRanges(8.0d, 8)).RangeStructure);
         Assert.Equal(RangeStructureType.Sparse, Classify(3, 19UL, ranges: CreateRanges(1.0d, 0)).RangeStructure);
@@ -40,7 +40,7 @@ public class IntStructureClassifierTests
     }
 
     [Fact]
-    public void ClassifySpatialSpread_PreservesInclusiveThresholds()
+    public void Classify_DistributionAroundThresholds_ReturnsSpatialSpread()
     {
         const int ValueCount = 100;
         double uniformLimit = 1.63d / Math.Sqrt(ValueCount);

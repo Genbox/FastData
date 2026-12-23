@@ -8,7 +8,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class IntDistributionStatsAccumulatorTests
 {
     [Fact]
-    public void Complete_ComputesUniformSpatialEvidence()
+    public void Complete_UniformValues_ReportsNoQuantileDeviation()
     {
         const int valueCount = 256;
         IntDistributionStatsAccumulator accumulator = new IntDistributionStatsAccumulator(AnalysisConstants.DefaultDistributionBucketCount, valueCount - 1);
@@ -25,7 +25,7 @@ public class IntDistributionStatsAccumulatorTests
     }
 
     [Fact]
-    public void Complete_MatchesExactDivisionForEverySmallSortedSequence()
+    public void Complete_EverySmallSortedSequence_MatchesExactDivision()
     {
         for (int totalRange = 1; totalRange <= 10; totalRange++)
         {

@@ -44,7 +44,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_AllowsRepeatedCommas()
+    public void CreateOptions_RepeatedCommas_IgnoresEmptyTokens()
     {
         GPerfAnalyzerOptions repeatedCommas = new GPerfAnalyzerConfig { KeyPositions = "1,,2," }.CreateOptions();
 
@@ -52,7 +52,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_NormalizesValues()
+    public void CreateOptions_ConfiguredValues_NormalizesOptions()
     {
         GPerfAnalyzerOptions options = new GPerfAnalyzerConfig
         {
@@ -70,7 +70,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_ParsesKeyPositions()
+    public void CreateOptions_KeyPositionRangeAndLast_ParsesPositions()
     {
         GPerfAnalyzerOptions options = new GPerfAnalyzerConfig { KeyPositions = "1-3,$" }.CreateOptions();
 
@@ -78,7 +78,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsDuplicateKeyPositions()
+    public void CreateOptions_DuplicateKeyPositions_ThrowsArgumentException()
     {
         ArgumentException first = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,1" }.CreateOptions());
         ArgumentException last = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "$,$" }.CreateOptions());
@@ -88,7 +88,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsInvalidKeyPositions()
+    public void CreateOptions_InvalidKeyPositionRange_ThrowsArgumentException()
     {
         ArgumentException ex = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,$-4" }.CreateOptions());
         ArgumentException range = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1-1" }.CreateOptions());
@@ -98,7 +98,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsInvalidOptions()
+    public void CreateOptions_InvalidNumericOption_ThrowsArgumentOutOfRangeException()
     {
         ArgumentOutOfRangeException sizeMultiple = Assert.Throws<ArgumentOutOfRangeException>(() => new GPerfAnalyzerConfig { SizeMultiple = double.NaN }.CreateOptions());
         ArgumentOutOfRangeException positiveInfinitySizeMultiple = Assert.Throws<ArgumentOutOfRangeException>(() => new GPerfAnalyzerConfig { SizeMultiple = double.PositiveInfinity }.CreateOptions());
@@ -124,7 +124,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsMalformedKeyPositionTokens()
+    public void CreateOptions_MalformedKeyPositionToken_ThrowsArgumentException()
     {
         ArgumentException text = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "abc" }.CreateOptions());
         ArgumentException openRange = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1-" }.CreateOptions());
@@ -136,7 +136,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsMalformedWildcardKeyPositions()
+    public void CreateOptions_MalformedWildcard_ThrowsArgumentException()
     {
         ArgumentException withPosition = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "*,1" }.CreateOptions());
         ArgumentException afterPosition = Assert.Throws<ArgumentException>(() => new GPerfAnalyzerConfig { KeyPositions = "1,*" }.CreateOptions());
@@ -148,7 +148,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GPerfAnalyzerConfig_CreateOptions_RejectsOutOfRangeKeyPositions()
+    public void CreateOptions_KeyPositionOutOfRange_ThrowsArgumentOutOfRangeException()
     {
         ArgumentOutOfRangeException below = Assert.Throws<ArgumentOutOfRangeException>(() => new GPerfAnalyzerConfig { KeyPositions = "0" }.CreateOptions());
         ArgumentOutOfRangeException above = Assert.Throws<ArgumentOutOfRangeException>(() => new GPerfAnalyzerConfig { KeyPositions = "256" }.CreateOptions());
@@ -201,7 +201,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_KeyPositionsWildcard_UsesSupportedDatasetPositions()
+    public void GetCandidates_WildcardWithOversizedKey_UsesFirst255Positions()
     {
         string[] data = [new string('a', 300)];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "*", NoLength = true };
@@ -214,7 +214,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_KeyPositions_RejectsPositionsOutsideDataset()
+    public void GetCandidates_KeyPositionOutsideDataset_ThrowsInvalidOperationException()
     {
         string[] data = ["ab", "ac"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "3", NoLength = true };
@@ -224,7 +224,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_KeyPositions_UsesAllDatasetPositions()
+    public void GetCandidates_WildcardKeyPosition_UsesAllDatasetPositions()
     {
         string[] data = ["ab", "ac"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "*", NoLength = true };
@@ -239,7 +239,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_KeyPositions_UsesLastBytePosition()
+    public void GetCandidates_LastKeyPosition_UsesLastBytePosition()
     {
         string[] data = ["abx", "aby", "abz"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "$", NoLength = true };
@@ -265,7 +265,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_KeyPositions_UsesRanges()
+    public void GetCandidates_KeyPositionRange_UsesEveryPositionInRange()
     {
         string[] data = ["abcd", "abce", "abcf"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { KeyPositions = "1-4", NoLength = true };
@@ -289,7 +289,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_MultipleIterationsUsesGeneratedInitialJumpSequence()
+    public void GetCandidates_MultipleIterations_IgnoresConfiguredInitialJumpSettings()
     {
         string[] data = ["abc", "acb", "bca", "cab"];
         GPerfAnalyzerConfig leftConfig = new GPerfAnalyzerConfig { MultipleIterations = 4 };
@@ -345,7 +345,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_RandomSupersedesInitialAssociationValue()
+    public void GetCandidates_RandomWithInitialAssociationValue_IgnoresInitialValue()
     {
         string[] data = ["az", "za", "ay", "ya"];
         GPerfAnalyzerConfig leftConfig = new GPerfAnalyzerConfig { Random = true, RandomSeed = 123, InitialAssociationValue = 0 };
@@ -375,7 +375,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_SevenBitRejectsNonAsciiBytes()
+    public void GetCandidates_SevenBitWithNonAsciiBytes_ReturnsNoCandidates()
     {
         string[] data = ["\u00e9a", "\u00e9b"];
         GPerfAnalyzerConfig config = new GPerfAnalyzerConfig { SevenBit = true };
@@ -460,7 +460,7 @@ public class GPerfAnalyzerTests
     }
 
     [Fact]
-    public void IsAppropriate_RejectsOnlyUnsupportedAsciiByteInput()
+    public void IsAppropriate_NonAsciiKeys_AcceptsOnlyCaseSensitiveUtf8()
     {
         AssertInappropriate(["\u00e9a", "\u00e9b"], false, GeneratorEncoding.AsciiBytes);
         AssertInappropriate(["\u00e9a", "\u00c9b"], true, GeneratorEncoding.Utf8Bytes);

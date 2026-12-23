@@ -44,7 +44,7 @@ public sealed class IrOptimizerSmtTests
     [Theory]
     [InlineData(IrCharacterKind.Ascii)]
     [InlineData(IrCharacterKind.Utf16CodeUnit)]
-    public void CharacterConversionsPreserveUnitValuesAndFailures(IrCharacterKind kind)
+    public void Simplify_CharacterConversions_PreservesUnitValuesAndFailures(IrCharacterKind kind)
     {
         IrType unit = IrType.UnitOf(kind);
         IrType character = IrType.Char(kind);
@@ -60,7 +60,7 @@ public sealed class IrOptimizerSmtTests
     }
 
     [Fact]
-    public void CounterexamplesIdentifyIncorrectRewritesAndRanges()
+    public void CheckEquivalent_IncorrectRewritesAndRanges_ReturnsCounterexample()
     {
         IrExpression x = Read(new IrVariableId(0, IrType.U32));
         IrExpression y = Read(new IrVariableId(1, IrType.U32));
@@ -91,7 +91,7 @@ public sealed class IrOptimizerSmtTests
 
     [Theory]
     [MemberData(nameof(IntegerTypes))]
-    public void InferredRangesContainEverySuccessfulValue(IrTypeKind kind)
+    public void AssertRangeSound_InferredRanges_ContainsEverySuccessfulValue(IrTypeKind kind)
     {
         IrType type = TypeOf(kind);
         IrExpression x = Read(new IrVariableId(0, type));
@@ -128,7 +128,7 @@ public sealed class IrOptimizerSmtTests
 
     [Theory]
     [MemberData(nameof(IntegerTypes))]
-    public void IntegerRewritesPreserveValuesAndTraps(IrTypeKind kind)
+    public void Simplify_IntegerExpressions_PreservesValuesAndTraps(IrTypeKind kind)
     {
         IrType type = TypeOf(kind);
         IrExpression x = Read(new IrVariableId(0, type));
@@ -170,7 +170,7 @@ public sealed class IrOptimizerSmtTests
 
     [Theory]
     [MemberData(nameof(ConversionTypes))]
-    public void IntegralConversionsPreserveBitsAndRanges(IrTypeKind sourceKind, IrTypeKind targetKind)
+    public void Simplify_IntegralConversions_PreservesBitsAndRanges(IrTypeKind sourceKind, IrTypeKind targetKind)
     {
         IrType source = TypeOf(sourceKind);
         IrType target = TypeOf(targetKind);
@@ -191,7 +191,7 @@ public sealed class IrOptimizerSmtTests
 
     [Theory]
     [MemberData(nameof(IntegerTypes))]
-    public void ScalarEncodingMatchesInterpreterOutcomes(IrTypeKind kind)
+    public void AssertMatchesInterpreter_ScalarOperations_MatchesInterpreterOutcomes(IrTypeKind kind)
     {
         IrType type = TypeOf(kind);
         ulong sign = 1UL << (type.BitWidth - 1);
@@ -224,7 +224,7 @@ public sealed class IrOptimizerSmtTests
     }
 
     [Fact]
-    public void ShortCircuitRewritesPreserveConditionalFailures()
+    public void Simplify_ShortCircuitExpressions_PreservesConditionalFailures()
     {
         IrExpression x = Read(new IrVariableId(0, IrType.U32));
         IrExpression y = Read(new IrVariableId(1, IrType.U32));

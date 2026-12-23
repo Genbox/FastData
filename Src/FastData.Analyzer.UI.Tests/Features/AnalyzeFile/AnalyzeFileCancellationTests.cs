@@ -12,7 +12,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.AnalyzeFile;
 public class AnalyzeFileCancellationTests
 {
     [Fact]
-    public async Task CancelAnalyze_CancelsParsingInsideFileService()
+    public async Task CancelAnalyzeCommand_WhileParsing_CancelsParsing()
     {
         using TempFile file = TempFile.Create("1\n2\n");
         using BlockingParseService fileService = new BlockingParseService();
@@ -32,7 +32,7 @@ public class AnalyzeFileCancellationTests
     }
 
     [Fact]
-    public async Task DataTypeChanges_DoNotRescanSelectedFile()
+    public async Task SelectedDataType_ChangedAfterScan_DoesNotRescanFile()
     {
         using TempFile file = TempFile.Create("1\n2\n");
         CountingFileService fileService = new CountingFileService();
@@ -51,7 +51,7 @@ public class AnalyzeFileCancellationTests
     }
 
     [Fact]
-    public async Task NewSelectionAndCancel_CancelOwnedScanOperations()
+    public async Task SelectFilePathAsync_NewSelectionOrCancelWhileScanning_CancelsScan()
     {
         using TempFile file = TempFile.Create("1\n2\n");
         using BlockingScanService fileService = new BlockingScanService();
@@ -73,7 +73,7 @@ public class AnalyzeFileCancellationTests
     }
 
     [Fact]
-    public async Task NewSelection_CancelsParsingWithoutPublishingTheOldFile()
+    public async Task SelectFilePathAsync_NewSelectionWhileParsing_CancelsWithoutPublishingOldFile()
     {
         using TempFile firstFile = TempFile.Create("1\n2\n");
         using TempFile secondFile = TempFile.Create("1\n2\n");

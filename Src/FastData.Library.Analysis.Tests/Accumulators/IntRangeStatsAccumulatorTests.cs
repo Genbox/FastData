@@ -6,7 +6,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class IntRangeStatsAccumulatorTests
 {
     [Fact]
-    public void Complete_PreservesMixedRangeStatistics()
+    public void Complete_MixedRanges_ReturnsExactStatistics()
     {
         IntRangeStats stats = CompleteRanges([1, 3, 1, 2, 1, 3]);
         double expectedEntropy = -((3.0d / 6.0d) * Math.Log2(3.0d / 6.0d))

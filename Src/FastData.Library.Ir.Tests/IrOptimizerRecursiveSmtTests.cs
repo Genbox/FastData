@@ -14,7 +14,7 @@ using static IrSmtCompositionalVerifier;
 public sealed class IrOptimizerRecursiveSmtTests
 {
     [Fact]
-    public void AFailedMutualMemberCannotPublishAnyGroupSummary()
+    public void CheckInductiveEquivalent_FailedMutualMember_PublishesNoGroupSummary()
     {
         (IrProgram before, IrFunctionId first, IrFunctionId second, Plan plan) = Mutual();
         IrExpression n = Read(new IrVariableId(0, IrType.U32));
@@ -30,7 +30,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     }
 
     [Fact]
-    public void BranchingRecursionChecksBothDecreasingCalls()
+    public void AssertInductiveEquivalent_BranchingRecursion_ChecksBothDecreasingCalls()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder fibonacci = builder.Function("Fibonacci", IrType.U32);
@@ -52,7 +52,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void MissingConstantNegativeAndWrappingRanksRemainInconclusive(int kind)
+    public void CheckInductiveEquivalent_InvalidRecursiveRank_IsInconclusive(int kind)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder function = builder.Function("Progress", IrType.U32);
@@ -77,7 +77,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     }
 
     [Fact]
-    public void MutualRecursionUsesACommonPhaseRankingDomain()
+    public void CheckInductiveEquivalent_MutualRecursion_UsesCommonRankingDomain()
     {
         (IrProgram before, IrFunctionId first, _, Plan plan) = Mutual();
         int[] ranks = new int[2];
@@ -112,7 +112,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RecursiveCallsInLoopsUseOriginalInvocationRankGhosts(bool linked)
+    public void CheckInductiveEquivalent_RecursiveCallsInLoops_RequiresInvocationInvariant(bool linked)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder function = builder.Function("Countdown", IrType.U32);
@@ -155,7 +155,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     }
 
     [Fact]
-    public void RecursiveCallsMustPreserveTheEntryInvariant()
+    public void CheckInductiveEquivalent_RecursiveCallBreakingEntryInvariant_IsInconclusive()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder function = builder.Function("Count", IrType.U32);
@@ -176,7 +176,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RecursiveEntryInvariantsAreCheckedAtExternalCallSites(bool masked)
+    public void CheckInductiveEquivalent_RecursiveEntryInvariant_IsCheckedAtCallSites(bool masked)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder count = builder.Function("Count", IrType.U32);
@@ -200,7 +200,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void RecursiveReturnSpecificationsPreserveNullableEncodedText(IrTextEncoding encoding)
+    public void Optimize_RecursiveStringReturn_PreservesNullableEncodedText(IrTextEncoding encoding)
     {
         IrProgramBuilder builder = new IrProgramBuilder(encoding);
         IrFunctionBuilder identity = builder.Function("Identity", IrType.String);
@@ -228,7 +228,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RecursiveSummariesPreserveEffectsBeforeTraps(bool reorder)
+    public void CheckInductiveEquivalent_RecursiveSummaries_PreservesEffectsBeforeTraps(bool reorder)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -266,7 +266,7 @@ public sealed class IrOptimizerRecursiveSmtTests
     }
 
     [Fact]
-    public void SelfRecursionHasAnUnboundedInductiveReturnSummary()
+    public void CheckInductiveEquivalent_SelfRecursion_ProvesUnboundedReturnSummary()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder count = builder.Function("Count", IrType.U32);

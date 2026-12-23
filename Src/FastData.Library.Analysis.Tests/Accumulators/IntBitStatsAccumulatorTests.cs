@@ -6,7 +6,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class IntBitStatsAccumulatorTests
 {
     [Fact]
-    public void Complete_MasksSignedValuesToTheirDeclaredBitWidth()
+    public void Complete_SignedValues_MasksToDeclaredBitWidth()
     {
         IntBitStatsAccumulator<sbyte> accumulator = new IntBitStatsAccumulator<sbyte>();
         accumulator.Update(sbyte.MinValue);

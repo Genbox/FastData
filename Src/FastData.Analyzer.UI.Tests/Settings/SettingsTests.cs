@@ -12,7 +12,7 @@ public class SettingsTests
     private static readonly AnalyzerDefaults Defaults = new AnalyzerDefaults(4096, 0.75d, 16, 7, 120);
 
     [Fact]
-    public async Task FixedSegmentSize_ReplacesTheRecommendationWhenAFileIsScanned()
+    public async Task SelectFilePathAsync_FixedSegmentSize_ReplacesRecommendedSize()
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 20_000));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -24,7 +24,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public async Task Queue_UsesTheTimeoutOfEachRequest()
+    public async Task ExecuteAsync_RequestExceedsItsTimeout_ThrowsTimeoutException()
     {
         await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue((_, token) =>
         {
@@ -40,7 +40,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public async Task SavedSettings_AreAppliedAtStartupAndOutOfRangeValuesIgnored()
+    public async Task MainWindowViewModel_SavedSettingsAtStartup_AppliesValidValuesOnly()
     {
         RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Defaults = new UserDefaults { BenchmarkSampleCount = 2, MergeThreshold = 4.0d, BenchmarkTimeoutSeconds = 15, MostSignificantBitFirst = false } });
         using AppPreferencesService theme = new AppPreferencesService(new Application(), store);
@@ -55,7 +55,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public async Task SavingSettings_AppliesThemNowAndPersistsThem()
+    public async Task SaveCommand_ChangedSettings_AppliesAndPersistsSettings()
     {
         RecordingSettingsStore store = new RecordingSettingsStore();
         using AppPreferencesService theme = new AppPreferencesService(new Application(), store);
@@ -97,7 +97,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public void SettingsViewModel_RestoresDefaults()
+    public void RestoreDefaultsCommand_ChangedSettings_RestoresDefaults()
     {
         SettingsViewModel viewModel = new SettingsViewModel(new UserDefaults { BenchmarkSampleCount = 3, BucketCount = 20 }, Defaults, static _ => Task.CompletedTask);
         Assert.False(viewModel.UseAutomaticBucketCount);
@@ -113,7 +113,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public void SettingsViewModel_StoresOnlyValuesThatDifferFromTheDefaults()
+    public void CreateDefaults_ChangedInputs_StoresOnlyDifferences()
     {
         SettingsViewModel viewModel = new SettingsViewModel(new UserDefaults(), Defaults, static _ => Task.CompletedTask);
 

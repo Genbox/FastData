@@ -14,14 +14,14 @@ public class PerfectHashHelperTests
     }
 
     [Fact]
-    public void MinimalPerfectHashTest()
+    public void Generate_MinimalTable_FindsSeed()
     {
         uint seed = Generate(_hashCodes, static (obj, seed) => Mixers.Murmur_64(obj ^ seed), 100_000);
         Assert.NotEqual(0u, seed);
     }
 
     [Fact]
-    public void PerfectHashTest()
+    public void Generate_LargerTable_FindsSeed()
     {
         uint seed = Generate(_hashCodes, static (obj, seed) => Mixers.Murmur_64(obj ^ seed), 100_000, 64);
         Assert.NotEqual(0u, seed);

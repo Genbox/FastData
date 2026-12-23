@@ -7,7 +7,7 @@ public class DatasetPreparerTests
     [Theory]
     [InlineData(new[] { 10, 0, 2 }, new[] { 0, 2, 10 }, new[] { 0, 2, 10 }, true)]
     [InlineData(new[] { 10, 0, 10, 2, 10 }, new[] { 0, 2, 10, 10, 10 }, new[] { 0, 2, 10 }, false)]
-    public void Prepare_SortsAndReturnsExactSizeUniqueValues(int[] values, int[] expectedSorted, int[] expectedUnique, bool expectedToReuseInput)
+    public void Prepare_UnsortedValues_SortsAndReturnsUniqueValues(int[] values, int[] expectedSorted, int[] expectedUnique, bool expectedToReuseInput)
     {
         PreparedDataset<int> dataset = DatasetPreparer.Prepare(values, token: TestContext.Current.CancellationToken);
 
@@ -20,7 +20,7 @@ public class DatasetPreparerTests
     }
 
     [Fact]
-    public void Prepare_UsesProvidedComparer()
+    public void Prepare_CustomComparer_DeduplicatesWithComparer()
     {
         string[] values = ["b", "A", "a"];
 

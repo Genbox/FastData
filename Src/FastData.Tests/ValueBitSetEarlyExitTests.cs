@@ -5,7 +5,7 @@ namespace Genbox.FastData.Tests;
 public class ValueBitSetEarlyExitTests
 {
     [Fact]
-    public void PredicateMatchesMissingBitSet()
+    public void Evaluate_MissingBits_RejectsOnlyMissingValuesInRange()
     {
         ValueBitSetEarlyExit<int> exit = new ValueBitSetEarlyExit<int>(10, 14, 0b1010);
         Func<int, bool> func = EarlyExitTestEvaluator.Create<int>(exit);

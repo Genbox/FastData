@@ -26,7 +26,7 @@ public class StringHashTests
 
     [Theory]
     [MemberData(nameof(GetDefaultHashSpecs))]
-    internal void DefaultHashTestVector(StringHashFunc func, bool useUTF16, string value, ulong vector)
+    internal void DefaultStringHash_KnownVectors_MatchesVector(StringHashFunc func, bool useUTF16, string value, ulong vector)
     {
         Encoding encoding = useUTF16 ? Encoding.Unicode : Encoding.UTF8;
 
@@ -36,7 +36,7 @@ public class StringHashTests
 
     [Theory]
     [MemberData(nameof(GetGoXxHash64Specs))]
-    internal void XxHash64MatchesGoSum64String(string value, ulong vector)
+    internal void XxHash64StringHash_GoSum64Vectors_MatchesVector(string value, ulong vector)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(value);
         StringHashFunc hash = XxHash64StringHash.Instance.GetProgram().Compile();

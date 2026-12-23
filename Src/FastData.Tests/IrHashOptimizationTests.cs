@@ -18,7 +18,7 @@ using static IrFactory;
 public class IrHashOptimizationTests
 {
     [Fact]
-    public void GeneratedHashMaterializesRepeatedReadsBeforeCompilation()
+    public void Build_RepeatedReads_MaterializesReadsOnce()
     {
         HashProgram program = IrHashBuilder.Build(new Segment(0, 8, Alignment.Left),
             static (hash, read) => Multiply(Add(hash, read), Add(hash, read)), static hash => hash);
@@ -33,7 +33,7 @@ public class IrHashOptimizationTests
     }
 
     [Fact]
-    public void OptimizedLoopConditionsCompileWithBreakAndContinue()
+    public void CompileNumeric_OptimizedLoopWithBreakAndContinue_ReturnsCount()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder function = builder.Function("Count", IrType.U64);

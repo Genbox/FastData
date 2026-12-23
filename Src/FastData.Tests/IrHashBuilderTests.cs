@@ -12,7 +12,7 @@ namespace Genbox.FastData.Tests;
 public class IrHashBuilderTests
 {
     [Fact]
-    public void Build_FullTailProcessesLargeInputsThroughParallelLanes()
+    public void Build_FullTailWithLargeInput_UsesParallelLanes()
     {
         const int startOffset = 3;
         const ulong seed = 17UL;
@@ -27,7 +27,7 @@ public class IrHashBuilderTests
     }
 
     [Fact]
-    public void Build_FullTailUsesInitialSeedForEmptyInput()
+    public void Build_FullTailWithEmptyInput_ReturnsInitialSeed()
     {
         const ulong seed = 17UL;
         StringHashFunc func = IrHashBuilder.Build(new ArraySegment(0, -1, Alignment.Left), MixExpression, static hash => hash, initialSeed: seed).Compile();
@@ -36,7 +36,7 @@ public class IrHashBuilderTests
     }
 
     [Fact]
-    public void Build_RightAlignedSegmentReadsFromEndOfInput()
+    public void Build_RightAlignedSegment_ReadsFromEndOfInput()
     {
         StringHashFunc func = IrHashBuilder.Build(new ArraySegment(0, 1, Alignment.Right), static (_, read) => HashIr.Convert(read, IrType.U64), static hash => hash).Compile();
 

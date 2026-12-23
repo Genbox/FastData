@@ -17,7 +17,7 @@ public class LookupFoldTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void CustomFoldDrivesComparisonAndFragmentMatching(IrTextEncoding encoding)
+    public void CompareAndEqualsAt_CustomFold_AppliesFold(IrTextEncoding encoding)
     {
         IrLiteral Compare(string left, string right) => LookupTestPrograms.Evaluate(IrType.String, IrType.I32, x => x.Keys.Compare(Constant(left), Constant(right)), encoding, CreateDashFold);
 

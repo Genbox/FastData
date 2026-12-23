@@ -33,7 +33,7 @@ public sealed class IrOptimizerAggregateSmtTests
     }
 
     [Fact]
-    public void AccessCounterexamplesPreserveOperandAndArgumentEvaluationOrder()
+    public void CheckEquivalent_ChangedAccessEvaluationOrder_ReturnsCounterexample()
     {
         IrType array = IrType.ArrayOf(IrType.U32);
         IrType strings = IrType.ArrayOf(IrType.String);
@@ -72,7 +72,7 @@ public sealed class IrOptimizerAggregateSmtTests
     }
 
     [Fact]
-    public void AggregateResultsCompareContentsAndKeepNullDistinctFromEmpty()
+    public void CheckEquivalent_AggregateResults_ComparesContentsAndDistinguishesNullFromEmpty()
     {
         IrType array = IrType.ArrayOf(IrType.U32);
         IrLiteral first = new IrPackedArrayLiteral<uint>([1, 2]);
@@ -96,7 +96,7 @@ public sealed class IrOptimizerAggregateSmtTests
     }
 
     [Fact]
-    public void ArrayAndRecordAccessesRemainGuardedInsideBoundedLoops()
+    public void Optimize_AggregateAccessesInBoundedLoops_PreservesGuards()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrRecordId record = builder.DeclareRecord("Values");
@@ -131,7 +131,7 @@ public sealed class IrOptimizerAggregateSmtTests
     [Theory]
     [InlineData(IrCharacterKind.Ascii)]
     [InlineData(IrCharacterKind.Utf16CodeUnit)]
-    public void CharacterArrayElementsRetainTheirUnitDomains(IrCharacterKind kind)
+    public void AssertEquivalent_CharacterArrayElements_RetainsUnitDomains(IrCharacterKind kind)
     {
         IrType character = IrType.Char(kind);
         IrType unit = IrType.UnitOf(kind);
@@ -161,7 +161,7 @@ public sealed class IrOptimizerAggregateSmtTests
     [InlineData(IrTypeKind.Bool)]
     [InlineData(IrTypeKind.F64)]
     [InlineData(IrTypeKind.String)]
-    public void PackedArrayAccessesPreserveNullBoundsAndRepeatedReads(IrTypeKind kind)
+    public void Optimize_PackedArrayAccesses_PreservesNullBoundsAndRepeatedReads(IrTypeKind kind)
     {
         IrType type = IrType.Scalar(kind);
         IrType array = IrType.ArrayOf(type);
@@ -199,7 +199,7 @@ public sealed class IrOptimizerAggregateSmtTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void RecordFieldsNestedArraysAndImmutableDataPreserveValuesAndTraps(IrTextEncoding encoding)
+    public void Optimize_RecordFieldsNestedArraysAndData_PreservesValuesAndTraps(IrTextEncoding encoding)
     {
         IrProgramBuilder builder = new IrProgramBuilder(encoding);
         IrRecordId row = builder.DeclareRecord("Row");
@@ -263,7 +263,7 @@ public sealed class IrOptimizerAggregateSmtTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void StringAssignmentsAndCallsKeepNullEmptyAndEncodedContentsDistinct(IrTextEncoding encoding)
+    public void Optimize_StringAssignmentsAndCalls_KeepsNullEmptyAndEncodedContentsDistinct(IrTextEncoding encoding)
     {
         IrProgramBuilder builder = new IrProgramBuilder(encoding);
         IrFunctionBuilder identity = builder.Function("Identity", IrType.String);
@@ -293,7 +293,7 @@ public sealed class IrOptimizerAggregateSmtTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void StringCodeUnitOrderingAgreesWithInterpreter(IrTextEncoding encoding)
+    public void Simplify_StringCodeUnitOrdering_AgreesWithInterpreter(IrTextEncoding encoding)
     {
         (string? Left, string? Right)[] pairs =
         [
@@ -332,7 +332,7 @@ public sealed class IrOptimizerAggregateSmtTests
 
     [Theory]
     [MemberData(nameof(StringCases))]
-    public void StringRewritesPreserveEncodedOrderAndNullTraps(IrTextEncoding encoding, BinaryOperation operation)
+    public void Simplify_StringComparisons_PreservesEncodedOrderAndNullTraps(IrTextEncoding encoding, BinaryOperation operation)
     {
         IrExpression x = Read(new IrVariableId(0, IrType.String));
         IrExpression y = Read(new IrVariableId(1, IrType.String));

@@ -27,7 +27,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     };
 
     [Fact]
-    public void BruteForceGeneratorTest()
+    public void Generate_BruteForceWithIncreasingLengths_ReturnsExpectedCounts()
     {
         // The generator should provide n*n number of results for strings up to length 8
         BruteForceGenerator gen = new BruteForceGenerator(new BruteForceGeneratorConfig());
@@ -46,7 +46,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     }
 
     [Fact]
-    public void BruteForceGenerator_InterleavesLeftAndRightSegments()
+    public void Generate_BruteForce_InterleavesLeftAndRightSegments()
     {
         BruteForceGenerator gen = new BruteForceGenerator(new BruteForceGeneratorConfig());
         StringKeyProperties props = KeyAnalyzer.GetStringProperties(["abcd"], false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
@@ -62,7 +62,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     }
 
     [Theory][MemberData(nameof(GetGenerators))]
-    internal void CoverageTest(ISegmentGenerator generator, int maxLen)
+    internal void Generate_IncreasingLengths_CoversEntireString(ISegmentGenerator generator, int maxLen)
     {
         //Tests if BruteForceGenerator, EdgeGramGenerator and OffsetGenerator covers the entire string for lengths [1..max]
         Random rng = new Random(42);
@@ -89,7 +89,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
 
     [Theory]
     [InlineData((object)new[] { "aa", "aaaaaaaaaaaaaa" })] //We don't support inputs where characters don't differ
-    public void DeltaGeneratorFailureTest(string[] input)
+    public void Generate_DeltaWithoutDifferingCharacters_ReturnsEmpty(string[] input)
     {
         StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
 
@@ -103,7 +103,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     [InlineData(new[] { "aa", "bb" }, 0, 2)] //Test diff length with identical chars
     [InlineData(new[] { "aa", "bbbbbbbbbbbb" }, 0, 2)] //Test larger diff length with identical chars
     [InlineData(new[] { "aaxbb", "aanbb" }, 2, 1)] //Test single char difference
-    public void DeltaGeneratorPatternTest(string[] input, uint offset, int length)
+    public void Generate_DeltaWithDifferingCharacters_StartsAtFirstDifference(string[] input, uint offset, int length)
     {
         StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
 
@@ -120,7 +120,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     }
 
     [Fact]
-    public void DeltaGeneratorTest()
+    public void Generate_DeltaWithRandomStrings_ReturnsSegments()
     {
         // The generator should provide n*n number of results for strings up to length 8
         DeltaGenerator gen = new DeltaGenerator(new DeltaGeneratorConfig());
@@ -137,7 +137,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     }
 
     [Fact]
-    public void EdgeGramGeneratorTest()
+    public void Generate_EdgeGramWithIncreasingLengths_ReturnsExpectedCounts()
     {
         // The generator should provide n*n number of results for strings up to length 8
         EdgeGramGenerator gen = new EdgeGramGenerator(new EdgeGramGeneratorConfig());
@@ -156,7 +156,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     }
 
     [Theory][MemberData(nameof(GetMaxSegmentLengthGenerators))]
-    internal void GeneratorMaxSegmentLengthIsRespectedTest(ISegmentGenerator generator, string[] input, ArraySegment expected, ArraySegment unexpected)
+    internal void Generate_MaxSegmentLength_ReturnsOnlySegmentsWithinLimit(ISegmentGenerator generator, string[] input, ArraySegment expected, ArraySegment unexpected)
     {
         StringKeyProperties props = KeyAnalyzer.GetStringProperties(input, false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
         ArraySegment[] res = generator.Generate(props).ToArray();
@@ -167,7 +167,7 @@ public class SegmentGeneratorTests(ITestOutputHelper o)
     }
 
     [Fact]
-    internal void NullGeneratorConfigsDisableSegmentGenerationTest()
+    internal void Generate_NullGeneratorConfigs_ReturnsEmpty()
     {
         StringKeyProperties props = KeyAnalyzer.GetStringProperties(["abcd", "abXY"], false, GeneratorEncoding.AsciiBytes, TestContext.Current.CancellationToken);
         SegmentGeneratorConfig config = new SegmentGeneratorConfig

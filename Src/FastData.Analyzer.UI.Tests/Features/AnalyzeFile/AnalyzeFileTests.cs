@@ -9,7 +9,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.AnalyzeFile;
 public class AnalyzeFileTests
 {
     [Fact]
-    public async Task AnalyzeCommand_ParsesAnalyzesAndShowsTheResult()
+    public async Task AnalyzeCommand_SelectedFile_ParsesAnalyzesAndShowsResult()
     {
         using TempFile file = TempFile.Create("1\n2\n3\n");
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -41,7 +41,7 @@ public class AnalyzeFileTests
     }
 
     [Fact]
-    public async Task ExplicitStringAnalysis_ReadsNumericDataWithOrdinalSemantics()
+    public async Task AnalyzeCommand_NumericFileAsString_UsesOrdinalStringAnalysis()
     {
         using TempFile file = TempFile.Create("10\n2\n10\n");
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -59,7 +59,7 @@ public class AnalyzeFileTests
     }
 
     [Fact]
-    public async Task LargeInput_PublishesASampleFirstAndThenTheFullResultWithoutResettingTheView()
+    public async Task AnalyzeCommand_LargeInput_PublishesSampleThenFullResult()
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 400));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -97,7 +97,7 @@ public class AnalyzeFileTests
     }
 
     [Fact]
-    public async Task LargeInput_RefinementReportsProgressInTheStatusBar()
+    public async Task AnalyzeCommand_RefiningLargeInput_ReportsProgressInStatusBar()
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 4000));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -127,7 +127,7 @@ public class AnalyzeFileTests
     [InlineData("# header", true, "comment · skipped")]
     [InlineData(" # not a comment", false, "comment · skipped")]
     [InlineData("42", false, "comment · skipped")]
-    public void PreviewLine_MarksLinesTheImporterSkips(string text, bool skipped, string label)
+    public void FilePreviewLine_BlankCommentOrValueLine_SkipsOnlyBlankAndComment(string text, bool skipped, string label)
     {
         FilePreviewLine line = new FilePreviewLine("1", text);
 
@@ -136,7 +136,7 @@ public class AnalyzeFileTests
     }
 
     [Fact]
-    public async Task SegmentSizeChange_AfterSuccessRetainsVisibleContent()
+    public async Task SegmentSizeInput_ChangedAfterSuccess_RetainsPreviousResult()
     {
         using TempFile file = TempFile.Create("1\n2\n3\n");
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -157,7 +157,7 @@ public class AnalyzeFileTests
     }
 
     [Fact]
-    public async Task SelectAndAnalyzeFilePathAsync_EmptyFileShowsDetailedFailure()
+    public async Task AnalyzeCommand_EmptyFile_ShowsDetailedFailure()
     {
         using TempFile file = TempFile.Create(string.Empty);
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -173,7 +173,7 @@ public class AnalyzeFileTests
     }
 
     [Fact]
-    public async Task SelectFilePathAsync_ScansDescriptorAndWaitsForAnalyze()
+    public async Task SelectFilePathAsync_NumericFile_ScansWithoutAnalyzing()
     {
         using TempFile file = TempFile.Create("0\n256\n");
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -197,7 +197,7 @@ public class AnalyzeFileTests
     }
 
     [Fact]
-    public async Task SelectFilePathAsync_ShowsTheFirstLinesAsAPreview()
+    public async Task SelectFilePathAsync_FileWithManyLines_PreviewsFirstLines()
     {
         using TempFile file = TempFile.Create("10\n20\n\n30\n40\n50\n60\n70\n");
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -217,7 +217,7 @@ public class AnalyzeFileTests
     [InlineData(StorageType.Int32, true, true, true)]
     [InlineData(StorageType.Double, true, false, true)]
     [InlineData(StorageType.String, false, false, false)]
-    public void SelectedDataType_BeforeScanUpdatesCapabilitiesWithoutShowingTabs(StorageType dataType, bool expectsSegments, bool expectsBits, bool expectsBucketConfiguration)
+    public void SelectedDataType_ChangedBeforeScan_UpdatesCapabilitiesWithoutShowingTabs(StorageType dataType, bool expectsSegments, bool expectsBits, bool expectsBucketConfiguration)
     {
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
 

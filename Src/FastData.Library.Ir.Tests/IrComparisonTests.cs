@@ -13,7 +13,7 @@ public class IrComparisonTests
     [InlineData("strings")]
     [InlineData("integers")]
     [InlineData("record")]
-    public void AggregateNullChecksWorkInEitherOperandPosition(string representation)
+    public void Invoke_AggregateNullChecks_AcceptsEitherOperandPosition(string representation)
     {
         IrRecord[] records = [new IrRecord("Entry", [])];
         IrLiteral value = representation switch
@@ -45,7 +45,7 @@ public class IrComparisonTests
     [InlineData(BinaryOperation.NotEqual, double.NaN, 1d, true)]
     [InlineData(BinaryOperation.LessThan, double.NaN, 1d, false)]
     [InlineData(BinaryOperation.Equal, -0.0d, 0d, true)]
-    public void ScalarComparisonsUseIntegerAndIeeeOrder(BinaryOperation operation, object left, object right, bool expected)
+    public void Invoke_ScalarComparisons_UsesIntegerAndIeeeOrder(BinaryOperation operation, object left, object right, bool expected)
     {
         IrExpression comparison = Binary(operation, Constant(left), Constant(right));
         Assert.Equal(Constant(expected), Evaluate(IrType.Bool, comparison));
@@ -64,7 +64,7 @@ public class IrComparisonTests
     [InlineData(IrTextEncoding.Utf8, "\U00010000", "\U00010001", -1)]
     [InlineData(IrTextEncoding.Utf8, "\U000103FF", "\U00010400", -1)]
     [InlineData(IrTextEncoding.Utf8, "a\U0010FFFF", "a\uFFFF", 1)]
-    public void StringComparisonsUseEncodedUnitOrder(IrTextEncoding encoding, string left, string right, int expected)
+    public void Invoke_StringComparisons_UsesEncodedUnitOrder(IrTextEncoding encoding, string left, string right, int expected)
     {
         Assert.Equal(Constant(expected == 0), Evaluate(IrType.Bool, Equal(Constant(left), Constant(right)), encoding));
         Assert.Equal(Constant(expected < 0), Evaluate(IrType.Bool, Less(Constant(left), Constant(right)), encoding));

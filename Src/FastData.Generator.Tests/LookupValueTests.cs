@@ -9,7 +9,7 @@ namespace Genbox.FastData.Generator.Tests;
 public class LookupValueTests
 {
     [Fact]
-    public void ArrayStorageDerivesTheElementType()
+    public void ValueType_ArrayStorage_ReturnsElementType()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
         IrDataId values = builder.Program.AddData("values", builder.Program.Text.PackStrings(["seven"]));
@@ -20,7 +20,7 @@ public class LookupValueTests
     }
 
     [Fact]
-    public void MembershipOnlyLookupHasNoValueType()
+    public void ValueType_MembershipOnlyLookup_ReturnsNull()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
         FastDataProgram lookup = builder.Build(Block(Return(Constant(-1))));
@@ -29,7 +29,7 @@ public class LookupValueTests
     }
 
     [Fact]
-    public void RecordStorageDerivesTheFieldType()
+    public void ValueType_RecordStorage_ReturnsFieldType()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
         IrRecordId entry = builder.Program.DeclareRecord("Entry");

@@ -12,7 +12,7 @@ public sealed class CSharpHarnessTests(NativeHarnessFixture fixture) : HarnessTe
     [InlineData(ClassType.Static, ClassVisibility.Internal, null)]
     [InlineData(ClassType.Instance, ClassVisibility.Public, "Generated.Lookups")]
     [InlineData(ClassType.Struct, ClassVisibility.Internal, null)]
-    public Task ConfigurationSnapshotAsync(ClassType classType, ClassVisibility visibility, string? ns)
+    public Task Generate_ClassConfiguration_MatchesSnapshot(ClassType classType, ClassVisibility visibility, string? ns)
     {
         CSharpCodeGeneratorConfig config = new CSharpCodeGeneratorConfig("LookupTable") { ClassType = classType, ClassVisibility = visibility, Namespace = ns };
         return VerifyLookupAsync($"Config_{classType}_{visibility}{(ns == null ? "" : "_Namespace")}", "Conditional_Int32", new CSharpCodeGenerator(config));

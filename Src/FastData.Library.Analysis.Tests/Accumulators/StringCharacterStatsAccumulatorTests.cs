@@ -6,7 +6,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class StringCharacterStatsAccumulatorTests
 {
     [Fact]
-    public void UpdateAscii_MatchesPerScalarClassificationForEveryAsciiCharacter()
+    public void UpdateAscii_EveryAsciiCharacter_MatchesPerScalarUpdates()
     {
         string ascii = new string(Enumerable.Range(0, 128).Select(c => (char)c).ToArray());
         StringCharacterStatsAccumulator perScalar = new StringCharacterStatsAccumulator();

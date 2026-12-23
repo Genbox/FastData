@@ -62,7 +62,7 @@ public class NumericEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_EmitsBitMaskOnlyWhenMaskAndDensityAreValid()
+    public void GetExits_BitMaskCandidates_EmitsOnlyForValidMaskAndDensity()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
         cfg = cfg.WithoutEarlyExit(typeof(ValueLessThanEarlyExit<>));
@@ -163,7 +163,7 @@ public class NumericEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_SingletonRangeWithGap_EmitsExpectedExitTypes()
+    public void GetExits_SingletonRangeWithGap_EmitsBoundsAndGapExits()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
         cfg = cfg.WithoutEarlyExit(typeof(ValueBitMaskEarlyExit));
@@ -177,7 +177,7 @@ public class NumericEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_WhenRangeCoversTypeBounds_DoesNotEmitLessOrGreaterThan()
+    public void GetExits_RangeCoversTypeBounds_DoesNotEmitLessOrGreaterThan()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
 
@@ -186,7 +186,7 @@ public class NumericEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_WithMaxCandidates_SelectsLargestKeyspacesInOrder()
+    public void GetExits_MaxCandidates_SelectsLargestKeyspacesInOrder()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default;
         cfg = cfg.WithoutEarlyExit(typeof(ValueBitMaskEarlyExit));

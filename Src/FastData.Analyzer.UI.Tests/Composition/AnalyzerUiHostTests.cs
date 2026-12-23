@@ -14,7 +14,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Composition;
 public class AnalyzerUiHostTests
 {
     [Fact]
-    public async Task ConfiguredDefaults_InitializeMainWindowChildViewModels()
+    public async Task Build_ConfiguredDefaults_InitializesChildViewModels()
     {
         using IHost host = AnalyzerUiHost.Build(CreateConfiguration(("SegmentAnalysis:SegmentSize", "768"),
             ("SegmentMerge:MergeThreshold", "0.42"),

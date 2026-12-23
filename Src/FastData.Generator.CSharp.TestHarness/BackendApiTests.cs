@@ -12,7 +12,7 @@ public class BackendApiTests
     private static readonly int[] EnumKeys = [2, 5];
 
     [Fact]
-    public void ArrayBackedEnumValuesKeepTheirUnderlyingValues()
+    public void GenerateKeyed_EnumValuesInArrayStructure_ReturnsUnderlyingValues()
     {
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
         string source = FastDataGenerator.GenerateKeyed(EnumKeys, new[] { DayOfWeek.Monday, DayOfWeek.Friday },
@@ -28,7 +28,7 @@ public class BackendApiTests
     [InlineData(ClassType.Static, ClassVisibility.Public)]
     [InlineData(ClassType.Instance, ClassVisibility.Public)]
     [InlineData(ClassType.Struct, ClassVisibility.Internal)]
-    public void GeneratedApiSupportsConfiguredDeclaration(ClassType shape, ClassVisibility visibility)
+    public void GenerateKeyed_ConfiguredDeclaration_EmitsRequestedShapeAndVisibility(ClassType shape, ClassVisibility visibility)
     {
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup")
         {
@@ -53,7 +53,7 @@ public class BackendApiTests
     }
 
     [Fact]
-    public void HashEntriesUseContiguousValueStorage()
+    public void GenerateKeyed_HashTable_StoresValuesInContiguousStructEntries()
     {
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
         string source = FastDataGenerator.GenerateKeyed(Keys, Values,

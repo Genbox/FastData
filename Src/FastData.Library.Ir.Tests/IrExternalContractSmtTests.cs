@@ -15,7 +15,7 @@ public sealed class IrExternalContractSmtTests
     [InlineData(IrFunctionEffects.None)]
     [InlineData(IrFunctionEffects.Pure)]
     [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
-    public void CallableSlotsSelectIndependentExternalImplementations(IrFunctionEffects effects)
+    public void Optimize_DuplicateExternalDeclarations_KeepsCallableSlotsIndependent(IrFunctionEffects effects)
     {
         IrExternalFunction declaration = new IrExternalFunction("Read", new IrFunctionSignature(IrType.U32, [IrType.U32]));
         IrFunctionId first = new IrFunctionId(0, IrType.U32);
@@ -49,7 +49,7 @@ public sealed class IrExternalContractSmtTests
     [Theory]
     [InlineData(IrFunctionEffects.Pure)]
     [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
-    public void SourceExpressionStabilityIncludesReadsThroughDefinedHelpers(IrFunctionEffects readEffects)
+    public void AssertEquivalent_ReadsThroughDefinedHelpers_ProvesSourceReadStability(IrFunctionEffects readEffects)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId read = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, []));
@@ -88,7 +88,7 @@ public sealed class IrExternalContractSmtTests
     }
 
     [Fact]
-    public void TargetReplayPreservesChangingReadsAfterSourceStatementsAreRegrouped()
+    public void AssertMatchesInterpreterCases_RegroupedSourceStatements_PreservesChangingReads()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId read = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, []));

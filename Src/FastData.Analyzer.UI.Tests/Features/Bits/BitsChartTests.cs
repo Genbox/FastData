@@ -13,7 +13,7 @@ public class BitsChartTests
     [Theory]
     [InlineData(true, "15", "0")]
     [InlineData(false, "0", "15")]
-    public async Task BitCharts_FollowTheSavedBitOrder(bool mostSignificantBitFirst, string first, string last)
+    public async Task ApplyUserDefaults_BitOrder_UpdatesBitCharts(bool mostSignificantBitFirst, string first, string last)
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 300));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();

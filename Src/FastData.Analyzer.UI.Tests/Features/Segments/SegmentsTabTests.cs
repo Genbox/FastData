@@ -14,7 +14,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.Segments;
 public class SegmentsTabTests
 {
     [Fact]
-    public async Task FloatingPointAnalysis_DisplaysEveryRawSegmentWithoutMerging()
+    public async Task AnalyzeCommand_FloatingPointFile_DisplaysEverySegmentWithoutMerging()
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, SegmentAnalysisConfig.MinimumSegmentSize * 2).Select(static i => i.ToString(CultureInfo.InvariantCulture) + ".123456789"));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -39,7 +39,7 @@ public class SegmentsTabTests
     }
 
     [Fact]
-    public async Task IntegerAnalysis_MergedSegmentsUseContiguousExclusiveEndIndexes()
+    public async Task AnalyzeCommand_IntegerFile_DisplaysContiguousMergedSegments()
     {
         const int ValueCount = 512;
         using TempFile file = TempFile.Create(Enumerable.Range(0, ValueCount));

@@ -8,7 +8,7 @@ namespace Genbox.FastData.Generator.Tests;
 public class SwitchDetectionVisitorTests
 {
     [Fact]
-    public void MatchesConsecutiveReturningCasesBeforeTheMiss()
+    public void Visit_ConsecutiveReturningCases_CollectsCasesBeforeMiss()
     {
         IrVariableExpression key = new IrVariableExpression(new IrVariableId(0, IrType.I32));
         IrBlock body = Block(If(Equal(key, I32(10)), Return(I32(0))),
@@ -27,7 +27,7 @@ public class SwitchDetectionVisitorTests
     }
 
     [Fact]
-    public void VisitorCanMatchSuccessiveGroupsOnDifferentVariables()
+    public void Visit_SuccessiveGroupsOnDifferentVariables_MatchesEachGroup()
     {
         IrVariableExpression first = new IrVariableExpression(new IrVariableId(0, IrType.I32));
         IrVariableExpression second = new IrVariableExpression(new IrVariableId(1, IrType.I32));

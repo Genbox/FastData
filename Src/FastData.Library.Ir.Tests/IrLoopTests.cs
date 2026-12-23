@@ -10,7 +10,7 @@ namespace Genbox.FastData.Library.Ir.Tests;
 public class IrLoopTests
 {
     [Fact]
-    public void BranchesCompleteNormallyAndPreserveNestedLoopBreaks()
+    public void Invoke_BreakInNestedLoop_ExitsOnlyInnerLoop()
     {
         // A break exits its immediately enclosing loop.
         IrProgramBuilder builder = new IrProgramBuilder();
@@ -35,7 +35,7 @@ public class IrLoopTests
     [InlineData("normal", 3)]
     [InlineData("break", 0)]
     [InlineData("return", 0)]
-    public void TailUpdatesRunAfterNormalCompletionButNotExits(string completion, int expected)
+    public void Invoke_TailUpdate_RunsOnlyAfterNormalCompletion(string completion, int expected)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder function = builder.Function("Run", IrType.I32);

@@ -3,7 +3,7 @@ namespace Genbox.FastData.Library.Benchmarking.Tests;
 public class BenchmarkExecutorTests
 {
     [Fact]
-    public void Compile_HashUsesTheSuppliedLengthUnit()
+    public void Compile_HashTargetWithLengthMultiplier_PassesScaledLength()
     {
         const string source = "public static class Lookup { public static bool Contains(string key) => true; private static ulong Hash(string key, int length) => (ulong)length; }";
         using CompiledBenchmark<string> compiled = RoslynBenchmarkCompiler.Compile<string>(source, "Lookup", TestContext.Current.CancellationToken, new BenchmarkHashTarget("Hash", 2));
@@ -15,7 +15,7 @@ public class BenchmarkExecutorTests
     [InlineData("Baseline")]
     [InlineData("RunHash")]
     [InlineData("Validate")]
-    public void CompiledLoops_ObserveCancellationDuringExecution(string loop)
+    public void CompiledBenchmark_CancellationDuringLoop_ThrowsOperationCanceledException(string loop)
     {
         const string source = "public static class Lookup { public static bool Contains(int key) { System.Threading.Thread.Sleep(1); return true; } private static ulong Hash(int key) { System.Threading.Thread.Sleep(1); return 1; } }";
         using CompiledBenchmark<int> compiled = RoslynBenchmarkCompiler.Compile<int>(source, "Lookup", TestContext.Current.CancellationToken, new BenchmarkHashTarget("Hash"));
@@ -39,7 +39,7 @@ public class BenchmarkExecutorTests
     [Theory]
     [InlineData(false, 2, 0)]
     [InlineData(true, 3, 1)]
-    public void Execute_CompilesSuppliedSourceAndMeasuresMembership(bool approximate, int found, int falsePositives)
+    public void Execute_MembershipSource_CountsMatchesAndMeasuresTiming(bool approximate, int found, int falsePositives)
     {
         string source = approximate
             ? "namespace Example; public static class Lookup { public static bool Contains(int key) => key >= 1 && key <= 3; }"
@@ -61,7 +61,7 @@ public class BenchmarkExecutorTests
     }
 
     [Fact]
-    public void Execute_MeasuresHash()
+    public void Execute_HashTarget_MeasuresHash()
     {
         const string source = "namespace Example; public static class Lookup { public static bool Contains(ulong key) => key != 2; private static ulong Hash(ulong key) => key; }";
         ulong[] values = [1, 2, 3];
@@ -81,7 +81,7 @@ public class BenchmarkExecutorTests
     }
 
     [Fact]
-    public void Execute_UsesTheSuppliedStringQueries()
+    public void Execute_StringQueries_CountsMatches()
     {
         const string source = "public static class Words { public static bool Contains(string key) => key == \"alpha\"; }";
         BenchmarkExecutionRequest request = new BenchmarkExecutionRequest(source, "Words", new[] { "alpha", "beta" }, [true, false], false, new BenchmarkRunSettings(1, 3, 1));

@@ -7,7 +7,7 @@ namespace Genbox.FastData.Library.Analysis.Tests;
 public class AnalyzerAnalysisServiceTests
 {
     [Fact]
-    public void AnalyzeValues_OneWholeFloatingPointSegmentReusesOverallReportAndPreservesSummary()
+    public void AnalyzeValues_SingleFloatingPointSegment_ReusesOverallReport()
     {
         double[] values = Enumerable.Range(0, SegmentAnalysisConfig.MinimumSegmentSize).Select(static value => value + 0.5d).ToArray();
         AnalyzerAnalysisService service = new AnalyzerAnalysisService();
@@ -29,7 +29,7 @@ public class AnalyzerAnalysisServiceTests
     }
 
     [Fact]
-    public void AnalyzeValues_OneWholeIntegerSegmentReusesOverallReport()
+    public void AnalyzeValues_SingleIntegerSegment_ReusesOverallReport()
     {
         int[] values = Enumerable.Range(0, SegmentAnalysisConfig.MinimumSegmentSize).ToArray();
         AnalyzerAnalysisService service = new AnalyzerAnalysisService();
@@ -50,7 +50,7 @@ public class AnalyzerAnalysisServiceTests
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     [InlineData(double.NegativeInfinity)]
-    public void AnalyzeValues_RejectsNonFiniteFloatingPointValues(double nonFinite)
+    public void AnalyzeValues_NonFiniteValue_ThrowsArgumentException(double nonFinite)
     {
         double[] doubles = [1.0d, nonFinite, 2.0d];
         float[] floats = [1.0f, (float)nonFinite, 2.0f];
@@ -61,7 +61,7 @@ public class AnalyzerAnalysisServiceTests
     }
 
     [Fact]
-    public void AnalyzeValues_ReportsProgressForwardToCompletion()
+    public void AnalyzeValues_IntegerValues_ReportsIncreasingProgressToCompletion()
     {
         int[] values = Enumerable.Range(0, 8192).Select(static value => value * 3).ToArray();
         RecordingProgress progress = new RecordingProgress();
@@ -76,7 +76,7 @@ public class AnalyzerAnalysisServiceTests
     }
 
     [Fact]
-    public void AnalyzeValues_StringProgressEndsAtCompletion()
+    public void AnalyzeValues_StringValues_ReportsProgressToCompletion()
     {
         RecordingProgress progress = new RecordingProgress();
 
@@ -86,7 +86,7 @@ public class AnalyzerAnalysisServiceTests
     }
 
     [Fact]
-    public void EnsureFitsMemoryBudget_ThrowsWhenEstimateExceedsBudget()
+    public void EnsureFitsMemoryBudget_EstimateAboveBudget_ThrowsInvalidOperationException()
     {
         AnalyzerAnalysisService service = new AnalyzerAnalysisService(new AnalyzerAnalysisConfig { PeakMemoryBudgetBytes = 16L * 1024L * 1024L });
 
@@ -100,7 +100,7 @@ public class AnalyzerAnalysisServiceTests
     [InlineData(TypeCode.Int64, 28)]
     [InlineData(TypeCode.Single, 20)]
     [InlineData(TypeCode.Double, 36)]
-    public void EstimatePeakMemoryBytes_NumericDataUsesCurrentWorkingStorage(TypeCode typeCode, int perValueBytes)
+    public void EstimatePeakMemoryBytes_NumericValues_IncludesWorkingStorage(TypeCode typeCode, int perValueBytes)
     {
         const int valueCount = 10;
 

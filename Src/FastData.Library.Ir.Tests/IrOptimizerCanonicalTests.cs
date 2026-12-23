@@ -12,7 +12,7 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerCanonicalTests
 {
     [Fact]
-    public async Task CommutativeAdditionsShareOneTemporary()
+    public async Task Optimize_CommutedAdditions_SharesOneTemporary()
     {
         // Before: return (x * 3 + y) * (y + x * 3)
         // After: temporary0 = x * 3 + y; return temporary0 * temporary0
@@ -33,7 +33,7 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public void CommutativeOperandsShareOneNode()
+    public void Simplify_CommutedOperands_SharesOneNode()
     {
         // Before: (x * 3 + y) * (y + x * 3)
         // After: both additions are the same node.
@@ -46,7 +46,7 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public async Task FloatEqualityMovesRightAndKeepsNaNBehavior()
+    public async Task Simplify_FloatEqualityWithLeftConstant_MovesConstantRightAndKeepsNaNBehavior()
     {
         // Before: 1.0 == f and 1.0 != f
         // After: f == 1.0 and f != 1.0, with NaN unequal to every value.
@@ -70,7 +70,7 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public async Task FloatOrderedComparisonIsNotSwapped()
+    public async Task Simplify_FloatOrderedComparison_IsNotSwapped()
     {
         // Before: 1.0 < f
         // After: unchanged, ordered floating-point comparisons are left alone.
@@ -81,7 +81,7 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public async Task LeftConstantAddMovesRight()
+    public async Task Simplify_AddWithLeftConstant_MovesConstantRight()
     {
         // Before: 3U + x
         // After: x + 3U
@@ -91,7 +91,7 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public async Task LeftConstantEqualityMovesRight()
+    public async Task Simplify_EqualityWithLeftConstant_MovesConstantRight()
     {
         // Before: 7 == x
         // After: x == 7
@@ -101,7 +101,7 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public async Task LeftConstantOrderedComparisonSwapsAndReverses()
+    public async Task Simplify_OrderedComparisonWithLeftConstant_SwapsAndReverses()
     {
         // Before: 5 < x
         // After: x > 5
@@ -111,7 +111,7 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public void OverflowingSignedOperandsAreNotMerged()
+    public void Simplify_OverflowingSignedOperands_AreNotMerged()
     {
         // Before: ((a + b) + c) * (c + (a + b)), with signed a, b and c
         // After: unchanged order, since a + b can trap and so is not discardable.
@@ -125,7 +125,7 @@ public sealed class IrOptimizerCanonicalTests
     }
 
     [Fact]
-    public async Task UnknownCallsAreNotMergedAcrossCommutedOperands()
+    public async Task Optimize_UnknownCallsInCommutedOperands_AreNotMerged()
     {
         // Before: (next() + y) * (y + next()), with unknown call effects
         // After: both calls and both additions are retained in their original order.

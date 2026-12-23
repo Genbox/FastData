@@ -5,7 +5,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Analysis;
 public class AnalysisSamplerTests
 {
     [Fact]
-    public void CreateSample_PicksEvenlySpacedValuesOfTheSameType()
+    public void CreateSample_IntegerValues_ReturnsEvenlySpacedValues()
     {
         long[] values = Enumerable.Range(0, 100).Select(static value => (long)value).ToArray();
 

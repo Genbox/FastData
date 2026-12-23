@@ -8,7 +8,7 @@ namespace Genbox.FastData.Library.Ir.Tests;
 public class IrObjectConverterTests
 {
     [Fact]
-    public void CapturesFiniteSelfReferencingModels()
+    public void Capture_FiniteSelfReferencingModel_ReturnsNestedRecords()
     {
         IrObjectConverter converter = new IrObjectConverter(new IrProgramBuilder());
         Node value = new Node { Id = 1, Next = new Node { Id = 2 } };
@@ -20,7 +20,7 @@ public class IrObjectConverterTests
     }
 
     [Fact]
-    public void RejectsCyclicGraphsInsteadOfOverflowingTheStack()
+    public void Capture_CyclicGraph_ThrowsNotSupportedException()
     {
         IrObjectConverter converter = new IrObjectConverter(new IrProgramBuilder());
         Node cycle = new Node { Id = 1 };
@@ -36,7 +36,7 @@ public class IrObjectConverterTests
     [InlineData(typeof(int?))]
     [InlineData(typeof(KeyValuePair<int, string>))]
     [InlineData(typeof(WithNullable))]
-    public void RejectsGenericTypesThatCannotNameARecord(Type type)
+    public void TypeOf_UnnameableGenericType_ThrowsNotSupportedException(Type type)
     {
         IrObjectConverter converter = new IrObjectConverter(new IrProgramBuilder());
         Assert.Throws<NotSupportedException>(() => converter.TypeOf(type));

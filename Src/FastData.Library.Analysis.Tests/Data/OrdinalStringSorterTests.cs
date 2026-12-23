@@ -6,7 +6,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Data;
 public class OrdinalStringSorterTests
 {
     [Fact]
-    public void TrySort_MatchesOrdinalArraySort()
+    public void TrySort_StringsWithSharedPrefixes_MatchesOrdinalArraySort()
     {
         Random random = new Random(42);
         string[] alphabet = ["a", "b", "ab", "\0", "é", "￿", "耀", "\U0001F600"];

@@ -8,7 +8,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class EqualRangeBucketAccumulatorTests
 {
     [Fact]
-    public void AccumulateSortedFloatingPointValues_LargeInputMatchesStreamingUpdates()
+    public void AccumulateSortedFloatingPointValues_LargeInput_MatchesStreamingUpdates()
     {
         const int bucketCount = 32;
         double[] values = new double[65_536];
@@ -30,7 +30,7 @@ public class EqualRangeBucketAccumulatorTests
     }
 
     [Fact]
-    public void AccumulateSortedIntegers_MatchesStreamingUpdates()
+    public void AccumulateSortedIntegers_FullInt64Range_MatchesStreamingUpdates()
     {
         long[] values = [long.MinValue, -10L, -1L, 0L, 10L, long.MaxValue];
         UInt128 domainCardinality = EqualRangeBucketAccumulator.CalculateIntegerDomainCardinality(values);
@@ -48,7 +48,7 @@ public class EqualRangeBucketAccumulatorTests
     }
 
     [Fact]
-    public void Snapshot_UsesFirstPeakAndRawBase2Entropy()
+    public void Snapshot_EqualPeaks_ReturnsFirstPeakAndBase2Entropy()
     {
         EqualRangeBucketAccumulator accumulator = new EqualRangeBucketAccumulator(3);
         accumulator.UpdateNormalized(1.0d, 2);
@@ -64,7 +64,7 @@ public class EqualRangeBucketAccumulatorTests
     }
 
     [Fact]
-    public void UpdateNormalized_ClampsCoordinatesAndIncludesUpperEndpoint()
+    public void UpdateNormalized_CoordinatesOutsideUnitRange_ClampsToOuterBuckets()
     {
         EqualRangeBucketAccumulator accumulator = new EqualRangeBucketAccumulator(4);
 
@@ -80,7 +80,7 @@ public class EqualRangeBucketAccumulatorTests
     }
 
     [Fact]
-    public void UpdateSortedInteger_UsesWeightsWithoutExpandingSparseValues()
+    public void UpdateSortedInteger_WeightedSparseValues_CountsWeights()
     {
         EqualRangeBucketAccumulator accumulator = new EqualRangeBucketAccumulator(3, UInt128.CreateChecked(9));
 

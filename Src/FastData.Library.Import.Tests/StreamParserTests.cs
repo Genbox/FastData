@@ -11,7 +11,7 @@ public class StreamParserTests
     private static readonly int[] ChunkSizes = [2, 3, 7, 15, 16, 17, 31, 32, 33, 63, 64, 65];
 
     [Fact]
-    public async Task ParseAsync_MatchesSingleByteReadsAcrossBufferBoundaries()
+    public async Task ParseAsync_ValuesSplitAcrossBuffers_MatchesSingleByteReads()
     {
         string[] documents =
         [
@@ -35,7 +35,7 @@ public class StreamParserTests
     }
 
     [Fact]
-    public async Task ParseAsync_StartsAtCurrentStreamPosition()
+    public async Task ParseAsync_AdvancedStreamPosition_StartsAtCurrentPosition()
     {
         await using MemoryStream stream = CreateStream("invalid\n128\n");
         stream.Position = "invalid\n"u8.Length;

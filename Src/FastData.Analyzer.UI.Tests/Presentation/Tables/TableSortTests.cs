@@ -5,7 +5,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Presentation.Tables;
 public class TableSortTests
 {
     [Fact]
-    public void SortCommand_CyclesFirstDirectionReverseAndNaturalOrderWithMissingKeysLast()
+    public void SortCommand_RepeatedExecution_CyclesDirectionsWithMissingKeysLast()
     {
         TableSort<int?> sort = new TableSort<int?>(static () => {});
         SortColumnViewModel value = sort.Add("Value", static item => item);

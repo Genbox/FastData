@@ -13,7 +13,7 @@ using static IrFactory;
 public sealed class IrOptimizerExternalSmtTests
 {
     [Fact]
-    public void ArgumentTrapsAndShortCircuitGuardsPreserveEffectPrefixes()
+    public void CheckEquivalent_ArgumentTrapsAndShortCircuitGuards_PreservesEffectPrefixes()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -66,7 +66,7 @@ public sealed class IrOptimizerExternalSmtTests
     [InlineData(IrFunctionEffects.Pure)]
     [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
     [InlineData(IrFunctionEffects.Total)]
-    public void CallRewritesFollowOwnerPurityAndTotalityContracts(IrFunctionEffects effects)
+    public void Optimize_ExternalCallEffects_FollowsPurityAndTotalityContracts(IrFunctionEffects effects)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId call = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -109,7 +109,7 @@ public sealed class IrOptimizerExternalSmtTests
     [InlineData(IrFunctionEffects.None)]
     [InlineData(IrFunctionEffects.Pure)]
     [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
-    public void ExternalCallsInLoopsRetainBoundedVerification(IrFunctionEffects effects)
+    public void Optimize_ExternalCallsInLoops_ProvesBoundedEquivalence(IrFunctionEffects effects)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId call = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -140,7 +140,7 @@ public sealed class IrOptimizerExternalSmtTests
     [InlineData(IrFunctionEffects.None)]
     [InlineData(IrFunctionEffects.Pure)]
     [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
-    public void NonterminationIsDistinctFromLoopBoundExhaustion(IrFunctionEffects effects)
+    public void Encode_ExternalCall_DistinguishesNonterminationFromBoundExhaustion(IrFunctionEffects effects)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId call = builder.ExternalFunction("Call", new IrFunctionSignature(IrType.U32, []));
@@ -163,7 +163,7 @@ public sealed class IrOptimizerExternalSmtTests
     }
 
     [Fact]
-    public void SourceExpressionReadStabilityDoesNotDependOnTheTarget()
+    public void AssertEquivalent_SourceExpressionReads_KeepsStabilityIndependentOfTarget()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId read = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, []));
@@ -188,7 +188,7 @@ public sealed class IrOptimizerExternalSmtTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void TypedExternalResultsPreserveEncodedStringsRecordsAndFloatBits(IrTextEncoding encoding)
+    public void Optimize_TypedExternalResults_PreservesEncodedStringsRecordsAndFloatBits(IrTextEncoding encoding)
     {
         IrProgramBuilder builder = new IrProgramBuilder(encoding);
         IrRecordId record = builder.DeclareRecord("Result");
@@ -219,7 +219,7 @@ public sealed class IrOptimizerExternalSmtTests
     }
 
     [Fact]
-    public void UnknownEffectsChangePureReadsAcrossStatementsAndDefinedCalls()
+    public void CheckEquivalent_UnknownEffectsBetweenPureReads_AllowsChangedReads()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId read = builder.ExternalFunction("Read", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -278,7 +278,7 @@ public sealed class IrOptimizerExternalSmtTests
     }
 
     [Fact]
-    public void UnknownInvocationsCannotBeMergedDeletedOrReordered()
+    public void CheckEquivalent_MergedDeletedOrReorderedUnknownCalls_ReturnsCounterexample()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId a = builder.ExternalFunction("A", new IrFunctionSignature(IrType.U32, [IrType.U32]));

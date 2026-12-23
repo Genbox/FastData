@@ -8,7 +8,7 @@ public class IntStructureAnalysisTests
     private const int ValueCount = 256;
 
     [Fact]
-    public void Analyze_RecognizesClusteredDenseRanges()
+    public void Analyze_ClusteredDenseRanges_ClassifiesAsClusteredDenseRanges()
     {
         const int ClusterSize = 32;
         const ulong ClusterSpacing = 1024UL;
@@ -27,7 +27,7 @@ public class IntStructureAnalysisTests
     }
 
     [Fact]
-    public void Analyze_RecognizesExactPeriodicGapsAndRetainsPeriod()
+    public void Analyze_PeriodicGaps_ClassifiesPatternAndReturnsPeriod()
     {
         ReadOnlySpan<ulong> cycle = [3UL, 11UL, 5UL, 17UL];
         ulong[] values = new ulong[ValueCount];
@@ -44,7 +44,7 @@ public class IntStructureAnalysisTests
     }
 
     [Fact]
-    public void Analyze_ReportsOverlappingStructureClassifications()
+    public void Analyze_AlignedConstantGaps_ReportsOverlappingClassifications()
     {
         ulong[] values = new ulong[ValueCount];
 

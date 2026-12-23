@@ -24,7 +24,7 @@ public class IrArithmeticTests
     [InlineData(IrTypeKind.U8, BinaryOperation.ExclusiveOr, "170", "255", "85")]
     [InlineData(IrTypeKind.U64, BinaryOperation.ShiftLeft, "1", "63", "9223372036854775808")]
     [InlineData(IrTypeKind.U32, BinaryOperation.ShiftRight, "100", "1", "50")]
-    public void IntegralOperationsReturnExpectedValues(IrTypeKind kind, BinaryOperation operation, string left, string right, string expected)
+    public void Invoke_IntegralOperations_ReturnsExpectedValues(IrTypeKind kind, BinaryOperation operation, string left, string right, string expected)
     {
         IrType type = IrType.Scalar(kind);
         IrType rightType = operation is BinaryOperation.ShiftLeft or BinaryOperation.ShiftRight ? IrType.I32 : type;
@@ -37,7 +37,7 @@ public class IrArithmeticTests
     [InlineData(LogicalOperation.AndAlso, true, false, false, 1)]
     [InlineData(LogicalOperation.OrElse, true, false, true, 0)]
     [InlineData(LogicalOperation.OrElse, false, true, true, 1)]
-    public void LogicalOperationsEvaluateOnlyRequiredOperands(LogicalOperation operation, bool left, bool right, bool expected, int rightCalls)
+    public void Invoke_LogicalOperations_EvaluatesOnlyRequiredOperands(LogicalOperation operation, bool left, bool right, bool expected, int rightCalls)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId first = builder.ExternalFunction("left", new IrFunctionSignature(IrType.Bool, []));
@@ -57,7 +57,7 @@ public class IrArithmeticTests
     }
 
     [Fact]
-    public void NegationAndComplementInvertTheirValues()
+    public void Invoke_NotAndComplement_ReturnsInvertedValues()
     {
         Assert.Equal(Constant(false), Evaluate(IrType.Bool, Not(Constant(true))));
         Assert.Equal(Constant((byte)0x55), Evaluate(IrType.U8, Complement(Constant((byte)0xAA))));

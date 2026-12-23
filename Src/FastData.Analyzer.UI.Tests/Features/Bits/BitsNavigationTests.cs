@@ -10,7 +10,7 @@ public class BitsNavigationTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void BitOrder_GroupsBitsByByteAndPreservesSelection(bool mostSignificantBitFirst)
+    public void SetBitOrder_EitherOrder_GroupsBitsByByteAndPreservesSelection(bool mostSignificantBitFirst)
     {
         BitsTabViewModel viewModel = CreateViewModel([10, 11, 14, 15]);
 
@@ -33,7 +33,7 @@ public class BitsNavigationTests
     }
 
     [Fact]
-    public void LowByteSelection_DefaultsToTheBusiestBucketAndMovesByRowsAndColumns()
+    public void MoveLowByteSelection_RowAndColumnOffsets_MovesFromBusiestBucketAndClamps()
     {
         BitsTabViewModel viewModel = CreateViewModel([10, 11, 14, 15, 10 + 256, 14 + 512]);
         LowByteBucketViewModel busiest = viewModel.LowByteHeatmapView.MaxBy(static bucket => bucket.Intensity)!;
@@ -50,7 +50,7 @@ public class BitsNavigationTests
     [Theory]
     [InlineData(true, "Bit 30", "Bit 22", "Bit 31", "Bit 0")]
     [InlineData(false, "Bit 1", "Bit 9", "Bit 0", "Bit 31")]
-    public void MoveBitSelection_MovesInDisplayOrderAndStopsAtTheEnds(bool mostSignificantBitFirst, string next, string acrossByte, string firstBit, string lastBit)
+    public void MoveBitSelection_EitherBitOrder_MovesInDisplayOrderAndClamps(bool mostSignificantBitFirst, string next, string acrossByte, string firstBit, string lastBit)
     {
         BitsTabViewModel viewModel = CreateViewModel([10, 11, 14, 15]);
         viewModel.SetBitOrder(mostSignificantBitFirst);

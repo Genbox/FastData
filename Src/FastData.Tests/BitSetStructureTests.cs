@@ -15,7 +15,7 @@ public class BitSetStructureTests
     private static readonly int[] _wideSparseIntValues = [10, 0, 0, 0, 0, 0, 0, 0, 20];
 
     [Fact]
-    public void DenseValues_ContiguousZeroBased_UsesNoOccupancy()
+    public void Create_ContiguousZeroBasedKeys_UsesNoOccupancy()
     {
         ReadOnlyMemory<int> keys = (int[])[0, 1, 2];
         ReadOnlyMemory<string> values = (string[])["zero", "one", "two"];
@@ -30,7 +30,7 @@ public class BitSetStructureTests
     }
 
     [Fact]
-    public void DenseValues_DensityLimitFallback_UsesConditionalWhenRangeFactorRejected()
+    public void GetBest_RangeFactorRejected_ReturnsConditional()
     {
         ReadOnlyMemory<int> keys = (int[])[0, 1, 10];
 
@@ -41,7 +41,7 @@ public class BitSetStructureTests
     }
 
     [Fact]
-    public void DenseValues_OffsetContiguous_UsesNoOccupancy()
+    public void Create_OffsetContiguousKeys_UsesNoOccupancy()
     {
         ReadOnlyMemory<int> keys = (int[])[10, 11, 12];
         ReadOnlyMemory<int> values = (int[])[100, 110, 120];
@@ -56,7 +56,7 @@ public class BitSetStructureTests
     }
 
     [Fact]
-    public void DenseValues_SparseDense_UsesOccupancyAndLeavesMissingValuesDefault()
+    public void Create_KeysWithGap_UsesOccupancyAndLeavesMissingValuesDefault()
     {
         ReadOnlyMemory<int> keys = (int[])[0, 1, 3];
         ReadOnlyMemory<int> values = (int[])[10, 20, 40];
@@ -71,7 +71,7 @@ public class BitSetStructureTests
     }
 
     [Fact]
-    public void HandlesUInt64ValuesAboveInt64Max()
+    public void Create_UInt64KeysAboveInt64Max_StoresOccupancyAndValues()
     {
         ReadOnlyMemory<ulong> keys = (ulong[])[9_223_372_036_854_775_804UL, 9_223_372_036_854_775_812UL];
         ReadOnlyMemory<int> values = (int[])[10, 20];

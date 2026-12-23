@@ -37,7 +37,7 @@ public class RrrBitVectorSizeTests
     private static readonly string[] Layouts = ["dense", "sparse", "dense masks", "sparse masks"];
 
     [Fact]
-    public void AutomaticSelectionBalancesDirectIndexingAndSparseStorage()
+    public void Analyze_SpreadAndClusteredKeys_SelectsEliasFanoOrRrr()
     {
         NumericDataConfig config = new NumericDataConfig();
         int[] spread = Enumerable.Range(0, 7680).Select(static i => i * 1000).ToArray();
@@ -50,7 +50,7 @@ public class RrrBitVectorSizeTests
     }
 
     [Fact]
-    public void BitsPerKeyByDataShape()
+    public void GetOverheadBytes_DataShapes_MatchesSmallestLayoutAndSizeTable()
     {
         StringBuilder table = new StringBuilder();
         table.Append(CultureInfo.InvariantCulture, $"{"shape",-36}{"density",9}{"dense",9}{"sparse",9}{"masks",9}{"s.masks",9}{"Elias-Fano",12}{"bit set",9}  emitted");

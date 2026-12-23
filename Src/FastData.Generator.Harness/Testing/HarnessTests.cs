@@ -32,11 +32,11 @@ public abstract class HarnessTests<TBackend>(NativeHarnessFixture fixture, [Call
 
     /// <summary>Checks that deep expressions render or fail with a catchable stack guard.</summary>
     [Fact]
-    public void EmitterOfDeepExpressionCompletesOrThrowsCatchably() => EmitterDepthGuard.AssertCompletesOrGuards(Backend.Generator());
+    public void Emit_DeepExpression_CompletesOrThrowsCatchably() => EmitterDepthGuard.AssertCompletesOrGuards(Backend.Generator());
 
     /// <summary>Snapshots the backend's source for a hand-written IR feature program.</summary>
     [Theory, MemberData(nameof(HarnessTestData.FeaturePrograms), MemberType = typeof(HarnessTestData))]
-    public Task FeatureProgramSnapshotAsync(string name)
+    public Task Emit_FeatureProgram_MatchesSnapshotAsync(string name)
     {
         FeatureProgram program = FeaturePrograms.Get(name);
         CodeGenerator generator = Backend.Generator();
@@ -46,7 +46,7 @@ public abstract class HarnessTests<TBackend>(NativeHarnessFixture fixture, [Call
 
     /// <summary>Fails when an IR construct is added without a feature program that exercises it.</summary>
     [Fact]
-    public void FeatureProgramsCoverEveryIrConstruct()
+    public void FindMissing_AllFeaturePrograms_ReturnsNoMissingConstructs()
     {
         string[] missing = FeatureCoverage.FindMissing(FeaturePrograms.All.Select(static program => program.Build(IrTextEncoding.Utf8, IrBuiltins.All)));
         Assert.Empty(missing);
@@ -54,11 +54,11 @@ public abstract class HarnessTests<TBackend>(NativeHarnessFixture fixture, [Call
 
     /// <summary>Snapshots the backend's public lookup API for a generated lookup.</summary>
     [Theory, MemberData(nameof(HarnessTestData.LookupPrograms), MemberType = typeof(HarnessTestData))]
-    public Task LookupSnapshotAsync(string name) => VerifyLookupAsync("Lookup_" + name, name, Backend.Generator());
+    public Task Generate_LookupProgram_MatchesSnapshotAsync(string name) => VerifyLookupAsync("Lookup_" + name, name, Backend.Generator());
 
     /// <summary>Compiles and runs a harness case natively, checking every result against the expected values.</summary>
     [Theory, Trait("Requires", "Docker"), MemberData(nameof(HarnessTestData.NativeCases), MemberType = typeof(HarnessTestData))]
-    public async Task NativeAsync(string name)
+    public async Task RunAsync_NativeCase_PassesEveryCheckAsync(string name)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         CancellationToken token = TestContext.Current.CancellationToken;

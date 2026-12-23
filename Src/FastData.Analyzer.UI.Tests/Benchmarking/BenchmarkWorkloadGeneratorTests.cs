@@ -7,7 +7,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Benchmarking;
 public class BenchmarkWorkloadGeneratorTests
 {
     [Fact]
-    public void EveryWorkload_SupportsEveryConcreteStorageTypeAndMarksHitsCorrectly()
+    public void Generate_EveryWorkloadAndStorageType_MarksExpectedHits()
     {
         BenchmarkDataset[] datasets =
         [
@@ -51,7 +51,7 @@ public class BenchmarkWorkloadGeneratorTests
     }
 
     [Fact]
-    public void Generation_WithSameSeedIsDeterministic()
+    public void Generate_SameSeed_ReturnsSameWorkload()
     {
         BenchmarkDataset dataset = CreateInt32Dataset();
         BenchmarkWorkloadSpec spec = new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Mixed, 101, 0.4, 987_654_321);
@@ -66,7 +66,7 @@ public class BenchmarkWorkloadGeneratorTests
     [Theory]
     [InlineData(nameof(BenchmarkWorkloadKind.Missing), 64)]
     [InlineData(nameof(BenchmarkWorkloadKind.Mixed), 32)]
-    public void IntegerMisses_BalanceInteriorHolesAndExteriorValues(string workloadName, int missCount)
+    public void Generate_IntegerMisses_BalancesInteriorAndExteriorValues(string workloadName, int missCount)
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 100, 200, 300 });
         BenchmarkWorkloadKind kind = Enum.Parse<BenchmarkWorkloadKind>(workloadName, false);
@@ -80,7 +80,7 @@ public class BenchmarkWorkloadGeneratorTests
     }
 
     [Fact]
-    public void IntegerMisses_UseOnlyExteriorValuesForDenseObservedRange()
+    public void Generate_MissesForDenseRange_ReturnsOnlyExteriorValues()
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 100, 101, 102 });
         GeneratedBenchmarkWorkload result = BenchmarkWorkloadGenerator.Generate(dataset, new BenchmarkWorkloadSpec(BenchmarkWorkloadKind.Missing, 64), TestContext.Current.CancellationToken);
@@ -89,7 +89,7 @@ public class BenchmarkWorkloadGeneratorTests
     }
 
     [Fact]
-    public void RandomStrings_PreserveValidUtf16Scalars()
+    public void Generate_RandomStrings_ReturnsValidUtf16()
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.String, new[] { "aðŸ˜€", "Î²ðŸš€z" });
 
@@ -109,7 +109,7 @@ public class BenchmarkWorkloadGeneratorTests
     }
 
     [Fact]
-    public void Random_UsesObservedDomainAndReportsActualHits()
+    public void Generate_RandomIntegers_UsesObservedRangeAndReportsActualHits()
     {
         BenchmarkDataset dataset = new BenchmarkDataset(TypeCode.Int32, new[] { 1, 3 });
 
@@ -125,7 +125,7 @@ public class BenchmarkWorkloadGeneratorTests
     [Theory]
     [InlineData(nameof(BenchmarkWorkloadKind.Mixed))]
     [InlineData(nameof(BenchmarkWorkloadKind.Random))]
-    public void SampledWorkload_WithoutCountUsesProtocolDefault(string workloadName)
+    public void Generate_SampledWorkloadWithoutCount_UsesDefaultQueryCount(string workloadName)
     {
         BenchmarkDataset dataset = CreateInt32Dataset();
         BenchmarkWorkloadKind kind = Enum.Parse<BenchmarkWorkloadKind>(workloadName, false);

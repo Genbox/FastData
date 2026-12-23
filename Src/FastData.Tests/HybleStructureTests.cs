@@ -11,7 +11,7 @@ public sealed class HybleStructureTests
     [InlineData(32)]
     [InlineData(256)]
     [InlineData(1_000)]
-    public void CreatesLargerStructures(int count)
+    public void Create_ManyKeys_StoresAllKeysWithSeededHashes(int count)
     {
         int[] keys = new int[count];
 
@@ -40,7 +40,7 @@ public sealed class HybleStructureTests
     }
 
     [Fact]
-    public void RetainsWinningSeededHashesAndDistinctSentinel()
+    public void Create_KeysWithEmptySlots_StoresSeededHashesAndDistinctSentinel()
     {
         string[] keys = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
         ulong[] baseHashes = [11, 22, 33, 44, 55, 66];

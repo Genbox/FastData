@@ -12,7 +12,7 @@ using static IrFactory;
 public sealed class IrOptimizerFunctionSmtTests
 {
     [Fact]
-    public void BranchesMergeAssignmentsAndKeepReturnedAndTrappingPathsSeparate()
+    public void Optimize_BranchesWithReturnsAndTraps_KeepsPathsSeparate()
     {
         IrVariableId condition = new IrVariableId(0, IrType.Bool);
         IrVariableId early = new IrVariableId(1, IrType.Bool);
@@ -46,7 +46,7 @@ public sealed class IrOptimizerFunctionSmtTests
     }
 
     [Fact]
-    public void ConstantBytePredicatesPreserveConversionTrapsAndCallOrder()
+    public void CheckEquivalent_ConstantBytePredicate_RequiresConversionTrapAndCallOrder()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, []));
@@ -85,7 +85,7 @@ public sealed class IrOptimizerFunctionSmtTests
     }
 
     [Fact]
-    public void CounterexamplesExposeStaleCopiesLostReturnsAndChangedTraps()
+    public void CheckEquivalent_StaleCopiesLostReturnsAndChangedTraps_ReturnsCounterexample()
     {
         IrVariable[] parameters = [new IrVariable("condition", IrType.Bool), new IrVariable("x", IrType.U32), new IrVariable("divisor", IrType.U32), new IrVariable("count", IrType.I32)];
         IrVariable[] locals = [new IrVariable("a", IrType.U32)];
@@ -116,7 +116,7 @@ public sealed class IrOptimizerFunctionSmtTests
 
     [Theory]
     [MemberData(nameof(IrOptimizerSmtTests.IntegerTypes), MemberType = typeof(IrOptimizerSmtTests))]
-    public void DataflowPassesPreserveAllIntegerInputs(IrTypeKind kind)
+    public void Optimize_DataflowPasses_PreservesAllIntegerInputs(IrTypeKind kind)
     {
         IrType type = IrType.Scalar(kind);
         IrVariable[] parameters = [new IrVariable("x", type), new IrVariable("y", type), new IrVariable("condition", IrType.Bool)];
@@ -150,7 +150,7 @@ public sealed class IrOptimizerFunctionSmtTests
     }
 
     [Fact]
-    public void DefinedCallsUseSeparateFramesAndPreserveArgumentFailures()
+    public void Optimize_DefinedCalls_KeepsSeparateFramesAndArgumentFailures()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder leaf = builder.Function("Leaf", IrType.U32);
@@ -181,7 +181,7 @@ public sealed class IrOptimizerFunctionSmtTests
     }
 
     [Fact]
-    public void SymbolicBooleanAndCharacterParametersKeepTheirDomains()
+    public void Optimize_BooleanAndCharacterParameters_KeepsDomains()
     {
         IrType character = IrType.Char(IrCharacterKind.Ascii);
         IrVariableId condition = new IrVariableId(0, IrType.Bool);

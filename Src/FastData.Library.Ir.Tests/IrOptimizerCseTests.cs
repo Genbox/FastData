@@ -12,7 +12,7 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerCseTests
 {
     [Fact]
-    public async Task BalancingRetainsShortCircuitReadOrder()
+    public async Task Optimize_BalancedShortCircuitChain_KeepsReadOrder()
     {
         // Before: enabled && read(0) && ... && read(6), left-deep.
         // After: a balanced chain with the same guard and read order.
@@ -49,7 +49,7 @@ public sealed class IrOptimizerCseTests
     }
 
     [Fact]
-    public async Task CseMaterializesStructurallyEqualPureCallsOnce()
+    public async Task Optimize_StructurallyEqualPureCalls_MaterializesOnce()
     {
         // Before: (read() + 2) * (read() + 2)
         // After: materialize read() + 2 once, then square the temporary.
@@ -75,7 +75,7 @@ public sealed class IrOptimizerCseTests
     }
 
     [Fact]
-    public async Task CseRecomputesAfterAssignmentsAndOnEveryLoopTest()
+    public async Task Optimize_CommonExpressionInLoopCondition_RecomputesOnEveryTest()
     {
         // Before: while (((index + 1) & 0xFFFF) * ((index + 1) & 0xFFFF) <= limit)
         // After: materialize (index + 1) & 0xFFFF at every test, including after continue.
@@ -98,7 +98,7 @@ public sealed class IrOptimizerCseTests
     }
 
     [Fact]
-    public async Task ShortCircuitCseExecutesOnlyInsideItsGuard()
+    public async Task Optimize_CommonCallsInShortCircuit_ExecutesOnlyInsideGuard()
     {
         // Before: enabled && (read() + read() > 0)
         // After: read() is materialized once inside the enabled guard.
@@ -131,7 +131,7 @@ public sealed class IrOptimizerCseTests
     }
 
     [Fact]
-    public async Task UnknownCallsKeepTheirIndependentEffects()
+    public async Task Optimize_UnknownCalls_KeepsIndependentEffects()
     {
         // Before: next() + next(), with unknown call effects
         // After: retain both calls and their independent results.

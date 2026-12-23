@@ -13,7 +13,7 @@ public class RoundModuloToPowerOfTwoTests
     [Theory]
     [InlineData(0.34f, 4)]
     [InlineData(0.20f, 3)]
-    public void BloomFilterUsesRoundedWordLengthWhenWithinThreshold(float threshold, int expectedLength)
+    public void Create_BloomFilterRoundingThreshold_RoundsWordLengthOnlyWithinThreshold(float threshold, int expectedLength)
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
         HashData hashData = HashData.Create(keys, 1f, true, threshold, static x => (ulong)x);
@@ -27,7 +27,7 @@ public class RoundModuloToPowerOfTwoTests
     [InlineData(32)]
     [InlineData(256)]
     [InlineData(1_000)]
-    public void HashTableBucketOptimizationMatchesReference(int count)
+    public void Create_BucketSizeOptimization_MatchesReferenceSearch(int count)
     {
         int[] keys = new int[count];
         ulong[] hashCodes = new ulong[count];
@@ -50,7 +50,7 @@ public class RoundModuloToPowerOfTwoTests
     }
 
     [Fact]
-    public void HashTableBucketOptimizationPreservesPowerOfTwoRounding()
+    public void Create_BucketSizeOptimizationWithRounding_KeepsPowerOfTwoLength()
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         HashData hashData = HashData.Create(keys, 1f, true, true, 0.15f, static x => (ulong)x);
@@ -63,7 +63,7 @@ public class RoundModuloToPowerOfTwoTests
     [Theory]
     [InlineData(0.15f, 8)]
     [InlineData(0.10f, 7)]
-    public void HashTableCompactUsesRoundedLengthWhenWithinThreshold(float threshold, int expectedLength)
+    public void Create_CompactHashTableRoundingThreshold_RoundsLengthOnlyWithinThreshold(float threshold, int expectedLength)
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         HashData hashData = HashData.Create(keys, 1f, true, threshold, static x => (ulong)x);
@@ -74,7 +74,7 @@ public class RoundModuloToPowerOfTwoTests
     }
 
     [Fact]
-    public void HashTableOptimizesBucketSizeWhenEnabled()
+    public void Create_BucketSizeOptimization_UsesCollisionFreeBucketCount()
     {
         int[] keys = [0, 6, 12];
         HashData hashData = HashData.Create(keys, 1f, true, false, 0, static x => (ulong)x);
@@ -88,7 +88,7 @@ public class RoundModuloToPowerOfTwoTests
     [Theory]
     [InlineData(0.15f, 8)]
     [InlineData(0.10f, 7)]
-    public void HashTablePerfectUsesRoundedLengthWhenWithinThreshold(float threshold, int expectedLength)
+    public void Create_PerfectHashTableRoundingThreshold_RoundsLengthOnlyWithinThreshold(float threshold, int expectedLength)
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         HashData hashData = HashData.Create(keys, 1f, true, threshold, static x => (ulong)x);
@@ -101,7 +101,7 @@ public class RoundModuloToPowerOfTwoTests
     [Theory]
     [InlineData(0.15f, 8)]
     [InlineData(0.10f, 7)]
-    public void HashTableUsesRoundedLengthWhenWithinThreshold(float threshold, int expectedLength)
+    public void Create_HashTableRoundingThreshold_RoundsLengthOnlyWithinThreshold(float threshold, int expectedLength)
     {
         int[] keys = [0, 1, 2, 3, 4, 5, 6];
         HashData hashData = HashData.Create(keys, 1f, true, threshold, static x => (ulong)x);
@@ -112,7 +112,7 @@ public class RoundModuloToPowerOfTwoTests
     }
 
     [Fact]
-    public void NumericConfigDefaultsDoNotRoundOutsideThreshold()
+    public void Generate_DefaultConfigOutsideThreshold_KeepsHashTableLength()
     {
         NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTable };
 
@@ -124,7 +124,7 @@ public class RoundModuloToPowerOfTwoTests
     }
 
     [Fact]
-    public void NumericConfigDefaultsEnableBloomFilterRounding()
+    public void Generate_BloomFilterWithinThreshold_RoundsWordLength()
     {
         NumericDataConfig config = new NumericDataConfig
         {
@@ -141,7 +141,7 @@ public class RoundModuloToPowerOfTwoTests
     }
 
     [Fact]
-    public void NumericConfigDefaultsEnableBucketSizeOptimization()
+    public void Generate_HashTableWithoutRounding_OptimizesBucketCount()
     {
         NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTable, StructureSettings = new StructureSettings { RoundModuloToPowerOfTwo = false } };
 
@@ -153,7 +153,7 @@ public class RoundModuloToPowerOfTwoTests
     }
 
     [Fact]
-    public void NumericConfigDefaultsEnableHashTableRounding()
+    public void Generate_DefaultConfigWithinThreshold_RoundsHashTableLength()
     {
         NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTable };
 

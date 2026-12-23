@@ -5,7 +5,7 @@ namespace Genbox.FastData.Library.Analysis.Tests;
 public class StringAnalyzerAnalysisTests
 {
     [Fact]
-    public void Analyze_ClassifiesUnicodeCategoriesWithWhitespacePrecedence()
+    public void Analyze_UnicodeCategories_CountsWhitespaceBeforeControl()
     {
         string[] values = ["\u0001", " \t", "A1!", "\u0301", "😀"];
         StringAnalysisReport report = Analyze(values);
@@ -29,7 +29,7 @@ public class StringAnalyzerAnalysisTests
     [InlineData(new[] { "\U00010000", "\U00010400" }, 0, 0)]
     [InlineData(new[] { "😀a", "😀b" }, 2, 0)]
     [InlineData(new[] { "a😀", "b😀", "c😀" }, 0, 2)]
-    public void Analyze_ComputesCommonAffixesWithoutSplittingSurrogatePairs(string[] values, int expectedPrefixLength, int expectedSuffixLength)
+    public void Analyze_CommonAffixes_DoesNotSplitSurrogatePairs(string[] values, int expectedPrefixLength, int expectedSuffixLength)
     {
         StringAnalysisReport report = Analyze(values);
 
@@ -38,7 +38,7 @@ public class StringAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Analyze_ComputesValueLengthCharacterAndAffixStatsForMixedUnicodeValues()
+    public void Analyze_MixedUnicodeValues_ReturnsLengthAndCharacterStatistics()
     {
         string[] values = ["", "A", "é", "漢", "😀"];
         StringAnalysisReport report = Analyze(values);

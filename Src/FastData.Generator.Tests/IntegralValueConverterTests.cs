@@ -39,21 +39,21 @@ public class IntegralValueConverterTests
     [InlineData(typeof(byte))]
     [InlineData(typeof(uint))]
     [InlineData(typeof(ulong))]
-    public void ConvertCheckedRejectsNegativeValuesForUnsignedTargets(Type targetType) => Assert.Throws<OverflowException>(() => IntegralValueConverter.ConvertChecked(-1, targetType));
+    public void ConvertChecked_NegativeValueForUnsignedTarget_ThrowsOverflowException(Type targetType) => Assert.Throws<OverflowException>(() => IntegralValueConverter.ConvertChecked(-1, targetType));
 
     [Fact]
-    public void ConvertCheckedRejectsNullTargetType() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(1, null!));
+    public void ConvertChecked_NullTargetType_ThrowsArgumentNullException() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(1, null!));
 
     [Fact]
-    public void ConvertCheckedRejectsNullValue() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(null!, typeof(int)));
+    public void ConvertChecked_NullValue_ThrowsArgumentNullException() => Assert.Throws<ArgumentNullException>(() => IntegralValueConverter.ConvertChecked(null!, typeof(int)));
 
     [Theory]
     [MemberData(nameof(GetUnsupportedSourceValues))]
-    internal void ConvertCheckedRejectsUnsupportedSource(object value) => Assert.Throws<ArgumentException>(() => IntegralValueConverter.ConvertChecked(value, typeof(int)));
+    internal void ConvertChecked_UnsupportedSource_ThrowsArgumentException(object value) => Assert.Throws<ArgumentException>(() => IntegralValueConverter.ConvertChecked(value, typeof(int)));
 
     [Theory]
     [MemberData(nameof(GetSuccessfulConversions))]
-    public void ConvertCheckedReturnsExactTargetBoxType(object value, Type targetType, object expected)
+    public void ConvertChecked_ValueInRange_ReturnsExactTargetType(object value, Type targetType, object expected)
     {
         object result = IntegralValueConverter.ConvertChecked(value, targetType);
 
@@ -63,7 +63,7 @@ public class IntegralValueConverterTests
 
     [Theory]
     [MemberData(nameof(GetOverflowConversions))]
-    public void ConvertCheckedThrowsOnOverflow(object value, Type targetType) => Assert.Throws<OverflowException>(() => IntegralValueConverter.ConvertChecked(value, targetType));
+    public void ConvertChecked_ValueOutsideTargetRange_ThrowsOverflowException(object value, Type targetType) => Assert.Throws<OverflowException>(() => IntegralValueConverter.ConvertChecked(value, targetType));
 
     private enum SampleEnum
     {

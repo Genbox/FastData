@@ -9,7 +9,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
 public class MainWindowViewModelTests
 {
     [Fact]
-    public async Task Analysis_PublishesWhileRecentFilePersistenceIsPending()
+    public async Task AnalyzeCommand_RecentFileSavePending_PublishesAnalysis()
     {
         using TempFile file = TempFile.Create("1\n2\n3");
         DeferredSettingsStore store = new DeferredSettingsStore();
@@ -36,7 +36,7 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task OpenFilePathAsync_ShowsTheDialogWithTheFileScanned()
+    public async Task OpenFilePathAsync_ExistingFile_ShowsDialogWithScannedFile()
     {
         using TempFile file = TempFile.Create("1\n2");
         RecordingWindowService windows = new RecordingWindowService();
@@ -50,7 +50,7 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task SegmentSettings_AreShownOnlyOnSegmentsAndDistribution()
+    public async Task HasSegmentSettings_EachTab_IsTrueOnlyForSegmentsAndDistribution()
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 300));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -73,7 +73,7 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task ShowView_SwitchesOnlyToViewsTheDataTypeShows()
+    public async Task ShowViewCommand_StringData_SwitchesOnlyToAvailableViews()
     {
         using TempFile file = TempFile.Create("alpha\nbeta\ngamma\n");
         using MainWindowViewModel viewModel = ViewModels.CreateMain();

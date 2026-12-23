@@ -14,7 +14,7 @@ public sealed class IrCostTests
     private static IrVariableExpression X => Read(new IrVariableId(0, IrType.U32));
 
     [Fact]
-    public void ArithmeticCountsEveryNode()
+    public void IrCost_Arithmetic_CountsEveryNode()
     {
         IrCost cost = new IrCost();
         IrExpression sum = Add(X, U32(1));
@@ -25,7 +25,7 @@ public sealed class IrCostTests
     }
 
     [Fact]
-    public void ConversionsAreFreeButStillCountAsNodes()
+    public void IrCost_Conversion_CountsNodeWithoutWork()
     {
         IrCost cost = new IrCost();
         IrExpression conversion = new IrConversionExpression(IrType.U64, ConversionKind.Numeric, X);
@@ -35,7 +35,7 @@ public sealed class IrCostTests
     }
 
     [Fact]
-    public void LeavesHaveSizeOneAndNoWork()
+    public void IrCost_Leaf_HasSizeOneAndNoWork()
     {
         IrCost cost = new IrCost();
         IrExpression x = X;
@@ -46,7 +46,7 @@ public sealed class IrCostTests
     }
 
     [Fact]
-    public void LogicalDepthIgnoresNodesBelowNonLogicalOperators()
+    public void IrCost_NestedLogicalOperators_CountsOnlyLogicalDepth()
     {
         IrCost cost = new IrCost();
         IrExpression inner = AndAlso(Equal(X, U32(1)), Equal(X, U32(2)));
@@ -60,7 +60,7 @@ public sealed class IrCostTests
     }
 
     [Fact]
-    public void LongLeftDeepChainComputesQuicklyWithoutRecursion()
+    public void IrCost_LongLeftDeepChain_ComputesQuicklyWithoutRecursion()
     {
         const int terms = 10000;
         IrExpression chain = Equal(X, U32(0));
@@ -80,7 +80,7 @@ public sealed class IrCostTests
     }
 
     [Fact]
-    public void WorkOfSharedSubtreesIsCountedPerOccurrence()
+    public void IrCost_SharedSubtree_CountsEveryOccurrence()
     {
         IrCost cost = new IrCost();
         IrExpression shared = Add(X, U32(1));

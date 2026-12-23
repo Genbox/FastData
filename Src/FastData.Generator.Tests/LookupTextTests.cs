@@ -15,7 +15,7 @@ public class LookupTextTests
     [InlineData(IrTextEncoding.Utf16, false)]
     [InlineData(IrTextEncoding.Utf8, true)]
     [InlineData(IrTextEncoding.Utf16, true)]
-    public void SuffixHelpersMatchEmptyShortAndFoldedFragments(IrTextEncoding encoding, bool folded)
+    public void EndsWith_EmptyShortAndFoldedFragments_ReturnsExpectedMatch(IrTextEncoding encoding, bool folded)
     {
         IrLiteral EndsWith(string value, string fragment) => LookupTestPrograms.Evaluate(IrType.String, IrType.Bool, x => x.Text.EndsWith(Constant(value), Constant(fragment), x.Keys.FoldFunctionId), encoding, folded ? LookupText.CreateAsciiFold : null);
 
@@ -29,7 +29,7 @@ public class LookupTextTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8, 3, 0xC3)]
     [InlineData(IrTextEncoding.Utf16, 2, 0xE9)]
-    public void TextHelpersReadEncodedUnits(IrTextEncoding encoding, int length, int firstUnit)
+    public void TextHelpers_EncodedText_ReadsEncodedUnits(IrTextEncoding encoding, int length, int firstUnit)
     {
         IrLiteral Unit(int unit) => new IrText(encoding).Unit((uint)unit);
         IrLiteral Run(IrType type, Func<FastDataProgramBuilder, IrExpression> expression) => LookupTestPrograms.Evaluate(IrType.String, type, expression, encoding, LookupText.CreateAsciiFold);

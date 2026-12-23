@@ -7,7 +7,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Settings;
 public class AppPreferencesServiceTests
 {
     [Fact]
-    public async Task LocalJsonAppSettingsStore_RoundTripsSettings()
+    public async Task Load_SavedSettings_ReturnsSameSettings()
     {
         string directoryPath = Path.Combine(Path.GetTempPath(), $"fastdata-analyzer-settings-{Guid.NewGuid():N}");
         string settingsPath = Path.Combine(directoryPath, "settings.json");
@@ -30,7 +30,7 @@ public class AppPreferencesServiceTests
     }
 
     [Fact]
-    public async Task RecentFiles_AreNewestFirstDeduplicatedAndLimited()
+    public async Task AddRecentFileAsync_RepeatedFiles_KeepsNewestDistinctFilesWithinLimit()
     {
         RecordingSettingsStore store = new RecordingSettingsStore();
         using AppPreferencesService service = new AppPreferencesService(new Application(), store);
@@ -53,7 +53,7 @@ public class AppPreferencesServiceTests
     }
 
     [Fact]
-    public async Task SavingOnePreference_KeepsTheOthers()
+    public async Task SetPreference_OtherPreferencesSaved_KeepsOtherPreferences()
     {
         WindowPlacement loadedPlacement = new WindowPlacement(10, 20, 900, 600, false);
         RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Theme = AppTheme.Dark, Window = loadedPlacement });

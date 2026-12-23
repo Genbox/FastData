@@ -65,7 +65,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_LengthBitmapAndRangeProduced()
+    public void GetExits_SparseLengths_EmitsLengthBitmapAndRange()
     {
         string[] keys = ["a", "abcdefghij"];
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
@@ -83,7 +83,7 @@ public class StringEarlyExitsTests
     [Theory]
     [InlineData(62, 70, 65)]
     [InlineData(65, 193, 66)]
-    public void GetExits_LengthBitmapFiltersMissingResidues(int minLength, int maxLength, int missingLength)
+    public void GetExits_LongSparseLengths_EmitsBitmapRejectingMissingResidues(int minLength, int maxLength, int missingLength)
     {
         string[] keys = [new string('a', minLength), new string('b', maxLength)];
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
@@ -97,7 +97,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_LengthBitmapMapsLength64ToBit63()
+    public void GetExits_Length64_MapsToBit63()
     {
         string[] keys = ["a", new string('b', 64)];
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
@@ -109,7 +109,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_LengthBitmapNotProducedWhenDensityHigh()
+    public void GetExits_DenseLengths_DoesNotEmitLengthBitmap()
     {
         string[] keys = ["a", "bb", "ccc", "dddd"];
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
@@ -120,7 +120,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_UnitAtBitmapRespectsDensityLimits()
+    public void GetExits_SparseAndDenseUnits_EmitsUnitAtBitmapOnlyForSparse()
     {
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
 
@@ -132,7 +132,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_UnitAtExitsKeepMinimumLengthGuardWhenBelowThreshold()
+    public void GetExits_MinimumLengthGuardBelowThreshold_KeepsGuardBeforeUnitExits()
     {
         string[] keys = ["a", new string('x', 98), new string('y', 99), new string('z', 100)];
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 3 };
@@ -147,7 +147,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_UnitAtInRangeKeepsMinimumLengthGuardWhenNotTopCandidate()
+    public void GetExits_MinimumLengthGuardNotTopCandidate_KeepsGuardBeforeUnitExits()
     {
         string[] keys = ["a", new string('x', 98) + "m", new string('y', 99) + "o", new string('z', 100) + "q"];
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 3 };
@@ -162,7 +162,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_UnitAtInRangeNotProducedWhenIgnoreCase()
+    public void GetExits_IgnoreCaseWithCharGaps_DoesNotEmitUnitAtInRange()
     {
         string[] keys = ["Apple_m", "Banana_n", "Date_p", "Egg_q"];
         EarlyExitConfig cfg = EarlyExitConfig.Default with { MaxCandidates = 50, MinRejectionRatio = 0f, MinItemCount = 0 };
@@ -173,7 +173,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void GetExits_UnitAtInRangeProducedForFirstAndLastCharGaps()
+    public void GetExits_FirstAndLastCharGaps_EmitsUnitAtInRange()
     {
         // First chars: a, b, d, e (gap at 'c'). Last chars: m, n, p, q (gap at 'o').
         string[] keys = ["apple_m", "banana_n", "date_p", "egg_q"];
@@ -186,7 +186,7 @@ public class StringEarlyExitsTests
     }
 
     [Fact]
-    public void IsAsciiOnlyEarlyExit_RejectsOnlyNonAsciiInput()
+    public void Evaluate_IsAsciiOnlyEarlyExit_RejectsOnlyNonAsciiInput()
     {
         IsAsciiOnlyEarlyExit exit = new IsAsciiOnlyEarlyExit();
         Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);

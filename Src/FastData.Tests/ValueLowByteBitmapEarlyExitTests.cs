@@ -13,7 +13,7 @@ public class ValueLowByteBitmapEarlyExitTests
     private static readonly int[] DenseValues = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
     [Fact]
-    public void AutoSelectionUsesConditionalWithLowByteEarlyExitForCharKeyedSparseSets()
+    public void GenerateKeyed_SparseCharKeys_UsesConditionalWithEarlyExit()
     {
         NumericDataConfig config = new NumericDataConfig();
         CapturingGenerator generator = new CapturingGenerator();
@@ -28,7 +28,7 @@ public class ValueLowByteBitmapEarlyExitTests
     }
 
     [Fact]
-    public void RejectsMissingLowByteButKeepsCollisions()
+    public void Evaluate_CharKeys_RejectsMissingLowByteAndKeepsCollisions()
     {
         ValueLowByteBitmapEarlyExit earlyExit = new ValueLowByteBitmapEarlyExit(0UL, 0b10UL, 0UL, 0UL);
         Func<char, bool> compiled = EarlyExitTestEvaluator.Create<char>(earlyExit);
@@ -39,7 +39,7 @@ public class ValueLowByteBitmapEarlyExitTests
     }
 
     [Fact]
-    public void RejectsMissingLowByteForIntKeys()
+    public void Evaluate_IntKeys_RejectsMissingLowByteAndKeepsCollisions()
     {
         ValueLowByteBitmapEarlyExit earlyExit = new ValueLowByteBitmapEarlyExit(1UL, 0UL, 0UL, 0UL);
         Func<int, bool> compiled = EarlyExitTestEvaluator.Create<int>(earlyExit);

@@ -15,7 +15,7 @@ public class FunctionPreparationTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void BuiltinCallsUseTheTargetsImplementation(bool native)
+    public void Prepare_BuiltinCall_UsesNativeOperationOrFallback(bool native)
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.U64);
         FastDataProgram lookup = builder.Build(Block(Return(builder.Builtins.Call(IrBuiltinOperation.PopCount, Read(builder.KeyParameterId)))));
@@ -42,7 +42,7 @@ public class FunctionPreparationTests
     }
 
     [Fact]
-    public void ByteReadFallbackRequiresOnlyNativeUnitAccess()
+    public void Prepare_ByteReadFallback_RequiresOnlyTextUnitAt()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String);
         IrFunctionCallExpression read = builder.Builtins.Call(IrBuiltinOperation.ReadU32LittleEndian, Read(builder.KeyParameterId), I32(0));
@@ -55,7 +55,7 @@ public class FunctionPreparationTests
     }
 
     [Fact]
-    public void NestedArithmeticPreservesEachOperationsType()
+    public void Prepare_NestedArithmetic_PreservesOperationTypes()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.U8);
         IrBinaryExpression sum = Add(Read(builder.KeyParameterId), new IrU8Literal(3));
@@ -71,7 +71,7 @@ public class FunctionPreparationTests
     }
 
     [Fact]
-    public void PreparedFunctionsRetainBindingsAndRecordStorage()
+    public void Prepare_HelperAndRecordStorage_RetainsBindings()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
         IrFunctionBuilder helper = builder.Program.Function("FindSlot", IrType.I32);
@@ -95,7 +95,7 @@ public class FunctionPreparationTests
     }
 
     [Fact]
-    public void UnsignedMultiplicationPreservesItsType()
+    public void Prepare_UnsignedMultiplication_PreservesType()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.U16);
         IrBinaryExpression product = Multiply(Read(builder.KeyParameterId), new IrU16Literal(65535));

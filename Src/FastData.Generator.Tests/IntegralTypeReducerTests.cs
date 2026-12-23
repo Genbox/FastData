@@ -14,10 +14,10 @@ public class IntegralTypeReducerTests
     };
 
     [Fact]
-    public void ArrayElementTypeMustExactlyMatchSourceType() => Assert.Throws<ArgumentException>(() => IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(int), new long[] { 0, 1 }));
+    public void GetSmallestNonNegativeStorageType_MismatchedElementType_ThrowsArgumentException() => Assert.Throws<ArgumentException>(() => IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(int), new long[] { 0, 1 }));
 
     [Fact]
-    public void EmptyArrayPreservesSourceType() => Assert.Equal(typeof(long), IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(long), Array.Empty<long>()));
+    public void GetSmallestNonNegativeStorageType_EmptyArray_ReturnsSourceType() => Assert.Equal(typeof(long), IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(long), Array.Empty<long>()));
 
     [Theory]
     [InlineData(sbyte.MinValue, sbyte.MaxValue, typeof(sbyte))]
@@ -30,11 +30,11 @@ public class IntegralTypeReducerTests
     [InlineData(int.MinValue - 1L, int.MaxValue, typeof(long))]
     [InlineData(int.MinValue, int.MaxValue + 1L, typeof(long))]
     [InlineData(long.MinValue, long.MaxValue, typeof(long))]
-    public void GetSmallestSignedStorageTypeRespectsExactBoundaries(long minValue, long maxValue, Type expected) => Assert.Equal(expected, IntegralTypeReducer.GetSmallestSignedStorageType(minValue, maxValue));
+    public void GetSmallestSignedStorageType_BoundaryValues_ReturnsNarrowestType(long minValue, long maxValue, Type expected) => Assert.Equal(expected, IntegralTypeReducer.GetSmallestSignedStorageType(minValue, maxValue));
 
     [Theory]
     [MemberData(nameof(GetCompositeCases))]
-    public void GetSmallestStorageTypePreservesSignedness(Type sourceType, object minValue, object maxValue, Type expected) => Assert.Equal(expected, IntegralTypeReducer.GetSmallestStorageType(sourceType, minValue, maxValue));
+    public void GetSmallestStorageType_SupportedSourceType_ReturnsSmallestTypeWithSameSignedness(Type sourceType, object minValue, object maxValue, Type expected) => Assert.Equal(expected, IntegralTypeReducer.GetSmallestStorageType(sourceType, minValue, maxValue));
 
     [Theory]
     [InlineData(typeof(float))]
@@ -42,10 +42,10 @@ public class IntegralTypeReducerTests
     [InlineData(typeof(bool))]
     [InlineData(typeof(SampleEnum))]
     [InlineData(typeof(nint))]
-    public void GetSmallestStorageTypeRejectsUnsupportedSource(Type sourceType) => Assert.Throws<ArgumentException>(() => IntegralTypeReducer.GetSmallestStorageType(sourceType, 0, 1));
+    public void GetSmallestStorageType_UnsupportedSourceType_ThrowsArgumentException(Type sourceType) => Assert.Throws<ArgumentException>(() => IntegralTypeReducer.GetSmallestStorageType(sourceType, 0, 1));
 
     [Fact]
-    public void GetSmallestStorageTypeRequiresExactBoxedTypes()
+    public void GetSmallestStorageType_MismatchedBoxedTypes_ThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() => IntegralTypeReducer.GetSmallestStorageType(typeof(int), (short)0, 1));
         Assert.Throws<ArgumentException>(() => IntegralTypeReducer.GetSmallestStorageType(typeof(int), 0, 1L));
@@ -60,13 +60,13 @@ public class IntegralTypeReducerTests
     [InlineData(uint.MaxValue, typeof(uint))]
     [InlineData(uint.MaxValue + 1UL, typeof(ulong))]
     [InlineData(ulong.MaxValue, typeof(ulong))]
-    public void GetSmallestUnsignedStorageTypeRespectsExactBoundaries(ulong maxValue, Type expected) => Assert.Equal(expected, IntegralTypeReducer.GetSmallestUnsignedStorageType(maxValue));
+    public void GetSmallestUnsignedStorageType_BoundaryValues_ReturnsNarrowestType(ulong maxValue, Type expected) => Assert.Equal(expected, IntegralTypeReducer.GetSmallestUnsignedStorageType(maxValue));
 
     [Fact]
-    public void NegativeSignedArrayPreservesSourceType() => Assert.Equal(typeof(int), IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(int), new[] { 0, -1 }));
+    public void GetSmallestNonNegativeStorageType_NegativeValue_ReturnsSourceType() => Assert.Equal(typeof(int), IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(int), new[] { 0, -1 }));
 
     [Fact]
-    public void NonNegativeSignedArrayReducesToUnsignedType()
+    public void GetSmallestNonNegativeStorageType_NonNegativeSignedArray_ReturnsUnsignedType()
     {
         int[] values = [0, 255];
 
@@ -74,17 +74,17 @@ public class IntegralTypeReducerTests
     }
 
     [Fact]
-    public void NullArrayIsRejected() => Assert.Throws<ArgumentNullException>(() => IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(int), null!));
+    public void GetSmallestNonNegativeStorageType_NullArray_ThrowsArgumentNullException() => Assert.Throws<ArgumentNullException>(() => IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(int), null!));
 
     [Fact]
-    public void StorageTypeMethodsRejectReversedIntervals()
+    public void GetSmallestStorageType_ReversedInterval_ThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() => IntegralTypeReducer.GetSmallestSignedStorageType(1, 0));
         Assert.Throws<ArgumentException>(() => IntegralTypeReducer.GetSmallestStorageType(typeof(ulong), 1UL, 0UL));
     }
 
     [Fact]
-    public void UnsignedArraysReduceToUnsignedTypes()
+    public void GetSmallestNonNegativeStorageType_UnsignedArray_ReturnsNarrowestUnsignedType()
     {
         Assert.Equal(typeof(byte), IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(uint), new uint[] { 0, 255 }));
         Assert.Equal(typeof(ushort), IntegralTypeReducer.GetSmallestNonNegativeStorageType(typeof(ulong), new ulong[] { 256, 65_535 }));

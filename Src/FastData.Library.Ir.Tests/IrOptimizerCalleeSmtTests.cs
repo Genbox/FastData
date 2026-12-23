@@ -17,7 +17,7 @@ public sealed class IrOptimizerCalleeSmtTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public void AcyclicWrappersUseUnboundedProofsOfOptimizedCalleeLoops(bool nested, bool sequential)
+    public void CheckInductiveEquivalent_AcyclicWrappers_ProvesOptimizedCalleeLoops(bool nested, bool sequential)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder leaf = builder.Function("Compute", IrType.U32);
@@ -92,7 +92,7 @@ public sealed class IrOptimizerCalleeSmtTests
     }
 
     [Fact]
-    public void ArgumentTrapsSuppressLaterArgumentsAndUnreachableInfiniteCallees()
+    public void AssertInductiveEquivalent_ArgumentTrap_SuppressesLaterArgumentsAndInfiniteCallee()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, []));
@@ -117,7 +117,7 @@ public sealed class IrOptimizerCalleeSmtTests
     }
 
     [Fact]
-    public void CalledLoopProofsRequireCertificatesRatherThanABoundedFallback()
+    public void CheckInductiveEquivalent_CalledLoopWithoutCertificate_IsInconclusive()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder callee = builder.Function("Count", IrType.U32);
@@ -139,7 +139,7 @@ public sealed class IrOptimizerCalleeSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CalleeBodyChangesMustBeProvedBeforeSharingAnOpaqueSummary(bool changeReturn)
+    public void CheckInductiveEquivalent_ChangedCalleeBody_IsInconclusive(bool changeReturn)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -178,7 +178,7 @@ public sealed class IrOptimizerCalleeSmtTests
     }
 
     [Fact]
-    public void CalleeReturnsPreserveSignedZeroAndNaNPayloadBits()
+    public void Optimize_CalleeFloatReturns_PreservesSignedZeroAndNaNPayloadBits()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder callee = builder.Function("Bits", IrType.F64);
@@ -205,7 +205,7 @@ public sealed class IrOptimizerCalleeSmtTests
     }
 
     [Fact]
-    public void CallerRanksUseProvedReturnPredicatesAndOriginalCalleeArguments()
+    public void CheckInductiveEquivalent_CallerRankUsingCallee_RequiresProvedReturnPredicate()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder callee = builder.Function("CountDown", IrType.U32);
@@ -250,7 +250,7 @@ public sealed class IrOptimizerCalleeSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EffectfulCalleeInvocationsCannotBeMergedOrReordered(bool reorder)
+    public void CheckInductiveEquivalent_MergedOrReorderedEffectfulCallees_IsInconclusive(bool reorder)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId next = builder.ExternalFunction("Next", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -283,7 +283,7 @@ public sealed class IrOptimizerCalleeSmtTests
     }
 
     [Fact]
-    public void LoopConditionsCanCallCertifiedLoopingPredicates()
+    public void Optimize_LoopConditionCallsLoopingPredicate_ProvesEquivalence()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder predicate = builder.Function("Predicate", IrType.Bool);
@@ -311,7 +311,7 @@ public sealed class IrOptimizerCalleeSmtTests
     }
 
     [Fact]
-    public void LoopingCalleesCanCallOtherLoopingCallees()
+    public void CheckInductiveEquivalent_LoopingCalleeCallsLoopingCallee_ProvesEquivalence()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder leaf = builder.Function("Leaf", IrType.U32);

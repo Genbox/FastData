@@ -12,7 +12,7 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerDataflowTests
 {
     [Fact]
-    public async Task ConstantAssignedToAParameterPropagates()
+    public async Task Optimize_ConstantAssignedToParameter_PropagatesConstant()
     {
         // Before: p = 7; return p + 1
         // After: the read of p becomes 7 and the return folds to 8. The assignment to the parameter stays.
@@ -29,7 +29,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task ConstantPropagationFoldsABranch()
+    public async Task Optimize_ConstantBranchCondition_FoldsBranch()
     {
         // Before: x = 5; if (x == 5) return p + 1 else return p + 2
         // After: the branch folds, the store of x is dead, and only return p + 1 remains.
@@ -49,7 +49,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task CopyPropagationReadsTheSourceVariable()
+    public async Task Optimize_CopiedVariable_ReadsSourceVariable()
     {
         // Before: a = p; b = a + q; return b
         // After: a = p is dead and b is computed from p directly.
@@ -69,7 +69,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task CopyPropagationStopsWhenTheSourceIsReassigned()
+    public async Task Optimize_CopySourceReassigned_StopsPropagation()
     {
         // Before: a = p; p = 9; return a + p
         // After: a keeps the old value of p, so a must still be read.
@@ -85,7 +85,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task CrossStatementReuseReachesNestedBlocks()
+    public async Task Optimize_RepeatedExpressionInNestedBlock_ReusesStoredValue()
     {
         // Before: a = p * q + r; if (c) return p * q + r + 1; return a
         // After: the nested block reads a instead of recomputing p * q + r.
@@ -107,7 +107,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task CrossStatementReuseReadsTheStoredValue()
+    public async Task Optimize_RepeatedExpressionAcrossStatements_ReadsStoredValue()
     {
         // Before: a = p * q + r; b = p * q + r; return a + b
         // After: the second computation reads a, so the multiplication happens once.
@@ -129,7 +129,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task CrossStatementReuseStopsWhenAnOperandChanges()
+    public async Task Optimize_RepeatedExpressionWithChangedOperand_IsNotReused()
     {
         // Before: a = p * q + r; q = 1; b = p * q + r; return a + b
         // After: the second value uses the new q, so it is not replaced by a.
@@ -150,7 +150,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task DeadStoreIsRemoved()
+    public async Task Optimize_DeadStore_IsRemoved()
     {
         // Before: x = p + 1; x = p + 2; return x
         // After: the first store is overwritten before any read.
@@ -168,7 +168,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task LoopAssignedVariableIsNotConstantInOrAfterTheLoop()
+    public async Task Optimize_VariableAssignedInLoop_IsNotConstant()
     {
         // Before: k = 1; sum = 0; i = 0; while (i < n) { sum = sum + k; k = 2; i = i + 1 } return sum + k
         // After: k is 1 only in the first iteration and after zero iterations, so no read of k becomes a constant.
@@ -198,7 +198,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task ParameterAssignmentsAreKept()
+    public async Task Optimize_ParameterAssignments_AreKept()
     {
         // Before: p = p + 1; p = 7; return 0
         // After: parameters are never treated as dead stores or renumbered, so both assignments stay.
@@ -216,7 +216,7 @@ public sealed class IrOptimizerDataflowTests
     [Theory]
     [InlineData(true, 3u)]
     [InlineData(false, 8u)]
-    public async Task ReassignmentInABranchKillsTheFact(bool c, uint expected)
+    public async Task Optimize_ReassignmentInBranch_DropsConstant(bool c, uint expected)
     {
         // Before: x = 1; if (c) x = 2; return x + 1 when c, else x + 7
         // After: x is not constant after the branch, so the read of x stays.
@@ -233,7 +233,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task RemainingTemporariesAreRenumbered()
+    public async Task Optimize_RemovedTemporary_RenumbersRemainingTemporaries()
     {
         // Before: x = (p * q + r) * (p * q + r); return (p ^ q + r) * (p ^ q + r)
         // After: the first temporary vanishes with x, and the second one takes the first temporary's ID. The parameters and x keep theirs.
@@ -259,7 +259,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task StoreReadOnlyAfterALoopIsKept()
+    public async Task Optimize_StoreReadOnlyAfterLoop_IsKept()
     {
         // Before: x = 0; i = 0; while (i < n) { i = i + 1; x = i + 5 } return x
         // After: the store of x in the loop reaches the return through the loop exit, so it stays.
@@ -286,7 +286,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task StoreThatCanTrapIsKept()
+    public async Task Optimize_StoreThatCanTrap_IsKept()
     {
         // Before: x = p << s; x = 0; return x
         // After: the shift traps for counts of 32 and above, so the first store stays even though x is overwritten.
@@ -321,7 +321,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task StoreWithAnUnknownCallIsKept()
+    public async Task Optimize_StoreWithUnknownCall_IsKept()
     {
         // Before: x = next(); x = 0; return x
         // After: the call has unknown effects, so both statements stay and the call still runs once.
@@ -340,7 +340,7 @@ public sealed class IrOptimizerDataflowTests
     }
 
     [Fact]
-    public async Task UnusedTemporaryIsRemoved()
+    public async Task Optimize_UnusedTemporary_IsRemoved()
     {
         // Before: x = (p * q + r) * (p * q + r); return p
         // After: the temporary shared by the statement and the store of x are both dead, so the function declares only x.

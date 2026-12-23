@@ -6,7 +6,7 @@ namespace Genbox.FastData.Tests;
 public class ValueHelperTests
 {
     [Fact]
-    public void GetIntegerMinMax_Char_VectorLength_ReturnsExpectedValues()
+    public void GetIntegerMinMax_CharVectorLength_ReturnsMinAndMax()
     {
         char[] keys = new char[(Vector<ushort>.Count * 2) + 1];
 
@@ -21,7 +21,7 @@ public class ValueHelperTests
     }
 
     [Fact]
-    public void GetIntegerMinMax_Int16_VectorLength_ReturnsExpectedValues()
+    public void GetIntegerMinMax_Int16VectorLength_ReturnsMinAndMax()
     {
         short[] keys = new short[(Vector<short>.Count * 2) + 1];
 
@@ -36,7 +36,7 @@ public class ValueHelperTests
     }
 
     [Fact]
-    public void GetIntegerMinMax_Int32_VectorLength_ReturnsExpectedValues()
+    public void GetIntegerMinMax_Int32VectorLength_ReturnsMinAndMax()
     {
         int[] keys = new int[(Vector<int>.Count * 2) + 1];
 
@@ -51,7 +51,7 @@ public class ValueHelperTests
     }
 
     [Fact]
-    public void GetIntegerMinMax_Int64_VectorLength_ReturnsExpectedValues()
+    public void GetIntegerMinMax_Int64VectorLength_ReturnsMinAndMax()
     {
         long[] keys = new long[(Vector<long>.Count * 2) + 1];
 
@@ -66,7 +66,7 @@ public class ValueHelperTests
     }
 
     [Fact]
-    public void GetIntegerMinMax_UInt16_VectorLength_ReturnsExpectedValues()
+    public void GetIntegerMinMax_UInt16VectorLength_ReturnsMinAndMax()
     {
         ushort[] keys = new ushort[(Vector<ushort>.Count * 2) + 1];
 
@@ -81,7 +81,7 @@ public class ValueHelperTests
     }
 
     [Fact]
-    public void GetIntegerMinMax_UInt32_VectorLength_ReturnsExpectedValues()
+    public void GetIntegerMinMax_UInt32VectorLength_ReturnsMinAndMax()
     {
         uint[] keys = new uint[(Vector<uint>.Count * 2) + 1];
 
@@ -96,7 +96,7 @@ public class ValueHelperTests
     }
 
     [Fact]
-    public void GetIntegerMinMax_UInt64_VectorLength_ReturnsExpectedValues()
+    public void GetIntegerMinMax_UInt64VectorLength_ReturnsMinAndMax()
     {
         ulong[] keys = new ulong[(Vector<ulong>.Count * 2) + 1];
 

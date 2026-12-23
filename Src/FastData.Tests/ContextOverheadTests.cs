@@ -7,7 +7,7 @@ namespace Genbox.FastData.Tests;
 public class ContextOverheadTests
 {
     [Fact]
-    public void BitSetsCountPersistedWordsOnly()
+    public void GetOverheadBytes_BitSetAndBloomFilter_CountsPersistedWordsOnly()
     {
         BitSetContext<string> bitSet = new BitSetContext<string>(new ulong[2], new string[100]);
         BitSetContext<string> denseValues = new BitSetContext<string>([], new string[100], false);
@@ -19,7 +19,7 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void CompactHashTableCountsBucketStartsAndOptionalHashes()
+    public void GetOverheadBytes_CompactHashTable_CountsBucketStartsAndOptionalHashes()
     {
         int[] bucketStarts = new int[3];
         HashTableCompactEntry<int>[] entries = new HashTableCompactEntry<int>[2];
@@ -31,7 +31,7 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void EncodedStructuresCountPersistedBuffers()
+    public void GetOverheadBytes_EliasFanoAndRrr_CountsPersistedBuffers()
     {
         EliasFanoContext eliasFano = new EliasFanoContext(3, 7, new ulong[2], new ulong[3], 100, 7, new int[4], 0, 100);
         EliasFanoContext eliasFanoWithoutLowerBits = new EliasFanoContext(0, 0, new ulong[2], [], 100, 7, new int[4], 0, 100);
@@ -43,7 +43,7 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void HashTableCountsBucketsNextIndicesAndOptionalHashes()
+    public void GetOverheadBytes_HashTable_CountsBucketsNextIndicesAndOptionalHashes()
     {
         int[] buckets = new int[2];
         HashTableEntry<int>[] entries = new HashTableEntry<int>[3];
@@ -55,7 +55,7 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void IndexedContextsCountIndexMetadataOnly()
+    public void GetOverheadBytes_IndexedContexts_CountsIndexMetadataOnly()
     {
         HybleContext<int, string> hyble = new HybleContext<int, string>(new KeyValuePair<int, ulong>[5], new ushort[3], 5, 3, 1, new string[5], false);
         HybleContext<string, int> stringHyble = new HybleContext<string, int>(new KeyValuePair<string, ulong>[5], new ushort[3], 5, 3, 1, new int[5], true);
@@ -73,7 +73,7 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void KeyAndValueOnlyContextsHaveNoOverhead()
+    public void GetOverheadBytes_KeyAndValueOnlyContexts_ReturnsZero()
     {
         int[] keys = [1, 2];
         string[] values = ["one", "two"];
@@ -92,7 +92,7 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void PerfectHashTableCountsOptionalHashesOnly()
+    public void GetOverheadBytes_PerfectHashTable_CountsOptionalHashesOnly()
     {
         KeyValuePair<int, ulong>[] data = new KeyValuePair<int, ulong>[2];
         HashTablePerfectContext<int, string> withoutHashes = new HashTablePerfectContext<int, string>(data, false, new string[2]);
@@ -103,7 +103,7 @@ public class ContextOverheadTests
     }
 
     [Fact]
-    public void PgmCountsModelMetadataOnlyWhenSegmentArraysArePersisted()
+    public void GetOverheadBytes_Pgm_CountsMetadataOnlyForMultipleSegments()
     {
         PgmSegment<int>[] segments =
         [

@@ -21,7 +21,7 @@ public class HashMetadataTests
     [InlineData(1f, true, 10)]
     [InlineData(1d, false, 2)]
     [InlineData(1d, true, 9)]
-    public void DefaultNumericHash_ProvidesFixedInstructionCount(object key, bool hasZero, int expected)
+    public void Create_DefaultNumericHash_ProvidesFixedInstructionCount(object key, bool hasZero, int expected)
     {
         NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.HashTable, 1, key, key, new EarlyExitPlan([]), false, hasZero, StructureCapability.Membership);
 
@@ -29,7 +29,7 @@ public class HashMetadataTests
     }
 
     [Fact]
-    public void ExpressionOperations_CountCalculationsInsteadOfParametersAndConstants()
+    public void HashInstructionCount_ExpressionOperations_ExcludesParametersAndConstants()
     {
         HashBuildContext context = HashBuildContext.ForStringHash();
         IrVariableExpression length = context.Parameter(1);
@@ -48,7 +48,7 @@ public class HashMetadataTests
     [InlineData(1, 11)]
     [InlineData(1f, 15)]
     [InlineData(1d, 14)]
-    public void NumericHashExpression_CountsOperationsAndKeyNormalization(object key, int expected)
+    public void Create_BloomFilterNumericHash_CountsOperationsAndKeyNormalization(object key, int expected)
     {
         NumericGeneratorConfig config = NumericGeneratorConfigFactory.Create(StructureType.BloomFilter, 1, key, key, new EarlyExitPlan([]), false, false, StructureCapability.Membership);
 

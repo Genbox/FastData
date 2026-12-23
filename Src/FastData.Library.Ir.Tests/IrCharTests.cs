@@ -13,7 +13,7 @@ public class IrCharTests
     [Theory]
     [InlineData(IrCharacterKind.Ascii, 0x41u)]
     [InlineData(IrCharacterKind.Utf16CodeUnit, 0xDC00u)]
-    public void CharacterConversionsBridgeDifferentIntegerWidths(IrCharacterKind characterKind, uint value)
+    public void Invoke_CharacterToU64Conversion_RoundTrips(IrCharacterKind characterKind, uint value)
     {
         IrCharLiteral character = new IrCharLiteral(characterKind, value);
         IrLiteral integer = Evaluate(IrType.U64, Convert(IrType.U64, character));
@@ -23,7 +23,7 @@ public class IrCharTests
     }
 
     [Fact]
-    public void CharacterTypesAreDistinctPerKindAndNotNumeric()
+    public void CharType_DifferentKinds_AreDistinctAndNotNumeric()
     {
         Assert.NotEqual(IrType.Char(IrCharacterKind.Ascii), IrType.Char(IrCharacterKind.Utf16CodeUnit));
         Assert.False(IrType.Char(IrCharacterKind.Utf16CodeUnit).IsNumeric);
@@ -33,7 +33,7 @@ public class IrCharTests
     [Theory]
     [InlineData(IrCharacterKind.Ascii, 0x41u)]
     [InlineData(IrCharacterKind.Utf16CodeUnit, 0xDC00u)]
-    public void CharactersConvertToAndFromTheirUnitType(IrCharacterKind characterKind, uint value)
+    public void Invoke_CharacterToUnitTypeConversion_RoundTrips(IrCharacterKind characterKind, uint value)
     {
         IrType charType = IrType.Char(characterKind);
         IrType unitType = IrType.UnitOf(characterKind);
@@ -47,14 +47,14 @@ public class IrCharTests
     [Theory]
     [InlineData(IrCharacterKind.Utf16CodeUnit, 0x61u, 0x62u, true)]
     [InlineData(IrCharacterKind.Ascii, 0x7Au, 0x41u, false)]
-    public void CharactersOrderByUnitValue(IrCharacterKind characterKind, uint left, uint right, bool less)
+    public void Invoke_CharacterComparison_OrdersByUnitValue(IrCharacterKind characterKind, uint left, uint right, bool less)
     {
         IrExpression comparison = Less(new IrCharLiteral(characterKind, left), new IrCharLiteral(characterKind, right));
         Assert.Equal(Constant(less), Evaluate(IrType.Bool, comparison));
     }
 
     [Fact]
-    public void PackedAsciiArraysPreserveCharacterValues()
+    public void Invoke_PackedAsciiArrayIndex_PreservesCharacterValue()
     {
         IrLiteral ascii = IrClrConverter.FromValue(new byte[] { 0x61 }, IrType.ArrayOf(IrType.Char(IrCharacterKind.Ascii)));
         Assert.Equal(new IrCharLiteral(IrCharacterKind.Ascii, 0x61), Evaluate(IrType.Char(IrCharacterKind.Ascii), Index(ascii, Constant(0))));

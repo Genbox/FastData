@@ -21,7 +21,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task AcceptsStringAnalysisLevel()
+    public async Task Generate_AnalysisLevelForStringKeys_Succeeds()
     {
         string inputFile = await WriteTempAsync("""
                                                 one
@@ -36,7 +36,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task AppliesCSharpClassOptions()
+    public async Task Generate_CSharpClassOptions_AppliesNamespaceVisibilityAndType()
     {
         string inputFile = await WriteTempAsync("""
                                                 one
@@ -52,7 +52,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task GeneratesBloomFilterWithAllowApproximate()
+    public async Task Generate_BloomFilterWithAllowApproximate_EmitsBloomFilter()
     {
         string inputFile = await WriteTempAsync("""
                                                 one
@@ -67,7 +67,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task GeneratesCharacterKeys()
+    public async Task Generate_CharKeyType_EmitsCharKeys()
     {
         string inputFile = await WriteTempAsync("a\né\n東");
 
@@ -79,7 +79,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task GeneratesKeyValueLookup()
+    public async Task Generate_ValuesFile_EmitsTryLookup()
     {
         string inputFile = await WriteTempAsync("""
                                                 one
@@ -100,7 +100,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task HelpDoesNotAdvertiseBoolKeyType()
+    public async Task Help_KeyTypeOption_OmitsBool()
     {
         (int exitCode, string output, string error) = await RunWithExitCodeAsync("--help");
 
@@ -115,7 +115,7 @@ public sealed class ValidationTests : IDisposable
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public async Task ImportsNumericFilesFromSupportedEncodings(int encodingCase)
+    public async Task Generate_NumericFileInSupportedEncoding_Succeeds(int encodingCase)
     {
         string inputFile = await WriteTempAsync("+1\n\n2", GetEncoding(encodingCase));
 
@@ -127,7 +127,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task RejectsAnalysisLevelForNumericKeys()
+    public async Task Generate_AnalysisLevelForNumericKeys_Fails()
     {
         string inputFile = await WriteTempAsync("1");
 
@@ -139,7 +139,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task RejectsApproximateKeyValueLookup()
+    public async Task Generate_AllowApproximateWithValuesFile_Fails()
     {
         string inputFile = await WriteTempAsync("""
                                                 one
@@ -159,7 +159,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task RejectsBloomFilterWithoutAllowApproximate()
+    public async Task Generate_BloomFilterWithoutAllowApproximate_Fails()
     {
         string inputFile = await WriteTempAsync("""
                                                 one
@@ -174,7 +174,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task RejectsIgnoreCaseForNumericKeys()
+    public async Task Generate_IgnoreCaseForNumericKeys_Fails()
     {
         string inputFile = await WriteTempAsync("1");
 
@@ -187,7 +187,7 @@ public sealed class ValidationTests : IDisposable
 
     [Theory]
     [InlineData("ab")]
-    public async Task RejectsInvalidCharInput(string value)
+    public async Task Generate_MultipleCharactersForCharKey_Fails(string value)
     {
         string inputFile = await WriteTempAsync(value);
 
@@ -199,7 +199,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task RejectsNumericIncompatibleStructure()
+    public async Task Generate_StringStructureForNumericKeys_Fails()
     {
         string inputFile = await WriteTempAsync("""
                                                 1
@@ -214,7 +214,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task RejectsPartialIntegerInput()
+    public async Task Generate_PartiallyNumericInteger_Fails()
     {
         string inputFile = await WriteTempAsync("123abc");
 
@@ -226,7 +226,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task RejectsStringIncompatibleStructure()
+    public async Task Generate_NumericStructureForStringKeys_Fails()
     {
         string inputFile = await WriteTempAsync("""
                                                 one
@@ -241,7 +241,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task SkipsBlankStringRecords()
+    public async Task Generate_BlankLinesInStringInput_SkipsBlankLines()
     {
         string inputFile = await WriteTempAsync("\none\n\ntwo\n");
 
@@ -255,7 +255,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task StripsUtf8BomFromFirstStringInput()
+    public async Task Generate_StringInputWithUtf8Bom_StripsBom()
     {
         string inputFile = await WriteTempAsync("one\ntwo", Encoding.UTF8);
 
@@ -268,7 +268,7 @@ public sealed class ValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task WritesOutputFile()
+    public async Task Generate_OutputFileOption_WritesSourceToFile()
     {
         string inputFile = await WriteTempAsync("""
                                                 one

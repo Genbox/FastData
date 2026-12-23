@@ -15,7 +15,7 @@ public class LookupKeyTests
     [Theory]
     [InlineData(IrCharacterKind.Ascii)]
     [InlineData(IrCharacterKind.Utf16CodeUnit)]
-    public void CharacterKeysHashAndCompareByCodeUnitValue(IrCharacterKind characterKind)
+    public void HashAndCompare_CharacterKeys_UsesCodeUnitValue(IrCharacterKind characterKind)
     {
         IrType type = IrType.Char(characterKind);
         IrCharLiteral low = new IrCharLiteral(characterKind, 0x41);
@@ -34,7 +34,7 @@ public class LookupKeyTests
     [InlineData(IrTypeKind.F32, "00000000", "3F800000", -1)]
     [InlineData(IrTypeKind.F64, "3FF0000000000000", "0000000000000000", 1)]
     [InlineData(IrTypeKind.F64, "8000000000000000", "0000000000000000", 0)]
-    public void CompareOrdersKeys(IrTypeKind kind, string left, string right, int expected)
+    public void Compare_NumericKeys_ReturnsOrder(IrTypeKind kind, string left, string right, int expected)
     {
         IrType type = IrType.Scalar(kind);
         IrLiteral order = LookupTestPrograms.Evaluate(type, IrType.I32, x => x.Keys.Compare(VectorLiteral(type, left), VectorLiteral(type, right)));
@@ -44,7 +44,7 @@ public class LookupKeyTests
     [Theory]
     [InlineData(IrTypeKind.F32)]
     [InlineData(IrTypeKind.F64)]
-    public void FloatingPointLookupFindsSignedZeroAndMissesNaN(IrTypeKind kind)
+    public void Find_FloatingPointKeys_MatchesSignedZeroAndMissesNaN(IrTypeKind kind)
     {
         IrType type = IrType.Scalar(kind);
         FastDataProgramBuilder builder = new FastDataProgramBuilder(type);
@@ -74,7 +74,7 @@ public class LookupKeyTests
     [InlineData(IrTypeKind.F64, "0000000000000000", 0UL)]
     [InlineData(IrTypeKind.F64, "8000000000000000", 0UL)]
     [InlineData(IrTypeKind.F64, "BFF8000000000000", 0xBFF8000000000000UL)]
-    public void NumericHashNormalizesSignedZeroAndPreservesOtherBits(IrTypeKind kind, string key, ulong expected)
+    public void NumericHash_NumericKey_NormalizesSignedZeroAndPreservesOtherBits(IrTypeKind kind, string key, ulong expected)
     {
         IrType type = IrType.Scalar(kind);
         IrLiteral hash = LookupTestPrograms.Evaluate(type, IrType.U64, x => Call(x.Keys.AddNumericHashHelper(), VectorLiteral(type, key)));

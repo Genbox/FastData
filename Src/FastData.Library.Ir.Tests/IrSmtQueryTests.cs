@@ -5,7 +5,7 @@ namespace Genbox.FastData.Library.Ir.Tests;
 public sealed class IrSmtQueryTests
 {
     [Fact]
-    public void CompletionValuesRetainDistinctClassesLiteralIdentityAndSign()
+    public void Encode_CompletionValues_RetainsDistinctClassesIdentityAndSign()
     {
         using Context context = new Context();
         IntExpr[] completions = Enumerable.Range(0, 40).Select(index => context.MkIntConst("completion" + index)).ToArray();
@@ -31,7 +31,7 @@ public sealed class IrSmtQueryTests
     }
 
     [Fact]
-    public void HistoriesRetainCallOrderArgumentsMultiplicityAndFunctionCongruence()
+    public void Encode_ExternalHistories_RetainsCallOrderArgumentsAndCongruence()
     {
         using Context context = new Context();
         using Constructor first = context.MkConstructor("first", "isFirst", ["firstArgument"], [context.MkBitVecSort(32)], [0]);
@@ -70,7 +70,7 @@ public sealed class IrSmtQueryTests
     }
 
     [Fact]
-    public void SharedArithmeticProofsRetainDivisionByZeroSemantics()
+    public void TryProve_SharedArithmetic_RetainsDivisionByZeroSemantics()
     {
         using Context context = new Context();
         BitVecExpr x = context.MkBVConst("x", 32);
@@ -91,7 +91,7 @@ public sealed class IrSmtQueryTests
     }
 
     [Fact]
-    public void SymbolicOperandEqualityCouplesLoopCarriedProducts()
+    public void TryProve_SymbolicOperandEquality_CouplesLoopCarriedProducts()
     {
         using Context context = new Context();
         BitVecExpr x = context.MkBVConst("x", 32);
@@ -116,7 +116,7 @@ public sealed class IrSmtQueryTests
     [InlineData(16)]
     [InlineData(32)]
     [InlineData(64)]
-    public void UnsignedRemainderBitSlicesPreserveTheEntireDividendDomain(int width)
+    public void TryProvePreprocessed_UnsignedRemainderBitSlices_PreservesDividendDomain(int width)
     {
         using Context context = new Context();
         BitVecExpr dividend = context.MkBVConst("dividend", (uint)width);

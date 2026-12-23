@@ -11,7 +11,7 @@ public class StringOrderingTests
     [Theory]
     [InlineData(GeneratorEncoding.Utf8Bytes)]
     [InlineData(GeneratorEncoding.Utf16CodeUnits)]
-    public void IgnoreCaseOrderPreservesAssociatedValues(GeneratorEncoding encoding)
+    public void GenerateKeyed_IgnoreCaseOrder_PreservesAssociatedValues(GeneratorEncoding encoding)
     {
         string[] keys = ["A", "[", "_", "Z", "`", "a?"];
         int[] values = [11, 22, 33, 44, 55, 66];
@@ -27,7 +27,7 @@ public class StringOrderingTests
     [Theory]
     [InlineData(GeneratorEncoding.Utf8Bytes)]
     [InlineData(GeneratorEncoding.Utf16CodeUnits)]
-    public void TargetOrderPreservesAssociatedValues(GeneratorEncoding encoding)
+    public void GenerateKeyed_TargetEncodingOrder_PreservesAssociatedValues(GeneratorEncoding encoding)
     {
         string[] keys = ["z", "\U0001F600", "\uE000", "a", "prefix\U0001F600", "prefix\uE000", "m"];
         int[] values = [11, 22, 33, 44, 55, 66, 77];

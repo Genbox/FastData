@@ -33,7 +33,7 @@ public sealed class TestDataEndToEndTests(HeadlessSessionFixture fixture)
     [SuppressMessage("Correctness", "IDISP001:Dispose created", Justification = "GeneratedCodeWindow owns and disposes the code view model when closed.")]
     [Theory]
     [MemberData(nameof(Files))]
-    public Task File_AnalysisWindowsAndCompiledBenchmarkAgreeWithInput(string path) => fixture.RunAsync(async () =>
+    public Task AnalyzeAndBenchmark_TestDataFile_MatchesInput(string path) => fixture.RunAsync(async () =>
     {
         await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue();
         using BenchmarkService service = new BenchmarkService(queue);

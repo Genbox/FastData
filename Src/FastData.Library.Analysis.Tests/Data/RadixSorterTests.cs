@@ -8,7 +8,7 @@ public class RadixSorterTests
     private const int Length = RadixSorter.MinimumLength + 1000;
 
     [Fact]
-    public void TrySort_MatchesArraySortForEveryIntegerType()
+    public void TrySort_EveryIntegerType_MatchesArraySort()
     {
         AssertIntegersMatchArraySort<sbyte>();
         AssertIntegersMatchArraySort<byte>();
@@ -21,14 +21,14 @@ public class RadixSorterTests
     }
 
     [Fact]
-    public void TrySort_MatchesArraySortForFloatingPointTypes()
+    public void TrySort_FloatingPointTypes_MatchesArraySort()
     {
         AssertFloatsMatchArraySort<float>();
         AssertFloatsMatchArraySort<double>();
     }
 
     [Fact]
-    public void TrySort_PlacesNegativeZeroBeforePositiveZero()
+    public void TrySort_SignedZeros_PlacesNegativeZeroFirst()
     {
         double[] values = new double[Length];
 

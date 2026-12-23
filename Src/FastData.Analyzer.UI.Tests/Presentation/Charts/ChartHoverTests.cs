@@ -22,7 +22,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Presentation.Charts;
 public class ChartHoverTests(HeadlessSessionFixture fixture)
 {
     [Fact]
-    public Task ChartData_ExposesPointValuesAndSupportsKeyboardSelection() => fixture.RunAsync(() =>
+    public Task DataList_KeyboardSelection_ExposesPointValuesAndSelectsPoint() => fixture.RunAsync(() =>
     {
         ChartViewModel model = new ChartViewModel();
         model.Update([
@@ -71,7 +71,7 @@ public class ChartHoverTests(HeadlessSessionFixture fixture)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task DistributionHover_ShowsRawValuesAndRetainsBucketClicks(bool useLogScale) => fixture.RunAsync(async () =>
+    public Task DistributionChart_HoverAndClick_ShowsRawValuesAndSelectsBucket(bool useLogScale) => fixture.RunAsync(async () =>
     {
         ValueDistributionBucketViewModel[] buckets =
         [

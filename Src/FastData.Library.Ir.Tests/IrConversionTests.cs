@@ -11,7 +11,7 @@ public class IrConversionTests
     [Theory]
     [InlineData(IrTypeKind.F32, "7FA12345", IrTypeKind.U32, "2141266757")]
     [InlineData(IrTypeKind.F64, "8000000000000000", IrTypeKind.U64, "9223372036854775808")]
-    public void BitCastsPreserveTheExactPayload(IrTypeKind source, string bits, IrTypeKind target, string expected)
+    public void Invoke_BitCasts_PreservesExactPayload(IrTypeKind source, string bits, IrTypeKind target, string expected)
     {
         IrType type = IrType.Scalar(source);
         IrType integerType = IrType.Scalar(target);
@@ -27,7 +27,7 @@ public class IrConversionTests
     [InlineData(IrTypeKind.I8, "-1", IrTypeKind.U64, "18446744073709551615")]
     [InlineData(IrTypeKind.U32, "511", IrTypeKind.U8, "255")]
     [InlineData(IrTypeKind.U16, "255", IrTypeKind.I8, "-1")]
-    public void NumericConversionsWidenAndWrap(IrTypeKind source, string value, IrTypeKind target, string expected)
+    public void Invoke_NumericConversions_WidensAndWraps(IrTypeKind source, string value, IrTypeKind target, string expected)
     {
         IrType type = IrType.Scalar(target);
         IrExpression conversion = Convert(type, VectorLiteral(IrType.Scalar(source), value));

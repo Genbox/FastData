@@ -8,7 +8,7 @@ namespace Genbox.FastData.Library.Ir.Tests;
 public class IrWalkerTests
 {
     [Fact]
-    public void WalkerTraversesBodiesAndUnpackedStorageInSourceOrder()
+    public void Visit_FunctionBodyAndUnpackedStorage_TraversesInSourceOrder()
     {
         IrRecordId recordId = new IrRecordId(0);
         IrRecordLiteral record = new IrRecordLiteral(recordId, [I32(3), I32(4)]);
@@ -23,7 +23,7 @@ public class IrWalkerTests
     }
 
     [Fact]
-    public void WalkerTraversesNestedExtensionOperandsInSourceOrder()
+    public void Visit_NestedExtensionOperands_TraversesInSourceOrder()
     {
         IrExpression expression = new Extension([I32(1), Add(I32(2), new Extension([I32(3), I32(4)]))]);
         IntegerCollector walker = new IntegerCollector();

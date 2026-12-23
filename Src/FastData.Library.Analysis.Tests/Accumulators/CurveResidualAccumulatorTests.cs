@@ -7,7 +7,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class CurveResidualAccumulatorTests
 {
     [Fact]
-    public void Complete_MeasuresMagnitudeAndDirectionalDrift()
+    public void Complete_AlternatingResiduals_MeasuresMagnitudeAndDirectionalDrift()
     {
         CurveResidualAccumulator accumulator = new CurveResidualAccumulator();
         accumulator.Update(0.1d, 0.2d);
@@ -26,7 +26,7 @@ public class CurveResidualAccumulatorTests
     [Theory]
     [InlineData(9.0d, 0.25d)]
     [InlineData(1.0d / 9.0d, 0.75d)]
-    public void ExponentialCurve_PredictsNormalizedGrowth(double growth, double midpoint)
+    public void Predict_ExponentialCurveMidpoint_ReturnsNormalizedGrowth(double growth, double midpoint)
     {
         ExponentialCurve curve = new ExponentialCurve(Math.Log(growth));
 

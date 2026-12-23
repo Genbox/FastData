@@ -5,7 +5,7 @@ namespace Genbox.FastData.Tests;
 public class EarlyExitRangeTests
 {
     [Fact]
-    public void LengthInRangeEarlyExit_KeyspaceAndWorseThan()
+    public void IsWorseThan_LengthInRange_PrefersLargerKeyspace()
     {
         LengthInRangeEarlyExit outer = new LengthInRangeEarlyExit(2, 8);
         LengthInRangeEarlyExit inner = new LengthInRangeEarlyExit(3, 5);
@@ -16,7 +16,7 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void LengthInRangeEarlyExit_PredicateIsExclusive()
+    public void Evaluate_LengthInRange_ExcludesBounds()
     {
         LengthInRangeEarlyExit exit = new LengthInRangeEarlyExit(2, 5);
         Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
@@ -28,7 +28,7 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void UnitAtInRangeEarlyExit_EmptyGapAlwaysRejectsNothing()
+    public void Evaluate_UnitAtInRangeWithEmptyGap_RejectsNothing()
     {
         UnitAtInRangeEarlyExit exit = new UnitAtInRangeEarlyExit('a', 'b');
         Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
@@ -39,7 +39,7 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void UnitAtInRangeEarlyExit_KeyspaceAndWorseThan()
+    public void IsWorseThan_UnitAtInRange_PrefersLargerKeyspaceAtSameOffset()
     {
         UnitAtInRangeEarlyExit outer = new UnitAtInRangeEarlyExit('a', 'z');
         UnitAtInRangeEarlyExit inner = new UnitAtInRangeEarlyExit('m', 'p');
@@ -52,7 +52,7 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void UnitAtInRangeEarlyExit_PredicateIsExclusive_FirstOffset()
+    public void Evaluate_UnitAtInRangeFromFirstUnit_ExcludesBounds()
     {
         UnitAtInRangeEarlyExit exit = new UnitAtInRangeEarlyExit('b', 'e');
         Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
@@ -64,7 +64,7 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void UnitAtInRangeEarlyExit_PredicateIsExclusive_LastOffset()
+    public void Evaluate_UnitAtInRangeFromLastUnit_ExcludesBounds()
     {
         UnitAtInRangeEarlyExit exit = new UnitAtInRangeEarlyExit('b', 'e', -1);
         Func<string, bool> func = EarlyExitTestEvaluator.Create<string>(exit);
@@ -76,7 +76,7 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void ValueInRangeEarlyExit_KeyspaceAndWorseThan()
+    public void IsWorseThan_ValueInRange_PrefersLargerKeyspace()
     {
         ValueInRangeEarlyExit<int> outer = new ValueInRangeEarlyExit<int>(10, 20);
         ValueInRangeEarlyExit<int> inner = new ValueInRangeEarlyExit<int>(12, 15);
@@ -87,7 +87,7 @@ public class EarlyExitRangeTests
     }
 
     [Fact]
-    public void ValueInRangeEarlyExit_PredicateIsExclusive()
+    public void Evaluate_ValueInRange_ExcludesBounds()
     {
         ValueInRangeEarlyExit<int> exit = new ValueInRangeEarlyExit<int>(10, 20);
         Func<int, bool> func = EarlyExitTestEvaluator.Create<int>(exit);

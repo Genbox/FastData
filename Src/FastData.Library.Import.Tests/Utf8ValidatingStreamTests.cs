@@ -9,7 +9,7 @@ public class Utf8ValidatingStreamTests
     private const string MixedText = "aé€\U0001F600b\néé\U0001F600€z\n";
 
     [Fact]
-    public async Task ReadAsync_ReturnsInputUnchangedForEveryBufferSplit()
+    public async Task ReadAsync_EveryBufferSplit_ReturnsInputUnchanged()
     {
         byte[] expected = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat(MixedText, 20)));
 

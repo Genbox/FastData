@@ -10,7 +10,7 @@ public sealed class HashCostTests
     private static readonly ProjectionRead[] OneRead = [new ProjectionRead(Alignment.Left, 0, 8)];
 
     [Fact]
-    public void CostDoesNotDependOnInputLengthWithoutLoops()
+    public void Estimate_ProgramWithoutLoops_IgnoresInputLength()
     {
         ProjectionStringHash hash = Projection(ProjectionFinalizer.MultiplyFold, 0x9E3779B97F4A7C15);
 
@@ -18,7 +18,7 @@ public sealed class HashCostTests
     }
 
     [Fact]
-    public void FixedReadIsCheaperThanHashingTheWholeInput()
+    public void Estimate_FixedRead_CostsLessThanWholeInput()
     {
         double projection = HashCost.Estimate(Projection(ProjectionFinalizer.None).GetProgram(), 8);
         double wholeInput = HashCost.Estimate(DefaultStringHash.ASCIIInstance.GetProgram(), 8);
@@ -27,7 +27,7 @@ public sealed class HashCostTests
     }
 
     [Fact]
-    public void LoopCostGrowsWithInputLength()
+    public void Estimate_ProgramWithLoop_GrowsWithInputLength()
     {
         HashProgram program = DefaultStringHash.ASCIIInstance.GetProgram();
         double bulk = HashCost.Estimate(program, 4);
@@ -43,7 +43,7 @@ public sealed class HashCostTests
     }
 
     [Fact]
-    public void StrongerFinalizersCostMore()
+    public void Estimate_StrongerFinalizers_CostsMore()
     {
         double none = HashCost.Estimate(Projection(ProjectionFinalizer.None).GetProgram(), 8);
         double xorShift = HashCost.Estimate(Projection(ProjectionFinalizer.XorShift, 32).GetProgram(), 8);

@@ -26,7 +26,7 @@ public class IntAnalyzerAnalysisTests
     [Theory]
     [InlineData(new[] { 10, 11, 12, 13, 14 }, 5UL, 8UL, 6UL)]
     [InlineData(new[] { 10, 11, 12, 30, 31 }, 7UL, 16UL, 8UL)]
-    public void AnalyzeInteger_ComparesExplicitStorageLayouts(int[] values, ulong bitmapBytes, ulong rangeTableBytes, ulong packedOffsetBytes)
+    public void Analyze_IntegerValues_EstimatesEachStorageLayout(int[] values, ulong bitmapBytes, ulong rangeTableBytes, ulong packedOffsetBytes)
     {
         IntStorageEstimates storage = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken).Storage;
 
@@ -39,7 +39,7 @@ public class IntAnalyzerAnalysisTests
     [Theory]
     [InlineData(new[] { 0, 1, 8, 27, 64 })]
     [InlineData(new[] { 0, 3, 8, 15, 24, 35, 48, 63 })]
-    public void AnalyzeInteger_MeasuresPowerLawsWithBothIndexOrigins(int[] values)
+    public void Analyze_PowerLawWithEitherIndexOrigin_SelectsPowerLawModel(int[] values)
     {
         IntAnalysisReport<int> report = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken);
 
@@ -49,7 +49,7 @@ public class IntAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void AnalyzeInteger_MeasuresRankPredictionAndCorrectionWindow()
+    public void Analyze_QuadraticValues_MeasuresRankPredictionError()
     {
         int[] values = [0, 1, 4, 9, 16];
         LinearRankModel model = IntAnalyzer<int>.Analyze(values, TestContext.Current.CancellationToken).RankPrediction;
@@ -61,7 +61,7 @@ public class IntAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void AnalyzeSegment_SetsGapFromPreviousSegment()
+    public void AnalyzeSegment_SecondSegment_SetsGapFromPreviousSegment()
     {
         ulong[] values = [0UL, 3UL, 6UL, 9UL];
         IntAnalyzer<ulong> analyzer = new IntAnalyzer<ulong>();
@@ -74,7 +74,7 @@ public class IntAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Analyze_ComputesExactStatistics()
+    public void Analyze_PeriodicByteValues_ReturnsExactStatistics()
     {
         const double tolerance = 1e-12d;
         byte[] values = [0, 3, 4, 7, 8, 11, 12, 15, 16, 19, 20, 23, 24, 27, 28, 31];
@@ -137,7 +137,7 @@ public class IntAnalyzerAnalysisTests
 
     [Theory]
     [MemberData(nameof(StatisticalModelCases))]
-    public void Analyze_RecognizesStatisticalModelAndAppliesSampleRecognitionScore(ModelType expectedModelType, ulong[] values)
+    public void Analyze_StatisticalModelData_SelectsExpectedModelWithSampleAdjustedScore(ModelType expectedModelType, ulong[] values)
     {
         IntAnalysisReport<ulong> report = Analyze(values);
 
@@ -155,7 +155,7 @@ public class IntAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Report_ExposesDeltaBitEntropyForEachPosition()
+    public void GetDeltaBitEntropy_IncreasingGaps_ReturnsEntropyPerBit()
     {
         int[] values = [0, 1, 3, 6];
 
@@ -168,7 +168,7 @@ public class IntAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Report_ExposesRequiredWidthsAndPerBitEntropies()
+    public void AnalyzeSegment_OffsetValues_ReturnsRequiredWidthsAndBitEntropies()
     {
         int[] values = [10, 11, 14, 15];
 

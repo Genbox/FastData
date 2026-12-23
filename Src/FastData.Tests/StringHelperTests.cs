@@ -7,7 +7,7 @@ namespace Genbox.FastData.Tests;
 public class StringHelperTests
 {
     [Fact]
-    public void GetBytesFunc_ReturnsEncodingBytes()
+    public void GetBytesFunc_SupportedEncodings_ReturnsEncodingBytes()
     {
         const string value = "A\u00E9\uD83D\uDE00\uD800";
 
@@ -25,7 +25,7 @@ public class StringHelperTests
     }
 
     [Fact]
-    public void GetLengthFunc_UsesEncodingLength()
+    public void GetLengthFunc_SupportedEncodings_ReturnsEncodingLength()
     {
         const string value = "a\u0101";
 
@@ -36,7 +36,7 @@ public class StringHelperTests
     }
 
     [Fact]
-    public void GetSize_ReturnsExpectedByteWidth()
+    public void GetSize_SupportedEncodings_ReturnsByteWidth()
     {
         Assert.Equal(1, StringHelper.GetSize(GeneratorEncoding.AsciiBytes));
         Assert.Equal(1, StringHelper.GetSize(GeneratorEncoding.Utf8Bytes));
@@ -45,7 +45,7 @@ public class StringHelperTests
     }
 
     [Fact]
-    public void UnsupportedEncoding_Throws()
+    public void StringHelper_UnknownEncoding_ThrowsInvalidOperationException()
     {
         Assert.Throws<InvalidOperationException>(() => StringHelper.GetLengthFunc(GeneratorEncoding.Unknown));
         Assert.Throws<InvalidOperationException>(() => StringHelper.GetBytesFunc(GeneratorEncoding.Unknown));

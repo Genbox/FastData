@@ -9,7 +9,7 @@ public class GeneratedCodeViewModelTests
 {
     [Fact]
     [SuppressMessage("Correctness", "IDISP013:Await in using", Justification = "The view model invokes the loader delegate only while the test's using scope keeps it alive.")]
-    public async Task MarkCopied_ConfirmsUntilTheSourceChanges()
+    public async Task MarkCopied_LanguageChangedAfterwards_ResetsCopiedState()
     {
         using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, static (language, _) => Task.FromResult(Generated($"// {language}")));
         await viewModel.LoadSelectedAsync();
@@ -28,7 +28,7 @@ public class GeneratedCodeViewModelTests
 
     [Fact]
     [SuppressMessage("Correctness", "IDISP013:Await in using", Justification = "The view model invokes the loader delegate only while the test's using scope keeps it alive.")]
-    public async Task SelectedLanguage_CancelsThePreviousRequest()
+    public async Task SelectedLanguage_ChangedWhileLoading_CancelsPreviousRequest()
     {
         TaskCompletionSource<GeneratedFastDataSource> first = new TaskCompletionSource<GeneratedFastDataSource>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken firstToken = default;
@@ -57,7 +57,7 @@ public class GeneratedCodeViewModelTests
 
     [Fact]
     [SuppressMessage("Correctness", "IDISP013:Await in using", Justification = "The view model invokes the loader delegate only while the test's using scope keeps it alive.")]
-    public async Task SelectedLanguage_LoadsEachLanguageOnceAndReportsErrors()
+    public async Task SelectedLanguage_RevisitedOrFailingLanguage_UsesCachedSourceOrReportsError()
     {
         List<GeneratedLanguage> requests = new List<GeneratedLanguage>();
         using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Auto, (language, _) =>

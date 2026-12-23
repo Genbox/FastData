@@ -8,7 +8,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class IntGapEntropyAccumulatorTests
 {
     [Fact]
-    public void Complete_IsBitForBitEquivalentToExactFrequencyEntropyAtLowCardinality()
+    public void Complete_LowCardinality_MatchesExactFrequencyEntropy()
     {
         ulong[] values = [11UL, 7UL, 11UL, 3UL, 7UL, 11UL, 19UL, 3UL, 11UL];
         Dictionary<ulong, int> frequencies = new Dictionary<ulong, int>();
@@ -29,7 +29,7 @@ public class IntGapEntropyAccumulatorTests
     }
 
     [Fact]
-    public void Complete_RemainsExactThrough256DistinctValuesAndTransitionsOn257th()
+    public void Complete_ExactDistinctLimitExceeded_SwitchesToHashedBuckets()
     {
         IntGapEntropyAccumulator exact = CreateSequentialAccumulator(IntGapEntropyAccumulator.ExactDistinctLimit);
         IntGapEntropyAccumulator hashed = CreateSequentialAccumulator(IntGapEntropyAccumulator.ExactDistinctLimit + 1);

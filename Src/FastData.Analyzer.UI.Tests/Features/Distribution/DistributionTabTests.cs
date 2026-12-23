@@ -8,7 +8,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.Distribution;
 public class DistributionTabTests
 {
     [Fact]
-    public async Task AutomaticBucketCount_ShowsCalculatedCountAndLatestManualRefresh()
+    public async Task UseAutomaticBucketCount_Toggled_RestoresCalculatedCountAndAppliesLatestManualCount()
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 8));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -47,7 +47,7 @@ public class DistributionTabTests
     }
 
     [Fact]
-    public async Task SelectBucket_StartsAtThePeakAndFollowsChartClicks()
+    public async Task SelectBucketCommand_ChartClick_MovesSelectionFromPeak()
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 300).Select(static value => value * value));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();

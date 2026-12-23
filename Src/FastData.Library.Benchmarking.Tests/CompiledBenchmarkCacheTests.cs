@@ -9,7 +9,7 @@ public class CompiledBenchmarkCacheTests
     private const string Second = "public static class Lookup { public static bool Contains(int key) => key == 2; }";
 
     [Fact]
-    public void GetOrCompile_EvictsTheLeastRecentlyUsedProgram()
+    public void GetOrCompile_CapacityExceeded_EvictsLeastRecentlyUsedProgram()
     {
         using CompiledBenchmarkCache cache = new CompiledBenchmarkCache(1);
         CompiledBenchmark<int> first = cache.GetOrCompile<int>(CreateRequest(First), TestContext.Current.CancellationToken);
@@ -22,7 +22,7 @@ public class CompiledBenchmarkCacheTests
     }
 
     [Fact]
-    public void GetOrCompile_ReusesTheProgramForTheSameSource()
+    public void GetOrCompile_SameSource_ReusesProgram()
     {
         using CompiledBenchmarkCache cache = new CompiledBenchmarkCache();
 
@@ -38,7 +38,7 @@ public class CompiledBenchmarkCacheTests
     }
 
     [Fact]
-    public async Task Queue_MeasuresRepeatedRequestsForOneSource()
+    public async Task ExecuteAsync_RepeatedRequestsForSameSource_ReturnsSameFoundCount()
     {
         await using BenchmarkExecutionQueue queue = new BenchmarkExecutionQueue();
 

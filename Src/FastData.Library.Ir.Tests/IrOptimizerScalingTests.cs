@@ -15,7 +15,7 @@ public sealed class IrOptimizerScalingTests
     private const int Terms = 5000;
 
     [Fact]
-    public void ChainDropsTermsAfterAnnihilator()
+    public void Simplify_ChainWithAnnihilator_DropsLaterTerms()
     {
         // Before: f(x) && x != 0 && x != 1 && ... && x != 31 && false && g(x) (left-deep)
         // After: f(x) && false, since the comparisons cannot change the result and g is never called
@@ -37,7 +37,7 @@ public sealed class IrOptimizerScalingTests
     }
 
     [Fact(Timeout = 30000)]
-    public async Task LongConjunctionOfDistinctVariablesIsReducedQuickly()
+    public async Task Optimize_LongConjunctionOfDistinctVariables_CompletesQuickly()
     {
         // Before: v0 < 5 && v1 < 5 && ... (left-deep)
         // After: a balanced chain with the same terms
@@ -64,7 +64,7 @@ public sealed class IrOptimizerScalingTests
     }
 
     [Fact(Timeout = 30000)]
-    public async Task LongEqualityChainIsReducedQuickly()
+    public async Task Optimize_LongEqualityChain_CompletesQuickly()
     {
         // Before: x == 0 || x == 1 || ... (left-deep)
         // After: a balanced chain with the same truth table

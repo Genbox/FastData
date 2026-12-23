@@ -5,7 +5,7 @@ namespace Genbox.FastData.Tests;
 public class NumericHashingTests
 {
     [Fact]
-    public void AvalancheMatchesGeneratedHashProgram()
+    public void Compute_AvalancheHash_MatchesGeneratedProgram()
     {
         ulong[] keys = [0, 1, 0x123456789ABCDEF0, 0x8000000000000000, ulong.MaxValue];
         Func<ulong, ulong> generated = AvalancheNumericHash.Info.Program.CompileNumeric();
@@ -16,7 +16,7 @@ public class NumericHashingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FloatingIdentityNormalizesZeroWhenRequested(bool hasZero)
+    public void Compute_FloatingIdentityHash_NormalizesZeroOnlyWhenRequested(bool hasZero)
     {
         float[] singles = [-0.0f, 0.0f, 1.5f, -1.5f];
         double[] doubles = [-0.0d, 0.0d, 1.5d, -1.5d];
@@ -25,7 +25,7 @@ public class NumericHashingTests
     }
 
     [Fact]
-    public void IdentityPreservesSignedIntegerBits()
+    public void Compute_SignedIntegerIdentityHash_PreservesBits()
     {
         int[] keys = [int.MinValue, -1, 0, int.MaxValue];
         ulong[] hashes = NumericHashing.Compute<int, DefaultNumericHash>(keys, true, TestContext.Current.CancellationToken);

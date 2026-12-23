@@ -7,7 +7,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class FloatGapStatsAccumulatorTests
 {
     [Fact]
-    public void Complete_BucketsFourTimesMeanGapAndHandlesUnderflowedZeros()
+    public void Complete_RepeatedZerosWithUnderflowingGaps_BucketsByMeanGap()
     {
         FloatGapStatsAccumulator accumulator = new FloatGapStatsAccumulator();
         accumulator.Update(0.0d);

@@ -14,14 +14,14 @@ namespace Genbox.FastData.Generator.Tests;
 public class LookupValidationTests
 {
     [Fact]
-    public void BuiltinSymbolsMustUseTheirCatalogSignature()
+    public void Validate_BuiltinWithWrongSignature_ThrowsTypeMismatch()
     {
         IrExternalFunction wrong = new IrExternalFunction(IrBuiltins.GetSymbol(IrBuiltinOperation.TextLength), new IrFunctionSignature(IrType.Bool, [IrType.String]));
         Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => IrBuiltins.Validate(new IrProgram([wrong]))).Code);
     }
 
     [Fact]
-    public void FoldFunctionsMustMapCodeUnitsToCodeUnits()
+    public void Build_FoldFunctionWithDifferentReturnType_ThrowsInvalidContract()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8, x =>
         {
@@ -36,14 +36,14 @@ public class LookupValidationTests
     }
 
     [Fact]
-    public void UnrecognizedSymbolsAreAcceptedAsExternalFunctions()
+    public void Validate_UnrecognizedSymbol_AcceptsExternalFunction()
     {
         IrExternalFunction external = new IrExternalFunction("fastdata.lookup.unknown", new IrFunctionSignature(IrType.I32, []));
         IrBuiltins.Validate(new IrProgram([external]));
     }
 
     [Fact]
-    public void ValueEnumerationRequiresValueStorage()
+    public void Build_ValueEnumerationWithoutValueStorage_ThrowsInvalidContract()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
         IrFunctionBuilder next = builder.Program.Function("Next", IrType.I64);
@@ -57,7 +57,7 @@ public class LookupValidationTests
     }
 
     [Fact]
-    public void ValueFieldsMustBelongToTheStoredRecord()
+    public void Build_ValueFieldFromOtherRecord_ThrowsInvalidContract()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.I32);
         IrRecordId stored = builder.Program.DeclareRecord("Stored");

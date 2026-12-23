@@ -9,7 +9,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
 public class DesktopWindowOwnerTests(HeadlessSessionFixture fixture)
 {
     [Fact]
-    public Task Select_PrefersTheActiveWindowAndFallsBackToTheMainWindow() => fixture.RunAsync(() =>
+    public Task Select_ActiveAndInactiveWindows_PrefersActiveThenMainWindow() => fixture.RunAsync(() =>
     {
         Window main = new Window();
         Window dialog = new Window();

@@ -140,7 +140,7 @@ public sealed class IrOptimizerBooleanTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task BalancesLogicalTrees(bool and, bool rightDeep)
+    public async Task Simplify_DeepLogicalChain_ReturnsBalancedTree(bool and, bool rightDeep)
     {
         // Before: eight operands in a left- or right-deep AND/OR chain
         // After: a balanced tree with the same left-to-right short-circuit order
@@ -159,10 +159,10 @@ public sealed class IrOptimizerBooleanTests
 
     [Theory]
     [MemberData(nameof(GetBooleanAlgebraExpressions))]
-    public async Task BooleanAlgebraEquivalence(string name, IrExpression expression, IrExpression expected) => await AssertBooleanOptimizedAsync(expression, expected, name);
+    public async Task Simplify_BooleanAlgebraExpression_ReturnsReducedExpression(string name, IrExpression expression, IrExpression expected) => await AssertBooleanOptimizedAsync(expression, expected, name);
 
     [Fact]
-    public async Task FactorComplementReducesNotPAndROrPAndR()
+    public async Task Simplify_NotPAndROrPAndR_ReturnsR()
     {
         // Before: (!P && R) || (P && R)
         // After: R
@@ -177,7 +177,7 @@ public sealed class IrOptimizerBooleanTests
     }
 
     [Fact]
-    public async Task FactorComplementReducesPAndQOrNotPAndQ()
+    public async Task Simplify_PAndQOrNotPAndQ_ReturnsQ()
     {
         // Before: (P && Q) || (!P && Q)
         // After: Q
@@ -192,7 +192,7 @@ public sealed class IrOptimizerBooleanTests
     }
 
     [Fact]
-    public async Task FactorComplementReducesQAndPOrQAndNotP()
+    public async Task Simplify_QAndPOrQAndNotP_ReturnsQ()
     {
         // Before: (Q && P) || (Q && !P)
         // After: Q
@@ -207,7 +207,7 @@ public sealed class IrOptimizerBooleanTests
     }
 
     [Fact]
-    public async Task FactorComplementReducesRAndNotQOrRAndQ()
+    public async Task Simplify_RAndNotQOrRAndQ_ReturnsR()
     {
         // Before: (R && !Q) || (R && Q)
         // After: R
@@ -222,7 +222,7 @@ public sealed class IrOptimizerBooleanTests
     }
 
     [Fact]
-    public async Task OptimizerKeepsNestedAndAlsoSiblingPredicate()
+    public async Task Simplify_NestedAndAlsoWithRepeatedPredicate_KeepsSiblingPredicate()
     {
         // Before: a && (a && b)
         // After: a && b
@@ -236,7 +236,7 @@ public sealed class IrOptimizerBooleanTests
     }
 
     [Fact]
-    public async Task OptimizerKeepsNestedOrElseSiblingPredicate()
+    public async Task Simplify_NestedOrElseWithRepeatedPredicate_KeepsSiblingPredicate()
     {
         // Before: a || (a || b)
         // After: a || b
@@ -258,7 +258,7 @@ public sealed class IrOptimizerBooleanTests
     [InlineData(BinaryOperation.Equal, false, true, true)]
     [InlineData(BinaryOperation.NotEqual, true, true, true)]
     [InlineData(BinaryOperation.NotEqual, false, true, false)]
-    public void SimplifiesBooleanComparisonWithConstant(BinaryOperation operation, bool constant, bool constantOnLeft, bool negated)
+    public void Simplify_BooleanComparisonWithConstant_ReturnsParameterOrNegation(BinaryOperation operation, bool constant, bool constantOnLeft, bool negated)
     {
         IrVariableExpression parameter = Read(new IrVariableId(0, IrType.Bool));
         IrBoolLiteral literal = Bool(constant);

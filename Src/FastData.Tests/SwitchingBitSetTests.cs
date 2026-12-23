@@ -5,7 +5,7 @@ namespace Genbox.FastData.Tests;
 public class SwitchingBitSetTests
 {
     [Fact]
-    public void AddAndContains_WorkInBitsetMode()
+    public void Add_BitSetMode_TracksAddedValue()
     {
         SwitchingBitSet set = new SwitchingBitSet(32, false);
 
@@ -16,7 +16,7 @@ public class SwitchingBitSetTests
     }
 
     [Fact]
-    public void Add_SwitchesToSetWhenExceedingMaxWords()
+    public void Add_ExceedsMaxWords_SwitchesToHashSet()
     {
         SwitchingBitSet set = new SwitchingBitSet(64, false, 1);
 
@@ -30,10 +30,10 @@ public class SwitchingBitSetTests
     }
 
     [Fact]
-    public void Constructor_LengthMustBeGreaterThanZero() => Assert.Throws<InvalidOperationException>(() => new SwitchingBitSet(0, false));
+    public void Constructor_ZeroLength_ThrowsInvalidOperationException() => Assert.Throws<InvalidOperationException>(() => new SwitchingBitSet(0, false));
 
     [Fact]
-    public void OffByOneMode_TracksZeroIndex()
+    public void Add_OffByOneMode_TracksZeroIndex()
     {
         SwitchingBitSet set = new SwitchingBitSet(32, true);
 

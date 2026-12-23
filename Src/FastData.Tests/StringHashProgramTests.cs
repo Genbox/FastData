@@ -7,7 +7,7 @@ namespace Genbox.FastData.Tests;
 public sealed class StringHashProgramTests
 {
     [Fact]
-    public void AssociationTableIsOwnedByHashProgram()
+    public void GetProgram_AssociationTableChangedAfterwards_KeepsOwnCopy()
     {
         int[] values = Enumerable.Range(0, 256).ToArray();
         GPerfStringHash hash = new GPerfStringHash(values, new int[1], [0], 1, false);

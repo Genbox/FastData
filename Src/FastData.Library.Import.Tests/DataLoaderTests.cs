@@ -10,7 +10,7 @@ namespace Genbox.FastData.Library.Import.Tests;
 public class DataLoaderTests
 {
     [Fact]
-    public async Task DataLoaderConfig_RejectsNonPositiveValues()
+    public async Task ReadLinesAsync_ZeroBufferSize_ThrowsValidationException()
     {
         await using MemoryStream stream = CreateStream("a\n");
         DataLoaderConfig config = new DataLoaderConfig { BufferSize = 0 };
@@ -22,7 +22,7 @@ public class DataLoaderTests
     [InlineData(4097, 3)]
     [InlineData(1024 * 1024, 4096)]
     [InlineData(8 * 1024 * 1024, 65536)]
-    public async Task ReadLinesAsync_ReadsLongLineAndFinalLineFromSmallChunks(int lineLength, int chunkSize)
+    public async Task ReadLinesAsync_LongLineInSmallChunks_ReturnsEveryLine(int lineLength, int chunkSize)
     {
         string longLine = new string('x', lineLength);
         await using ChunkedReadStream stream = new ChunkedReadStream(Encoding.UTF8.GetBytes($"{longLine}\r\nnext\r\nfinal\r"), chunkSize);
@@ -34,7 +34,7 @@ public class DataLoaderTests
     }
 
     [Fact]
-    public async Task ReadLinesAsync_RejectsMinimumReadSizeAboveBufferSize()
+    public async Task ReadLinesAsync_MinimumReadSizeAboveBufferSize_ThrowsValidationException()
     {
         await using MemoryStream stream = CreateStream("a\n");
         DataLoaderConfig config = new DataLoaderConfig { BufferSize = 1024, MinimumReadSize = 2048 };
@@ -43,7 +43,7 @@ public class DataLoaderTests
     }
 
     [Fact]
-    public async Task ReadLinesAsync_ReturnsPhysicalLineAndNonEmptyValueCounts()
+    public async Task ReadLinesAsync_EmptyLinesBetweenValues_ReturnsPhysicalLineAndValueCounts()
     {
         await using MemoryStream stream = CreateStream("\nalpha\n\r\nbeta");
         List<(long LineNumber, string Text)> lines = new List<(long LineNumber, string Text)>();
@@ -60,7 +60,7 @@ public class DataLoaderTests
     [InlineData(4096, "12", "34", StorageType.Byte)]
     [InlineData(1, "alpha#beta", "last", StorageType.String)]
     [InlineData(4096, "alpha#beta", "last", StorageType.String)]
-    public async Task ReadLinesAsync_SkipsCommentsAndEmptyLines(int chunkSize, string first, string second, StorageType storageType)
+    public async Task ReadLinesAsync_CommentsAndEmptyLines_SkipsThemLikeStreamParser(int chunkSize, string first, string second, StorageType storageType)
     {
         string contents = $"# {new string('x', 4096)}\r\n\n{first}\n# comment\n\r\n{second}\n# final";
         await using ChunkedReadStream stream = new ChunkedReadStream(Encoding.UTF8.GetBytes(contents), chunkSize);
@@ -81,7 +81,7 @@ public class DataLoaderTests
     }
 
     [Fact]
-    public async Task ReadLinesAsync_ThrowsForLineAboveMaximumLength()
+    public async Task ReadLinesAsync_LineAboveMaximumLength_ThrowsInvalidDataException()
     {
         await using MemoryStream stream = CreateStream("abcd\r\nabcde\n");
         DataLoaderConfig config = new DataLoaderConfig { MaximumLineLength = 4 };

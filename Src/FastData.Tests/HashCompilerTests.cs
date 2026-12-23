@@ -9,7 +9,7 @@ namespace Genbox.FastData.Tests;
 public sealed class HashCompilerTests
 {
     [Fact]
-    public void DeepExpressionCompletesOrThrowsCatchably()
+    public void Compile_DeepExpression_CompletesOrThrowsInsufficientExecutionStackException()
     {
         // Built iteratively: a + a + a + ... (left-deep). Compiling recurses, so the guard must fail it before the stack overflows.
         IrExpression a = IrFactory.Read(new IrVariableId(0, IrType.U32));
@@ -40,7 +40,7 @@ public sealed class HashCompilerTests
     }
 
     [Fact]
-    public void U16MultiplyWrapsAtWordBoundary()
+    public void Compile_U16Multiply_WrapsAtWordBoundary()
     {
         Func<ushort, ushort, uint> func = HashCompiler.Compile<Func<ushort, ushort, uint>>(Program(IrType.U16, IrType.U16, BinaryOperation.Multiply));
 
@@ -48,7 +48,7 @@ public sealed class HashCompilerTests
     }
 
     [Fact]
-    public void U32ArithmeticIsUnchanged()
+    public void Compile_U32Add_WrapsAtUInt32Boundary()
     {
         Func<uint, uint, uint> func = HashCompiler.Compile<Func<uint, uint, uint>>(Program(IrType.U32, IrType.U32, BinaryOperation.Add));
 
@@ -59,7 +59,7 @@ public sealed class HashCompilerTests
     [InlineData(BinaryOperation.Add, 200, 100, 44)]
     [InlineData(BinaryOperation.Subtract, 5, 10, 251)]
     [InlineData(BinaryOperation.Multiply, 20, 20, 144)]
-    public void U8ArithmeticWrapsAtByteBoundary(BinaryOperation operation, byte left, byte right, uint expected)
+    public void Compile_U8Arithmetic_WrapsAtByteBoundary(BinaryOperation operation, byte left, byte right, uint expected)
     {
         Func<byte, byte, uint> func = HashCompiler.Compile<Func<byte, byte, uint>>(Program(IrType.U8, IrType.U8, operation));
 
@@ -67,7 +67,7 @@ public sealed class HashCompilerTests
     }
 
     [Fact]
-    public void U8ShiftLeftWrapsAtByteBoundary()
+    public void Compile_U8ShiftLeft_WrapsAtByteBoundary()
     {
         Func<byte, int, uint> func = HashCompiler.Compile<Func<byte, int, uint>>(Program(IrType.U8, IrType.I32, BinaryOperation.ShiftLeft));
 

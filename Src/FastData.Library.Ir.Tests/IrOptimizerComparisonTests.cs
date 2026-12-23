@@ -84,7 +84,7 @@ public sealed class IrOptimizerComparisonTests
     [Theory]
     [InlineData(BinaryOperation.Equal, true)]
     [InlineData(BinaryOperation.NotEqual, false)]
-    public async Task ComparesEqualityWithItself(BinaryOperation operation, bool expected)
+    public async Task Simplify_IntegerComparedWithItself_ReturnsConstant(BinaryOperation operation, bool expected)
     {
         // Before: x == x / x != x
         // After: true / false
@@ -101,7 +101,7 @@ public sealed class IrOptimizerComparisonTests
     [InlineData(BinaryOperation.LessThanOrEqual, false)]
     [InlineData(BinaryOperation.GreaterThan, true)]
     [InlineData(BinaryOperation.GreaterThanOrEqual, true)]
-    public async Task FoldsConstantComparisons(BinaryOperation operation, bool expected)
+    public async Task Simplify_ConstantComparison_ReturnsLiteral(BinaryOperation operation, bool expected)
     {
         // Before: 3 compared with 2
         // After: the literal comparison result
@@ -112,14 +112,14 @@ public sealed class IrOptimizerComparisonTests
 
     [Theory]
     [MemberData(nameof(GetComparisonReductions))]
-    public Task OptimizesComparisonExpression(string name, IrExpression expression, IrExpression expected) => AssertOptimizedAsync(expression, expected, testName: name);
+    public Task Simplify_ComparisonExpression_ReturnsReducedExpression(string name, IrExpression expression, IrExpression expected) => AssertOptimizedAsync(expression, expected, testName: name);
 
     [Theory]
     [MemberData(nameof(GetComparisonRanges))]
-    public async Task OptimizesComparisonRanges(string name, IrExpression expression, IrExpression expected) => await AssertOptimizedAsync(expression, expected, name);
+    public async Task Simplify_ComparisonRanges_ReturnsReducedExpression(string name, IrExpression expression, IrExpression expected) => await AssertOptimizedAsync(expression, expected, name);
 
     [Fact]
-    public async Task RangeOptimizationAndAlsoKeepsHigherBound()
+    public async Task Simplify_AndAlsoWithAscendingLowerBounds_KeepsHigherBound()
     {
         // Before: (x > 3) && (x > 5)
         // After: x > 5
@@ -134,7 +134,7 @@ public sealed class IrOptimizerComparisonTests
     }
 
     [Fact]
-    public async Task RangeOptimizationAndAlsoKeepsHigherBoundWhenReversed()
+    public async Task Simplify_AndAlsoWithDescendingLowerBounds_KeepsHigherBound()
     {
         // Before: (x > 5) && (x > 3)
         // After: x > 5
@@ -149,7 +149,7 @@ public sealed class IrOptimizerComparisonTests
     }
 
     [Fact]
-    public async Task RangeOptimizationOrElseKeepsLowerBound()
+    public async Task Simplify_OrElseWithLowerBounds_KeepsLowerBound()
     {
         // Before: (x > 3) || (x > 5)
         // After: x > 3

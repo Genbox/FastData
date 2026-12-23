@@ -32,7 +32,7 @@ public class PositionLengthAnalyzerTests
     }
 
     [Fact]
-    public void GetCandidates_DefaultConfig_ReturnsAllPermutations()
+    public void GetCandidates_DefaultConfig_ReturnsAllCombinations()
     {
         PositionLengthStringHash[] hashes = GetHashes(new PositionLengthAnalyzerConfig(), ["ax", "bzz", "cyyy"]);
 

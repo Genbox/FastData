@@ -8,7 +8,7 @@ public class BenchmarkExecutionQueueTests
     [InlineData(false)]
     [InlineData(true)]
     [SuppressMessage("Usage", "MA0042:Use an asynchronous method instead", Justification = "Exercises synchronous disposal used by desktop host shutdown.")]
-    public async Task Cancellation_StopsActiveExecutionBeforeCompleting(bool shutdown)
+    public async Task ExecuteAsync_CanceledOrDisposedWhileActive_StopsExecutionBeforeCompleting(bool shutdown)
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -47,7 +47,7 @@ public class BenchmarkExecutionQueueTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_SerializesWorkAndSkipsCanceledQueuedRequests()
+    public async Task ExecuteAsync_QueuedRequestCanceled_SkipsItAndRunsOthersSerially()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         using ManualResetEventSlim releaseFirst = new ManualResetEventSlim();

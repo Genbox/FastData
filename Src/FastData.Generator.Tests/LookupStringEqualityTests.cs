@@ -21,7 +21,7 @@ public class LookupStringEqualityTests
     [InlineData('`', '`')]
     [InlineData('a', 'a')]
     [InlineData('{', '{')]
-    public void AsciiFoldLowersOnlyTheUppercaseRange(char unit, char expected)
+    public void AsciiFold_CodeUnit_LowersOnlyUppercaseLetters(char unit, char expected)
     {
         static IrLiteral Fold(IrLiteral value, IrTextEncoding encoding) => LookupTestPrograms.Evaluate(IrType.String, value.Type, x => Call(x.Keys.FoldFunctionId!.Value, value), encoding, LookupText.CreateAsciiFold);
 
@@ -34,7 +34,7 @@ public class LookupStringEqualityTests
     [InlineData(IrTextEncoding.Utf16, false)]
     [InlineData(IrTextEncoding.Utf8, true)]
     [InlineData(IrTextEncoding.Utf16, true)]
-    public void LookupUsesOrdinalOrAsciiFoldedKeys(IrTextEncoding encoding, bool fold)
+    public void Find_OrdinalOrAsciiFoldedKeys_MatchesOnlyEqualKeys(IrTextEncoding encoding, bool fold)
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, encoding, fold ? LookupText.CreateAsciiFold : null);
         IrBlock body = Block(ReturnIf(builder.Keys.Equal(Read(builder.KeyParameterId), Constant("éA")), Constant(0), Constant(-1)));

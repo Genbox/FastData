@@ -10,13 +10,13 @@ public class ValueParserTests
     [InlineData("é", 'é')]
     [InlineData("東", '東')]
     [InlineData("\0", '\0')]
-    public void Parse_ParsesChar(string input, char expected) => AssertParses(input, expected);
+    public void Parse_Character_ReturnsChar(string input, char expected) => AssertParses(input, expected);
 
     [Theory]
     [InlineData("1.5", 1.5d)]
     [InlineData("-2.25e2", -225.0d)]
     [InlineData("3E-3", 0.003d)]
-    public void Parse_ParsesFloatingPoint(string input, double expected) => AssertParses(input, expected);
+    public void Parse_FloatingPointText_ReturnsValue(string input, double expected) => AssertParses(input, expected);
 
     [Theory]
     [InlineData("-128", sbyte.MinValue)]
@@ -27,10 +27,10 @@ public class ValueParserTests
     [InlineData("4294967295", uint.MaxValue)]
     [InlineData("-9223372036854775808", long.MinValue)]
     [InlineData("18446744073709551615", ulong.MaxValue)]
-    public void Parse_ParsesInteger<T>(string input, T expected) => AssertParses(input, expected);
+    public void Parse_IntegerText_ReturnsValue<T>(string input, T expected) => AssertParses(input, expected);
 
     [Fact]
-    public void Parse_ParsesMultiSegmentSequence()
+    public void Parse_MultiSegmentSequence_ReturnsValue()
     {
         BufferSegment first = new BufferSegment("123"u8.ToArray());
         BufferSegment last = first.Append("456"u8.ToArray());
@@ -42,7 +42,7 @@ public class ValueParserTests
     }
 
     [Fact]
-    public void Parse_ParsesString() => AssertParses("alpha 😀", "alpha 😀");
+    public void Parse_UnicodeText_ReturnsString() => AssertParses("alpha 😀", "alpha 😀");
 
     private static void AssertParses<T>(string input, T expected) => Assert.Equal(expected, Parse<T>(input, 1));
 

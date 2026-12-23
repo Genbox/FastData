@@ -10,7 +10,7 @@ namespace Genbox.FastData.Library.Analysis.Tests;
 public class FloatAnalyzerAnalysisTests
 {
     [Fact]
-    public void AnalyzeFloatingPoint_FitsStoredIndexesOnALinearProgression()
+    public void Analyze_LinearProgression_PredictsStoredIndexes()
     {
         double[] values = [-4.0d, -1.0d, 2.0d, 5.0d, 8.0d];
         LinearRankModel model = FloatAnalyzer<double>.Analyze(values, TestContext.Current.CancellationToken).RankPrediction;
@@ -22,7 +22,7 @@ public class FloatAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void AnalyzeFloatingPoint_ReportsForwardLinearResiduals()
+    public void Analyze_NonLinearValues_ReportsLinearResiduals()
     {
         double[] values = [0.0d, 1.0d, 4.0d];
         CurveResidualStats residuals = FloatAnalyzer<double>.Analyze(values, TestContext.Current.CancellationToken).LinearResiduals;
@@ -34,7 +34,7 @@ public class FloatAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void AnalyzeSegment_SetsNormalizedGapFromPreviousSegment()
+    public void AnalyzeSegment_SecondSegment_SetsNormalizedGapFromPreviousSegment()
     {
         double[] values = [0.0d, 1.0d, 2.0d, 3.0d];
         FloatAnalyzer<double> analyzer = new FloatAnalyzer<double>();
@@ -47,7 +47,7 @@ public class FloatAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Analyze_CalculatesExactMeanRelativeGapEntropyBeyond256Gaps()
+    public void Analyze_MoreThan256Gaps_ReturnsExactMeanRelativeGapEntropy()
     {
         const double CommonGapProbability = 0.75d;
         const double RareGapProbability = 0.25d;
@@ -62,7 +62,7 @@ public class FloatAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Analyze_ClassifiesAlternatingGapSequenceAsOther()
+    public void Analyze_AlternatingGaps_SelectsOtherModel()
     {
         double[] values = new double[256];
 
@@ -77,7 +77,7 @@ public class FloatAnalyzerAnalysisTests
     [Theory]
     [InlineData(new[] { 0.0d, 1.0d })]
     [InlineData(new[] { 0.0d, 1.0d, 3.0d })]
-    public void Analyze_ClassifiesSmallSamplesAsOther(double[] values)
+    public void Analyze_SmallSample_SelectsOtherModelWithFiniteScores(double[] values)
     {
         FloatAnalysisReport<double> report = Analyze(values);
 
@@ -93,7 +93,7 @@ public class FloatAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Analyze_MeasuresQuantileDeviationAndBucketDispersion()
+    public void Analyze_SkewedValues_MeasuresQuantileDeviationAndBucketDispersion()
     {
         double[] values = [0.0d, 0.1d, 0.2d, 0.3d, 1.0d];
         FloatBucketStats buckets = Analyze(values).Buckets;
@@ -105,7 +105,7 @@ public class FloatAnalyzerAnalysisTests
     [Theory]
     [InlineData(2.0d)]
     [InlineData(0.5d)]
-    public void Analyze_RecognizesConvexAndConcavePowerLaws(double exponent)
+    public void Analyze_ConvexOrConcavePowerLaw_SelectsPowerLawModel(double exponent)
     {
         double[] values = DataGenerator.GeneratePowerLaw(256, exponent);
         FloatAnalysisReport<double> report = Analyze(values);
@@ -117,14 +117,14 @@ public class FloatAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Analyze_RecognizesLinearFloatingPointData()
+    public void Analyze_LinearValues_SelectsLinearModel()
     {
         AssertRecognizesLinear(DataGenerator.GenerateLinear<float>(512));
         AssertRecognizesLinear(DataGenerator.GenerateLinear<double>(512));
     }
 
     [Fact]
-    public void Analyze_RecognizesShiftedExponentialAcrossTranslations()
+    public void Analyze_TranslatedShiftedExponential_SelectsExponentialModel()
     {
         double[] negativeValues = DataGenerator.GenerateShiftedExponential(256, -1000.0d);
         double[] positiveValues = DataGenerator.GenerateShiftedExponential(256, 1000.0d);
@@ -143,7 +143,7 @@ public class FloatAnalyzerAnalysisTests
     }
 
     [Fact]
-    public void Analyze_RecognizesUniformRandomData()
+    public void Analyze_UniformRandomValues_SelectsUniformRandomModel()
     {
         double[] values = DataGenerator.GenerateUniformRandom(512);
         FloatAnalysisReport<double> report = Analyze(values);

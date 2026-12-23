@@ -18,7 +18,7 @@ public class HashScoringTests
     [InlineData(7, true)]
     [InlineData(8, false)]
     [InlineData(8, true)]
-    public void BatchScoringCountsCollisionsAndReusesBuckets(int count, bool ignoreCase)
+    public void RunBatch_RepeatedRuns_CountsCollisionsAndReusesBuckets(int count, bool ignoreCase)
     {
         string[] keys = Enumerable.Range(0, count).Select(static i => $"Prefix-{i % 3:D4}-ABCDEFGHIJKLMNOPQRSTUVWXYZ-abcdefghijklmnopqrstuvwxyz").ToArray();
         Simulator simulator = new Simulator(keys, GeneratorEncoding.Utf8Bytes);

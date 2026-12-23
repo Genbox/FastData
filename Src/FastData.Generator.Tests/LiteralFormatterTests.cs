@@ -13,10 +13,10 @@ public class LiteralFormatterTests
     [Theory]
     [InlineData(GeneratorEncoding.AsciiBytes, "A\0z", new byte[] { 65, 0, 122 })]
     [InlineData(GeneratorEncoding.Utf8Bytes, "é😀", new byte[] { 195, 169, 240, 159, 152, 128 })]
-    public void ByteEncodingPreservesEncodedUnits(GeneratorEncoding encoding, string value, byte[] expected) => Assert.Equal(expected, LiteralFormatter.EncodeBytes(value, encoding));
+    public void EncodeBytes_ByteEncoding_ReturnsEncodedUnits(GeneratorEncoding encoding, string value, byte[] expected) => Assert.Equal(expected, LiteralFormatter.EncodeBytes(value, encoding));
 
     [Fact]
-    public void CharacterQuotingEscapesTheSelectedDelimiter()
+    public void Quote_CharacterDelimiter_EscapesOnlySelectedDelimiter()
     {
         string actual = LiteralFormatter.Quote("'\"\\", '\'',
             static (text, value) => text.Append('<').Append(LiteralFormatter.InvariantNumber(value)).Append('>'));
@@ -25,7 +25,7 @@ public class LiteralFormatterTests
     }
 
     [Fact]
-    public void PackedFloatingPointValuesRetainTheirBits()
+    public void Elements_PackedFloatingPointValues_RetainsBits()
     {
         InspectingFormatter formatter = new InspectingFormatter();
         IrPackedArrayLiteral<float> singles = new IrPackedArrayLiteral<float>([BitConverter.UInt32BitsToSingle(0x80000000), BitConverter.UInt32BitsToSingle(0x7FC12345)]);
@@ -35,7 +35,7 @@ public class LiteralFormatterTests
     }
 
     [Fact]
-    public void PackedIntegersPreserveTheirValuesAndDeclaredWidths()
+    public void Elements_PackedIntegers_PreservesValuesAndWidths()
     {
         (IrArrayLiteralBase Array, string Expected)[] cases =
         [
@@ -60,7 +60,7 @@ public class LiteralFormatterTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8)]
     [InlineData(IrTextEncoding.Utf16)]
-    public void PackedStringsReachTheFormatterWithTheirExactCharacters(IrTextEncoding encoding)
+    public void Elements_PackedStrings_PreservesExactCharacters(IrTextEncoding encoding)
     {
         string?[] strings = [null, string.Empty, "ASCII", "\u00e9\U0001f600", new string('x', 1025), encoding == IrTextEncoding.Utf16 ? "\ud800" : "end"];
         IrPackedStringArrayLiteral packed = new IrText(encoding).PackStrings(strings);
@@ -71,7 +71,7 @@ public class LiteralFormatterTests
     [Theory]
     [InlineData(false, "\"\\\"\\\\<10><55357><56832>\"")]
     [InlineData(true, "\"\\\"\\\\<10><128512>\"")]
-    public void QuotingEscapesDelimitersAndFormatsUnicode(bool unicodeScalars, string expected)
+    public void Quote_ControlAndUnicodeCharacters_EscapesAndFormatsThem(bool unicodeScalars, string expected)
     {
         string actual = LiteralFormatter.Quote("\"\\\n😀", '"',
             static (text, value) => text.Append('<').Append(LiteralFormatter.InvariantNumber(value)).Append('>'), unicodeScalars);

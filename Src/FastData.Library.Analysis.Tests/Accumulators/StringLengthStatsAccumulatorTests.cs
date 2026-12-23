@@ -6,7 +6,7 @@ namespace Genbox.FastData.Library.Analysis.Tests.Accumulators;
 public class StringLengthStatsAccumulatorTests
 {
     [Fact]
-    public void Complete_ReturnsSortedFrequencies()
+    public void Complete_UnsortedLengths_ReturnsSortedFrequencies()
     {
         StringLengthStatsAccumulator accumulator = new StringLengthStatsAccumulator();
         accumulator.Update(5);

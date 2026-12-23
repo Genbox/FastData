@@ -12,7 +12,7 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerIrSpecificTests
 {
     [Fact]
-    public async Task ConstantBranchesAndBooleanSelectionReduceToTheirResult()
+    public async Task Optimize_ConstantBranchAndBooleanSelection_ReturnsParameter()
     {
         // Before: discard a false branch, then select true/false from a.
         // After: return a.
@@ -26,7 +26,7 @@ public sealed class IrOptimizerIrSpecificTests
     }
 
     [Fact]
-    public async Task LongLogicalChainsAreBalancedWithoutChangingTheirTruthFunction()
+    public async Task Optimize_LongLogicalChain_BalancesAndKeepsTruthFunction()
     {
         // Before: a left-deep sixteen-operand conjunction, beyond the default atom limit.
         // After: a balanced depth-four tree with the same truth function.

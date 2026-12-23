@@ -60,7 +60,7 @@ public sealed class IrOptimizerArithmeticTests
     [InlineData(BinaryOperation.Multiply, 17U, 5U, 85U)]
     [InlineData(BinaryOperation.Divide, 17U, 5U, 3U)]
     [InlineData(BinaryOperation.Modulo, 17U, 5U, 2U)]
-    public async Task FoldsIntegralConstantMath(BinaryOperation operation, uint left, uint right, uint expected)
+    public async Task Simplify_IntegralConstantMath_FoldsToLiteral(BinaryOperation operation, uint left, uint right, uint expected)
     {
         // Before: an arithmetic operation on two constants
         // After: its literal result
@@ -71,7 +71,7 @@ public sealed class IrOptimizerArithmeticTests
 
     [Theory]
     [MemberData(nameof(GetArithmeticReductions))]
-    public Task OptimizesArithmeticExpression(string name, IrExpression expression, IrExpression expected) => AssertOptimizedAsync(expression, expected, testName: name);
+    public Task Simplify_ArithmeticExpression_ReturnsReducedExpression(string name, IrExpression expression, IrExpression expected) => AssertOptimizedAsync(expression, expected, testName: name);
 
     [Theory]
     [InlineData(BinaryOperation.And, false, false)]
@@ -86,7 +86,7 @@ public sealed class IrOptimizerArithmeticTests
     [InlineData(BinaryOperation.ExclusiveOr, true, false)]
     [InlineData(BinaryOperation.ExclusiveOr, false, true)]
     [InlineData(BinaryOperation.ExclusiveOr, true, true)]
-    public void SimplifiesBitwiseAllOnes(BinaryOperation operation, bool constantOnLeft, bool unsigned)
+    public void Simplify_BitwiseAllOnes_ReturnsOperandAllOnesOrComplement(BinaryOperation operation, bool constantOnLeft, bool unsigned)
     {
         IrLiteral allOnes = unsigned ? U32(uint.MaxValue) : I32(-1);
         IrVariableExpression parameter = Read(new IrVariableId(0, allOnes.Type));
@@ -108,7 +108,7 @@ public sealed class IrOptimizerArithmeticTests
     [InlineData(BinaryOperation.Or, true)]
     [InlineData(BinaryOperation.ExclusiveOr, false)]
     [InlineData(BinaryOperation.ExclusiveOr, true)]
-    public void SimplifiesBitwiseZero(BinaryOperation operation, bool constantOnLeft)
+    public void Simplify_BitwiseZero_ReturnsZeroOrOperand(BinaryOperation operation, bool constantOnLeft)
     {
         IrVariableExpression parameter = Read(new IrVariableId(0, IrType.I32));
         IrI32Literal zero = I32(0);
@@ -119,7 +119,7 @@ public sealed class IrOptimizerArithmeticTests
     }
 
     [Fact]
-    public async Task SimplifiesXorCancellationAlternative()
+    public async Task Simplify_XorWithRepeatedInnerRight_ReturnsInnerLeft()
     {
         // Before: (x ^ y) ^ y
         // After: x
@@ -132,7 +132,7 @@ public sealed class IrOptimizerArithmeticTests
     }
 
     [Fact]
-    public async Task SimplifiesXorCancellationLeft()
+    public async Task Simplify_XorWithRepeatedInnerLeft_ReturnsInnerRight()
     {
         // Before: (x ^ y) ^ x
         // After: y
@@ -145,7 +145,7 @@ public sealed class IrOptimizerArithmeticTests
     }
 
     [Fact]
-    public async Task SimplifiesXorCancellationRight()
+    public async Task Simplify_XorWithNestedRightOperand_CancelsRepeatedOperand()
     {
         // Before: x ^ (y ^ x)
         // After: y

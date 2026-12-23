@@ -27,7 +27,7 @@ public class EarlyExitIrTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BuiltinPredicatesRejectTheirExcludedValues(bool optimize)
+    public void Lower_BuiltinEarlyExit_RejectsExcludedValue(bool optimize)
     {
         foreach (IrTextEncoding encoding in new[] { IrTextEncoding.Utf8, IrTextEncoding.Utf16 })
         {
@@ -70,7 +70,7 @@ public class EarlyExitIrTests
     }
 
     [Fact]
-    public void EndRelativeUnitReadDefinesLengthBeforeUse()
+    public void Lower_EndRelativeUnitRead_DefinesLengthBeforeUse()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
         EarlyExitPlan plan = new EarlyExitPlan([new UnitAtNotEqualEarlyExit('a', false, -1)], false);
@@ -81,7 +81,7 @@ public class EarlyExitIrTests
     }
 
     [Fact]
-    public void EndRelativeUnitReadReusesCachedLength()
+    public void Lower_EndRelativeUnitReadAfterLengthExit_ReusesCachedLength()
     {
         FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
         EarlyExitPlan plan = new EarlyExitPlan([new LengthLessThanEarlyExit(1), new UnitAtNotEqualEarlyExit('a', false, -1)], false);
@@ -93,7 +93,7 @@ public class EarlyExitIrTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LengthGuardPrecedesCachedSuffixRead(bool optimize)
+    public void Lower_SuffixReadsAfterLengthGuard_ChecksLengthBeforeReading(bool optimize)
     {
         PreparedLookup prepared = Build<string>([new LengthLessThanEarlyExit(1), new UnitAtLessThanEarlyExit('a', -1), new UnitAtGreaterThanEarlyExit('c', -1)], optimize, IrTextEncoding.Utf8);
         FastDataProgram lookup = prepared.Lookup;
@@ -111,7 +111,7 @@ public class EarlyExitIrTests
     [Theory]
     [InlineData(IrTextEncoding.Utf8, 0)]
     [InlineData(IrTextEncoding.Utf16, -1)]
-    public void LengthUsesTargetEncodingUnits(IrTextEncoding encoding, int expected)
+    public void Lower_LengthExit_CountsTargetEncodingUnits(IrTextEncoding encoding, int expected)
     {
         FastDataProgram lookup = Build<string>([new LengthLessThanEarlyExit(2)], true, encoding).Lookup;
         IrInterpreter interpreter = new IrInterpreter(lookup.Program, IrBuiltinEvaluator.CreateHandler(lookup.Program));

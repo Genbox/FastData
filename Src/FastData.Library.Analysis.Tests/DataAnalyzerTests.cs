@@ -9,7 +9,7 @@ namespace Genbox.FastData.Library.Analysis.Tests;
 public class DataAnalyzerTests
 {
     [Fact]
-    public void AnalyzeAndMerge_FindsEachGeneratedStatisticalModelRegion()
+    public void AnalyzeAndMerge_GeneratedModelRegions_FindsEachRegion()
     {
         const int SegmentsPerModel = 2;
 
@@ -39,7 +39,7 @@ public class DataAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_ParallelAndSequentialProduceSameSegments()
+    public void Analyze_ParallelConfig_MatchesSequentialSegments()
     {
         const int SegmentSize = SegmentAnalysisConfig.MinimumSegmentSize;
 
@@ -55,7 +55,7 @@ public class DataAnalyzerTests
     [Theory]
     [InlineData(SegmentAnalysisConfig.MinimumSegmentSize, (SegmentAnalysisConfig.MinimumSegmentSize * 3) - 1)]
     [InlineData(300, 300 + SegmentAnalysisConfig.MinimumSegmentSize)]
-    public void Analyze_ReturnsExpectedTailSegment(int segmentSize, int valueCount)
+    public void Analyze_ValueCountNotMultipleOfSegmentSize_ReturnsExpectedTailSegment(int segmentSize, int valueCount)
     {
         int[] values = Enumerable.Range(0, valueCount).ToArray();
         SegmentAnalysisConfig config = AnalysisTestConfig.DefaultAnalysis with { SegmentSize = segmentSize };

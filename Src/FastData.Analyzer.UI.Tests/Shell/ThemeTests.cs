@@ -19,7 +19,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
 public class ThemeTests(HeadlessSessionFixture fixture)
 {
     [Fact]
-    public Task CompactLayout_CollapsesTemporarilyAndRestoresExpandedPreference() => fixture.RunAsync(async () =>
+    public Task SetCompactLayout_ToggledOnAndOff_CollapsesTemporarilyAndKeepsPreference() => fixture.RunAsync(async () =>
     {
         RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Theme = AppTheme.System });
         using AppPreferencesService themeService = new AppPreferencesService(new Application(), store);
@@ -39,7 +39,7 @@ public class ThemeTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task CycleThemeCommand_CyclesSystemDarkLightPersistsEachStepAndRebuildsCharts() => fixture.RunAsync(async () =>
+    public Task CycleThemeCommand_RepeatedExecution_PersistsThemeAndRebuildsCharts() => fixture.RunAsync(async () =>
     {
         Application application = Application.Current!;
         ThemeVariant? originalTheme = application.RequestedThemeVariant;

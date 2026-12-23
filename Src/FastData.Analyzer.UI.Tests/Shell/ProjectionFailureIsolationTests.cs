@@ -10,7 +10,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
 public class ProjectionFailureIsolationTests
 {
     [Fact]
-    public async Task ApplyReportAsync_DistributionFailurePreservesCoreAndSuccessfulSegments()
+    public async Task ApplyReportAsync_DistributionFailure_PreservesCoreAndSegments()
     {
         AnalysisResult original = await CreateIntegerResultAsync();
         int distributionCalls = 0;
@@ -55,7 +55,7 @@ public class ProjectionFailureIsolationTests
     }
 
     [Fact]
-    public async Task ApplyReportAsync_SegmentFailurePreservesCoreAndSuccessfulDistribution()
+    public async Task ApplyReportAsync_SegmentFailure_PreservesCoreAndDistribution()
     {
         AnalysisResult original = await CreateIntegerResultAsync();
         int distributionCalls = 0;

@@ -9,7 +9,7 @@ namespace Genbox.FastData.Library.Analysis.Tests;
 public class SegmentSummaryAnalyzerTests
 {
     [Fact]
-    public void AnalyzeFloatingPoint_AggregatesSegmentReports()
+    public void AnalyzeFloatingPoint_MultipleSegments_AggregatesReports()
     {
         FloatSegmentReport<double>[] segments =
         [
@@ -27,7 +27,7 @@ public class SegmentSummaryAnalyzerTests
     }
 
     [Fact]
-    public void AnalyzeInteger_AggregatesRecognitionScoreAndWeightsDominantModelByValues()
+    public void AnalyzeInteger_MergedSegments_WeightsDominantModelByValueCount()
     {
         IntMergedSegmentReport[] segments =
         [

@@ -20,7 +20,7 @@ public sealed class IrOptimizerLoopSmtTests
     [InlineData(5)]
     [InlineData(6)]
     [InlineData(7)]
-    public void BooleanPartitionsCoverAllAssignmentsAndKeepOtherInputsSymbolic(int selection)
+    public void CheckBoundedEquivalent_BooleanPartitions_CoversAllAssignments(int selection)
     {
         IrVariable[] parameters =
         [
@@ -67,7 +67,7 @@ public sealed class IrOptimizerLoopSmtTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(3)]
-    public void BoundCountsBodyExecutionsAndAllowsTheFinalFalseCondition(int iterations)
+    public void CheckBoundedEquivalent_ExactIterationBound_AllowsFinalFalseCondition(int iterations)
     {
         IrFunction function = CountingLoop((uint)iterations, U32(7));
         IrSmtVerifier.BoundedResult result = IrSmtVerifier.CheckBoundedEquivalent(function, IrOptimizer.Optimize(function), iterations);
@@ -78,7 +78,7 @@ public sealed class IrOptimizerLoopSmtTests
     }
 
     [Fact]
-    public void CallCutoffsRespectShortCircuitAndEagerEvaluationOrder()
+    public void CheckBoundedEquivalent_CallCutoffs_RespectsEvaluationOrder()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionBuilder callee = builder.Function("Count", IrType.U32);
@@ -106,7 +106,7 @@ public sealed class IrOptimizerLoopSmtTests
     }
 
     [Fact]
-    public void ContinueRetestsTheConditionIncludingTrapsAtTheBound()
+    public void Optimize_ContinueInLoop_RetestsConditionAndPreservesTraps()
     {
         IrVariableId skip = new IrVariableId(0, IrType.Bool);
         IrVariableId i = new IrVariableId(1, IrType.U32);
@@ -122,7 +122,7 @@ public sealed class IrOptimizerLoopSmtTests
     }
 
     [Fact]
-    public void CounterexamplesExposeUnsafeHoistingAndChangedLoopControl()
+    public void CheckBoundedEquivalent_UnsafeHoistingAndChangedControl_ReturnsCounterexample()
     {
         IrVariable[] parameters = [new IrVariable("enabled", IrType.Bool), new IrVariable("x", IrType.U32), new IrVariable("divisor", IrType.U32)];
         IrVariable[] locals = [new IrVariable("i", IrType.U32), new IrVariable("acc", IrType.U32)];
@@ -155,7 +155,7 @@ public sealed class IrOptimizerLoopSmtTests
 
     [Theory]
     [MemberData(nameof(IrOptimizerSmtTests.IntegerTypes), MemberType = typeof(IrOptimizerSmtTests))]
-    public void InvariantCodeMotionPreservesBoundedIntegerLoops(IrTypeKind kind)
+    public void Optimize_InvariantCodeMotion_PreservesBoundedIntegerLoops(IrTypeKind kind)
     {
         IrType type = IrType.Scalar(kind);
         IrVariableId x = new IrVariableId(0, type);
@@ -177,7 +177,7 @@ public sealed class IrOptimizerLoopSmtTests
     }
 
     [Fact]
-    public void LoopCarriedProductsPreserveTrapsAndEffectsAcrossAssignments()
+    public void Optimize_LoopCarriedProducts_PreservesTrapsAndEffects()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -212,7 +212,7 @@ public sealed class IrOptimizerLoopSmtTests
     }
 
     [Fact]
-    public void NestedLoopsKeepBreakContinueAndReturnInTheirOwnScopes()
+    public void Optimize_NestedLoopControlFlow_KeepsBreakContinueAndReturnScopes()
     {
         IrVariableId x = new IrVariableId(0, IrType.U32);
         IrVariableId n = new IrVariableId(1, IrType.U32);
@@ -268,7 +268,7 @@ public sealed class IrOptimizerLoopSmtTests
     }
 
     [Fact]
-    public void OneSidedAndTwoSidedCutoffsRemainInconclusive()
+    public void CheckBoundedEquivalent_OneOrTwoSidedCutoffs_ReturnsBoundExceeded()
     {
         IrFunction before = CountingLoop(3, U32(0));
         IrFunction after = CountingLoop(4, U32(1));
@@ -278,7 +278,7 @@ public sealed class IrOptimizerLoopSmtTests
     }
 
     [Fact]
-    public void SymbolicIterationCountsReportIncompleteCoverage()
+    public void CheckBoundedEquivalent_SymbolicIterationCount_ReturnsBoundExceeded()
     {
         IrVariableId n = new IrVariableId(0, IrType.U32);
         IrVariableId i = new IrVariableId(1, IrType.U32);

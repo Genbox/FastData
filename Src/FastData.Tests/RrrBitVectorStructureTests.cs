@@ -47,7 +47,7 @@ public class RrrBitVectorStructureTests
     }
 
     [Fact]
-    public void DenseSuperblocksUseDirectIndexing()
+    public void Create_DenseSuperblocks_UsesDirectIndexing()
     {
         int[] keys = Enumerable.Range(-30, 60).ToArray();
         RrrBitVectorStructure<int, byte> structure = new RrrBitVectorStructure<int, byte>(keys, allowMasks: false);
@@ -60,7 +60,7 @@ public class RrrBitVectorStructureTests
     }
 
     [Fact]
-    public void EqualStorageCostsUseDirectIndexingIncludingEmptySuperblocks()
+    public void Create_EqualStorageCosts_UsesDirectIndexing()
     {
         // Ten superblocks at 9 bytes each cost the same as nine occupied ones at 10 bytes each.
         int[] keys = Enumerable.Range(0, 10).Where(static i => i != 5).Select(static i => i * 240).ToArray();
@@ -72,7 +72,7 @@ public class RrrBitVectorStructureTests
     }
 
     [Fact]
-    public void MasksSpanTheFullUInt64Universe()
+    public void Create_FullUInt64UniverseWithMasks_StoresSparseMasks()
     {
         ulong[] keys = [0, 1, 14, 15, ulong.MaxValue];
         RrrBitVectorContext context = new RrrBitVectorStructure<ulong, byte>(keys).Create(keys, ReadOnlyMemory<byte>.Empty);
@@ -84,14 +84,14 @@ public class RrrBitVectorStructureTests
     }
 
     [Fact]
-    public void OffsetWidthsDistinguishTheMasksOfEachClass()
+    public void GetOffsetWidth_AllPopCounts_DistinguishesMasksOfEachClass()
     {
         for (int popCount = 0; popCount <= 15; popCount++)
             Assert.Equal(OffsetWidth(popCount), RrrBlockCodec.GetOffsetWidth(popCount));
     }
 
     [Fact]
-    public void PacksClassesOffsetsAndSampledPointers()
+    public void Create_MixedBlocks_PacksClassesOffsetsAndSampledPointers()
     {
         // Superblock 0: block 0 = {0, 14}, block 1 = {0}, block 2 full, block 15 = {14}. Superblock 1: block 0 = {0, 1}.
         // Aligned full runs follow.
@@ -124,7 +124,7 @@ public class RrrBitVectorStructureTests
     [InlineData(true, 100, 95, false)]
     [InlineData(true, 65537, 4000, true)]
     [InlineData(false, 65537, 4000, true)]
-    public void SelectsLayoutUsingConfiguredDirectoryWidth(bool reduce, int superblocks, int occupied, bool sparse)
+    public void Create_ConfiguredDirectoryWidth_SelectsSmallestLayout(bool reduce, int superblocks, int occupied, bool sparse)
     {
         // One key in each occupied superblock, with the occupied superblocks spread out.
         int[] keys = Enumerable.Range(0, occupied).Select(i => (int)(((long)i * (superblocks - 1)) / (occupied - 1)) * 240).ToArray();
@@ -137,7 +137,7 @@ public class RrrBitVectorStructureTests
     }
 
     [Fact]
-    public void SmallSetsUseDenseMasksInsteadOfTheBinomialTable()
+    public void Create_SmallKeySet_UsesDenseMasksWithoutBinomialTable()
     {
         int[] keys = [-20, -3, 0, 7, 20];
         RrrBitVectorContext context = new RrrBitVectorStructure<int, byte>(keys).Create(keys, ReadOnlyMemory<byte>.Empty);
@@ -151,7 +151,7 @@ public class RrrBitVectorStructureTests
     }
 
     [Fact]
-    public void SpreadKeysUseSparseMasksWhenTheyAreSmallerThanTheEncoding()
+    public void Create_SpreadKeys_UsesSparseMasks()
     {
         // One key per block: 7680 two-byte masks with four-byte block indices, against about twice that for sparse RRR.
         int[] keys = Enumerable.Range(0, 7680).Select(static i => i * 1000).ToArray();
@@ -167,7 +167,7 @@ public class RrrBitVectorStructureTests
     }
 
     [Fact]
-    public void StoresOccupiedSuperblocksAcrossTheFullUInt64Universe()
+    public void Create_FullUInt64UniverseWithoutMasks_StoresOccupiedSuperblocks()
     {
         ulong[] keys = [0, 1, 14, 15, ulong.MaxValue];
         RrrBitVectorStructure<ulong, byte> structure = new RrrBitVectorStructure<ulong, byte>(keys, allowMasks: false);
@@ -189,7 +189,7 @@ public class RrrBitVectorStructureTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(false, false)]
-    public void TestSetsUseTheirSmallestLayoutAndDecodeToTheirKeys(bool reduce, bool allowMasks)
+    public void Create_TestSets_UsesSmallestLayoutAndDecodesToKeys(bool reduce, bool allowMasks)
     {
         Check(RrrTestData.DenseRrrInt32);
         Check(RrrTestData.DenseRrrInt16);

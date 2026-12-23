@@ -37,7 +37,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
     [InlineData(IrTypeKind.F32, IrTypeKind.U32)]
     [InlineData(IrTypeKind.F64, IrTypeKind.I64)]
     [InlineData(IrTypeKind.F64, IrTypeKind.U64)]
-    public void BitCastRoundTripsPreserveEveryBit(IrTypeKind floatKind, IrTypeKind integerKind)
+    public void Simplify_BitCastRoundTrips_PreservesEveryBit(IrTypeKind floatKind, IrTypeKind integerKind)
     {
         IrType floating = IrType.Scalar(floatKind);
         IrType integer = IrType.Scalar(integerKind);
@@ -54,7 +54,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
     [Theory]
     [InlineData(IrTypeKind.F32)]
     [InlineData(IrTypeKind.F64)]
-    public void BoundedLoopsKeepFloatingPointBitsAcrossBreakAndContinue(IrTypeKind kind)
+    public void Optimize_FloatingPointBoundedLoops_KeepsBitsAcrossBreakAndContinue(IrTypeKind kind)
     {
         IrType type = IrType.Scalar(kind);
         IrType integer = type == IrType.F32 ? IrType.U32 : IrType.U64;
@@ -82,7 +82,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
 
     [Theory]
     [MemberData(nameof(ComparisonCases))]
-    public void ComparisonRewritesPreserveAllOperandBitPatterns(IrTypeKind kind, BinaryOperation operation)
+    public void Simplify_FloatingPointComparisons_PreservesAllOperandBitPatterns(IrTypeKind kind, BinaryOperation operation)
     {
         IrType type = IrType.Scalar(kind);
         IrExpression x = Read(new IrVariableId(0, type));
@@ -104,7 +104,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
     [InlineData(IrTypeKind.F32, IrTypeKind.U32)]
     [InlineData(IrTypeKind.F64, IrTypeKind.I64)]
     [InlineData(IrTypeKind.F64, IrTypeKind.U64)]
-    public void ConstantBitCastsRetainZeroSignsAndNanPayloads(IrTypeKind floatKind, IrTypeKind integerKind)
+    public void Simplify_ConstantBitCasts_RetainsZeroSignsAndNaNPayloads(IrTypeKind floatKind, IrTypeKind integerKind)
     {
         IrType floating = IrType.Scalar(floatKind);
         IrType integer = IrType.Scalar(integerKind);
@@ -127,7 +127,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
     [Theory]
     [InlineData(IrTypeKind.F32)]
     [InlineData(IrTypeKind.F64)]
-    public void CounterexamplesExposeNanOrderingAndObservableBitChanges(IrTypeKind kind)
+    public void CheckEquivalent_NaNOrderingAndBitChanges_ReturnsCounterexample(IrTypeKind kind)
     {
         IrType type = IrType.Scalar(kind);
         IrType integer = type == IrType.F32 ? IrType.U32 : IrType.U64;
@@ -158,7 +158,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
     [Theory]
     [InlineData(IrTypeKind.F32)]
     [InlineData(IrTypeKind.F64)]
-    public void FloatValuesSurviveAssignmentsBranchesAndDefinedCalls(IrTypeKind kind)
+    public void Optimize_FloatAssignmentsBranchesAndCalls_PreservesValues(IrTypeKind kind)
     {
         IrType type = IrType.Scalar(kind);
         IrType integer = type == IrType.F32 ? IrType.U32 : IrType.U64;
@@ -189,7 +189,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
 
     [Theory]
     [MemberData(nameof(ComparisonCases))]
-    public void IeeeComparisonsAgreeWithInterpreterAtNumericAndNanBoundaries(IrTypeKind kind, BinaryOperation operation)
+    public void Simplify_IeeeComparisonsAtBoundaries_AgreesWithInterpreter(IrTypeKind kind, BinaryOperation operation)
     {
         IrType type = IrType.Scalar(kind);
         ulong[] samples = RepresentativeBits(type);

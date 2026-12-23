@@ -25,7 +25,7 @@ public class StructureLoweringTests
     [Theory]
     [InlineData(63, 0)]
     [InlineData(64, 1)]
-    public void BitSetOccupancyUsesAnArrayWhenTheRangeSpansMultipleWords(int offset, int arrayCount)
+    public void Generate_BitSetAroundWordBoundary_UsesArrayOnlyForMultipleWords(int offset, int arrayCount)
     {
         int[] keys = [-32, -32 + offset];
         PreparingGenerator generator = new PreparingGenerator();
@@ -40,7 +40,7 @@ public class StructureLoweringTests
     }
 
     [Fact]
-    public void BloomFilterFindsEveryStoredKey()
+    public void Find_BloomFilter_FindsEveryKeyWithFewFalsePositives()
     {
         int[] keys = Enumerable.Range(-512, 1024).Select(static key => key * 1024).ToArray();
         PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
@@ -56,7 +56,7 @@ public class StructureLoweringTests
     }
 
     [Fact]
-    public void BloomFilterRejectsMatchingProbesOutsideTheComputedHashRange()
+    public void Find_BloomFilterProbeOutsideHashRange_ReturnsMiss()
     {
         int[] keys = [1, 2];
         EarlyExitConfig earlyExits = EarlyExitConfig.Default with { MinItemCount = 0 };
@@ -86,7 +86,7 @@ public class StructureLoweringTests
     [InlineData(GeneratorEncoding.Utf16CodeUnits, false)]
     [InlineData(GeneratorEncoding.Utf8Bytes, true)]
     [InlineData(GeneratorEncoding.Utf16CodeUnits, true)]
-    public void BloomStringHashesSupportEncodingAndCaseFolding(GeneratorEncoding encoding, bool ignoreCase)
+    public void Find_BloomFilterWithStringKeys_FindsEncodedAndFoldedKeys(GeneratorEncoding encoding, bool ignoreCase)
     {
         string[] keys = ignoreCase ? ["ALPHA", "Bravo", "Charlie"] : ["alpha", "café", "日本語", "😀"];
         PreparingGenerator generator = new PreparingGenerator(encoding, IrBuiltins.Required);
@@ -110,7 +110,7 @@ public class StructureLoweringTests
     [InlineData(StructureType.ConstMap)]
     [InlineData(StructureType.Pgm)]
     [InlineData(StructureType.SingleValue)]
-    public void FloatingStructuresRejectNaNAndKeysOutsideTheirRange(StructureType structure)
+    public void Find_FloatingPointKeys_RejectsNaNAndKeysOutsideRange(StructureType structure)
     {
         double[] keys = structure == StructureType.SingleValue ? [2] : [-3.5, -1, 0, 2.25, 7, 100];
         double[] misses = [double.NaN, -double.NaN, double.PositiveInfinity, double.NegativeInfinity, double.MaxValue, double.MinValue, -4.5, 101];
@@ -146,7 +146,7 @@ public class StructureLoweringTests
     [InlineData(GeneratorEncoding.Utf16CodeUnits, StructureType.HashTable)]
     [InlineData(GeneratorEncoding.Utf8Bytes, StructureType.KeyLength)]
     [InlineData(GeneratorEncoding.Utf16CodeUnits, StructureType.KeyLength)]
-    public void FoldedStringStructuresPreserveValues(GeneratorEncoding encoding, StructureType structure)
+    public void Find_FoldedStringKeys_ReturnsStoredValues(GeneratorEncoding encoding, StructureType structure)
     {
         string[] keys = structure == StructureType.KeyLength ? ["A", "bC", "_DE", "fGhI"] : ["A", "Z", "[", "_", "Bc", "HELLO"];
         int[] values = Enumerable.Range(0, keys.Length).ToArray();
@@ -169,7 +169,7 @@ public class StructureLoweringTests
     [Theory]
     [InlineData(GeneratorEncoding.Utf8Bytes)]
     [InlineData(GeneratorEncoding.Utf16CodeUnits)]
-    public void LengthBucketsFindAndEnumerateKeyValuePairs(GeneratorEncoding encoding)
+    public void FindAndEnumerate_KeyLengthBuckets_ReturnsKeyValuePairs(GeneratorEncoding encoding)
     {
         string[] keys = ["todo", "cafés", "é", "à", "desk"];
         int[] values = [10, 20, 30, 40, 50];
@@ -191,7 +191,7 @@ public class StructureLoweringTests
     }
 
     [Fact]
-    public void LetterlessKeysUseTheOrdinalLookup()
+    public void Generate_IgnoreCaseWithoutLetters_UsesOrdinalLookup()
     {
         string[] keys = ["[42]", "<37>", "19:28"];
         StringDataConfig config = new StringDataConfig { StructureTypeOverride = StructureType.HashTable };
@@ -217,7 +217,7 @@ public class StructureLoweringTests
     [InlineData(StructureType.EliasFano)]
     [InlineData(StructureType.RrrBitVector)]
     [InlineData(StructureType.BitSet)]
-    public void MembershipStructuresFindTheirKeys(StructureType structure)
+    public void Find_MembershipStructure_FindsOnlyStoredKeys(StructureType structure)
     {
         int[] keys = [-7, -6, -5, 1, 8, 9, 30];
         PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
@@ -245,7 +245,7 @@ public class StructureLoweringTests
     [InlineData(StructureType.ConstMap)]
     [InlineData(StructureType.Pgm)]
     [InlineData(StructureType.SingleValue)]
-    public void NumericStructuresPreserveValuesAndEnumeration(StructureType structure)
+    public void FindAndEnumerate_NumericKeyValuePairs_ReturnsStoredValues(StructureType structure)
     {
         int[] keys = structure switch
         {
@@ -282,7 +282,7 @@ public class StructureLoweringTests
     [InlineData(int.MaxValue - 3, 4)]
     [InlineData(1, int.MaxValue)]
     [InlineData(int.MaxValue, int.MaxValue)]
-    public void PgmFindsKeysWithVeryLargeEpsilons(int epsilon, int epsilonRecursive)
+    public void Find_PgmWithVeryLargeEpsilon_FindsOnlyStoredKeys(int epsilon, int epsilonRecursive)
     {
         int[] keys = Enumerable.Range(1, 200).Select(static i => i * i * 3).ToArray();
         PreparingGenerator generator = new PreparingGenerator();
@@ -300,7 +300,7 @@ public class StructureLoweringTests
     }
 
     [Fact]
-    public void RangesEnumerateEveryKeyInOrder()
+    public void EnumerateKeys_RangeStructure_ReturnsEveryKeyInOrder()
     {
         int[] keys = [-7, -6, -5, 1, 8, 9, 30];
         PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
@@ -314,7 +314,7 @@ public class StructureLoweringTests
     [Theory]
     [InlineData(2f)]
     [InlineData(1.5f)]
-    public void SparsePerfectHashTableRejectsAbsentKeyMatchingEmptySlotFiller(float factor)
+    public void Find_KeyMatchingEmptySlotFiller_ReturnsMiss(float factor)
     {
         long[] keys = factor > 1.5f ? [-1, 1, 2] : [-1, 1, 2, 3];
         NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.HashTablePerfect, EarlyExitConfig = new EarlyExitConfig { Disabled = true } };
@@ -337,7 +337,7 @@ public class StructureLoweringTests
     }
 
     [Fact]
-    public void SparseRrrFindsKeysAcrossTheFullUnsignedUniverse()
+    public void Find_SparseRrrOverFullUnsignedRange_FindsOnlyStoredKeys()
     {
         ulong[] keys = [0, 14, 15, 1UL << 63, ulong.MaxValue];
         PreparingGenerator generator = new PreparingGenerator(builtins: IrBuiltins.Required);
@@ -358,7 +358,7 @@ public class StructureLoweringTests
     [InlineData(StructureType.Hyble)]
     [InlineData(StructureType.ConstMap)]
     [InlineData(StructureType.Pgm)]
-    public void UpstreamStructuresFindExactlyTheStoredKeys(StructureType structure)
+    public void Find_IrregularKeys_FindsExactlyStoredKeys(StructureType structure)
     {
         long[] keys = [.. Enumerable.Range(-300, 600).Select(static i => (long)i), .. Enumerable.Range(1, 1500).Select(static i => 1000 + ((long)i * i * 37) + (i % 7))];
         HashSet<long> stored = [.. keys];

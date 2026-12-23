@@ -13,7 +13,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Presentation.Charts;
 public class AnalyzerChartFactoryTests
 {
     [Fact]
-    public void ChartViewModel_UpdatePublishesCompleteStateAndResetRestoresHomeLimits()
+    public void ResetCommand_ZoomedChart_RestoresHomeLimits()
     {
         ISeries[] series = AnalyzerChartFactory.CreateValueLineSeries(AnalyzerChartFactory.CreateBaseChart([0, 1]), "Values", AnalyzerChartPalette.Light);
         Axis[] xAxes = [new Axis { MinLimit = 1.0d, MaxLimit = 5.0d }];
@@ -42,7 +42,7 @@ public class AnalyzerChartFactoryTests
     }
 
     [Fact]
-    public void CreateStringLengthChart_SamplesSparseFrequenciesWithoutExpandedValues()
+    public void CreateStringLengthChart_SparseFrequencies_SamplesSortedLengths()
     {
         StringLengthStats lengths = new StringLengthStats(1,
             8,
@@ -61,7 +61,7 @@ public class AnalyzerChartFactoryTests
     }
 
     [Fact]
-    public void DistributionAxis_UsesActualValuesAndRanges()
+    public void CreateDistributionXAxes_BucketRanges_LabelsValuesAndRanges()
     {
         ValueDistributionBucketViewModel[] buckets =
         [
@@ -78,7 +78,7 @@ public class AnalyzerChartFactoryTests
     [InlineData(512.0d, "512 B")]
     [InlineData(66_304.0d, "64.75 KiB")]
     [InlineData(3_145_728.0d, "3.00 MiB")]
-    public void FormatMemory_UsesTheLargestFittingUnit(double bytes, string expected) => Assert.Equal(expected, AnalyzerNumberFormat.FormatBytes(bytes));
+    public void FormatBytes_MemorySize_UsesLargestFittingUnit(double bytes, string expected) => Assert.Equal(expected, AnalyzerNumberFormat.FormatBytes(bytes));
 
     [Theory]
     [InlineData(0.0d, "below resolution")]
@@ -86,10 +86,10 @@ public class AnalyzerChartFactoryTests
     [InlineData(856.74d, "856.7 ns")]
     [InlineData(4_455.73d, "4.46 µs")]
     [InlineData(2_500_000.0d, "2.50 ms")]
-    public void FormatQueryTime_UsesTheLargestFittingUnit(double nanoseconds, string expected) => Assert.Equal(expected, AnalyzerChartFactory.FormatQueryTime(nanoseconds));
+    public void FormatQueryTime_Nanoseconds_UsesLargestFittingUnit(double nanoseconds, string expected) => Assert.Equal(expected, AnalyzerChartFactory.FormatQueryTime(nanoseconds));
 
     [Fact]
-    public void LogScale_TransformsCountsAndAxesButKeepsRawTooltipsAndLabels()
+    public void CreateDistributionSeries_LogScale_TransformsCountsAndKeepsRawToolTips()
     {
         ValueDistributionBucketViewModel[] buckets = CreateDistributionBuckets();
 
@@ -148,7 +148,7 @@ public class AnalyzerChartFactoryTests
     }
 
     [Fact]
-    public void OverviewTooltips_KeepOriginalValuesWhenPlotCoordinatesLosePrecision()
+    public void CreateValueLineSeries_ValuesBeyondPlotPrecision_KeepsOriginalValuesInToolTips()
     {
         ChartData integers = AnalyzerChartFactory.CreateBaseChart(new[] { long.MinValue, 9007199254740993, long.MaxValue });
         ChartData floatingPoint = AnalyzerChartFactory.CreateFloatingPointChart(new[] { -double.MaxValue, 1.2345678901234567d, double.MaxValue });
@@ -166,7 +166,7 @@ public class AnalyzerChartFactoryTests
     }
 
     [Fact]
-    public void SegmentPoints_DescribeTheirRegionAndRestoreOffsetValuesInTooltips()
+    public void CreateSegmentSeries_OffsetValues_DescribesRegionAndOriginalValuesInToolTips()
     {
         long[] values = [9007199254740993, 9007199254740994, 9007199254740995, 9007199254740996];
         ChartData chart = AnalyzerChartFactory.CreateBaseChart(values);

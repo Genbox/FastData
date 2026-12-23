@@ -230,7 +230,7 @@ public sealed class IrSmtVerifierFuzzTests
     [InlineData(19)]
     [InlineData(47)]
     [InlineData(97)]
-    public void EnumeratedHistoriesAndCompletionsAgreeWithQueryEncodings(int seed)
+    public void Verify_EnumeratedHistoriesAndCompletions_AgreesWithQueryEncodings(int seed)
     {
         VerifierFuzzChecks checks = new VerifierFuzzChecks();
         int rows = 0;
@@ -245,7 +245,7 @@ public sealed class IrSmtVerifierFuzzTests
     [InlineData(17)]
     [InlineData(43)]
     [InlineData(91)]
-    public void EnumeratedProgramsAgreeWithOriginalAndImprovedVerification(int seed) => RunPrograms(seed, Enumerable.Range(0, 10).ToArray());
+    public void Verify_EnumeratedPrograms_AgreesWithOriginalAndImprovedVerification(int seed) => RunPrograms(seed, Enumerable.Range(0, 10).ToArray());
 
     private static void CheckOutcomeWitnesses(Context context, Expr[] parameters, int[] cases, bool wide, IrSmtFuzzProgram.Result[] truth,
                                               IrSmtFunctionEncoder.Outcome outcome, BoolExpr[] assumptions, IReadOnlyDictionary<Expr, Expr> definitions, string identity)

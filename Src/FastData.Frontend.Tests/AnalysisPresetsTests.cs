@@ -5,13 +5,13 @@ namespace Genbox.FastData.Frontend.Tests;
 public class AnalysisPresetsTests
 {
     [Fact]
-    public void Create_BalancedUsesDefaults() => Assert.Equal(new StringAnalyzerConfig(), AnalysisPresets.Create(AnalysisLevel.Balanced));
+    public void Create_BalancedLevel_ReturnsDefaultConfig() => Assert.Equal(new StringAnalyzerConfig(), AnalysisPresets.Create(AnalysisLevel.Balanced));
 
     [Theory]
     [InlineData(AnalysisLevel.Fast)]
     [InlineData(AnalysisLevel.Balanced)]
     [InlineData(AnalysisLevel.Aggressive)]
-    public void Create_DeterministicSkipsBenchmarksAndFixesSeed(AnalysisLevel level)
+    public void Create_Deterministic_DisablesBenchmarksAndFixesSeed(AnalysisLevel level)
     {
         StringAnalyzerConfig normal = AnalysisPresets.Create(level)!;
         StringAnalyzerConfig deterministic = AnalysisPresets.Create(level, true)!;
@@ -24,8 +24,8 @@ public class AnalysisPresetsTests
     }
 
     [Fact]
-    public void Create_DisabledReturnsNull() => Assert.Null(AnalysisPresets.Create(AnalysisLevel.Disabled));
+    public void Create_DisabledLevel_ReturnsNull() => Assert.Null(AnalysisPresets.Create(AnalysisLevel.Disabled));
 
     [Fact]
-    public void Create_RejectsUnknownLevel() => Assert.Throws<ArgumentOutOfRangeException>(() => AnalysisPresets.Create((AnalysisLevel)99));
+    public void Create_UnknownLevel_ThrowsArgumentOutOfRangeException() => Assert.Throws<ArgumentOutOfRangeException>(() => AnalysisPresets.Create((AnalysisLevel)99));
 }

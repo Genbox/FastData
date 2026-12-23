@@ -19,7 +19,7 @@ public class RrrBitVectorLoweringTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void DenseLayoutsMatchTheKeySetAtEveryValue(bool reduce)
+    public void Find_DenseLayout_MatchesKeySetAtEveryValue(bool reduce)
     {
         Check(RrrTestData.DenseRrrInt32, reduce);
         Check(RrrTestData.DenseRrrInt16, reduce);
@@ -29,7 +29,7 @@ public class RrrBitVectorLoweringTests
 
     // Small and very sparse sets are smaller as raw masks than as classes and offsets.
     [Fact]
-    public void RawMaskLayoutsMatchTheirKeys()
+    public void Find_RawMaskLayout_MatchesKeySet()
     {
         Assert.True(UsesMasks(RrrTestData.HalfFullInt32));
         Assert.True(UsesMasks(RrrTestData.VerySparseUInt32));
@@ -43,7 +43,7 @@ public class RrrBitVectorLoweringTests
     }
 
     [Fact]
-    public void SparseLayoutsFindTheirKeysAndRejectTheirNeighbours()
+    public void Find_SparseLayout_FindsKeysAndRejectsNeighbours()
     {
         Check(RrrTestData.SparseRrrInt64, true);
         Check(RrrTestData.SparseRrrUInt64, true);
@@ -52,7 +52,7 @@ public class RrrBitVectorLoweringTests
 
     // Disabling type reduction widens the directory and the pointers.
     [Fact]
-    public void UnreducedStorageFindsItsKeysAndRejectsTheirNeighbours()
+    public void Find_UnreducedStorage_FindsKeysAndRejectsNeighbours()
     {
         Check(RrrTestData.SparseRrrInt64, false);
         Check(RrrTestData.SparseRrrUInt64, false);

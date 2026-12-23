@@ -33,7 +33,7 @@ public class PgmTests
     }
 
     [Fact]
-    public void OptimalPiecewiseLinearModel_FloatSlopeStaysWithinWindowForLargeRanks()
+    public void AddPoint_LargeRanks_KeepsFloatSlopeWithinWindow()
     {
         const int epsilon = 4;
         const int count = 40_000_000;
@@ -74,7 +74,7 @@ public class PgmTests
     [Theory]
     [InlineData(0)]
     [InlineData(10)]
-    public void PgmSegment_EvaluateSaturatesLargePositions(int intercept)
+    public void Evaluate_LargePositions_SaturatesAtInt32Max(int intercept)
     {
         Assert.Equal(int.MaxValue, new PgmSegment<uint>(0, 1f, intercept).Evaluate(uint.MaxValue));
         Assert.Equal(int.MaxValue, new PgmSegment<long>(long.MinValue, 1f, intercept).Evaluate(long.MaxValue));
@@ -84,14 +84,14 @@ public class PgmTests
     [Theory]
     [InlineData(65536)] // The square wraps to zero in 32 bits
     [InlineData(int.MaxValue)]
-    public void PgmStructure_AcceptsLargeEpsilonWithChunkedInput(int epsilon)
+    public void Create_LargeEpsilonWithChunkedInput_ReturnsSegments(int epsilon)
     {
         PgmContext<int, byte> context = new PgmStructure<int, byte>(epsilon).Create(Enumerable.Range(0, 1 << 16).ToArray(), ReadOnlyMemory<byte>.Empty);
         Assert.NotEmpty(context.Segments);
     }
 
     [Fact]
-    public void PgmStructure_DenseKeysNeedOneSegment()
+    public void Create_DenseKeys_UsesOneSegment()
     {
         // The model already predicts past the last key near the sentinel, so upstream adds no tail segment.
         Assert.Equal(1, new PgmStructure<int, byte>().Create(Enumerable.Range(0, 1000).ToArray(), ReadOnlyMemory<byte>.Empty).SegmentCount);
@@ -99,7 +99,7 @@ public class PgmTests
     }
 
     [Fact]
-    public void PgmStructure_FindsDuplicateInt32Keys()
+    public void Create_DuplicateInt32Keys_FindsKeys()
     {
         int[] keys = [1, 1, 2, 4, 4, 10, 100];
 
@@ -110,7 +110,7 @@ public class PgmTests
     }
 
     [Fact]
-    public void PgmStructure_FindsFloatingPointKeys()
+    public void Create_FloatingPointKeys_FindsKeys()
     {
         float[] keys = [-10.5f, -1.25f, 0f, 0.5f, 100.25f];
 
@@ -121,7 +121,7 @@ public class PgmTests
     }
 
     [Fact]
-    public void PgmStructure_FindsInt64LargeGapKeys()
+    public void Create_Int64KeysWithLargeGaps_FindsKeys()
     {
         long[] keys = [long.MinValue, -10_000_000_000L, -1L, 0L, 10_000_000_000L, long.MaxValue - 1];
 
@@ -132,7 +132,7 @@ public class PgmTests
     }
 
     [Fact]
-    public void PgmStructure_FindsUnsignedLargeGapKeys()
+    public void Create_UInt64KeysWithLargeGaps_FindsKeys()
     {
         ulong[] keys = [0ul, 1ul, 4_294_967_296ul, 9_223_372_036_854_775_808ul, ulong.MaxValue - 1];
 
@@ -145,7 +145,7 @@ public class PgmTests
     [Theory]
     [InlineData(1000)]
     [InlineData(100000)]
-    public void PgmStructure_PredictsNonlinearKeysAcrossRecursiveLevels(int count)
+    public void Create_NonlinearKeys_PredictsPositionsAcrossRecursiveLevels(int count)
     {
         int[] keys = new int[count];
         for (int i = 0; i < keys.Length; i++)
@@ -178,7 +178,7 @@ public class PgmTests
     }
 
     [Fact]
-    public void PgmStructure_RejectsSentinelKey()
+    public void GetInfo_SentinelKey_ReturnsFailure()
     {
         PgmStructure<int, byte> structure = new PgmStructure<int, byte>();
 

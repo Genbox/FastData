@@ -10,7 +10,7 @@ using static IrFactory;
 public sealed class IrSmtPredicateProverTests
 {
     [Fact]
-    public void ConstantPredicateResultsRetainOperandTrapsAndShortCircuitEffects()
+    public void AssertMatchesInterpreterCases_ConstantPredicate_RetainsTrapsAndShortCircuitEffects()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.Bool, []));
@@ -32,7 +32,7 @@ public sealed class IrSmtPredicateProverTests
     }
 
     [Fact]
-    public void ProvesPredicatesOverArbitraryIntermediateBitVectorValues()
+    public void Reduce_IntermediateBitVectorValues_ProvesOnlyValidPredicates()
     {
         using Context context = new Context();
         IrSmtPredicateProver prover = new IrSmtPredicateProver(context);

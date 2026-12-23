@@ -13,7 +13,7 @@ using static IrOptimizerTestHelper;
 public sealed class IrOptimizerLoopInvariantTests
 {
     [Fact]
-    public async Task DivisionByAnUnknownDivisorIsNotHoisted()
+    public async Task Optimize_DivisionByUnknownDivisorInLoop_IsNotHoisted()
     {
         // Before: while (i < n) { acc = acc + ((a / b) ^ c); i = i + 1 }
         // After: the division traps when b is zero and the loop may not run, so it stays in the body.
@@ -44,7 +44,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task ExpressionReadingAVariableAssignedInTheLoopIsNotHoisted()
+    public async Task Optimize_ExpressionReadingLoopAssignedVariable_IsNotHoisted()
     {
         // Before: while (i < n) { k = k + 1; acc = acc + ((k * 3) ^ b); i = i + 1 }
         // After: k changes in every iteration, so nothing moves out of the loop.
@@ -74,7 +74,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task InvariantExpressionInTheBodyIsHoisted()
+    public async Task Optimize_InvariantExpressionInLoopBody_IsHoisted()
     {
         // Before: i = 0; acc = 5; while (i < n) { acc = acc + ((a * 3) ^ b); i = i + 1 } return acc
         // After: t = (a * 3) ^ b is computed once before the loop and the body only adds t.
@@ -111,7 +111,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task InvariantExpressionInTheConditionIsHoisted()
+    public async Task Optimize_InvariantExpressionInLoopCondition_IsHoisted()
     {
         // Before: i = 0; while (i < ((a * 3) ^ 6)) { i = i + 5 } return i
         // After: the bound is computed once before the loop and the condition compares against it.
@@ -143,7 +143,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task LoopThatRunsZeroTimesIsUnchanged()
+    public async Task Optimize_LoopThatRunsZeroTimes_DoesNotTrap()
     {
         // Before: while (i < n) { acc = acc + ((a / b) ^ c) + ((a * 3) ^ c); i = i + 1 }
         // After: the total (a * 3) ^ c is hoisted and the division, which traps for b = 0, stays in the body. n = 0 with b = 0 must not trap.
@@ -174,7 +174,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task NestedLoopsHoistToTheOutermostInvariantPosition()
+    public async Task Optimize_NestedLoops_HoistsToOutermostInvariantPosition()
     {
         // Before: while (j < m) { j = j + 1; i = 0; while (i < n) { i = i + 1; acc = acc + ((a * 3) ^ b) + ((j * 5) ^ a) } }
         // After: (a * 3) ^ b is computed before the outer loop, (j * 5) ^ a only changes with j and is computed before the inner loop.
@@ -225,7 +225,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task PureCallIsKeptWhenTheLoopHasUnknownEffects()
+    public async Task Optimize_PureCallInLoopWithUnknownEffects_IsNotHoisted()
     {
         // Before: while (i < n) { acc = acc + (total(a) ^ next(i)); i = i + 1 }, with next of unknown effects
         // After: next could change what total reads, so total stays in the loop and the calls keep their order.
@@ -256,7 +256,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task ShiftByAVariableCountIsNotHoisted()
+    public async Task Optimize_ShiftByVariableCountInLoop_IsNotHoisted()
     {
         // Before: while (i < n) { acc = acc + ((a << s) ^ c); i = i + 1 }
         // After: a count of 32 or more traps and the loop may not run, so the shift stays in the body.
@@ -287,7 +287,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task TotalCallIsHoistedAndEvaluatedOnce()
+    public async Task Optimize_TotalCallInLoop_IsHoistedAndEvaluatedOnce()
     {
         // Before: while (i < n) { acc = acc + (total(a) ^ b); i = i + 1 }, with total a pure and total function
         // After: total(a) is computed once before the loop, even when the loop does not run.
@@ -326,7 +326,7 @@ public sealed class IrOptimizerLoopInvariantTests
     }
 
     [Fact]
-    public async Task UnknownCallIsNotHoisted()
+    public async Task Optimize_UnknownCallInLoop_IsNotHoisted()
     {
         // Before: while (i < n) { acc = acc + (next(a) ^ b); i = i + 1 }, with next of unknown effects
         // After: every iteration still calls next, once each and in order.

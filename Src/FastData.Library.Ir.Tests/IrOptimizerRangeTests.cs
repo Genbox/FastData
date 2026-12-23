@@ -17,7 +17,7 @@ public sealed class IrOptimizerRangeTests
     private static readonly IrVariableExpression _i32 = Read(new IrVariableId(2, IrType.I32));
 
     [Fact]
-    public void CombinesOverlappingMaskConstraints()
+    public void Simplify_OverlappingMaskConstraints_CombinesMasks()
     {
         IrExpression expression = AndAlso(Equal(And(_u32, U32(0x3C)), U32(0x14)), Equal(And(_u32, U32(0x0F)), U32(5)));
         IrBinaryExpression optimized = Assert.IsType<IrBinaryExpression>(IrOptimizer.Simplify(expression));
@@ -31,21 +31,21 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public async Task ComparisonDecidedByMaskFoldsToTrue() =>
+    public async Task Simplify_ComparisonDecidedByMask_ReturnsTrue() =>
 
         // Before: (x & 7U) < 8U
         // After: true
         await AssertOptimizedAsync(Less(And(_u32, U32(7)), U32(8)), Bool(true));
 
     [Fact]
-    public async Task ComparisonDecidedByModuloFoldsToFalse() =>
+    public async Task Simplify_ComparisonDecidedByModulo_ReturnsFalse() =>
 
         // Before: (x % 4U) == 9U
         // After: false
         await AssertOptimizedAsync(Equal(Mod(_u32, U32(4)), U32(9)), Bool(false));
 
     [Fact]
-    public async Task DecidedComparisonWithTrappingOperandIsKept()
+    public async Task Simplify_DecidedComparisonWithTrappingOperand_IsKept()
     {
         // Before: (x % y) < 4294967295U
         // After: unchanged, since dropping the division would hide a division by zero
@@ -55,21 +55,21 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public async Task DivisionByLiteralIsDiscardable() =>
+    public async Task Simplify_DivisionByLiteralTimesZero_ReturnsZero() =>
 
         // Before: (x / 3U) * 0U
         // After: 0U
         await AssertOptimizedAsync(Multiply(Divide(_u32, U32(3)), U32(0)), U32(0));
 
     [Fact]
-    public async Task DivisionByMaskedDivisorIsDiscardable() =>
+    public async Task Simplify_DivisionByNonzeroMaskedDivisorTimesZero_ReturnsZero() =>
 
         // Before: (100U / ((x & 7U) + 1U)) * 0U
         // After: 0U, since the divisor lies in [1, 8]
         await AssertOptimizedAsync(Multiply(Divide(U32(100), Add(And(_u32, U32(7)), U32(1))), U32(0)), U32(0));
 
     [Fact]
-    public async Task DivisionByMaskedDivisorThatMayBeZeroIsKept()
+    public async Task Simplify_DivisionByPossiblyZeroMaskedDivisorTimesZero_IsKept()
     {
         // Before: (100U / (x & 7U)) * 0U
         // After: unchanged, since the divisor lies in [0, 7]
@@ -79,7 +79,7 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public async Task DivisionByVariableIsKept()
+    public async Task Simplify_DivisionByVariableTimesZero_IsKept()
     {
         // Before: (x / y) * 0U
         // After: unchanged, since y may be zero
@@ -89,7 +89,7 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public void FoldsBoundsReadFromConstantDataIntoOneComparison()
+    public void Optimize_BoundsReadFromConstantData_ReturnsOneComparison()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrDataId bounds = builder.AddData("bounds", new IrPackedArrayLiteral<int>([-300, 325]));
@@ -108,7 +108,7 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public void FoldsLowBitRangeAndForbiddenBitToOneTest()
+    public void Simplify_LowBitRangeAndForbiddenBit_ReturnsOneTest()
     {
         IrExpression expression = OrElse(Greater(_u32, U32(1023)), NotEqual(And(_u32, U32(16)), U32(0)));
         IrBinaryExpression optimized = Assert.IsType<IrBinaryExpression>(IrOptimizer.Simplify(expression));
@@ -121,37 +121,37 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public void LeftShiftThatWrapsIsUnbounded() => Assert.Equal(IrValueRange.Full(IrType.U32), RangeOf(ShiftLeft(_u32, I32(4))));
+    public void Range_LeftShiftThatWraps_ReturnsFullRange() => Assert.Equal(IrValueRange.Full(IrType.U32), RangeOf(ShiftLeft(_u32, I32(4))));
 
     [Fact]
-    public void LiteralRangeIsSignExtended() => Assert.Equal(new IrValueRange(BigInteger.MinusOne, BigInteger.MinusOne), RangeOf(I32(-1)));
+    public void Range_NegativeLiteral_IsSignExtended() => Assert.Equal(new IrValueRange(BigInteger.MinusOne, BigInteger.MinusOne), RangeOf(I32(-1)));
 
     [Fact]
-    public void MaskBoundsTheValue() => Assert.Equal(new IrValueRange(0, 255), RangeOf(And(_i32, I32(0xFF))));
+    public void Range_Mask_ReturnsMaskBounds() => Assert.Equal(new IrValueRange(0, 255), RangeOf(And(_i32, I32(0xFF))));
 
     [Fact]
-    public void MaskWithNegativeLiteralIsUnbounded() => Assert.Equal(IrValueRange.Full(IrType.I32), RangeOf(And(_i32, I32(-8))));
+    public void Range_MaskWithNegativeLiteral_ReturnsFullRange() => Assert.Equal(IrValueRange.Full(IrType.I32), RangeOf(And(_i32, I32(-8))));
 
     [Fact]
-    public void ModuloByLiteralBoundsTheRemainder() => Assert.Equal(new IrValueRange(0, 31), RangeOf(Mod(_u32, U32(32))));
+    public void Range_ModuloByLiteral_ReturnsRemainderBounds() => Assert.Equal(new IrValueRange(0, 31), RangeOf(Mod(_u32, U32(32))));
 
     [Fact]
-    public void MultiplyOfMasksUsesTheProduct() => Assert.Equal(new IrValueRange(0, 255 * 15), RangeOf(Multiply(And(_u32, U32(255)), And(_u32Other, U32(15)))));
+    public void Range_MultiplyOfMasks_ReturnsProductBounds() => Assert.Equal(new IrValueRange(0, 255 * 15), RangeOf(Multiply(And(_u32, U32(255)), And(_u32Other, U32(15)))));
 
     [Fact]
-    public void NarrowingThatFitsKeepsTheRange() => Assert.Equal(new IrValueRange(0, 15), RangeOf(Convert(IrType.U8, And(_u32, U32(15)))));
+    public void Range_NarrowingThatFits_KeepsRange() => Assert.Equal(new IrValueRange(0, 15), RangeOf(Convert(IrType.U8, And(_u32, U32(15)))));
 
     [Fact]
-    public void NarrowingWithoutFitIsUnbounded() => Assert.Equal(IrValueRange.Full(IrType.U8), RangeOf(Convert(IrType.U8, _u32)));
+    public void Range_NarrowingWithoutFit_ReturnsFullRange() => Assert.Equal(IrValueRange.Full(IrType.U8), RangeOf(Convert(IrType.U8, _u32)));
 
     [Fact]
-    public void OrBoundsToTheNextPowerOfTwo() => Assert.Equal(new IrValueRange(0, 15), RangeOf(Binary(BinaryOperation.Or, And(_u32, U32(9)), And(_u32Other, U32(6)))));
+    public void Range_OrOfMasks_ReturnsNextPowerOfTwoBounds() => Assert.Equal(new IrValueRange(0, 15), RangeOf(Binary(BinaryOperation.Or, And(_u32, U32(9)), And(_u32Other, U32(6)))));
 
     [Fact]
-    public void RightShiftByLiteralShrinksTheRange() => Assert.Equal(new IrValueRange(0, 255), RangeOf(ShiftRight(_u32, I32(24))));
+    public void Range_RightShiftByLiteral_ShrinksRange() => Assert.Equal(new IrValueRange(0, 255), RangeOf(ShiftRight(_u32, I32(24))));
 
     [Fact]
-    public void RotatesMembershipMasksWhilePreservingNumericBitValues()
+    public void Simplify_RotatedBitmapIndexes_RotatesMasksAndPreservesNumericBits()
     {
         IrOptimizerOptions options = new IrOptimizerOptions { RotateBitmapIndexes = true };
         IrExpression index = And(Convert(IrType.I32, Add(_u32, U32(1))), I32(63));
@@ -170,14 +170,14 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public async Task SignedAddOfMaskedValueIsDiscardable() =>
+    public async Task Simplify_SignedAddOfMaskedValueTimesZero_ReturnsZero() =>
 
         // Before: ((x & 255) + 1) * 0
         // After: 0, since the sum cannot overflow
         await AssertOptimizedAsync(Multiply(Add(And(_i32, I32(0xFF)), I32(1)), I32(0)), I32(0));
 
     [Fact]
-    public async Task SignedAddOfWideMaskedValueIsKept()
+    public async Task Simplify_SignedAddOfWideMaskedValueTimesZero_IsKept()
     {
         // Before: ((x & 0x7FFFFFFF) + 1) * 0
         // After: unchanged, since the sum can overflow
@@ -187,7 +187,7 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public async Task SignedSubtractOfMaskedValuesIsKeptWhenItCanOverflow()
+    public async Task Simplify_OverflowingSignedSubtractTimesZero_IsKept()
     {
         // Before: ((x & 0x7FFFFFFF) - (-1)) * 0
         // After: unchanged, since the difference can overflow
@@ -197,7 +197,7 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public async Task UndecidedComparisonIsKept()
+    public async Task Simplify_UndecidedComparison_IsKept()
     {
         // Before: (x & 7U) < 7U
         // After: unchanged, since 7 satisfies neither outcome
@@ -207,13 +207,13 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public void UnsignedAddThatWrapsIsUnbounded() => Assert.Equal(IrValueRange.Full(IrType.U32), RangeOf(Add(_u32, U32(1))));
+    public void Range_UnsignedAddThatWraps_ReturnsFullRange() => Assert.Equal(IrValueRange.Full(IrType.U32), RangeOf(Add(_u32, U32(1))));
 
     [Fact]
-    public void WideningKeepsTheRange() => Assert.Equal(new IrValueRange(0, 255), RangeOf(Convert(IrType.U64, And(_u32, U32(255)))));
+    public void Range_Widening_KeepsRange() => Assert.Equal(new IrValueRange(0, 255), RangeOf(Convert(IrType.U64, And(_u32, U32(255)))));
 
     [Fact]
-    public async Task ZeroShiftedByModuloCountFolds()
+    public async Task Simplify_ZeroShiftedByModuloCount_ReturnsZero()
     {
         // Before: 0U << (int)(x % 32U)
         // After: 0U, since the count is always within [0, 32)
@@ -223,7 +223,7 @@ public sealed class IrOptimizerRangeTests
     }
 
     [Fact]
-    public async Task ZeroShiftedByWideModuloCountIsKept()
+    public async Task Simplify_ZeroShiftedByWideModuloCount_IsKept()
     {
         // Before: 0U << (int)(x % 33U)
         // After: unchanged, since a count of 32 traps

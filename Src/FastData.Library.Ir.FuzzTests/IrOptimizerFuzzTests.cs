@@ -29,7 +29,7 @@ public sealed class IrOptimizerFuzzTests
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(6)]
-    public void OptimizerPreservesBehaviorOnRandomPrograms(int seed)
+    public void Optimize_RandomPrograms_PreservesBehavior(int seed)
     {
         TestContext.Current.TestOutputHelper?.WriteLine($"SMT fuzz seed={seed}: verification timeout {IrSmtSolver.TimeoutMilliseconds} ms per solver check.");
         IrFuzzTransformCoverage.Run(seed);

@@ -29,7 +29,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Shell;
 public class HeadlessShellTests(HeadlessSessionFixture fixture)
 {
     [Fact]
-    public Task Analyze_KeyboardShortcutsAndSidebarToggleDriveTheShell() => fixture.RunAsync(async () =>
+    public Task MainWindow_KeyboardShortcutsAndSidebarToggle_ChangesViewAndNavigation() => fixture.RunAsync(async () =>
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 3000).Select(static value => value * 3));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -65,7 +65,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task ChartPanel_ResetIsGreyedOutUntilZoomedAndHiddenWhenTheChartCannotZoom() => fixture.RunAsync(async () =>
+    public Task ResetButton_ZoomState_IsEnabledOnlyWhenZoomedAndHiddenWithoutZoom() => fixture.RunAsync(async () =>
     {
         ChartViewModel chart = new ChartViewModel();
         chart.Update([new LineSeries<double> { Values = [1.0d, 3.0d, 2.0d] }], [new Axis()], [new Axis()]);
@@ -102,7 +102,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task GeneratedCodeWindow_HighlightsAllLanguagesInBothThemes() => fixture.RunAsync(async () =>
+    public Task GeneratedCodeWindow_EveryLanguageAndTheme_HighlightsSource() => fixture.RunAsync(async () =>
     {
         using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.Array, (language, _) => Task.FromResult(new GeneratedFastDataSource(language switch
         {
@@ -147,7 +147,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task GeneratedCodeWindow_SwitchesLanguagesAndShowsTheSource() => fixture.RunAsync(async () =>
+    public Task GeneratedCodeWindow_LoadThenLanguageSwitch_UpdatesSpinnerSourceAndFileName() => fixture.RunAsync(async () =>
     {
         TaskCompletionSource<string> generated = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         using GeneratedCodeViewModel viewModel = new GeneratedCodeViewModel(StructureType.HashTable, async (language, _) =>
@@ -184,7 +184,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task MainWindow_CancelOrCloseStopsActiveBenchmark(bool close) => fixture.RunAsync(async () =>
+    public Task MainWindow_CanceledOrClosedDuringBenchmark_StopsBenchmark(bool close) => fixture.RunAsync(async () =>
     {
         using TempFile file = TempFile.Create([1, 3, 5, 7]);
         using ManualResetEventSlim wait = new ManualResetEventSlim();
@@ -236,7 +236,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task MainWindow_RestoresAndSavesItsPlacement() => fixture.RunAsync(() =>
+    public Task MainWindow_SavedPlacement_RestoresAndSavesPlacement() => fixture.RunAsync(() =>
     {
         RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { Window = new WindowPlacement(40, 60, 1000, 700, true) });
         using AppPreferencesService settings = new AppPreferencesService(Application.Current!, store);
@@ -259,7 +259,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task RecommendationsTable_ViewCodeButtonUsesTheWorker() => fixture.RunAsync(async () =>
+    public Task ViewCodeButton_SupportedAndUnsupportedRows_OpensSourceOnlyWhenSupported() => fixture.RunAsync(async () =>
     {
         using TempFile file = TempFile.Create([1, 3, 5, 7]);
         SourceWorkerClient worker = new SourceWorkerClient();
@@ -304,7 +304,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task SegmentsTable_SortHeaderClickSortsRowsByMinimumFit() => fixture.RunAsync(async () =>
+    public Task MinimumFitSortHeader_Click_SortsSegmentsAscending() => fixture.RunAsync(async () =>
     {
         using TempFile file = TempFile.Create(Enumerable.Range(0, 4000).Select(static value => value < 2000 ? value : value * value));
         using MainWindowViewModel viewModel = ViewModels.CreateMain();
@@ -332,7 +332,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task SettingsWindow_ShowsInputErrorsOnTheFieldsAndBlocksSaving() => fixture.RunAsync(() =>
+    public Task SettingsWindow_InvalidInput_ShowsFieldErrorsAndBlocksSaving() => fixture.RunAsync(() =>
     {
         SettingsViewModel viewModel = new SettingsViewModel(new UserDefaults(), new AnalyzerDefaults(4096, 0.75d, 16, 7, 120), static _ => Task.CompletedTask);
         SettingsWindow window = new SettingsWindow { DataContext = viewModel };
@@ -374,7 +374,7 @@ public class HeadlessShellTests(HeadlessSessionFixture fixture)
     });
 
     [Fact]
-    public Task StartScreen_RecentFileRowsOpenAndRemoveTheirFile() => fixture.RunAsync(async () =>
+    public Task StartScreen_RecentFileButtons_OpensAndRemovesFile() => fixture.RunAsync(async () =>
     {
         using TempFile file = TempFile.Create([1, 2, 3]);
         RecordingSettingsStore store = new RecordingSettingsStore(new AppSettings { RecentFiles = [file.FilePath] });

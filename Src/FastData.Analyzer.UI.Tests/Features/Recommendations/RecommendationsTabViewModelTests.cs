@@ -11,7 +11,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.Recommendations;
 public class RecommendationsTabViewModelTests
 {
     [Fact]
-    public async Task Apply_CandidateFailureIsIsolatedAndLaterCandidatesRemainVisible()
+    public async Task ApplyAsync_CandidatePlanningFails_ShowsFailureAndLaterCandidates()
     {
         AnalysisResult analysis = await AnalyzeAsync(Enumerable.Range(0, 64).ToArray());
         FakeBenchmarkService worker = new FakeBenchmarkService((request, _) =>
@@ -41,7 +41,7 @@ public class RecommendationsTabViewModelTests
     }
 
     [Fact]
-    public async Task Apply_NewerDatasetCancelsOldPlanningAndRejectsStalePublication()
+    public async Task ApplyAsync_NewerDatasetWhilePlanning_CancelsAndDiscardsOldPlan()
     {
         TaskCompletionSource firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -91,7 +91,7 @@ public class RecommendationsTabViewModelTests
     }
 
     [Fact]
-    public async Task Apply_PublishesRowsWhilePlanningAndPreservesSelection()
+    public async Task ApplyAsync_PlanningInProgress_PublishesRowsAndPreservesSelection()
     {
         TaskCompletionSource candidateStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource releaseCandidate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -123,7 +123,7 @@ public class RecommendationsTabViewModelTests
     }
 
     [Fact]
-    public async Task Benchmark_RemeasuresAndRestoresLatestResultsOnWorkloadChangesWithoutReplanning()
+    public async Task BenchmarkRecommendationAsync_WorkloadChanged_RestoresLatestResultWithoutReplanning()
     {
         AnalysisResult analysis = await AnalyzeAsync([1, 3, 5, 7]);
         FakeBenchmarkService worker = CreatePlanningWorker(StructureType.HashTable);
@@ -162,7 +162,7 @@ public class RecommendationsTabViewModelTests
     }
 
     [Fact]
-    public async Task Benchmark_SyntheticResultsSetExactFastestSmallestAndParetoFlags()
+    public async Task BenchmarkRecommendationAsync_MeasuredCandidates_SetsFastestSmallestAndParetoFlags()
     {
         Dictionary<StructureType, (long Bytes, bool Partial)> memory = new Dictionary<StructureType, (long Bytes, bool Partial)>
         {
@@ -226,7 +226,7 @@ public class RecommendationsTabViewModelTests
     }
 
     [Fact]
-    public async Task Benchmark_UpdatesComparisonBarsAndSizeSpeedChart()
+    public async Task BenchmarkRecommendationAsync_MeasuredCandidates_UpdatesBarsAndTradeoffChart()
     {
         FakeBenchmarkService worker = CreateMeasuringWorker();
         using RecommendationsTabViewModel viewModel = new RecommendationsTabViewModel(worker);
@@ -261,7 +261,7 @@ public class RecommendationsTabViewModelTests
     }
 
     [Fact]
-    public async Task CancelBenchmark_CancelsWorkerWithoutPublishingAnError()
+    public async Task CancelBenchmarkCommand_ActiveBenchmark_CancelsWithoutPublishingError()
     {
         TaskCompletionSource benchmarkStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         FakeBenchmarkService worker = CreatePlanningWorker(StructureType.HashTable);

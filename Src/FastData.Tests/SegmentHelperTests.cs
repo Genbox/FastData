@@ -9,7 +9,7 @@ public class SegmentHelperTests
     [Theory]
     [InlineData((int)Alignment.Left, 2u, 2, 8)]
     [InlineData((int)Alignment.Right, 2u, 0, 6)]
-    public void ConvertToOffsets_LengthMinusOneUsesRemainder(int alignmentValue, uint offset, int expectedStart, int expectedEnd)
+    public void ConvertToOffsets_LengthMinusOne_UsesRemainder(int alignmentValue, uint offset, int expectedStart, int expectedEnd)
     {
         Alignment alignment = (Alignment)alignmentValue;
         ArraySegment segment = new ArraySegment(offset, -1, alignment);
@@ -23,7 +23,7 @@ public class SegmentHelperTests
     [Theory]
     [InlineData((int)Alignment.Left, 2u, 3, 2, 5)]
     [InlineData((int)Alignment.Right, 1u, 2, 7, 9)]
-    public void ConvertToOffsets_ReturnsExpected(int alignmentValue, uint offset, int length, int expectedStart, int expectedEnd)
+    public void ConvertToOffsets_FixedLength_ReturnsAlignedOffsets(int alignmentValue, uint offset, int length, int expectedStart, int expectedEnd)
     {
         Alignment alignment = (Alignment)alignmentValue;
         ArraySegment segment = new ArraySegment(offset, length, alignment);
@@ -35,7 +35,7 @@ public class SegmentHelperTests
     }
 
     [Fact]
-    public void GetSpan_ReturnsSegmentSpan()
+    public void GetSpan_RightAlignedSegment_ReturnsSegmentSpan()
     {
         ArraySegment segment = new ArraySegment(1, 2, Alignment.Right);
         string result = SegmentHelper.GetSpan("abcdef", in segment).ToString();
@@ -44,7 +44,7 @@ public class SegmentHelperTests
     }
 
     [Fact]
-    public void InsertSegmentBounds_WrapsSegment()
+    public void InsertSegmentBounds_LeftAlignedSegment_WrapsSegment()
     {
         ArraySegment segment = new ArraySegment(1, 3, Alignment.Left);
         string result = SegmentHelper.InsertSegmentBounds("abcdef", in segment);

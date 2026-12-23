@@ -15,7 +15,7 @@ public class GenerationInfoTests
     [InlineData(StructureType.BitSet)]
     [InlineData(StructureType.BloomFilter)]
     [InlineData(StructureType.EliasFano)]
-    public void AnalysisDescribesGeneratedMembershipStorage(StructureType structure)
+    public void Analyze_StructureOverride_DescribesGeneratedMembershipStorage(StructureType structure)
     {
         int[] keys = [1, 65, 130, 194, 256];
         GenerationInfo<int> info = FastDataGenerator.Analyze(keys, new NumericDataConfig { StructureTypeOverride = structure, AllowApproximation = structure == StructureType.BloomFilter });
@@ -37,7 +37,7 @@ public class GenerationInfoTests
     }
 
     [Fact]
-    public void AnalysisOwnsKeysAndRetainsConfiguredCapacity()
+    public void Analyze_InputAndConfigChanges_KeepsOwnKeysAndCapacity()
     {
         int[] keys = [3, 1, 1, 2];
         NumericDataConfig config = new NumericDataConfig { StructureTypeOverride = StructureType.Array, ThrowOnDuplicates = false };
@@ -56,7 +56,7 @@ public class GenerationInfoTests
     }
 
     [Fact]
-    public void AnalysisSelectsTheSameStructureAsDirectGeneration()
+    public void Analyze_AutomaticStructure_SelectsSameStructureAsGenerate()
     {
         string[][] stringSets = [["alpha", "bravo", "charlie"], ["a", "bb", "ccc", "dddd", "eeeee", "ffffff", "ggggggg", "hhhhhhhh"], Enumerable.Range(0, 1000).Select(x => "key" + x).ToArray()];
 
@@ -80,7 +80,7 @@ public class GenerationInfoTests
     }
 
     [Fact]
-    public void CandidatesShareAnalysisAndRetainTheirOwnDecisions()
+    public void Analyze_AlternativeStructures_SharesAnalysisAndKeepsOwnDecisions()
     {
         int[] keys = [1, 65, 130, 194, 256];
         GenerationInfo<int> array = FastDataGenerator.Analyze(keys, new NumericDataConfig { StructureTypeOverride = StructureType.Array });
@@ -93,7 +93,7 @@ public class GenerationInfoTests
     }
 
     [Fact]
-    public void GenerationObservesCancellationWhileConstructingAndRetriesAfterwards()
+    public void Generate_CancelledToken_ThrowsAndSucceedsOnRetry()
     {
         GenerationInfo<int> info = FastDataGenerator.Analyze(new[] { 1, 2, 3 }, new NumericDataConfig { StructureTypeOverride = StructureType.Array });
         GenerationInfo<int> hyble = FastDataGenerator.Analyze(info, StructureType.Hyble, TestContext.Current.CancellationToken);
@@ -109,7 +109,7 @@ public class GenerationInfoTests
     }
 
     [Fact]
-    public void GenerationReusesHashExpressionsAndConstructedTables()
+    public void Generate_RepeatedGeneration_ReusesHashInfoAndContext()
     {
         GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable }, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         CapturingGenerator first = new CapturingGenerator();
@@ -127,7 +127,7 @@ public class GenerationInfoTests
     }
 
     [Fact]
-    public void NumericStructuresShareDefaultHashAnalysisAndSeparateBloomHashing()
+    public void Analyze_NumericStructures_SharesDefaultHashAndSeparatesBloomHash()
     {
         GenerationInfo<int> info = FastDataGenerator.Analyze(new[] { 1, 2, 3 }, new NumericDataConfig { StructureTypeOverride = StructureType.Array, AllowApproximation = true });
         GenerationInfo<int> table = FastDataGenerator.Analyze(info, StructureType.HashTable, TestContext.Current.CancellationToken);
@@ -145,7 +145,7 @@ public class GenerationInfoTests
     }
 
     [Fact]
-    public void StringStructuresShareDefaultHashAnalysisAndKeepSpecializedHashes()
+    public void Analyze_StringStructures_SharesDefaultHashAndSeparatesSpecializedHashes()
     {
         GenerationInfo<string> info = FastDataGenerator.Analyze(new[] { "alpha", "bravo", "charlie" }, new StringDataConfig { StructureTypeOverride = StructureType.HashTable, AllowApproximation = true }, GeneratorEncoding.Utf16CodeUnits, TestContext.Current.CancellationToken);
         GenerationInfo<string> bloom = FastDataGenerator.Analyze(info, StructureType.BloomFilter, TestContext.Current.CancellationToken);

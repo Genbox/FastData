@@ -8,7 +8,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.Summary;
 public class SummaryCardTests
 {
     [Fact]
-    public async Task IntegerCards_ShortenLargeValuesAndKeepTheFullValueForHover()
+    public async Task SummaryCards_LargeIntegers_ShortensValuesAndKeepsFullToolTips()
     {
         SummaryTabData summary = await AnalyzeAsync([0, 5_000_000, 9_871_552]);
         SummaryCardViewModel range = Assert.Single(summary.Cards, static card => card.Name == "Range");
@@ -26,7 +26,7 @@ public class SummaryCardTests
     }
 
     [Fact]
-    public async Task IntegerCards_ShowSharesRangeAndCenterWithoutTooltipsForSmallValues()
+    public async Task SummaryCards_SmallIntegers_ShowsSharesAndRangeWithoutToolTips()
     {
         SummaryTabData summary = await AnalyzeAsync([1, 2, 3, 3]);
         SummaryCardViewModel[] cards = Assert.IsAssignableFrom<IReadOnlyList<SummaryCardViewModel>>(summary.Cards).ToArray();

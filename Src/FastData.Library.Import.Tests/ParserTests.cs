@@ -39,7 +39,7 @@ public class ParserTests
     [InlineData("123456.0\n", StorageType.Single)]
     [InlineData("1234567.0\n", StorageType.Double)]
     [InlineData("0.000001234567\n", StorageType.Double)]
-    public void Parse_AcceptsFloatingGrammar(string contents, StorageType expected)
+    public void Parse_FloatingPointNotation_ReturnsFloatingPointType(string contents, StorageType expected)
     {
         ParserResult result = Parse(contents);
         AssertSuccess(result, expected, 1);
@@ -54,7 +54,7 @@ public class ParserTests
     [InlineData("123x\n", StorageType.String, 1)]
     [InlineData("abc\r\r\n", StorageType.String, 1)]
     [InlineData("1\nabcd\n", StorageType.String, 2)]
-    public void Parse_AcceptsLinesAtMaximumLength(string contents, StorageType expected, long expectedPhysicalLines)
+    public void Parse_LineAtMaximumLength_Succeeds(string contents, StorageType expected, long expectedPhysicalLines)
     {
         foreach (int chunkSize in LineLengthChunkSizes)
             AssertSuccess(Parse(contents, LineLengthConfig, chunkSize), expected, expectedPhysicalLines);
@@ -66,7 +66,7 @@ public class ParserTests
     [InlineData("99999999999999999999999\n1\n2\n1.5\n3\n", StorageType.Double)]
     [InlineData("-1\n18446744073709551615\n0.5\n", StorageType.Double)]
     [InlineData("0.5\n-1\n18446744073709551615\n", StorageType.Double)]
-    public void Parse_AcceptsOutOfRangeIntegersInFloatingPointFilesInAnyOrder(string contents, StorageType expected)
+    public void Parse_OutOfRangeIntegerInFloatingPointFile_ReturnsDouble(string contents, StorageType expected)
     {
         foreach (int chunkSize in new[] { 1, 3, int.MaxValue })
             AssertSuccess(Parse(contents, chunkSize: chunkSize), expected, contents.Count(static value => value == '\n'));
@@ -74,7 +74,7 @@ public class ParserTests
 
     [Theory]
     [MemberData(nameof(FloatingPointBoundaryPairs))]
-    public void Parse_ClassifiesFloatingPointBoundaryPairs(string contents, StorageType expectedType) => AssertSuccess(Parse(contents), expectedType, 2);
+    public void Parse_FloatingPointBoundaryPair_ReturnsExpectedType(string contents, StorageType expectedType) => AssertSuccess(Parse(contents), expectedType, 2);
 
     [Theory]
     [InlineData("e1\n")]
@@ -90,7 +90,7 @@ public class ParserTests
     [InlineData(".5\n")]
     [InlineData("1.e2\n")]
     [InlineData("1e+\n")]
-    public void Parse_ClassifiesInvalidAsciiNumericGrammarAsString(string contents)
+    public void Parse_InvalidNumericGrammar_ReturnsString(string contents)
     {
         ParserResult result = Parse(contents);
         AssertSuccess(result, StorageType.String, 1);
@@ -106,14 +106,14 @@ public class ParserTests
     [InlineData("18446744073709551616x\n", 1, 1)]
     [InlineData("1\n+", 2, 2)]
     [InlineData("1e\r", 1, 1)]
-    public void Parse_ClassifiesTextDocumentsAsString(string contents, long expectedPhysicalLines, long expectedValues)
+    public void Parse_TextDocument_ReturnsString(string contents, long expectedPhysicalLines, long expectedValues)
     {
         ParserResult result = Parse(contents);
         AssertSuccess(result, StorageType.String, expectedPhysicalLines, expectedValues);
     }
 
     [Fact]
-    public void Parse_FloatingClassificationMatchesExactBigIntegerOracle()
+    public void Parse_RandomFloatingPointValues_MatchesBigIntegerOracle()
     {
         Random random = new Random(0x71f10a7);
 
@@ -167,14 +167,14 @@ public class ParserTests
     [InlineData("-000128\n", StorageType.SByte)]
     [InlineData("-1\n200\n", StorageType.Int16)]
     [InlineData("-1\n40000\n", StorageType.Int32)]
-    public void Parse_InfersNarrowestIntegerType(string contents, StorageType expected)
+    public void Parse_IntegerValues_ReturnsNarrowestType(string contents, StorageType expected)
     {
         ParserResult result = Parse(contents);
         AssertSuccess(result, expected, contents.Count(static value => value == '\n'));
     }
 
     [Fact]
-    public void Parse_IntegerClassificationMatchesPrimitiveParserContract()
+    public void Parse_RandomIntegerValues_MatchesPrimitiveParsers()
     {
         Random random = new Random(0x1a2b3c);
 
@@ -210,19 +210,19 @@ public class ParserTests
     }
 
     [Fact]
-    public void Parse_ReportsFloatingPointOutOfRangeAfterEarlierOutOfRangeInteger() => AssertFailure(Parse("99999999999999999999999\n1e999\n"), ParserStatus.FloatingPointOutOfRange, 2, 2);
+    public void Parse_FloatingPointOverflowAfterIntegerOverflow_ReturnsFloatingPointOutOfRange() => AssertFailure(Parse("99999999999999999999999\n1e999\n"), ParserStatus.FloatingPointOutOfRange, 2, 2);
 
     [Theory]
     [InlineData("", 0)]
     [InlineData("\n\r\n\r", 3)]
-    public void Parse_ReturnsEmptyInputForDocumentsWithoutValues(string contents, long expectedPhysicalLines) => AssertFailure(Parse(contents), ParserStatus.EmptyInput, expectedPhysicalLines, 0, 0);
+    public void Parse_NoValues_ReturnsEmptyInput(string contents, long expectedPhysicalLines) => AssertFailure(Parse(contents), ParserStatus.EmptyInput, expectedPhysicalLines, 0, 0);
 
     [Theory]
     [InlineData("99999999999999999999999\n", 1, 1)]
     [InlineData("1\n99999999999999999999999\n", 2, 2)]
     [InlineData("1\n99999999999999999999999\n2\n18446744073709551616\n", 2, 4)]
     [InlineData("-1\n18446744073709551615\n", 2, 2)]
-    public void Parse_ReturnsIntegerOutOfRangeAtFirstOffendingLineWithoutFloatingPointSyntax(string contents, long expectedErrorLine, long expectedLines)
+    public void Parse_IntegerOverflowWithoutFloatingPointSyntax_ReturnsIntegerOutOfRangeAtFirstLine(string contents, long expectedErrorLine, long expectedLines)
     {
         foreach (int chunkSize in new[] { 1, 3, int.MaxValue })
             AssertFailure(Parse(contents, chunkSize: chunkSize), ParserStatus.IntegerOutOfRange, expectedLines, expectedErrorLine);
@@ -239,7 +239,7 @@ public class ParserTests
     [InlineData("abcde", 0, 1, 0)]
     [InlineData("1\nabcde\n", 1, 2, 1)]
     [InlineData("abc\n\n12345", 2, 3, 1)]
-    public void Parse_ReturnsLineTooLongForLinesAboveMaximumLength(string contents, long expectedPhysicalLines, long expectedErrorLine, long expectedValues)
+    public void Parse_LineAboveMaximumLength_ReturnsLineTooLong(string contents, long expectedPhysicalLines, long expectedErrorLine, long expectedValues)
     {
         foreach (int chunkSize in LineLengthChunkSizes)
             AssertFailure(Parse(contents, LineLengthConfig, chunkSize), ParserStatus.LineTooLong, expectedPhysicalLines, expectedErrorLine, expectedValues);
@@ -254,7 +254,7 @@ public class ParserTests
     [InlineData("1.5\n1.500000\n16777216\n", StorageType.Double)]
     [InlineData("1.5\n123456\n", StorageType.Single)]
     [InlineData("123456\n1.5\n", StorageType.Single)]
-    public void Parse_SelectsSingleOnlyWhenEveryValueIsSinglePrecise(string contents, StorageType expected)
+    public void Parse_FloatingPointPrecision_ReturnsNarrowestSufficientType(string contents, StorageType expected)
     {
         foreach (int chunkSize in new[] { 1, 3, int.MaxValue })
             AssertSuccess(Parse(contents, chunkSize: chunkSize), expected, contents.Count(static value => value == '\n'));
@@ -271,7 +271,7 @@ public class ParserTests
     [InlineData("+9223372036854775808\n18446744073709551615\n", StorageType.UInt64)]
     [InlineData("-1.25e-10\n0.5\n1E+10\n", StorageType.Single)]
     [InlineData("1e100\n-2.5E-100\n", StorageType.Double)]
-    public async Task Parse_SuccessfulInvariantScanLoadsEveryValueWithSelectedType(string contents, StorageType expectedType)
+    public async Task Parse_SuccessfulScan_LoadsEveryValueWithSelectedType(string contents, StorageType expectedType)
     {
         byte[] data = Encoding.ASCII.GetBytes(contents);
         ParserResult scan = Parse(data, chunkSize: 3);

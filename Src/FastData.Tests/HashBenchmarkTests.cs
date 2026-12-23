@@ -13,7 +13,7 @@ public sealed class HashBenchmarkTests
     private static readonly KeyValuePair<int, int>[] TwoTwoByteKeys = [new KeyValuePair<int, int>(2, 2)];
 
     [Fact]
-    public void CostSelectionCountsCollisionsAgainstTheFinalLayout()
+    public void GetBestCandidateByCost_MisleadingSimulatedCounts_CountsCollisionsInFinalLayout()
     {
         // 'a' and 'c' share a bucket in a two-slot table, while 'a' and 'b' do not. The simulated counts claim the opposite.
         Candidate wholeInput = new Candidate(DefaultStringHash.ASCIIInstance, 1, 0);
@@ -32,7 +32,7 @@ public sealed class HashBenchmarkTests
     }
 
     [Fact]
-    public void CostSelectionPrefersCheaperCandidateWithEqualCollisions()
+    public void GetBestCandidateByCost_EqualCollisions_ReturnsCheaperCandidate()
     {
         Simulator sim = new Simulator(["ab", "bc"], GeneratorEncoding.AsciiBytes);
         Candidate wholeInput = new Candidate(DefaultStringHash.ASCIIInstance, 1, 0);
@@ -45,7 +45,7 @@ public sealed class HashBenchmarkTests
     }
 
     [Fact]
-    public void CostSelectionRejectsCheaperCandidateWithMoreCollisions()
+    public void GetBestCandidateByCost_CheaperCandidateWithMoreCollisions_ReturnsFewerCollisions()
     {
         Simulator sim = new Simulator(["ab", "bc"], GeneratorEncoding.AsciiBytes);
         Candidate wholeInput = new Candidate(DefaultStringHash.ASCIIInstance, 0.1, 0);
@@ -60,7 +60,7 @@ public sealed class HashBenchmarkTests
     [InlineData(0, 1)]
     [InlineData(100, 106)]
     [InlineData(1_800, 4_997)]
-    public void SelectionRejectsPoorDistributionRegardlessOfSpeedAndFitness(int fewerCollisions, int moreCollisions)
+    public void GetBestCandidate_PoorDistribution_ReturnsFewerCollisionsDespiteSpeedAndFitness(int fewerCollisions, int moreCollisions)
     {
         Candidate better = new Candidate(DefaultStringHash.ASCIIInstance, 0.4, fewerCollisions);
         Candidate faster = new Candidate(DefaultStringHash.ASCIIInstance, 0.9, moreCollisions) { Time = 1 };
@@ -76,7 +76,7 @@ public sealed class HashBenchmarkTests
     [InlineData(101, 1)]
     [InlineData(105, 5)]
     [InlineData(110, 10)]
-    public void SelectionUsesSpeedAmongSimilarlyDistributedCandidates(int collisions, uint tolerancePercent)
+    public void GetBestCandidate_SimilarDistribution_ReturnsFasterCandidate(int collisions, uint tolerancePercent)
     {
         Candidate slower = new Candidate(DefaultStringHash.ASCIIInstance, 0.9, 100) { Time = 20 };
         Candidate faster = new Candidate(DefaultStringHash.ASCIIInstance, 0.4, collisions) { Time = 1 };
@@ -87,7 +87,7 @@ public sealed class HashBenchmarkTests
     }
 
     [Fact]
-    public void SelectionWithoutTimingUsesFitnessAmongFewestCollisions()
+    public void GetBestCandidate_NoTiming_ReturnsFittestAmongFewestCollisions()
     {
         Candidate simpler = new Candidate(DefaultStringHash.ASCIIInstance, 0.9, 100);
         Candidate complex = new Candidate(DefaultStringHash.ASCIIInstance, 0.4, 100);

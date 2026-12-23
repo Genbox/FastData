@@ -34,7 +34,7 @@ public class IrValidationTests
     };
 
     [Fact]
-    public void AggregateEqualityRequiresANullOperand()
+    public void Equal_AggregatesWithoutNullOperand_ThrowsIrValidationException()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrType type = IrType.ArrayOf(IrType.I32);
@@ -45,7 +45,7 @@ public class IrValidationTests
     }
 
     [Fact]
-    public void CallArgumentsMustMatchTheSignature()
+    public void Build_CallArgumentTypeMismatch_ThrowsIrValidationException()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId external = builder.ExternalFunction("test.value", new IrFunctionSignature(IrType.I32, [IrType.I32]));
@@ -54,7 +54,7 @@ public class IrValidationTests
     }
 
     [Fact]
-    public void FunctionsMustReturnOnEveryPath()
+    public void Validate_MissingReturnPath_IsRejected()
     {
         Check(IfElse(Read(_condition), Block(Return(true)), Block(Return(false))));
         Check(While(Constant(true)));
@@ -63,7 +63,7 @@ public class IrValidationTests
     }
 
     [Fact]
-    public void LocalsMustBeAssignedOnEveryPathBeforeTheyAreRead()
+    public void Validate_LocalNotAssignedOnEveryPath_IsRejected()
     {
         Check(IfElse(Read(_condition), Block(Assign(7)), Block(Assign(8))), ReturnValue());
         Check(While(Constant(true), Assign(7), new IrBreakStatement()), ReturnValue());
@@ -75,7 +75,7 @@ public class IrValidationTests
     }
 
     [Fact]
-    public void LoopExitsIntersectAssignmentsWithoutLeakingNestedOrUnreachableWrites()
+    public void Validate_LoopExits_IntersectsAssignments()
     {
         Check(While(Constant(true), If(Read(_condition), Assign(7), new IrBreakStatement()), While(Constant(true), new IrBreakStatement()), Assign(8), new IrBreakStatement()), ReturnValue());
         Assert.Equal(IrDiagnosticCode.UnassignedVariable, Reject(While(Constant(true), If(Read(_condition), new IrBreakStatement()), Assign(7), new IrBreakStatement()), ReturnValue()));
@@ -84,7 +84,7 @@ public class IrValidationTests
     }
 
     [Fact]
-    public void OnlyContinuingBranchesContributeAssignments()
+    public void Validate_BranchAssignments_CountsOnlyContinuingBranches()
     {
         Check(IfElse(Read(_condition), Block(Return(false)), Block(Assign(7))), ReturnValue());
         Check(IfElse(Read(_condition), Block(While(Constant(true))), Block(Assign(7))), ReturnValue());
@@ -93,10 +93,10 @@ public class IrValidationTests
 
     [Theory]
     [MemberData(nameof(InvalidOperations))]
-    public void OperandTypeRulesRejectInvalidOperations(Func<IrExpression> construct) => Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => construct()).Code);
+    public void CreateExpression_InvalidOperandTypes_ThrowsIrValidationException(Func<IrExpression> construct) => Assert.Equal(IrDiagnosticCode.TypeMismatch, Assert.Throws<IrValidationException>(() => construct()).Code);
 
     [Fact]
-    public void UnreachableCodeStillRequiresValidBindingsTypesAndBreakPlacement()
+    public void Validate_UnreachableCode_RequiresValidBindingsTypesAndBreakPlacement()
     {
         Check(Return(true), ReturnValue());
         Assert.Equal(IrDiagnosticCode.TypeMismatch, Reject(Return(true), new IrReturnStatement(Constant(7))));
@@ -108,7 +108,7 @@ public class IrValidationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Utf8ProgramsRejectUnpairedSurrogatesInLiterals(bool nested)
+    public void Build_UnpairedSurrogateInUtf8Literal_ThrowsIrValidationException(bool nested)
     {
         IrLiteral text = new IrStringLiteral("\uD800");
         IrProgramBuilder builder = new IrProgramBuilder(IrTextEncoding.Utf8);

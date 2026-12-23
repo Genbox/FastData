@@ -10,7 +10,7 @@ namespace Genbox.FastData.Analyzer.UI.Tests.Features.Distribution;
 public class AnalyzerDistributionBuilderTests
 {
     [Fact]
-    public void CreateDisplayData_EqualRangeHandlesFullUInt64Domain()
+    public void CreateDisplayData_FullUInt64Range_ReturnsEqualRangeBuckets()
     {
         ulong[] values = [ulong.MinValue, ulong.MaxValue];
 
@@ -26,7 +26,7 @@ public class AnalyzerDistributionBuilderTests
     }
 
     [Fact]
-    public void CreateDisplayData_LowerBoundCountsMatchPerValueFormula()
+    public void CreateDisplayData_IntegerValues_MatchesPerValueFormula()
     {
         int[] requestedBucketCounts = [1, 2, 3, 7, 16, 127, 1024, 2048];
         long[] signedExtremes = [long.MinValue, long.MinValue, long.MinValue + 1, -1, 0, 1, long.MaxValue - 1, long.MaxValue, long.MaxValue];
@@ -49,7 +49,7 @@ public class AnalyzerDistributionBuilderTests
     }
 
     [Fact]
-    public void CreateStringDisplayData_PreservesSparseWeightsBalanceAndFirstPeak()
+    public void CreateStringDisplayData_SparseLengths_ReturnsWeightedBucketsAndFirstPeak()
     {
         StringLengthStats lengths = new StringLengthStats(1,
             9,
@@ -69,7 +69,7 @@ public class AnalyzerDistributionBuilderTests
     }
 
     [Fact]
-    public void Select_AutomaticCountUsesRiceRuleAndCaps()
+    public void Select_AutomaticCount_UsesCappedRiceRule()
     {
         AssertAutomaticSelection(0, UInt128.Zero, 0);
         AssertAutomaticSelection(1, UInt128.One, 1);
@@ -84,7 +84,7 @@ public class AnalyzerDistributionBuilderTests
     }
 
     [Fact]
-    public void Select_ManualCountPreservesRequestSubjectToManualAndDomainLimits()
+    public void Select_ManualCount_AppliesManualAndDomainLimits()
     {
         DistributionBucketCountSelection sparseSelection = DistributionBucketCountSelector.Select(16, 2, UInt128.CreateChecked(1_000_001));
         DistributionBucketCountSelection maximumSelection = DistributionBucketCountSelector.Select(5_000, 2_000, UInt128.CreateChecked(10_000));

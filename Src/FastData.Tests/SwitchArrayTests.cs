@@ -5,7 +5,7 @@ namespace Genbox.FastData.Tests;
 public class SwitchArrayTests
 {
     [Fact]
-    public void IndexerTracksSetUntilClear()
+    public void Indexer_SetAndClear_TracksCurrentGeneration()
     {
         SwitchArray array = new SwitchArray(4);
 

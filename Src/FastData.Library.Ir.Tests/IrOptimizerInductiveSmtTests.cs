@@ -12,7 +12,7 @@ using static IrFactory;
 public sealed class IrOptimizerInductiveSmtTests
 {
     [Fact]
-    public void AWrappingUnsignedRankCannotProveProgress()
+    public void CheckInductiveEquivalent_WrappingUnsignedRank_IsInconclusive()
     {
         IrVariableId i = new IrVariableId(0, IrType.U8);
         IrFunction function = new IrFunction("Wrapping", IrType.U8, [new IrVariable("i", IrType.U8)], [],
@@ -27,7 +27,7 @@ public sealed class IrOptimizerInductiveSmtTests
     }
 
     [Fact]
-    public void ConditionTrapsArePreservedByTheFullProof()
+    public void Optimize_ConditionTrapInLoop_ProvesFullEquivalence()
     {
         IrVariableId i = new IrVariableId(0, IrType.U32);
         IrFunction before = new IrFunction("ConditionTrap", IrType.U32, [], [new IrVariable("i", IrType.U32)],
@@ -43,7 +43,7 @@ public sealed class IrOptimizerInductiveSmtTests
     }
 
     [Fact]
-    public void ExitValuesMustAgreeUnderTheInductiveInvariant()
+    public void CheckInductiveEquivalent_DifferentExitValues_IsInconclusive()
     {
         IrFunction before = Count();
         IrFunction after = new IrFunction("ChangedExit", before.ReturnType, before.Parameters, before.Locals,
@@ -58,7 +58,7 @@ public sealed class IrOptimizerInductiveSmtTests
     [InlineData(IrFunctionEffects.None)]
     [InlineData(IrFunctionEffects.Pure)]
     [InlineData(IrFunctionEffects.Pure | IrFunctionEffects.Total)]
-    public void FullProofPreservesExternalEffectsTrapsBreakContinueAndReturn(IrFunctionEffects effects)
+    public void Optimize_LoopWithEffectsTrapsAndControlFlow_ProvesFullEquivalence(IrFunctionEffects effects)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId tick = builder.ExternalFunction("Tick", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -103,7 +103,7 @@ public sealed class IrOptimizerInductiveSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InductionCannotEraseOrReorderEffectfulCalls(bool reorder)
+    public void CheckInductiveEquivalent_ErasedOrReorderedEffectfulCalls_IsInconclusive(bool reorder)
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId first = builder.ExternalFunction("First", new IrFunctionSignature(IrType.U32, [IrType.U32]));
@@ -131,7 +131,7 @@ public sealed class IrOptimizerInductiveSmtTests
     }
 
     [Fact]
-    public void InvariantCodeMotionHasAFullProofAcrossAllIterationCounts()
+    public void Optimize_InvariantCodeMotion_ProvesEquivalenceForAllIterationCounts()
     {
         IrVariableId x = new IrVariableId(0, IrType.U32);
         IrVariableId n = new IrVariableId(1, IrType.U32);
@@ -170,7 +170,7 @@ public sealed class IrOptimizerInductiveSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InvariantInitiationAndPreservationAreSeparateProofObligations(bool initiated)
+    public void CheckInductiveEquivalent_InvalidInvariant_ReportsInitiationOrPreservation(bool initiated)
     {
         IrFunction function = Count();
         IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, a, b) =>
@@ -183,7 +183,7 @@ public sealed class IrOptimizerInductiveSmtTests
     }
 
     [Fact]
-    public void NestedLoopsHaveAFullProofWithOneCertificatePerLoop()
+    public void AssertInductiveEquivalent_NestedLoops_ProvesWithOneCertificatePerLoop()
     {
         IrVariableId i = new IrVariableId(0, IrType.U32);
         IrVariableId j = new IrVariableId(1, IrType.U32);
@@ -206,7 +206,7 @@ public sealed class IrOptimizerInductiveSmtTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SafetyInvariantsAloneCannotProveAnInfiniteLoop(bool supplyConstantRank)
+    public void CheckInductiveEquivalent_InfiniteLoopWithoutProgress_IsInconclusive(bool supplyConstantRank)
     {
         IrFunction function = new IrFunction("Infinite", IrType.U32, [], [], Block(While(Bool(true), new IrContinueStatement()), Return(U32(0))));
         IrSmtCompositionalVerifier.Certificate certificate = new IrSmtCompositionalVerifier.Certificate((context, _, _) => context.MkTrue(),
@@ -218,7 +218,7 @@ public sealed class IrOptimizerInductiveSmtTests
     }
 
     [Fact]
-    public void TrapsCannotMoveBeforeObservableLoopEffects()
+    public void CheckInductiveEquivalent_TrapMovedBeforeLoopEffect_IsInconclusive()
     {
         IrProgramBuilder builder = new IrProgramBuilder();
         IrFunctionId mark = builder.ExternalFunction("Mark", new IrFunctionSignature(IrType.U32, []));
