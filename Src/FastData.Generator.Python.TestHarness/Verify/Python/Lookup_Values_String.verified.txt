@@ -1,8 +1,9 @@
 ﻿# Generated from the FastData portable IR.
 # Structure: Array
 
-from builtins import OverflowError as _fd_OverflowError, all as _fd_all, float as _fd_float, hasattr as _fd_hasattr, len as _fd_len, staticmethod as _fd_staticmethod
-from struct import Struct as _fd_Struct, error as _fd_struct_error
+from builtins import OverflowError as _fd_OverflowError, UnicodeEncodeError as _fd_UnicodeEncodeError, all as _fd_all, bytearray as _fd_bytearray, bytes as _fd_bytes, float as _fd_float
+from builtins import hasattr as _fd_hasattr, isinstance as _fd_isinstance, len as _fd_len, memoryview as _fd_memoryview, staticmethod as _fd_staticmethod, str as _fd_str, type as _fd_type
+from struct import Struct as _fd_Struct, error as _fd_struct_error, unpack as _fd_unpack
 
 _fd_f32_struct = _fd_Struct('<f')
 _fd_f64_struct = _fd_Struct('<d')
@@ -45,6 +46,10 @@ def _fd_bits64(value):
 
 def _fd_tzcnt(value):
     return (value & -value).bit_length() - 1 if value else 64
+
+def _fd_units(text):
+    data = text.encode('utf-16-le', 'surrogatepass')
+    return _fd_unpack(f'<{_fd_len(data) // 2}H', data)
 
 def _fd_equals_at(text, offset, fragment):
     return text[offset:offset + _fd_len(fragment)] == fragment
@@ -90,9 +95,25 @@ class LookupTable:
     HasWhitespace = _fd_LookupTable_HasWhitespace
     @_fd_staticmethod
     def contains(key):
+        if _fd_type(key) is not _fd_bytes:
+            if _fd_isinstance(key, _fd_str):
+                try:
+                    key = key.encode('utf-8')
+                except _fd_UnicodeEncodeError:
+                    return False
+            elif _fd_isinstance(key, (_fd_bytearray, _fd_memoryview)):
+                key = _fd_bytes(key)
         return (_fd_LookupTable_fdFunction0(key) >= 0)
     @_fd_staticmethod
     def try_lookup(key):
+        if _fd_type(key) is not _fd_bytes:
+            if _fd_isinstance(key, _fd_str):
+                try:
+                    key = key.encode('utf-8')
+                except _fd_UnicodeEncodeError:
+                    return (False, None)
+            elif _fd_isinstance(key, (_fd_bytearray, _fd_memoryview)):
+                key = _fd_bytes(key)
         slot = _fd_LookupTable_fdFunction0(key)
         return (True, _fd_LookupTable_fdData1[slot]) if (slot >= 0) else (False, None)
     @_fd_staticmethod

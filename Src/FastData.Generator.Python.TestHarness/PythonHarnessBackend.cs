@@ -85,6 +85,10 @@ public sealed class PythonHarnessBackend : HarnessBackend
 
             if (lookup.ValueType != null)
                 writer.Line("actual_values = tuple(LookupTable.values())");
+
+            // Expected keys are bytes, so the str form is checked here.
+            if (lookup.KeyType == IrType.String && !emitter.Lookup.KeysMayBeNull)
+                writer.Line("assert all(LookupTable.contains(key.decode()) for key in actual_keys)");
         }
 
         return writer.ToString();

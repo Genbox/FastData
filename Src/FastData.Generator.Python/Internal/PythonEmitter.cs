@@ -177,6 +177,9 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
             body = $"if not {InvariantNumber(minimum)} <= key < {InvariantNumber(limit)}:\n    return {miss}\n{body}";
         }
 
+        if (type == IrType.String)
+            body = $"{PythonText.Normalize(Lookup.Encoding, miss)}\n{body}";
+
         return $"@_fd_staticmethod\ndef {name}(key):\n{Indent(body)}";
     }
 

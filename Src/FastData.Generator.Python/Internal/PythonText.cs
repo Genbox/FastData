@@ -15,6 +15,30 @@ internal sealed class PythonText(GeneratorEncoding encoding)
         ? IrBuiltins.All & ~(IrBuiltins.ByteReads | IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase)
         : IrBuiltins.All;
 
+    /// <summary>Converts a public key to the stored form. Text that the encoding cannot represent returns the miss.</summary>
+    public static string Normalize(GeneratorEncoding encoding, string miss)
+    {
+        if (encoding == GeneratorEncoding.Utf16CodeUnits)
+        {
+            return """
+                   if _fd_isinstance(key, _fd_str):
+                       key = _fd_units(key)
+                   """;
+        }
+
+        string codec = encoding == GeneratorEncoding.AsciiBytes ? "ascii" : "utf-8";
+        return $"""
+                if _fd_type(key) is not _fd_bytes:
+                    if _fd_isinstance(key, _fd_str):
+                        try:
+                            key = key.encode('{codec}')
+                        except _fd_UnicodeEncodeError:
+                            return {miss}
+                    elif _fd_isinstance(key, (_fd_bytearray, _fd_memoryview)):
+                        key = _fd_bytes(key)
+                """;
+    }
+
     public string Literal(ReadOnlySpan<char> value)
     {
         if (Utf16)
