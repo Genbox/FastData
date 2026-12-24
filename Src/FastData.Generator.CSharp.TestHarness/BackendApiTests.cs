@@ -17,6 +17,10 @@ public class BackendApiTests
     private static Diagnostic[] GetWarnings(string source)
     {
         CSharpCompilation compilation = CompilationHelper.CreateCompilation(source, true);
+        SyntaxTree tree = Assert.Single(compilation.SyntaxTrees);
+
+        // Diagnose reports undocumented public members, as a project that generates documentation does.
+        compilation = compilation.ReplaceSyntaxTree(tree, tree.WithRootAndOptions(tree.GetRoot(TestContext.Current.CancellationToken), new CSharpParseOptions(documentationMode: DocumentationMode.Diagnose)));
         return compilation.WithOptions(compilation.Options.WithWarningLevel(9999))
                           .GetDiagnostics(TestContext.Current.CancellationToken)
                           .Where(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning).ToArray();
@@ -89,6 +93,18 @@ public class BackendApiTests
         string source = FastDataGenerator.Generate(Keys, new NumericDataConfig(), generator).Source;
 
         Assert.NotNull(CompilationHelper.GetAssembly(source, true).GetType("Lookup"));
+    }
+
+    [Theory]
+    [InlineData(StructureType.BloomFilter)] // Tests for NaN by comparing the key with itself
+    [InlineData(StructureType.Pgm)] // Leaves a local that is assigned but never read
+    public void Generate_PublicLookup_RaisesNoWarnings(StructureType structure)
+    {
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup") { ClassVisibility = ClassVisibility.Public });
+        string source = FastDataGenerator.Generate(Enumerable.Range(0, 60).Select(static i => i * 1.5).ToArray(),
+            new NumericDataConfig { StructureTypeOverride = structure, AllowApproximation = true }, generator).Source;
+
+        Assert.Empty(GetWarnings(source));
     }
 
     [Theory]

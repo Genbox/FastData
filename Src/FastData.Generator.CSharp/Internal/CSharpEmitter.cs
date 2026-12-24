@@ -25,6 +25,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                 // This file is auto-generated from the FastData portable IR. Do not edit manually.
                                                 // Structure: {{Lookup.StructureName}}
                                                 #nullable enable
+                                                #pragma warning disable CS0219, CS1591, CS1718
                                                 using System;
                                                 using System.Collections.Generic;
                                                 using System.Numerics;
