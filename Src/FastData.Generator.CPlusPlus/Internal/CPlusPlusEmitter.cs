@@ -20,6 +20,8 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
     protected override string EmitSource() => $$"""
                                                 // Generated from the FastData portable IR.
                                                 // Structure: {{Lookup.StructureName}}
+                                                #pragma once
+
                                                 #include <algorithm>
                                                 #include <array>
                                                 #include <compare>

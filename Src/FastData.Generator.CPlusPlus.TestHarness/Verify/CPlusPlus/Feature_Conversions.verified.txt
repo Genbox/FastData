@@ -1,5 +1,7 @@
 ﻿// Generated from the FastData portable IR.
 // Structure: Custom
+#pragma once
+
 #include <algorithm>
 #include <array>
 #include <compare>
