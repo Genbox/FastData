@@ -13,7 +13,6 @@ impl FastData
     pub const ITEM_COUNT: usize = (4i32) as usize;
     pub const MIN_KEY: u8 = 42u8;
     pub const MAX_KEY: u8 = 100u8;
-    #[inline(always)]
     pub fn contains(key: u8) -> bool { (Self::fdFunction0(key) >= 0i32) }
     pub fn keys() -> impl Iterator<Item = u8>
     {
@@ -23,7 +22,6 @@ impl FastData
             if (position >= 0i64) { Some(Self::fdFunction2(position)) } else { None }
         }).fuse()
     }
-    #[inline(always)]
     fn fdFunction0<'a>(mut fdArg0: u8) -> i32
     {
         if ((((((fdArg0 as u32)).wrapping_sub(42u32) > 58u32) || ((fdArg0 & 129u8) != 0u8)) || ((((fdArg0 as u32)).wrapping_sub(43u32) <= 56u32) && (((1u64 << ((((fdArg0 as u32)).wrapping_sub(43u32) as i32) & 63i32)) & 144115050636378111u64) != 0u64))))

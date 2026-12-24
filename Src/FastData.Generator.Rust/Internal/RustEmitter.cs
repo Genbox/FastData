@@ -88,12 +88,14 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
     protected override string Local(string name, IrType type) => $"let mut {name}: {_types.Type(type, "'a")} = Default::default();";
 
     protected override string Function(string name, IrType returnType, string parameters, string body) => $$"""
-                                                                                                            #[inline(always)]
-                                                                                                            fn {{name}}<'a>({{parameters}}) -> {{_types.Type(returnType, "'a")}}
+                                                                                                            {{(IsSearch(name) ? "" : "#[inline(always)]\n")}}fn {{name}}<'a>({{parameters}}) -> {{_types.Type(returnType, "'a")}}
                                                                                                             {
                                                                                                             {{Indent(body)}}
                                                                                                             }
                                                                                                             """;
+
+    // Only the helpers are forced inline. The compiler decides for the search and its callers.
+    private bool IsSearch(string function) => function == Lookup.FunctionName(Lookup.Lookup.Contract.FindFunctionId);
 
     protected override void WriteStatements(SourceWriter writer, IrBlock block, IReadOnlyList<string> variables, Func<IrExpression, string> expression)
     {
@@ -130,7 +132,6 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
     protected override string PublicKeyType(IrType type) => type == IrType.String ? "&" + _text.Type : _types.Type(type, "'a");
 
     protected override string Contains(RenderedLookupApi api) => $$"""
-                                                                   #[inline(always)]
                                                                    pub fn contains{{KeyLifetime}}(key: {{api.KeyType}}) -> bool { {{api.Contains}} }
                                                                    """;
 
@@ -140,7 +141,6 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
         bool plain = Lookup.Lookup.Contract.Values is { FieldId: null } storage && PlainArray(Lookup.DataName(storage.DataId));
         string expression = FlatValues && !plain ? $"({value.Expression}).unwrap()" : value.Expression;
         return $$"""
-                 #[inline(always)]
                  pub fn try_lookup{{KeyLifetime}}(key: {{api.KeyType}}) -> Option<{{type}}>
                  {
                      let slot = {{api.Find}};

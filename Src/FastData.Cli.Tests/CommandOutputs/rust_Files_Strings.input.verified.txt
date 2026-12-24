@@ -18,7 +18,6 @@ impl FastData
     pub const HAS_LOWERCASE: bool = true;
     pub const HAS_SYMBOL: bool = false;
     pub const HAS_WHITESPACE: bool = false;
-    #[inline(always)]
     pub fn contains(key: &str) -> bool { (Self::fdFunction0(Some(key)) >= 0i32) }
     pub fn keys() -> impl Iterator<Item = &'static str>
     {
@@ -28,7 +27,6 @@ impl FastData
             if (position >= 0i64) { Some((Self::fdFunction2(position)).unwrap()) } else { None }
         }).fuse()
     }
-    #[inline(always)]
     fn fdFunction0<'a>(mut fdArg0: Option<&'a str>) -> i32
     {
         if ((fdArg0 == Some("test1")))

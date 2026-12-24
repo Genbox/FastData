@@ -45,9 +45,7 @@ impl LookupTable
     const fdLiteral4: Option<&'static LookupTable_fdRecord0<'static>> = Some(&LookupTable_fdRecord0 { fdField0: -1i32, fdField1: None::<&'static str>, fdField2: f64::from_bits(9223372036854775808u64), fdField3: false, marker: core::marker::PhantomData });
     const fdLiteral3: Option<&'static LookupTable_fdRecord1<'static>> = Some(&LookupTable_fdRecord1 { fdField0: Self::fdLiteral4, fdField1: 0u16, marker: core::marker::PhantomData });
     const fdData12: Option<&'static [Option<&'static LookupTable_fdRecord1<'static>>]> = Some(&[Self::fdLiteral0, None::<&'static LookupTable_fdRecord1<'static>>, Self::fdLiteral2, Self::fdLiteral3]);
-    #[inline(always)]
     pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
-    #[inline(always)]
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
         if ((fdArg0 == 0i32))

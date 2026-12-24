@@ -18,9 +18,7 @@ impl LookupTable
     pub const HAS_LOWERCASE: bool = true;
     pub const HAS_SYMBOL: bool = false;
     pub const HAS_WHITESPACE: bool = false;
-    #[inline(always)]
     pub fn contains(key: &str) -> bool { (Self::fdFunction0(Some(key)) >= 0i32) }
-    #[inline(always)]
     pub fn try_lookup(key: &str) -> Option<i32>
     {
         let slot = Self::fdFunction0(Some(key));
@@ -44,7 +42,6 @@ impl LookupTable
             if (position >= 0i64) { Some(Self::fdFunction3(position)) } else { None }
         }).fuse()
     }
-    #[inline(always)]
     fn fdFunction0<'a>(mut fdArg0: Option<&'a str>) -> i32
     {
         let mut fdVar0: i32 = Default::default();

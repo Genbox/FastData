@@ -9,9 +9,7 @@ pub struct LookupTable;
 impl LookupTable
 {
 
-    #[inline(always)]
     pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
-    #[inline(always)]
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
         if ((fdArg0 == 0i32))

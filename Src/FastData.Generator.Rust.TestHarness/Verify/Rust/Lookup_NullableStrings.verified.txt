@@ -13,9 +13,7 @@ impl LookupTable
     pub const ITEM_COUNT: usize = (3i32) as usize;
     pub const MIN_KEY: i32 = 3i32;
     pub const MAX_KEY: i32 = 11i32;
-    #[inline(always)]
     pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
-    #[inline(always)]
     pub fn try_lookup(key: i32) -> Option<Option<&'static str>>
     {
         let slot = Self::fdFunction0(key);
@@ -39,7 +37,6 @@ impl LookupTable
             if (position >= 0i64) { Some(Self::fdFunction3(position)) } else { None }
         }).fuse()
     }
-    #[inline(always)]
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
         let mut fdVar0: i32 = Default::default();
