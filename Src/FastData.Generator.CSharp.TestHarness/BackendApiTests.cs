@@ -9,6 +9,7 @@ using Genbox.FastData.Library.Ir.Model.Enums;
 using Genbox.FastData.Library.Testing.Helpers;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generator.CSharp.TestHarness;
@@ -72,6 +73,81 @@ public class BackendApiTests
         Assert.True(contains([]));
         Assert.False(contains("a"u8.ToArray()));
         Assert.True(contains(Encoding.UTF8.GetBytes("ø")));
+    }
+
+    [Theory]
+    [InlineData(StructureType.SingleValue, ClassType.Static)]
+    [InlineData(StructureType.Array, ClassType.Instance)]
+    [InlineData(StructureType.Conditional, ClassType.Struct)]
+    [InlineData(StructureType.BinarySearch, ClassType.Static)]
+    [InlineData(StructureType.HashTable, ClassType.Instance)]
+    [InlineData(StructureType.HashTableCompact, ClassType.Struct)]
+    [InlineData(StructureType.HashTablePerfect, ClassType.Static)]
+    [InlineData(StructureType.Hyble, ClassType.Instance)]
+    [InlineData(StructureType.ConstMap, ClassType.Struct)]
+    [InlineData(StructureType.KeyLength, ClassType.Static)]
+    [InlineData(StructureType.KeyLengthBuckets, ClassType.Instance)]
+    public void Contains_SpanKey_MatchesStringKey(StructureType structure, ClassType shape)
+    {
+        // KeyLength leaves the slot for four units empty.
+        string[] keys = structure == StructureType.SingleValue ? ["alpha"] : ["alpha", "ab", "abc"];
+        int[] values = Enumerable.Range(1, keys.Length).ToArray();
+
+        foreach (GeneratorEncoding encoding in new[] { GeneratorEncoding.Utf16CodeUnits, GeneratorEncoding.Utf8Bytes })
+        {
+            foreach (bool ignoreCase in new[] { false, true })
+            {
+                CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup") { Encoding = encoding, ClassType = shape });
+                string source = FastDataGenerator.GenerateKeyed(keys, values,
+                    new StringDataConfig { StructureTypeOverride = structure, IgnoreCase = ignoreCase, EarlyExitConfig = EarlyExitConfig.Default with { Disabled = true } }, generator).Source;
+
+                string suffix = encoding == GeneratorEncoding.Utf16CodeUnits ? "" : "u8";
+                string lookup = shape == ClassType.Static ? "Lookup" : "new Lookup()";
+                string caller = $$"""
+
+                                  public static class Caller
+                                  {
+                                      public static bool Check(bool ignoreCase) =>
+                                          {{lookup}}.Contains("xalphax"{{suffix}}.Slice(1, 5)) && {{lookup}}.TryLookup("xalphax"{{suffix}}.Slice(1, 5), out int value) && value == 1 &&
+                                          {{lookup}}.Contains("ALPHA"{{suffix}}.Slice(0)) == ignoreCase && !{{lookup}}.TryLookup("alphx"{{suffix}}.Slice(0), out _) &&
+                                          !{{lookup}}.Contains("four"{{suffix}}.Slice(0)) && !{{lookup}}.Contains("alphabet"{{suffix}}.Slice(0)) && !{{lookup}}.Contains(default(ReadOnlySpan<{{(suffix.Length == 0 ? "char" : "byte")}}>)) &&
+                                          !{{lookup}}.Contains(null) && !{{lookup}}.TryLookup(null, out _);
+                                  }
+                                  """;
+
+                if (suffix.Length == 0)
+                    caller = caller.Replace(".Slice(", ".AsSpan(", StringComparison.Ordinal);
+
+                Type type = CompilationHelper.GetAssembly(source + caller, true).GetType("Caller")!;
+                Assert.True(type.GetMethod("Check")!.CreateDelegate<Func<bool, bool>>()(ignoreCase), $"{encoding}, ignore case: {ignoreCase}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Contains_StringArgument_SelectsStringOverload()
+    {
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
+        string source = FastDataGenerator.GenerateKeyed(TextKeys, Values, new StringDataConfig { StructureTypeOverride = StructureType.BinarySearch }, generator).Source;
+
+        const string caller = """
+
+                              public static class Caller
+                              {
+                                  public static bool[] Use(string[] keys) =>
+                                      [Lookup.Contains("alpha"), Lookup.Contains(null), Lookup.TryLookup("alpha", out _), System.Linq.Enumerable.Any(keys, Lookup.Contains)];
+                              }
+                              """;
+
+        CSharpCompilation compilation = CompilationHelper.CreateCompilation(source + caller, true);
+        SyntaxTree tree = Assert.Single(compilation.SyntaxTrees);
+        SemanticModel model = compilation.GetSemanticModel(tree);
+        IMethodSymbol[] methods = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                                      .Where(static access => access.Expression.ToString() == "Lookup")
+                                      .Select(access => (IMethodSymbol)model.GetSymbolInfo(access, TestContext.Current.CancellationToken).Symbol!).ToArray();
+
+        Assert.Equal(4, methods.Length);
+        Assert.All(methods, static method => Assert.Equal(SpecialType.System_String, method.Parameters[0].Type.SpecialType));
     }
 
     [Fact]

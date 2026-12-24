@@ -225,6 +225,17 @@ No, FastData is designed for static data only. It generates code at compile time
 
 ## C# FAQ
 
+#### Can I look up part of a string without allocating?
+
+Yes. For string keys, `Contains` and `TryLookup` also accept a `ReadOnlySpan<char>`, or a `ReadOnlySpan<byte>` when the keys are generated as UTF-8 or ASCII bytes:
+
+```csharp
+ReadOnlySpan<char> line = "Labrador;brown";
+bool found = Dogs.Contains(line[..8]);
+```
+
+Strings, string literals, and `null` still use the `string` overload. Code that names a method without a parameter type, such as `var contains = Dogs.Contains;` or `typeof(Dogs).GetMethod("Contains")`, has to state which overload it wants.
+
 #### Why not use System.Collections.Frozen?
 
 There are several reasons:

@@ -24,6 +24,8 @@ internal static class StaticData
     public const bool HasWhitespace = false;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Contains(string? key) => key is not null && (fdFunction0(key) >= 0);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Contains(ReadOnlySpan<char> key) => (fdFunction0(key) >= 0);
     public static IEnumerable<string> Keys
     {
         get
@@ -34,6 +36,20 @@ internal static class StaticData
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int fdFunction0(string? fdArg0)
+    {
+        unchecked
+        {
+            switch (fdArg0)
+            {
+                case "item1": return 0;
+                case "item2": return 1;
+                case "item3": return 2;
+            }
+            return -1;
+        }
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int fdFunction0(ReadOnlySpan<char> fdArg0)
     {
         unchecked
         {

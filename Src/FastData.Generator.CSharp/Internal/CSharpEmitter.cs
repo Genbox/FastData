@@ -5,6 +5,7 @@ using Genbox.FastData.Generator.Prepared;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 using Genbox.FastData.Library.Ir.Model.Enums;
+using Genbox.FastData.Library.Ir.Visiting;
 using static Genbox.FastData.Generator.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.CSharp.Internal;
@@ -12,14 +13,17 @@ namespace Genbox.FastData.Generator.CSharp.Internal;
 internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new CSharpLiterals(context.Lookup.Records, context.Lookup.Encoding, literal => Reference(context, literal), context.CustomExpression == null ? "" : config.ClassName + "."))
 {
     private readonly CSharpText _text = CreateText(config, context);
-    private int _parameterCount;
+    private int _spanCount; // The first variables of the function being rendered that hold spans.
     private string Declaration => config.ClassType switch { ClassType.Static => "static class", ClassType.Struct => "partial struct", _ => "partial class" };
     private string PublicModifier => config.ClassType == ClassType.Static ? "static " : "";
 
+    // Frontend queries are never null, so private functions can take them as spans.
     private bool NonNullTextKeys => Lookup.Lookup.KeyType == IrType.String && !Lookup.KeysMayBeNull;
 
-    // Frontend queries are never null, so private functions can take byte text as spans.
-    private bool SpanParameters => NonNullTextKeys && !_text.IsUtf16;
+    // string.CompareOrdinal can be faster than comparing spans, and the JIT stops optimizing a large switch over a span
+    // much earlier than one over a string. Such searches also keep a form that takes the string.
+    private bool HasStringFind => NonNullTextKeys && _text.IsUtf16 && FavorsString(Lookup.Functions.First(function => function.Name == FindName));
+    private string FindName => Lookup.FunctionName(Lookup.Lookup.Contract.FindFunctionId);
     private bool NonNullValues => Lookup.Lookup.ValueType is {} type && !Lookup.ValuesMayBeNull && Type(type).EndsWith('?');
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new CSharpEmitter(config, context);
@@ -176,9 +180,22 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     protected override string RenderFunction(PreparedFunction function)
     {
         IrFunction definition = function.Function;
-        _parameterCount = definition.Parameters.Count;
-        string parameters = string.Join(", ", definition.Parameters.Select((parameter, i) => SpanParameters && parameter.Type == IrType.String ? $"{CSharpText.SpanType} {function.VariableNames[i]}" : Parameter(function.VariableNames[i], parameter.Type)));
-        return Function(function.Name, definition.ReturnType, parameters, RenderBody(function));
+        string source = Render(NonNullTextKeys);
+        return HasStringFind && function.Name == FindName ? JoinLines([Render(false), source]) : source;
+
+        string Render(bool spans)
+        {
+            _spanCount = spans ? definition.Parameters.Count : 0;
+            string parameters = string.Join(", ", definition.Parameters.Select((parameter, i) => spans && parameter.Type == IrType.String ? $"{_text.SpanType} {function.VariableNames[i]}" : Parameter(function.VariableNames[i], parameter.Type)));
+            return Function(function.Name, definition.ReturnType, parameters, RenderBody(function));
+        }
+    }
+
+    private static bool FavorsString(PreparedFunction function)
+    {
+        StringSearchVisitor visitor = new StringSearchVisitor(new SwitchDetectionVisitor(function.VariableNames));
+        visitor.Visit(function.Function);
+        return visitor.Found;
     }
 
     protected override string Function(string name, IrType returnType, string parameters, string body) => $$"""
@@ -192,25 +209,54 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                                                                             }
                                                                                                             """;
 
-    protected override string Contains(RenderedLookupApi api) => $"""
-                                                                  [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                                                                  public {PublicModifier}bool Contains({api.KeyType} key) => {(NonNullTextKeys ? "key is not null && " : "")}{api.Contains};
-                                                                  """;
+    protected override string Contains(RenderedLookupApi api)
+    {
+        string text = Member(api.KeyType, (NonNullTextKeys ? "key is not null && " : "") + api.Contains);
+        return NonNullTextKeys ? JoinLines([text, Member(_text.SpanType, api.Contains)]) : text;
 
-    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) => $$"""
-                                                                                               public {{PublicModifier}}bool TryLookup({{api.KeyType}} key, {{(NonNullValues ? "[global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] " : "")}}out {{value.Type}} value)
-                                                                                               {
-                                                                                                   int slot = {{(NonNullTextKeys ? "key is null ? -1 : " : "")}}{{api.Find}};
-                                                                                                   if ({{api.Found}})
-                                                                                                   {
-                                                                                                       value = {{value.Expression}}{{(NonNullValues ? "!" : "")}};
-                                                                                                       return true;
-                                                                                                   }
+        string Member(string keyType, string result) => $"""
+                                                         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                                                         public {PublicModifier}bool Contains({keyType} key) => {result};
+                                                         """;
+    }
 
-                                                                                                   value = default!;
-                                                                                                   return false;
-                                                                                               }
-                                                                                               """;
+    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value)
+    {
+        string output = $"{(NonNullValues ? "[global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] " : "")}out {value.Type} value";
+        if (!NonNullTextKeys)
+            return Search(api.KeyType, api.Find);
+
+        string text = HasStringFind
+            ? Search(api.KeyType, "key is null ? -1 : " + api.Find)
+            : $$"""
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                public {{PublicModifier}}bool TryLookup({{api.KeyType}} key, {{output}})
+                {
+                    if (key is not null)
+                        return TryLookup(key.AsSpan(), out value);
+
+                    value = default!;
+                    return false;
+                }
+                """;
+
+        return JoinLines([text, Search(_text.SpanType, api.Find)]);
+
+        string Search(string keyType, string find) => $$"""
+                                                        public {{PublicModifier}}bool TryLookup({{keyType}} key, {{output}})
+                                                        {
+                                                            int slot = {{find}};
+                                                            if ({{api.Found}})
+                                                            {
+                                                                value = {{value.Expression}}{{(NonNullValues ? "!" : "")}};
+                                                                return true;
+                                                            }
+
+                                                            value = default!;
+                                                            return false;
+                                                        }
+                                                        """;
+    }
 
     protected override string Slice(bool keys, RenderedLookupValue slice)
     {
@@ -264,7 +310,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     protected override string FunctionCall(PreparedFunction function, IrFunctionCallExpression call, Func<IrExpression, string> render)
     {
         PreparedCall target = function.Calls[call.FunctionId.Value];
-        if (_text.IsUtf16 || (target.Operation == IrBuiltinOperation.None && !SpanParameters))
+        if (target.Operation == IrBuiltinOperation.None && !NonNullTextKeys)
             return base.FunctionCall(function, call, render);
 
         string[] arguments = call.Arguments.Select(argument => argument.Type == IrType.String ? Span(argument, render) ?? Stored(render(argument)) : render(argument)).ToArray();
@@ -282,16 +328,16 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
         };
     }
 
-    /// <summary>Renders byte text that is available as a span without creating an array, or returns null for other operands.</summary>
+    /// <summary>Renders text that is available as a span without creating an array, or returns null for other operands.</summary>
     private string? Span(IrExpression expression, Func<IrExpression, string> render) => expression switch
     {
-        IrStringLiteral literal when !_text.IsUtf16 => LiteralReference(literal) ?? _text.SpanLiteral(literal.Value),
-        IrVariableExpression variable when SpanParameters && variable.VariableId.Value < _parameterCount => render(variable),
+        IrStringLiteral literal when _spanCount > 0 || !_text.IsUtf16 => LiteralReference(literal) ?? _text.SpanLiteral(literal.Value),
+        IrVariableExpression variable when variable.VariableId.Value < _spanCount => render(variable),
         _ => null
     };
 
     // Testing the constant length first avoids a call for most of the keys in a chain of comparisons.
-    private string LengthTest(string text, IrStringLiteral literal, string comparison) => $"({text}.Length == {InvariantNumber(_text.ByteCount(literal.Value))} && {comparison})";
+    private string LengthTest(string text, IrStringLiteral literal, string comparison) => $"({text}.Length == {InvariantNumber(_text.UnitCount(literal.Value))} && {comparison})";
 
     /// <summary>Whether a function, such as a comparison that ignores case, starts by requiring that its two text parameters have equal lengths.</summary>
     private bool RequiresEqualLengths(string name)
@@ -393,5 +439,27 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
 
         // Each inline byte string previously produced a fresh array. Keep the private backing array isolated.
         return name != null && literal is IrStringLiteral && context.Lookup.Encoding != GeneratorEncoding.Utf16CodeUnits ? $"((byte[]){name}.Clone())" : name;
+    }
+
+    private sealed class StringSearchVisitor(SwitchDetectionVisitor dispatch) : IrWalker
+    {
+        public bool Found { get; private set; }
+
+        public override void Visit(IrBlock block)
+        {
+            for (int i = 0; !Found && i < block.Statements.Count; i++)
+            {
+                dispatch.Visit(block, i);
+                Found = dispatch.Type == IrType.String;
+            }
+
+            base.Visit(block);
+        }
+
+        public override void VisitBinary(IrBinaryExpression binary)
+        {
+            Found |= binary.Left.Type == IrType.String && binary.Operation is not (BinaryOperation.Equal or BinaryOperation.NotEqual);
+            base.VisitBinary(binary);
+        }
     }
 }

@@ -142,7 +142,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return (fdArg0).AsSpan(fdArg1).StartsWith((fdArg2).AsSpan());
+            return (fdArg0).AsSpan().Slice(fdArg1).StartsWith((fdArg2).AsSpan());
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -158,7 +158,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ReadU8(fdArg0!, fdArg1);
+            return ReadU8(fdArg0, fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -166,7 +166,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ReadU16(fdArg0!, fdArg1);
+            return ReadU16(fdArg0, fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -174,7 +174,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ReadU32(fdArg0!, fdArg1);
+            return ReadU32(fdArg0, fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -182,7 +182,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ReadU64(fdArg0!, fdArg1);
+            return ReadU64(fdArg0, fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -214,17 +214,17 @@ internal static class LookupTable
     {
         unchecked
         {
-            return EqualsAtAsciiIgnoreCase(fdArg0!, fdArg1, fdArg2!);
+            return EqualsAtAsciiIgnoreCase(fdArg0, fdArg1, fdArg2);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool EqualsAtAsciiIgnoreCase(string text, int offset, string fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
+    internal static bool EqualsAtAsciiIgnoreCase(ReadOnlySpan<char> text, int offset, ReadOnlySpan<char> fragment) => System.Text.Ascii.EqualsIgnoreCase(text.Slice(offset, fragment.Length), fragment);
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static uint ReadU8(string text, int offset) => Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static uint ReadU8(ReadOnlySpan<char> text, int offset) => Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text)), offset));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static uint ReadU16(string text, int offset) => Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static uint ReadU16(ReadOnlySpan<char> text, int offset) => Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text)), offset));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static uint ReadU32(string text, int offset) => Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static uint ReadU32(ReadOnlySpan<char> text, int offset) => Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text)), offset));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ulong ReadU64(string text, int offset) => Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan())), offset));
+    internal static ulong ReadU64(ReadOnlySpan<char> text, int offset) => Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text)), offset));
 }

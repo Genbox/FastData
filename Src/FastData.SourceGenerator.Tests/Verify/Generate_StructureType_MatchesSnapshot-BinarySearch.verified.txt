@@ -25,6 +25,8 @@ internal static class StaticData
     public const bool HasWhitespace = false;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Contains(string? key) => key is not null && (fdFunction0(key) >= 0);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Contains(ReadOnlySpan<char> key) => (fdFunction0(key) >= 0);
     public static ReadOnlySpan<string> KeySpan => fdData0!;
     public static IEnumerable<string> Keys
     {
@@ -64,6 +66,35 @@ internal static class StaticData
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int fdFunction0(ReadOnlySpan<char> fdArg0)
+    {
+        unchecked
+        {
+            int fdVar0 = default!;
+            int fdVar1 = default!;
+            int fdVar2 = default!;
+            fdVar0 = 0;
+            fdVar1 = 3;
+            while ((fdVar0 < fdVar1))
+            {
+                fdVar2 = (fdVar0 + ((int)(((uint)(fdVar1 - fdVar0)) >> 1)));
+                if ((CompareText((fdData0)[fdVar2], fdArg0) < 0))
+                {
+                    fdVar0 = (fdVar2 + 1);
+                }
+                else
+                {
+                    fdVar1 = fdVar2;
+                }
+            }
+            if (((fdVar0 < 3) && (EqualsText((fdData0)[fdVar0], fdArg0))))
+            {
+                return fdVar0;
+            }
+            return -1;
+        }
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static long fdFunction1(long fdArg0)
     {
         unchecked
@@ -83,5 +114,6 @@ internal static class StaticData
             return (fdData0)[((int)fdArg0)];
         }
     }
-
+    internal static bool EqualsText(string? left, ReadOnlySpan<char> right) => left is not null && left.AsSpan().SequenceEqual(right);
+    internal static int CompareText(string? left, ReadOnlySpan<char> right) => left is null ? -1 : left.AsSpan().SequenceCompareTo(right);
 }

@@ -24,7 +24,7 @@ public class SourceGeneratorTests
 
         string output = RunGenerator(source);
 
-        Func<string, bool> contains = CompilationHelper.GetDelegate<Func<string, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains"), false);
+        Func<string, bool> contains = CompilationHelper.GetDelegate<Func<string, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains" && x.GetParameters()[0].ParameterType == typeof(string)), false);
         Assert.True(contains("item1"));
         Assert.True(contains("item2"));
         Assert.True(contains("item3"));
@@ -103,7 +103,7 @@ public class SourceGeneratorTests
         Assert.Contains("StaticData", output, StringComparison.Ordinal); //It must contain the name we gave it
 
         //Compile the output to code and test
-        Func<string, bool> func = CompilationHelper.GetDelegate<Func<string, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains"), false);
+        Func<string, bool> func = CompilationHelper.GetDelegate<Func<string, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains" && x.GetParameters()[0].ParameterType == typeof(string)), false);
         Assert.True(func("item1")); //It must return true for the 3 items we gave
         Assert.True(func("item2"));
         Assert.True(func("item3"));
@@ -214,14 +214,14 @@ public class SourceGeneratorTests
         Assert.Contains("StaticData", output, StringComparison.Ordinal); //It must contain the name we gave it
 
         //Compile the output to code and test
-        Func<string?, bool> contains = CompilationHelper.GetDelegate<Func<string?, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains"), false);
+        Func<string?, bool> contains = CompilationHelper.GetDelegate<Func<string?, bool>>(output, t => t[0], m => m.Single(x => x.Name == "Contains" && x.GetParameters()[0].ParameterType == typeof(string)), false);
         Assert.True(contains("item1")); //It must return true for the 3 items we gave
         Assert.True(contains("item2"));
         Assert.True(contains("item3"));
         Assert.False(contains("dontexist"));
         Assert.False(contains(null));
 
-        TryLookupDelegate tryLookup = CompilationHelper.GetDelegate<TryLookupDelegate>(output, t => t[0], m => m.Single(x => x.Name == "TryLookup"), false);
+        TryLookupDelegate tryLookup = CompilationHelper.GetDelegate<TryLookupDelegate>(output, t => t[0], m => m.Single(x => x.Name == "TryLookup" && x.GetParameters()[0].ParameterType == typeof(string)), false);
         Assert.True(tryLookup("item1", out int value) && value == 1);
         Assert.True(tryLookup("item2", out value) && value == 2);
         Assert.True(tryLookup("item3", out value) && value == 3);
