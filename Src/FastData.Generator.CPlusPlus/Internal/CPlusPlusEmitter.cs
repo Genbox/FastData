@@ -83,7 +83,7 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
             IrArrayLiteralBase array => ($$"""
                                            inline static const std::array<{{Type(array.ElementType)}}, {{array.Count}}> {{data.Name}}Storage =
                                            {
-                                           {{Elements(array)}}
+                                           {{(array.ElementType == IrType.String ? TextElements(array) : Elements(array))}}
                                            };
                                            """, $"std::span{{{data.Name}Storage}}"),
             IrRecordLiteral record => ($"inline static const {_recordPrefix + Lookup.Records[record.RecordId.Value].Name} {data.Name}Storage = {Initializer(record)};", $"&{data.Name}Storage"),
@@ -109,6 +109,14 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
                {declaration}
                """;
     }
+
+    // Array elements convert to the optional element type implicitly, and spelling the wrapper out doubles the time compilers need for large tables.
+    private string TextElements(IrArrayLiteralBase array) => FormatElements(Enumerable.Range(0, array.Count).Select(i =>
+    {
+        CancellationToken.ThrowIfCancellationRequested();
+        IrLiteral element = array.ElementAt(i);
+        return InlineText(element) ?? Literal(element);
+    }), array.Count, 8);
 
     // Frontend lookups never receive null text, so their functions take plain views; only stored elements are optional.
     protected override string Parameter(string name, IrType type) => type == IrType.String && !Lookup.KeysMayBeNull ? $"{_text.Type} {name}" : base.Parameter(name, type);

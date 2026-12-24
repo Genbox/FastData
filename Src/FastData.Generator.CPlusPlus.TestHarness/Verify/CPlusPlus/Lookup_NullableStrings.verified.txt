@@ -24,7 +24,7 @@ class LookupTable
     inline static std::optional<std::span<std::int32_t const>> const fdData0 = std::span{fdData0Storage};
     inline static const std::array<std::optional<std::u8string_view>, 3> fdData1Storage =
     {
-        std::optional<std::u8string_view>{}, std::optional<std::u8string_view>{std::u8string_view{u8"\x73\x65\x76\x65\x6E", 5}}, std::optional<std::u8string_view>{std::u8string_view{u8"", 0}}
+        std::optional<std::u8string_view>{}, std::u8string_view{u8"\x73\x65\x76\x65\x6E", 5}, std::u8string_view{u8"", 0}
     };
     inline static std::optional<std::span<std::optional<std::u8string_view> const>> const fdData1 = std::span{fdData1Storage};
     public:
