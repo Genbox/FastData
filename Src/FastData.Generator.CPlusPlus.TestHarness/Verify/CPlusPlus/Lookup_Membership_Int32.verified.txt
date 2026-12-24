@@ -62,16 +62,18 @@ class LookupTable
     static auto KeySpan() { return *(fdData0); }
     struct KeysRange
     {
-        struct Sentinel {};
         struct Iterator
         {
-            std::int64_t position;
+            using value_type = std::int32_t;
+            using difference_type = std::int64_t;
+            std::int64_t position = -1LL;
             auto operator*() const { return fdFunction2(position); }
             Iterator& operator++() { position = fdFunction1(position); return *this; }
-            bool operator!=(Sentinel) const { return (position >= 0LL); }
+            Iterator operator++(int) { Iterator previous = *this; ++*this; return previous; }
+            bool operator==(const Iterator&) const = default;
         };
         Iterator begin() const { return { fdFunction1(-1LL) }; }
-        Sentinel end() const { return {}; }
+        Iterator end() const { return {}; }
     };
     static KeysRange Keys() { return {}; }
 };

@@ -163,16 +163,18 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
     protected override string Enumeration(RenderedEnumeration enumeration) => $$"""
                                                                                 struct {{enumeration.Name + "Range"}}
                                                                                 {
-                                                                                    struct Sentinel {};
                                                                                     struct Iterator
                                                                                     {
-                                                                                        std::int64_t position;
+                                                                                        using value_type = {{enumeration.Type}};
+                                                                                        using difference_type = std::int64_t;
+                                                                                        std::int64_t position = {{enumeration.InitialPosition}};
                                                                                         auto operator*() const { return {{enumeration.Current}}; }
                                                                                         Iterator& operator++() { position = {{enumeration.Advance}}; return *this; }
-                                                                                        bool operator!=(Sentinel) const { return {{enumeration.HasCurrent}}; }
+                                                                                        Iterator operator++(int) { Iterator previous = *this; ++*this; return previous; }
+                                                                                        bool operator==(const Iterator&) const = default;
                                                                                     };
                                                                                     Iterator begin() const { return { {{enumeration.Start}} }; }
-                                                                                    Sentinel end() const { return {}; }
+                                                                                    Iterator end() const { return {}; }
                                                                                 };
                                                                                 static {{enumeration.Name + "Range"}} {{enumeration.Name}}() { return {}; }
                                                                                 """;
