@@ -22,6 +22,18 @@ public class LanguageOutputTests
     public async Task Generate_CSharpFromStrings_MatchesSnapshot() => await VerifyOutputAsync("csharp", "Files/Strings.input");
 
     [Fact]
+    public async Task Generate_PythonCythonVariant_MatchesSnapshot() => await VerifyOutputAsync("python", "--variant=cython", "Files/Strings.input");
+
+    [Fact]
+    public async Task Generate_PythonHashTableFromStrings_MatchesSnapshot() => await VerifyOutputAsync("python", "-s HashTable", "Files/Strings.input");
+
+    [Fact]
+    public async Task Generate_PythonFromByteKeys_MatchesSnapshot() => await VerifyOutputAsync("python", "-k Byte", "Files/Integers.input");
+
+    [Fact]
+    public async Task Generate_PythonFromStrings_MatchesSnapshot() => await VerifyOutputAsync("python", "Files/Strings.input");
+
+    [Fact]
     public async Task Generate_RustHashTableFromStrings_MatchesSnapshot() => await VerifyOutputAsync("rust", "-s HashTable", "Files/Strings.input");
 
     [Fact]

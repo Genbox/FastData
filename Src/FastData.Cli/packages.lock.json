@@ -134,6 +134,12 @@
           "Genbox.FastData.Generator": "[1.0.0, )"
         }
       },
+      "Genbox.FastData.Generator.Python": {
+        "type": "Project",
+        "dependencies": {
+          "Genbox.FastData.Generator": "[1.0.0, )"
+        }
+      },
       "Genbox.FastData.Generator.Rust": {
         "type": "Project",
         "dependencies": {

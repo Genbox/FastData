@@ -7,6 +7,7 @@ using Genbox.FastData.Frontend;
 using Genbox.FastData.Generator;
 using Genbox.FastData.Generator.CPlusPlus;
 using Genbox.FastData.Generator.CSharp;
+using Genbox.FastData.Generator.Python;
 using Genbox.FastData.Generator.Rust;
 using Genbox.FastData.Generators.Abstracts;
 using Genbox.FastData.Library.Import;
@@ -39,6 +40,9 @@ internal static class Program
         Option<ClassVisibility> classVisibilityOpt = new Option<ClassVisibility>("--class-visibility", "-cv") { Description = "The visibility of the generated class.", DefaultValueFactory = _ => ClassVisibility.Internal, HelpName = "public|internal" };
         Option<ClassType> classTypeOpt = new Option<ClassType>("--class-type", "-ct") { Description = "The type of the generated class.", DefaultValueFactory = _ => ClassType.Static, HelpName = "instance|static|struct" };
 
+        // Python-only options
+        Option<PythonVariant> variantOpt = new Option<PythonVariant>("--variant") { Description = "Whether the source targets the Python interpreter or the Cython compiler.", DefaultValueFactory = _ => PythonVariant.Python, HelpName = "python|cython" };
+
         // Helper to read common options from a ParseResult
         CommonOptions ReadCommon(ParseResult pr) => new CommonOptions(pr.GetValue(keysFileArg) ?? throw new InvalidOperationException("The keys file is required."),
             pr.GetValue(outputFileOpt),
@@ -55,8 +59,9 @@ internal static class Program
         Command csharpCmd = new Command("csharp", "Generate a C# data structure") { namespaceOpt, classVisibilityOpt, classTypeOpt, classNameOpt, keysFileArg };
         Command cppCmd = new Command("cpp", "Generate a C++20 data structure through the portable IR backend") { classNameOpt, keysFileArg };
         Command rustCmd = new Command("rust", "Generate a Rust data structure") { classNameOpt, keysFileArg };
+        Command pythonCmd = new Command("python", "Generate a Python data structure") { variantOpt, classNameOpt, keysFileArg };
 
-        RootCommand rootCmd = new RootCommand("FastData") { csharpCmd, cppCmd, rustCmd };
+        RootCommand rootCmd = new RootCommand("FastData") { csharpCmd, cppCmd, rustCmd, pythonCmd };
         rootCmd.Options.Add(outputFileOpt);
         rootCmd.Options.Add(keyTypeOpt);
         rootCmd.Options.Add(structureTypeOpt);
@@ -90,6 +95,11 @@ internal static class Program
         rustCmd.SetAction(async (pr, token) =>
         {
             await RunAsync(ReadCommon(pr), new RustCodeGenerator(new CodeGeneratorConfig(GetClassName(pr))), token);
+        });
+
+        pythonCmd.SetAction(async (pr, token) =>
+        {
+            await RunAsync(ReadCommon(pr), new PythonCodeGenerator(new CodeGeneratorConfig(GetClassName(pr)), pr.GetValue(variantOpt)), token);
         });
 
         string GetClassName(ParseResult pr) => pr.GetValue(classNameOpt) ?? throw new InvalidOperationException("The class name is required.");

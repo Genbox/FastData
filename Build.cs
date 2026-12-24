@@ -28,7 +28,8 @@ return BuilderHost.Run(args,
             "FastData.Frontend",
             "FastData.Generator.CSharp",
             "FastData.Generator.CPlusPlus",
-            "FastData.Generator.Rust"
+            "FastData.Generator.Rust",
+            "FastData.Generator.Python"
         ],
         SmokeTest = "Misc/PowerShell/Test-Module.ps1"
     },

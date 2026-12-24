@@ -6,7 +6,7 @@
 
 ## Description
 
-FastData is a code generator that analyzes your data and creates high-performance, read-only data structures for static data with support for key/value and membership queries. It supports many output languages (C#, C++, Rust, etc.), ready for inclusion in your project with zero dependencies.
+FastData is a code generator that analyzes your data and creates high-performance, read-only data structures for static data with support for key/value and membership queries. It supports many output languages (C#, C++, Rust, Python, etc.), ready for inclusion in your project with zero dependencies.
 
 ## Download
 
@@ -24,7 +24,7 @@ FastData is a code generator that analyzes your data and creates high-performanc
 1. Install the [Genbox.FastData.Cli tool](https://www.nuget.org/packages/Genbox.FastData.Cli/): `dotnet tool install --global Genbox.FastData.Cli`
 2. Run `fastdata <lang> dogs.txt`
 
-`<lang>` can be one of _rust_, _cpp_, or _csharp_.
+`<lang>` can be one of _rust_, _cpp_, _python_, or _csharp_.
 
 ### Using the PowerShell module
 
@@ -140,6 +140,7 @@ FastData supports several output programming languages.
 * C#: `fastdata csharp <input-file>`
 * C++20 (portable IR backend): `fastdata cpp <input-file>`
 * Rust: `fastdata rust <input-file>`
+* Python: `fastdata python <input-file>`
 
 Each output language has different settings. Run `fastdata <lang> --help` to see the options.
 
@@ -157,6 +158,8 @@ Common CLI options include:
 * `--output-file`, `-o`: write generated source to a file instead of standard output.
 
 C# output also supports `--namespace`, `--class-visibility`, and `--class-type`.
+
+Python output also supports `--variant`, which selects plain `python` or `cython` source.
 
 ## How FastData chooses a structure
 

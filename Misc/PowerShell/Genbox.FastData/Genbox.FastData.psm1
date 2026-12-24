@@ -1,6 +1,6 @@
 function Invoke-FastData {
     param (
-        [Parameter(Mandatory = $true)][ValidateSet("csharp", "cpp", "rust")] [string]$Command,
+        [Parameter(Mandatory = $true)][ValidateSet("csharp", "cpp", "rust", "python")] [string]$Command,
         [string]$OutputFile,
         [ValidateSet("char", "double", "int8", "int16", "int32", "int64", "single", "string", "uint8", "uint16", "uint32", "uint64")]
         [string]$DataType = "string",
@@ -8,7 +8,9 @@ function Invoke-FastData {
         [string]$StructureType = "Auto",
         [Parameter(Mandatory = $true)] [string]$InputFile,
         [string]$Namespace,
-        [string]$ClassName = "FastData"
+        [string]$ClassName = "FastData",
+        [ValidateSet("Python", "Cython")]
+        [string]$Variant = "Python"
     )
 
     $libDir = Join-Path $PSScriptRoot "lib"
@@ -64,6 +66,9 @@ function Invoke-FastData {
     } elseif ($Command -eq "rust") {
         $cfg = [Genbox.FastData.Generator.CodeGeneratorConfig]::new($ClassName, [Genbox.FastData.Enums.GeneratorEncoding]::Utf8Bytes)
         $generator = [Genbox.FastData.Generator.Rust.RustCodeGenerator]::new($cfg)
+    } elseif ($Command -eq "python") {
+        $cfg = [Genbox.FastData.Generator.CodeGeneratorConfig]::new($ClassName, [Genbox.FastData.Enums.GeneratorEncoding]::Utf8Bytes)
+        $generator = [Genbox.FastData.Generator.Python.PythonCodeGenerator]::new($cfg, [Genbox.FastData.Generator.Python.PythonVariant]$Variant)
     }
 
     $source = [Genbox.FastData.Frontend.FrontendGenerator]::Generate($data, $null, $config, $generator, $null)
