@@ -1,15 +1,16 @@
 ﻿// Generated from the FastData portable IR.
 // Structure: Array
 
-
+#[allow(non_upper_case_globals, dead_code)]
+static LookupTable_fdData0: [&'static str; 3] = ["alpha", "beta", "gamma"];
+#[allow(non_upper_case_globals, dead_code)]
+static LookupTable_fdData1: [i32; 3] = [1i32, 2i32, 3i32];
 
 pub struct LookupTable;
 
 #[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
 impl LookupTable
 {
-    const fdData0: Option<&'static [&'static str]> = Some(&["alpha", "beta", "gamma"]);
-    const fdData1: Option<&'static [i32]> = Some(&[1i32, 2i32, 3i32]);
     pub const ITEM_COUNT: usize = (3i32) as usize;
     pub const MIN_KEY_LENGTH: i32 = 4i32;
     pub const MAX_KEY_LENGTH: i32 = 5i32;
@@ -22,10 +23,10 @@ impl LookupTable
     pub fn try_lookup(key: &str) -> Option<i32>
     {
         let slot = Self::fdFunction0(Some(key));
-        if (slot >= 0i32) { Some((Self::fdData1).unwrap()[(slot) as usize]) } else { None }
+        if (slot >= 0i32) { Some(LookupTable_fdData1[(slot) as usize]) } else { None }
     }
-    pub fn key_slice() -> &'static [&'static str] { Self::fdData0.unwrap() }
-    pub fn value_slice() -> &'static [i32] { Self::fdData1.unwrap() }
+    pub fn key_slice() -> &'static [&'static str] { &LookupTable_fdData0 }
+    pub fn value_slice() -> &'static [i32] { &LookupTable_fdData1 }
     pub fn keys() -> impl Iterator<Item = &'static str>
     {
         let mut position = -1i64;
@@ -48,7 +49,7 @@ impl LookupTable
         fdVar0 = 0i32;
         while ((fdVar0 < 3i32))
         {
-            if ((Some((Self::fdData0).unwrap()[(fdVar0) as usize]) == fdArg0))
+            if ((Some(LookupTable_fdData0[(fdVar0) as usize]) == fdArg0))
             {
                 return fdVar0;
             }
@@ -68,11 +69,11 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction2<'a>(mut fdArg0: i64) -> Option<&'a str>
     {
-        return Some((Self::fdData0).unwrap()[((fdArg0 as i32)) as usize]);
+        return Some(LookupTable_fdData0[((fdArg0 as i32)) as usize]);
     }
     #[inline(always)]
     fn fdFunction3<'a>(mut fdArg0: i64) -> i32
     {
-        return (Self::fdData1).unwrap()[((fdArg0 as i32)) as usize];
+        return LookupTable_fdData1[((fdArg0 as i32)) as usize];
     }
 }

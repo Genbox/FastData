@@ -1,14 +1,14 @@
 ﻿// Generated from the FastData portable IR.
 // Structure: Conditional
 
-
+#[allow(non_upper_case_globals, dead_code)]
+static LookupTable_fdData0: [i32; 3] = [2i32, 1i32, 3i32];
 
 pub struct LookupTable;
 
 #[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
 impl LookupTable
 {
-    const fdData0: Option<&'static [i32]> = Some(&[2i32, 1i32, 3i32]);
     pub const ITEM_COUNT: usize = (3i32) as usize;
     pub const MIN_KEY: i32 = 3i32;
     pub const MAX_KEY: i32 = 11i32;
@@ -16,9 +16,9 @@ impl LookupTable
     pub fn try_lookup(key: i32) -> Option<i32>
     {
         let slot = Self::fdFunction0(key);
-        if (slot >= 0i32) { Some((Self::fdData0).unwrap()[(slot) as usize]) } else { None }
+        if (slot >= 0i32) { Some(LookupTable_fdData0[(slot) as usize]) } else { None }
     }
-    pub fn value_slice() -> &'static [i32] { Self::fdData0.unwrap() }
+    pub fn value_slice() -> &'static [i32] { &LookupTable_fdData0 }
     pub fn keys() -> impl Iterator<Item = i32>
     {
         let mut position = -1i64;
@@ -76,6 +76,6 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction4<'a>(mut fdArg0: i64) -> i32
     {
-        return (Self::fdData0).unwrap()[((fdArg0 as i32)) as usize];
+        return LookupTable_fdData0[((fdArg0 as i32)) as usize];
     }
 }

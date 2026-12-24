@@ -13,16 +13,23 @@ pub struct FastData_fdRecord0<'a>
     #[doc(hidden)]
     pub marker: core::marker::PhantomData<&'a ()>,
 }
+#[allow(non_upper_case_globals, dead_code)]
+static FastData_fdLiteral0: FastData_fdRecord0<'static> = FastData_fdRecord0 { fdField0: Some("test1"), fdField1: -1i8, fdField2: 17837601492779536344u64, marker: core::marker::PhantomData };
+#[allow(non_upper_case_globals, dead_code)]
+static FastData_fdLiteral1: FastData_fdRecord0<'static> = FastData_fdRecord0 { fdField0: Some("test2"), fdField1: -1i8, fdField2: 17837601488081284521u64, marker: core::marker::PhantomData };
+#[allow(non_upper_case_globals, dead_code)]
+static FastData_fdData0: [Option<&'static FastData_fdRecord0<'static>>; 2] = [
+    Some(&FastData_fdLiteral0),
+    Some(&FastData_fdLiteral1)
+];
+#[allow(non_upper_case_globals, dead_code)]
+static FastData_fdData1: [u8; 2] = [1u8, 2u8];
 
 pub struct FastData;
 
 #[allow(non_snake_case, non_upper_case_globals, unused_mut, unused_assignments, unused_parens, dead_code)]
 impl FastData
 {
-    const fdLiteral0: Option<&'static FastData_fdRecord0<'static>> = Some(&FastData_fdRecord0 { fdField0: Some("test1"), fdField1: -1i8, fdField2: 17837601492779536344u64, marker: core::marker::PhantomData });
-    const fdLiteral1: Option<&'static FastData_fdRecord0<'static>> = Some(&FastData_fdRecord0 { fdField0: Some("test2"), fdField1: -1i8, fdField2: 17837601488081284521u64, marker: core::marker::PhantomData });
-    const fdData0: Option<&'static [Option<&'static FastData_fdRecord0<'static>>]> = Some(&[Self::fdLiteral0, Self::fdLiteral1]);
-    const fdData1: Option<&'static [u8]> = Some(&[1u8, 2u8]);
     pub const ITEM_COUNT: usize = (2i32) as usize;
     pub const MIN_KEY_LENGTH: i32 = 5i32;
     pub const MAX_KEY_LENGTH: i32 = 5i32;
@@ -45,14 +52,14 @@ impl FastData
         let mut fdVar0: u64 = Default::default();
         let mut fdVar1: i32 = Default::default();
         fdVar0 = Self::fdFunction3(fdArg0, (fdArg0.unwrap().len() as i32));
-        fdVar1 = (((Self::fdData1).unwrap()[(((fdVar0 % 2u64) as i32)) as usize] as i32) - 1i32);
+        fdVar1 = ((FastData_fdData1[(((fdVar0 % 2u64) as i32)) as usize] as i32) - 1i32);
         while ((fdVar1 >= 0i32))
         {
-            if (((((Self::fdData0).unwrap()[(fdVar1) as usize]).unwrap().fdField2 == fdVar0) && (((Self::fdData0).unwrap()[(fdVar1) as usize]).unwrap().fdField0 == fdArg0)))
+            if ((((FastData_fdData0[(fdVar1) as usize]).unwrap().fdField2 == fdVar0) && ((FastData_fdData0[(fdVar1) as usize]).unwrap().fdField0 == fdArg0)))
             {
                 return fdVar1;
             }
-            fdVar1 = (((Self::fdData0).unwrap()[(fdVar1) as usize]).unwrap().fdField1 as i32);
+            fdVar1 = ((FastData_fdData0[(fdVar1) as usize]).unwrap().fdField1 as i32);
         }
         return -1i32;
     }
@@ -68,7 +75,7 @@ impl FastData
     #[inline(always)]
     fn fdFunction2<'a>(mut fdArg0: i64) -> Option<&'a str>
     {
-        return ((Self::fdData0).unwrap()[((fdArg0 as i32)) as usize]).unwrap().fdField0;
+        return (FastData_fdData0[((fdArg0 as i32)) as usize]).unwrap().fdField0;
     }
     #[inline(always)]
     fn fdFunction3<'a>(mut fdArg0: Option<&'a str>, mut fdArg1: i32) -> u64

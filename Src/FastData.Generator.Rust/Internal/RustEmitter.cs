@@ -8,7 +8,7 @@ using static Genbox.FastData.Generator.Emission.SourceWriter;
 
 namespace Genbox.FastData.Generator.Rust.Internal;
 
-internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new RustLiterals(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_", literal => context.Plan.Reference(literal) is {} name ? "Self::" + ExportName(name) : null))
+internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext context, IReadOnlyDictionary<string, IrLiteral> statics) : SourceEmitter(context, new RustLiterals(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_", literal => context.Plan.Reference(literal) is {} name ? Reference(name, config, statics) : null))
 {
     private readonly RustText _text = new RustText(context.Lookup.Encoding);
     private readonly RustTypes _types = new RustTypes(context.Lookup.Records, context.Lookup.Encoding, config.ClassName + "_");
@@ -17,18 +17,19 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
     private string KeyLifetime => Lookup.Lookup.KeyType.Kind is IrTypeKind.Array or IrTypeKind.Record ? "<'a>" : "";
     private bool FlatValues => Lookup.Lookup.ValueType is {} value && ReferenceValue(value) && !Lookup.ValuesMayBeNull;
 
-    public override string MemberReference(string name) => "Self::" + ExportName(name);
+    public override string MemberReference(string name) => Reference(name, config, statics);
 
     private bool PlainArray(string name) => (Lookup.KeyStorage is {} keys && Lookup.DataName(keys) == name && ReferenceValue(keys.Type.ElementType!))
                                             || (FlatValues && Lookup.ValueStorage is {} values && Lookup.DataName(values) == name);
 
-    protected override SourceEmitter CreateEmitter(EmissionContext context) => new RustEmitter(config, context);
+    // Companions are rendered inside an impl, which cannot hold statics.
+    protected override SourceEmitter CreateEmitter(EmissionContext context) => new RustEmitter(config, context, new Dictionary<string, IrLiteral>(StringComparer.Ordinal));
 
     protected override string EmitSource() => $$"""
                                                 // Generated from the FastData portable IR.
                                                 // Structure: {{Lookup.StructureName}}
 
-                                                {{JoinLines(Lookup.Records.Select(Record))}}
+                                                {{JoinLines(Lookup.Records.Select(Record).Concat(Statics()))}}
 
                                                 pub struct {{config.ClassName}};
 
@@ -52,19 +53,45 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
                                                                  }
                                                                  """;
 
+    protected override IEnumerable<string> RenderDataDeclarations(IReadOnlyList<PreparedData> data) => data.Where(x => !statics.ContainsKey(x.Name)).Select(Data);
+
+    // An associated const is copied into every crate and codegen unit that uses the lookup. A static is stored once.
+    private IEnumerable<string> Statics() => Lookup.EmissionPlan.Data.Where(data => statics.ContainsKey(data.Name)).Select(Static);
+
+    private string Static(PreparedData data)
+    {
+        (string type, string value) = data.Value switch
+        {
+            IrArrayLiteralBase array => StaticArray(array, PlainArray(data.Name)),
+            IrRecordLiteral record => (_types.RecordName(record.RecordId.Value) + "<'static>", Unwrap(Initializer(data)).Substring(1)),
+            _ => (_types.ReferenceType(data.Type), Unwrap(Initializer(data)))
+        };
+
+        return $"""
+                #[allow(non_upper_case_globals, dead_code)]
+                static {config.ClassName}_{data.Name}: {type} = {value};
+                """;
+    }
+
+    private (string Type, string Value) StaticArray(IrArrayLiteralBase array, bool plain)
+    {
+        int perRow = array.ElementType.Kind == IrTypeKind.Record ? 1 : 8;
+        string elements = plain ? FormatElements(PlainElements(array), array.Count, perRow) : Elements(array);
+        string type = plain ? _types.ReferenceType(array.ElementType) : Type(array.ElementType);
+        return ($"[{type}; {InvariantNumber(array.Count)}]", array.Count <= perRow ? $"[{elements.Trim()}]" : $"[\n{elements}\n]");
+    }
+
+    private IEnumerable<string> PlainElements(IrArrayLiteralBase array)
+    {
+        for (int i = 0; i < array.Count; i++)
+        {
+            CancellationToken.ThrowIfCancellationRequested();
+            yield return Unwrap(Literal(array.ElementAt(i)));
+        }
+    }
+
     protected override string Data(PreparedData data)
     {
-        if (data.Value is IrArrayLiteralBase plain && PlainArray(data.Name))
-        {
-            string Element(IrLiteral value)
-            {
-                string rendered = Initializer(value);
-                return rendered.Substring(5, rendered.Length - 6);
-            }
-
-            return $"const {ExportName(data.Name)}: Option<&'static [{_types.ReferenceType(plain.ElementType)}]> = Some(&[{string.Join(", ", Enumerable.Range(0, plain.Count).Select(i => Element(plain.ElementAt(i))))}]);";
-        }
-
         if (data.Exported && data.Name == "ItemCount")
             return $"pub const ITEM_COUNT: usize = ({Initializer(data.Value)}) as usize;";
 
@@ -110,8 +137,9 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
                 writer.Line($"match {name}");
                 writer.Open();
 
+                // A pattern cannot name a static, so long text is written out.
                 foreach ((IrLiteral label, IrExpression result) in dispatch.Cases)
-                    writer.Line($"{expression(label)} => return {expression(result)},");
+                    writer.Line($"{Initializer(label)} => return {expression(result)},");
 
                 writer.Line("_ => {},");
                 writer.Close();
@@ -153,7 +181,7 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
     {
         IrDataId id = (keys ? Lookup.KeyStorage : Lookup.ValueStorage)!.Value;
         string type = PlainArray(Lookup.DataName(id)) ? _types.ReferenceType(id.Type.ElementType!) : slice.Type;
-        return $"pub fn {(keys ? "key_slice" : "value_slice")}() -> &'static [{type}] {{ {slice.Expression}.unwrap() }}";
+        return $"pub fn {(keys ? "key_slice" : "value_slice")}() -> &'static [{type}] {{ {Unwrap(slice.Expression)} }}";
     }
 
     protected override string Enumeration(RenderedEnumeration enumeration)
@@ -180,7 +208,8 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
         return index.Collection is IrDataExpression data && PlainArray(Lookup.DataName(data.DataId)) ? $"Some({expression})" : expression;
     }
 
-    protected override string IndexAccess(string collection, string index) => $"({collection}).unwrap()[({index}) as usize]";
+    // A static holds the array itself, so only other storage needs unwrapping.
+    protected override string IndexAccess(string collection, string index) => $"{(collection.StartsWith($"Some(&{config.ClassName}_", StringComparison.Ordinal) ? Unwrap(collection).Substring(1) : $"({collection}).unwrap()")}[({index}) as usize]";
     protected override string FieldAccess(string receiver, IrFieldId field) => $"({receiver}).unwrap().{Lookup.FieldName(field)}";
     protected override string NullCheck(string operand, bool isNull) => $"({operand}).{(isNull ? "is_none" : "is_some")}()";
     protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => RustRuntime.Call(operation, arguments, _text);
@@ -195,6 +224,18 @@ internal sealed class RustEmitter(CodeGeneratorConfig config, EmissionContext co
     };
 
     private static bool ReferenceValue(IrType type) => type.Kind is IrTypeKind.String or IrTypeKind.Array or IrTypeKind.Record;
+
+    // Turns Some(x) into x.
+    private static string Unwrap(string optional) => optional.Substring(5, optional.Length - 6);
+
+    private static string Reference(string name, CodeGeneratorConfig config, IReadOnlyDictionary<string, IrLiteral> statics)
+    {
+        if (!statics.TryGetValue(name, out IrLiteral? value))
+            return "Self::" + ExportName(name);
+
+        // Text is stored as a reference already.
+        return value is IrStringLiteral ? $"Some({config.ClassName}_{name})" : $"Some(&{config.ClassName}_{name})";
+    }
 
     private static string ExportName(string name) => name switch
     {
