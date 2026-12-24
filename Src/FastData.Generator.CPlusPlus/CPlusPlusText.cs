@@ -28,7 +28,7 @@ public sealed class CPlusPlusText(GeneratorEncoding encoding)
 
         // std::span has no content comparison operators. Keep the comparator self-contained for companion scopes.
         return $$"""
-                 ([](auto left, auto right) {
+                 ([](std::optional<{{Type}}> left, std::optional<{{Type}}> right) {
                      if (!left || !right)
                          return static_cast<bool>(left) <=> static_cast<bool>(right);
 
@@ -37,8 +37,11 @@ public sealed class CPlusPlusText(GeneratorEncoding encoding)
                  """;
     }
 
-    /// <summary>Formats a string literal with storage that outlives its view.</summary>
-    internal string Literal(ReadOnlySpan<char> value)
+    /// <summary>Formats a stored string literal.</summary>
+    internal string Literal(ReadOnlySpan<char> value) => $"std::optional<{Type}>{{{View(value)}}}";
+
+    /// <summary>Formats a plain view literal with storage that outlives it.</summary>
+    internal string View(ReadOnlySpan<char> value)
     {
         if (encoding == GeneratorEncoding.Utf16CodeUnits)
         {
@@ -46,7 +49,7 @@ public sealed class CPlusPlusText(GeneratorEncoding encoding)
             foreach (char unit in value)
                 units.Append("\\x").Append(((ushort)unit).ToString("X4", CultureInfo.InvariantCulture));
 
-            return $"std::optional<{Type}>{{{Type}{{u\"{units}\", {value.Length}}}}}";
+            return $"{Type}{{u\"{units}\", {value.Length}}}";
         }
 
         byte[] bytes = EncodeBytes(value, encoding);
@@ -57,7 +60,7 @@ public sealed class CPlusPlusText(GeneratorEncoding encoding)
             return $$"""
                      []() {
                          static constexpr std::array<std::uint8_t, {{bytes.Length}}> bytes = { {{elements}} };
-                         return std::optional<{{Type}}>{ {{Type}}{bytes} };
+                         return {{Type}}{bytes};
                      }()
                      """;
         }
@@ -66,14 +69,14 @@ public sealed class CPlusPlusText(GeneratorEncoding encoding)
         foreach (byte item in bytes)
             text.Append("\\x").Append(item.ToString("X2", CultureInfo.InvariantCulture));
 
-        return $"std::optional<{Type}>{{{Type}{{u8\"{text}\", {bytes.Length}}}}}";
+        return $"{Type}{{u8\"{text}\", {bytes.Length}}}";
     }
 
     /// <summary>Formats native text length and code-unit access.</summary>
-    internal string Call(IrBuiltinOperation operation, string[] arguments) => operation switch
+    internal string Call(IrBuiltinOperation operation, string[] arguments, bool optional) => operation switch
     {
-        IrBuiltinOperation.TextLength => $"static_cast<std::int32_t>(({arguments[0]})->size())",
-        IrBuiltinOperation.TextUnitAt => $"static_cast<{(encoding == GeneratorEncoding.Utf16CodeUnits ? "std::uint16_t" : "std::uint8_t")}>((*({arguments[0]}))[{arguments[1]}])",
+        IrBuiltinOperation.TextLength => $"static_cast<std::int32_t>(({arguments[0]}){(optional ? "->" : ".")}size())",
+        IrBuiltinOperation.TextUnitAt => $"static_cast<{(encoding == GeneratorEncoding.Utf16CodeUnits ? "std::uint16_t" : "std::uint8_t")}>(({(optional ? $"*({arguments[0]})" : arguments[0])})[{arguments[1]}])",
         _ => throw new NotSupportedException($"Unsupported C++ builtin '{operation}'.")
     };
 }

@@ -110,6 +110,19 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
                """;
     }
 
+    // Frontend lookups never receive null text, so their functions take plain views; only stored elements are optional.
+    protected override string Parameter(string name, IrType type) => type == IrType.String && !Lookup.KeysMayBeNull ? $"{_text.Type} {name}" : base.Parameter(name, type);
+
+    protected override string FunctionCall(PreparedFunction function, IrFunctionCallExpression call, Func<IrExpression, string> render) => base.FunctionCall(function, call, Lookup.KeysMayBeNull ? render : argument => argument.Type == IrType.String ? View(function, argument, render) : render(argument));
+
+    private string View(PreparedFunction function, IrExpression text, Func<IrExpression, string> render) => text switch
+    {
+        IrVariableExpression variable when variable.VariableId.Value < function.Function.Parameters.Count => render(variable),
+        _ => InlineText(text) ?? $"*({render(text)})"
+    };
+
+    private string? InlineText(IrExpression text) => text is IrStringLiteral literal && LiteralReference(literal) is null ? _text.View(literal.Value) : null;
+
     protected override string Local(string name, IrType type) => $"{Type(type)} {name}{{}};";
 
     protected override string Function(string name, IrType returnType, string parameters, string body) => $$"""
@@ -187,7 +200,7 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
     protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => operation switch
     {
         IrBuiltinOperation.TrailingZeroCount => $"static_cast<std::int32_t>(std::countr_zero<std::uint64_t>({arguments[0]}))",
-        _ => _text.Call(operation, arguments)
+        _ => _text.Call(operation, arguments, Lookup.KeysMayBeNull)
     };
 
     protected override string FormatExpression(IrExpression expression, Func<IrExpression, string> render) => expression switch
@@ -195,9 +208,11 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
         IrConversionExpression { Conversion: ConversionKind.BitCast } cast => $"std::bit_cast<{Type(cast.Type)}>({render(cast.Operand)})",
         IrConversionExpression conversion => $"static_cast<{Type(conversion.Type)}>({render(conversion.Operand)})",
         IrBinaryExpression binary when binary.Left.Type != IrType.String => Arithmetic(binary, render),
-        IrBinaryExpression comparison => _text.Comparison(comparison.Operation, render(comparison.Left), render(comparison.Right)),
+        IrBinaryExpression comparison => _text.Comparison(comparison.Operation, TextOperand(comparison.Left, render), TextOperand(comparison.Right, render)),
         _ => throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'.")
     };
+
+    private string TextOperand(IrExpression text, Func<IrExpression, string> render) => (Lookup.KeysMayBeNull ? null : InlineText(text)) ?? render(text);
 
     private string Arithmetic(IrBinaryExpression arithmetic, Func<IrExpression, string> render)
     {

@@ -51,7 +51,7 @@ class LookupTable
     public:
     inline static bool const HasWhitespace = false;
     private:
-    static std::int32_t fdFunction0(std::optional<std::u8string_view> fdArg0)
+    static std::int32_t fdFunction0(std::u8string_view fdArg0)
     {
         std::int32_t fdVar0{};
         fdVar0 = static_cast<std::int32_t>(0);

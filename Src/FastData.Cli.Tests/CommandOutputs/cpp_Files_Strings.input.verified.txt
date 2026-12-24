@@ -43,13 +43,13 @@ class FastData
     public:
     inline static bool const HasWhitespace = false;
     private:
-    static std::int32_t fdFunction0(std::optional<std::u8string_view> fdArg0)
+    static std::int32_t fdFunction0(std::u8string_view fdArg0)
     {
-        if ((fdArg0 == std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}}))
+        if ((fdArg0 == std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}))
         {
             return static_cast<std::int32_t>(0);
         }
-        if ((fdArg0 == std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}}))
+        if ((fdArg0 == std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}))
         {
             return static_cast<std::int32_t>(1);
         }

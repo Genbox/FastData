@@ -64,11 +64,11 @@ class FastData
     public:
     inline static bool const HasWhitespace = false;
     private:
-    static std::int32_t fdFunction0(std::optional<std::u8string_view> fdArg0)
+    static std::int32_t fdFunction0(std::u8string_view fdArg0)
     {
         std::uint64_t fdVar0{};
         std::int32_t fdVar1{};
-        fdVar0 = fdFunction3(fdArg0, static_cast<std::int32_t>((fdArg0)->size()));
+        fdVar0 = fdFunction3(fdArg0, static_cast<std::int32_t>((fdArg0).size()));
         fdVar1 = (static_cast<std::int32_t>((*(fdData1))[static_cast<std::int32_t>((fdVar0 % 2ULL))]) - static_cast<std::int32_t>(1));
         while ((fdVar1 >= static_cast<std::int32_t>(0)))
         {
@@ -92,7 +92,7 @@ class FastData
     {
         return ((*(fdData0))[static_cast<std::int32_t>(fdArg0)])->fdField0;
     }
-    static std::uint64_t fdFunction3(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
+    static std::uint64_t fdFunction3(std::u8string_view fdArg0, std::int32_t fdArg1)
     {
         std::int32_t fdVar0{};
         std::uint64_t fdVar1{};
@@ -128,9 +128,9 @@ class FastData
         fdVar1 = ((fdVar1 * 1566083941ULL) + 352654597ULL);
         return fdVar1;
     }
-    static std::uint32_t fdFunctionBuiltin0(std::optional<std::u8string_view> fdArg0, std::int32_t fdArg1)
+    static std::uint32_t fdFunctionBuiltin0(std::u8string_view fdArg0, std::int32_t fdArg1)
     {
-        return static_cast<std::uint32_t>(static_cast<std::uint8_t>((*(fdArg0))[static_cast<std::int32_t>(static_cast<std::uint32_t>(fdArg1))]));
+        return static_cast<std::uint32_t>(static_cast<std::uint8_t>((fdArg0)[static_cast<std::int32_t>(static_cast<std::uint32_t>(fdArg1))]));
     }
     public:
     static bool Contains(std::u8string_view key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
