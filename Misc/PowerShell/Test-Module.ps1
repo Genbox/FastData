@@ -19,6 +19,11 @@ try {
         throw "Invoke-FastData produced no Dogs class. Output:`n$source"
     }
 
+    # An omitted -Namespace reaches the generator as an empty string, which must not produce an unnamed namespace.
+    if ($source -match '\bnamespace\s*;') {
+        throw "Invoke-FastData produced a namespace without a name. Output:`n$source"
+    }
+
     Write-Host 'Invoke-FastData generated the Dogs class.'
 } finally {
     Remove-Item -LiteralPath $inputFile -ErrorAction SilentlyContinue

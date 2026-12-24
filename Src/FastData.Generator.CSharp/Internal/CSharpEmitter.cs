@@ -30,7 +30,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                 using System.Runtime.CompilerServices;
                                                 using System.Runtime.InteropServices;
 
-                                                {{(config.Namespace is {} ns ? $"namespace {ns};" : "")}}
+                                                {{(config.Namespace is { Length: > 0 } ns ? $"namespace {ns};" : "")}}
 
                                                 {{(config.ClassType == ClassType.Struct ? "[StructLayout(LayoutKind.Auto)]\n" : "")}}{{config.ClassVisibility.ToString().ToLowerInvariant()}} {{Declaration}} {{config.ClassName}}
                                                 {
@@ -280,7 +280,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
         foreach (PreparedRecord record in context.Lookup.Records)
             reserved.Add(record.Name.TrimStart('@'));
 
-        string typeName = config.Namespace is {} ns ? ns + "." + config.ClassName : config.ClassName;
+        string typeName = config.Namespace is { Length: > 0 } ns ? ns + "." + config.ClassName : config.ClassName;
         string prefix = context.CustomExpression == null ? "" : "global::" + typeName + ".";
         return new CSharpText(context.Lookup.Encoding, HelperName, prefix);
 

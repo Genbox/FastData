@@ -11,19 +11,6 @@ public class BackendApiTests
     private static readonly int[] Values = [20, 50, 90];
     private static readonly int[] EnumKeys = [2, 5];
 
-    [Fact]
-    public void GenerateKeyed_EnumValuesInArrayStructure_ReturnsUnderlyingValues()
-    {
-        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
-        string source = FastDataGenerator.GenerateKeyed(EnumKeys, new[] { DayOfWeek.Monday, DayOfWeek.Friday },
-            new NumericDataConfig { StructureTypeOverride = StructureType.Array }, generator).Source;
-
-        Type type = CompilationHelper.GetAssembly(source, true).GetType("Lookup")!;
-        object?[] arguments = [5, null];
-        Assert.True((bool)type.GetMethod("TryLookup")!.Invoke(null, arguments)!);
-        Assert.Equal((int)DayOfWeek.Friday, arguments[1]);
-    }
-
     [Theory]
     [InlineData(ClassType.Static, ClassVisibility.Public)]
     [InlineData(ClassType.Instance, ClassVisibility.Public)]
@@ -53,6 +40,19 @@ public class BackendApiTests
     }
 
     [Fact]
+    public void GenerateKeyed_EnumValuesInArrayStructure_ReturnsUnderlyingValues()
+    {
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
+        string source = FastDataGenerator.GenerateKeyed(EnumKeys, new[] { DayOfWeek.Monday, DayOfWeek.Friday },
+            new NumericDataConfig { StructureTypeOverride = StructureType.Array }, generator).Source;
+
+        Type type = CompilationHelper.GetAssembly(source, true).GetType("Lookup")!;
+        object?[] arguments = [5, null];
+        Assert.True((bool)type.GetMethod("TryLookup")!.Invoke(null, arguments)!);
+        Assert.Equal((int)DayOfWeek.Friday, arguments[1]);
+    }
+
+    [Fact]
     public void GenerateKeyed_HashTable_StoresValuesInContiguousStructEntries()
     {
         CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup"));
@@ -68,5 +68,15 @@ public class BackendApiTests
         object?[] arguments = [5, 0];
         Assert.True((bool)type.GetMethod("TryLookup")!.Invoke(null, arguments)!);
         Assert.Equal(50, arguments[1]);
+    }
+
+    [Fact]
+    public void Generate_EmptyNamespace_UsesGlobalNamespace()
+    {
+        // PowerShell passes an omitted string parameter as an empty string instead of null.
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup") { Namespace = "" });
+        string source = FastDataGenerator.Generate(Keys, new NumericDataConfig(), generator).Source;
+
+        Assert.NotNull(CompilationHelper.GetAssembly(source, true).GetType("Lookup"));
     }
 }
