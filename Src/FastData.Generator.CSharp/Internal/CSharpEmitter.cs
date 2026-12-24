@@ -12,10 +12,14 @@ namespace Genbox.FastData.Generator.CSharp.Internal;
 internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new CSharpLiterals(context.Lookup.Records, context.Lookup.Encoding, literal => Reference(context, literal), context.CustomExpression == null ? "" : config.ClassName + "."))
 {
     private readonly CSharpText _text = CreateText(config, context);
+    private int _parameterCount;
     private string Declaration => config.ClassType switch { ClassType.Static => "static class", ClassType.Struct => "partial struct", _ => "partial class" };
     private string PublicModifier => config.ClassType == ClassType.Static ? "static " : "";
 
     private bool NonNullTextKeys => Lookup.Lookup.KeyType == IrType.String && !Lookup.KeysMayBeNull;
+
+    // Frontend queries are never null, so private functions can take byte text as spans.
+    private bool SpanParameters => NonNullTextKeys && !_text.IsUtf16;
     private bool NonNullValues => Lookup.Lookup.ValueType is {} type && !Lookup.ValuesMayBeNull && Type(type).EndsWith('?');
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new CSharpEmitter(config, context);
@@ -40,7 +44,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                 {{DataDeclarations(1)}}
                                                 {{Indent(PublicApi())}}
                                                 {{FunctionDeclarations(1)}}
-                                                {{JoinLines(_text.Helpers(Lookup.RequiredBuiltins), 1)}}
+                                                {{JoinLines(_text.Helpers(Lookup.RequiredBuiltins, !NonNullTextKeys), 1)}}
                                                 }
                                                 """;
 
@@ -169,6 +173,14 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
 
     protected override string Local(string name, IrType type) => $"{Type(type)} {name} = default!;";
 
+    protected override string RenderFunction(PreparedFunction function)
+    {
+        IrFunction definition = function.Function;
+        _parameterCount = definition.Parameters.Count;
+        string parameters = string.Join(", ", definition.Parameters.Select((parameter, i) => SpanParameters && parameter.Type == IrType.String ? $"{CSharpText.SpanType} {function.VariableNames[i]}" : Parameter(function.VariableNames[i], parameter.Type)));
+        return Function(function.Name, definition.ReturnType, parameters, RenderBody(function));
+    }
+
     protected override string Function(string name, IrType returnType, string parameters, string body) => $$"""
                                                                                                             [MethodImpl(MethodImplOptions.AggressiveInlining)]
                                                                                                             private static {{Type(returnType)}} {{name}}({{parameters}})
@@ -249,6 +261,76 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     protected override string FieldAccess(string receiver, IrFieldId field) => $"({receiver}!).{Lookup.FieldName(field)}";
     protected override string NullCheck(string operand, bool isNull) => $"({operand} {(isNull ? "==" : "!=")} null)";
 
+    protected override string FunctionCall(PreparedFunction function, IrFunctionCallExpression call, Func<IrExpression, string> render)
+    {
+        PreparedCall target = function.Calls[call.FunctionId.Value];
+        if (_text.IsUtf16 || (target.Operation == IrBuiltinOperation.None && !SpanParameters))
+            return base.FunctionCall(function, call, render);
+
+        string[] arguments = call.Arguments.Select(argument => argument.Type == IrType.String ? Span(argument, render) ?? Stored(render(argument)) : render(argument)).ToArray();
+        if (target.Operation != IrBuiltinOperation.None)
+            return Builtin(target.Operation, arguments);
+
+        string result = $"{MemberReference(target.Name)}({string.Join(", ", arguments)})";
+        return call.Arguments is [{} query, IrStringLiteral literal] && Span(query, render) is {} text && RequiresEqualLengths(target.Name) ? LengthTest(text, literal, result) : result;
+
+        string Stored(string text) => target.Operation switch
+        {
+            IrBuiltinOperation.TextLength or IrBuiltinOperation.TextUnitAt => text + "!",
+            IrBuiltinOperation.TextEqualsAt => $"({text}).AsSpan()",
+            _ => text
+        };
+    }
+
+    /// <summary>Renders byte text that is available as a span without creating an array, or returns null for other operands.</summary>
+    private string? Span(IrExpression expression, Func<IrExpression, string> render) => expression switch
+    {
+        IrStringLiteral literal when !_text.IsUtf16 => LiteralReference(literal) ?? _text.SpanLiteral(literal.Value),
+        IrVariableExpression variable when SpanParameters && variable.VariableId.Value < _parameterCount => render(variable),
+        _ => null
+    };
+
+    // Testing the constant length first avoids a call for most of the keys in a chain of comparisons.
+    private string LengthTest(string text, IrStringLiteral literal, string comparison) => $"({text}.Length == {InvariantNumber(_text.ByteCount(literal.Value))} && {comparison})";
+
+    /// <summary>Whether a function, such as a comparison that ignores case, starts by requiring that its two text parameters have equal lengths.</summary>
+    private bool RequiresEqualLengths(string name)
+    {
+        PreparedFunction function = Lookup.Functions.First(candidate => candidate.Name == name);
+        return function.Function.Body.Statements is [IrReturnStatement { Value: IrLogicalExpression { Operation: LogicalOperation.AndAlso, Left: IrBinaryExpression { Operation: BinaryOperation.Equal, Left: IrFunctionCallExpression left, Right: IrFunctionCallExpression right } } }]
+               && IsLength(left, 0) && IsLength(right, 1);
+
+        bool IsLength(IrFunctionCallExpression call, int parameter) => function.Calls[call.FunctionId.Value].Operation == IrBuiltinOperation.TextLength && call.Arguments[0] is IrVariableExpression variable && variable.VariableId.Value == parameter;
+    }
+
+    private string TextComparison(IrBinaryExpression comparison, Func<IrExpression, string> render)
+    {
+        // The helpers take the operand that can be null first.
+        string? right = Span(comparison.Right, render);
+        bool swap = right == null;
+        right ??= Span(comparison.Left, render);
+
+        if (right == null)
+            return _text.StringComparison(comparison.Operation, render(comparison.Left), render(comparison.Right));
+
+        IrExpression other = swap ? comparison.Right : comparison.Left;
+        string? left = Span(other, render);
+
+        if (comparison.Operation is BinaryOperation.Equal or BinaryOperation.NotEqual)
+        {
+            string equal = left == null ? _text.SpanEqual(render(other), right) : $"{left}.SequenceEqual({right})";
+
+            if (left != null && comparison.Right is IrStringLiteral literal)
+                equal = LengthTest(left, literal, equal);
+
+            return comparison.Operation == BinaryOperation.Equal ? equal : "!" + equal;
+        }
+
+        string order = left == null ? _text.SpanCompare(render(other), right) : $"{left}.SequenceCompareTo({right})";
+        string symbol = CStyleOperators.Symbol(comparison.Operation);
+        return swap ? $"0 {symbol} {order}" : $"{order} {symbol} 0";
+    }
+
     protected override string Builtin(IrBuiltinOperation operation, string[] arguments) => operation switch
     {
         IrBuiltinOperation.MultiplyHigh => $"Math.BigMul({arguments[0]}, {arguments[1]}, out _)",
@@ -262,7 +344,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
         IrConversionExpression { Conversion: ConversionKind.BitCast } cast => CSharpRuntime.BitCast(cast.Operand.Type, cast.Type, render(cast.Operand)),
         IrConversionExpression conversion => $"(({Type(conversion.Type)}){render(conversion.Operand)})",
         IrBinaryExpression binary when binary.Left.Type != IrType.String => Arithmetic(binary, render),
-        IrBinaryExpression comparison => $"({_text.StringComparison(comparison.Operation, render(comparison.Left), render(comparison.Right))})",
+        IrBinaryExpression comparison => $"({TextComparison(comparison, render)})",
         _ => throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'.")
     };
 

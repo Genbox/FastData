@@ -1,9 +1,15 @@
 using System.Reflection;
+using System.Text;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
+using Genbox.FastData.Generator.Building;
+using Genbox.FastData.Generator.Model;
+using Genbox.FastData.Library.Ir.Model;
+using Genbox.FastData.Library.Ir.Model.Enums;
 using Genbox.FastData.Library.Testing.Helpers;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using static Genbox.FastData.Library.Ir.Building.IrFactory;
 
 namespace Genbox.FastData.Generator.CSharp.TestHarness;
 
@@ -13,6 +19,9 @@ public class BackendApiTests
     private static readonly int[] Values = [20, 50, 90];
     private static readonly int[] EnumKeys = [2, 5];
     private static readonly string[] TextValues = ["two", "five", "nine"];
+    private static readonly string[] TextKeys = ["alpha", "beta", "gamma"];
+
+    private static Func<byte[]?, bool> GetByteContains(string source) => CompilationHelper.GetAssembly(source, true).GetType("Lookup")!.GetMethod("Contains", [typeof(byte[])])!.CreateDelegate<Func<byte[]?, bool>>();
 
     private static Diagnostic[] GetWarnings(string source)
     {
@@ -24,6 +33,55 @@ public class BackendApiTests
         return compilation.WithOptions(compilation.Options.WithWarningLevel(9999))
                           .GetDiagnostics(TestContext.Current.CancellationToken)
                           .Where(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning).ToArray();
+    }
+
+    [Theory]
+    [InlineData(GeneratorEncoding.Utf8Bytes, false)]
+    [InlineData(GeneratorEncoding.AsciiBytes, true)]
+    public void Contains_ByteTextConditional_DoesNotAllocate(GeneratorEncoding encoding, bool ignoreCase)
+    {
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup") { Encoding = encoding });
+        string source = FastDataGenerator.Generate(TextKeys, new StringDataConfig { StructureTypeOverride = StructureType.Conditional, IgnoreCase = ignoreCase }, generator).Source;
+        Func<byte[]?, bool> contains = GetByteContains(source);
+        byte[] hit = "gamma"u8.ToArray();
+        byte[] otherCase = "GAMMA"u8.ToArray();
+        byte[] miss = "gamme"u8.ToArray();
+
+        Assert.True(contains(hit));
+        Assert.Equal(ignoreCase, contains(otherCase));
+        Assert.False(contains(miss));
+        Assert.False(contains(null));
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        _ = contains(hit);
+        _ = contains(miss);
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    [Fact]
+    public void Contains_ByteTextLiteralComparison_DistinguishesNullFromEmpty()
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup") { Encoding = GeneratorEncoding.Utf8Bytes });
+        Func<byte[]?, bool> contains = GetByteContains(generator.CreateEmitter(builder.Build(Block(
+            If(Equal(Read(builder.KeyParameterId), new IrStringLiteral("")), Return(I32(0))),
+            If(Less(Read(builder.KeyParameterId), new IrStringLiteral("b")), Return(I32(-1))),
+            Return(I32(1))))).Emit());
+
+        Assert.False(contains(null));
+        Assert.True(contains([]));
+        Assert.False(contains("a"u8.ToArray()));
+        Assert.True(contains(Encoding.UTF8.GetBytes("ø")));
+    }
+
+    [Fact]
+    public void Emit_NonAsciiLiteralInAsciiMode_Throws()
+    {
+        FastDataProgramBuilder builder = new FastDataProgramBuilder(IrType.String, IrTextEncoding.Utf8);
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup") { Encoding = GeneratorEncoding.AsciiBytes });
+        FastDataProgram program = builder.Build(Block(If(Equal(Read(builder.KeyParameterId), new IrStringLiteral("ø")), Return(I32(0))), Return(I32(-1))));
+
+        Assert.Throws<EncoderFallbackException>(() => generator.CreateEmitter(program).Emit());
     }
 
     [Theory]

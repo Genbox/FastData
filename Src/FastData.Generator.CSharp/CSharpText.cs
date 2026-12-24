@@ -38,6 +38,8 @@ public sealed class CSharpText
     /// <summary>The C# text type.</summary>
     public string Type { get; }
 
+    internal static string SpanType => "ReadOnlySpan<byte>";
+
     private string HelperCall(string name) => _callPrefix + _helperName(name);
 
     /// <summary>Formats content equality, including null values.</summary>
@@ -66,11 +68,30 @@ public sealed class CSharpText
         return $"new byte[] {{ {string.Join(", ", EncodeBytes(value, _encoding).Select(InvariantNumber))} }}";
     }
 
+    /// <summary>Formats byte text as constant data, which needs no array.</summary>
+    internal string SpanLiteral(ReadOnlySpan<char> value)
+    {
+        _ = EncodeBytes(value, _encoding); // Rejects non-ASCII text in ASCII mode, which u8 would encode as UTF-8.
+        return Quote(value, '"', static (text, unit) => text.Append(@"\u").Append(unit.ToString("X4", CultureInfo.InvariantCulture))) + "u8";
+    }
+
+    internal int ByteCount(ReadOnlySpan<char> value) => EncodeBytes(value, _encoding).Length;
+
+    // The first operand can be null, which an empty span does not equal.
+    internal string SpanEqual(string text, string span) => $"{HelperCall("EqualsText")}({text}, {span})";
+    internal string SpanCompare(string text, string span) => $"{HelperCall("CompareText")}({text}, {span})";
+
     /// <summary>Formats a UTF-16 character literal.</summary>
     internal static string Character(uint value) => Quote(((char)value).ToString(), '\'', static (text, unit) => text.Append(@"\u").Append(unit.ToString("X4", CultureInfo.InvariantCulture)));
 
+    /// <summary>Formats a builtin call. Byte text arguments convert to spans.</summary>
     internal string Call(IrBuiltinOperation operation, string[] arguments) => operation switch
     {
+        IrBuiltinOperation.ReadU8 or IrBuiltinOperation.ReadU16LittleEndian or IrBuiltinOperation.ReadU32LittleEndian or IrBuiltinOperation.ReadU64LittleEndian when !IsUtf16 => $"{HelperCall(ReadHelper(operation).Name)}({arguments[0]}, {arguments[1]})",
+        IrBuiltinOperation.TextUnitAt when !IsUtf16 => $"{arguments[0]}[{arguments[1]}]",
+        IrBuiltinOperation.TextLength when !IsUtf16 => $"{arguments[0]}.Length",
+        IrBuiltinOperation.TextEqualsAt when !IsUtf16 => $"{arguments[0]}.Slice({arguments[1]}).StartsWith({arguments[2]})",
+        IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase when !IsUtf16 => $"{HelperCall("EqualsAtAsciiIgnoreCase")}({arguments[0]}, {arguments[1]}, {arguments[2]})",
         IrBuiltinOperation.ReadU8 or IrBuiltinOperation.ReadU16LittleEndian or IrBuiltinOperation.ReadU32LittleEndian or IrBuiltinOperation.ReadU64LittleEndian => $"{HelperCall(ReadHelper(operation).Name)}({arguments[0]}!, {arguments[1]})",
         IrBuiltinOperation.TextUnitAt => $"{arguments[0]}![{arguments[1]}]",
         IrBuiltinOperation.TextLength => $"{arguments[0]}!.Length",
@@ -80,9 +101,15 @@ public sealed class CSharpText
         _ => throw new NotSupportedException($"Builtin '{operation}' has no C# implementation.")
     };
 
-    internal IEnumerable<string> Helpers(IrBuiltinOperation required)
+    internal IEnumerable<string> Helpers(IrBuiltinOperation required, bool nullableKeys)
     {
         if (!IsUtf16)
+        {
+            yield return $"internal static bool {_helperName("EqualsText")}(byte[]? left, ReadOnlySpan<byte> right) => left is not null && left.AsSpan().SequenceEqual(right);";
+            yield return $"internal static int {_helperName("CompareText")}(byte[]? left, ReadOnlySpan<byte> right) => left is null ? -1 : left.AsSpan().SequenceCompareTo(right);";
+        }
+
+        if (!IsUtf16 && nullableKeys)
         {
             yield return $"internal static bool {_helperName("EqualsText")}(byte[]? left, byte[]? right) => ReferenceEquals(left, right) || (left is not null && right is not null && left.AsSpan().SequenceEqual(right.AsSpan()));";
             yield return $"internal static int {_helperName("CompareText")}(byte[]? left, byte[]? right) => ReferenceEquals(left, right) ? 0 : left is null ? -1 : right is null ? 1 : left.AsSpan().SequenceCompareTo(right.AsSpan());";
@@ -92,7 +119,7 @@ public sealed class CSharpText
         {
             yield return $"""
                           [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                          internal static bool {_helperName("EqualsAtAsciiIgnoreCase")}({Type} text, int offset, {Type} fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan());
+                          internal static bool {_helperName("EqualsAtAsciiIgnoreCase")}{(IsUtf16 ? "(string text, int offset, string fragment) => System.Text.Ascii.EqualsIgnoreCase(text.AsSpan(offset, fragment.Length), fragment.AsSpan())" : "(ReadOnlySpan<byte> text, int offset, ReadOnlySpan<byte> fragment) => System.Text.Ascii.EqualsIgnoreCase(text.Slice(offset, fragment.Length), fragment)")};
                           """;
         }
 
@@ -109,11 +136,11 @@ public sealed class CSharpText
     {
         string firstByte = IsUtf16
             ? "Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(text.AsSpan()))"
-            : "MemoryMarshal.GetArrayDataReference(text)";
+            : "MemoryMarshal.GetReference(text)";
 
         return $"""
                 [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                internal static {helper.ResultType} {_helperName(helper.Name)}({Type} text, int offset) => Unsafe.ReadUnaligned<{helper.ReadType}>(ref Unsafe.Add(ref {firstByte}, offset));
+                internal static {helper.ResultType} {_helperName(helper.Name)}({(IsUtf16 ? "string" : SpanType)} text, int offset) => Unsafe.ReadUnaligned<{helper.ReadType}>(ref Unsafe.Add(ref {firstByte}, offset));
                 """;
     }
 
