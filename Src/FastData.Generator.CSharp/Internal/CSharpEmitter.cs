@@ -16,6 +16,7 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
     private string PublicModifier => config.ClassType == ClassType.Static ? "static " : "";
 
     private bool NonNullTextKeys => Lookup.Lookup.KeyType == IrType.String && !Lookup.KeysMayBeNull;
+    private bool NonNullValues => Lookup.Lookup.ValueType is {} type && !Lookup.ValuesMayBeNull && Type(type).EndsWith('?');
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new CSharpEmitter(config, context);
 
@@ -184,12 +185,12 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                                   """;
 
     protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) => $$"""
-                                                                                               public {{PublicModifier}}bool TryLookup({{api.KeyType}} key, out {{value.Type}} value)
+                                                                                               public {{PublicModifier}}bool TryLookup({{api.KeyType}} key, {{(NonNullValues ? "[global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] " : "")}}out {{value.Type}} value)
                                                                                                {
                                                                                                    int slot = {{(NonNullTextKeys ? "key is null ? -1 : " : "")}}{{api.Find}};
                                                                                                    if ({{api.Found}})
                                                                                                    {
-                                                                                                       value = {{value.Expression}};
+                                                                                                       value = {{value.Expression}}{{(NonNullValues ? "!" : "")}};
                                                                                                        return true;
                                                                                                    }
 
@@ -198,18 +199,26 @@ internal sealed class CSharpEmitter(CSharpCodeGeneratorConfig config, EmissionCo
                                                                                                }
                                                                                                """;
 
-    protected override string Slice(bool keys, RenderedLookupValue slice) => $"public {PublicModifier}ReadOnlySpan<{(keys && NonNullTextKeys ? _text.Type : slice.Type)}> {(keys ? "KeySpan" : "ValueSpan")} => {slice.Expression}{(keys && NonNullTextKeys ? "!" : "")};";
+    protected override string Slice(bool keys, RenderedLookupValue slice)
+    {
+        bool nonNull = keys ? NonNullTextKeys : NonNullValues;
+        return $"public {PublicModifier}ReadOnlySpan<{(nonNull ? slice.Type.TrimEnd('?') : slice.Type)}> {(keys ? "KeySpan" : "ValueSpan")} => {slice.Expression}{(nonNull ? "!" : "")};";
+    }
 
-    protected override string Enumeration(RenderedEnumeration enumeration) => $$"""
-                                                                                public {{PublicModifier}}IEnumerable<{{(enumeration.Name == "Keys" && NonNullTextKeys ? _text.Type : enumeration.Type)}}> {{enumeration.Name}}
-                                                                                {
-                                                                                    get
-                                                                                    {
-                                                                                        for (long position = {{enumeration.Start}}; {{enumeration.HasCurrent}}; position = {{enumeration.Advance}})
-                                                                                            yield return {{enumeration.Current}}{{(enumeration.Name == "Keys" && NonNullTextKeys ? "!" : "")}};
-                                                                                    }
-                                                                                }
-                                                                                """;
+    protected override string Enumeration(RenderedEnumeration enumeration)
+    {
+        bool nonNull = enumeration.Name == "Keys" ? NonNullTextKeys : NonNullValues;
+        return $$"""
+                 public {{PublicModifier}}IEnumerable<{{(nonNull ? enumeration.Type.TrimEnd('?') : enumeration.Type)}}> {{enumeration.Name}}
+                 {
+                     get
+                     {
+                         for (long position = {{enumeration.Start}}; {{enumeration.HasCurrent}}; position = {{enumeration.Advance}})
+                             yield return {{enumeration.Current}}{{(nonNull ? "!" : "")}};
+                     }
+                 }
+                 """;
+    }
 
     protected override void WriteStatements(SourceWriter writer, IrBlock block, IReadOnlyList<string> variables, Func<IrExpression, string> expression)
     {

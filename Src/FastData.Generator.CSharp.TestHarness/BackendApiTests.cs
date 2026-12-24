@@ -2,6 +2,8 @@ using System.Reflection;
 using Genbox.FastData.Config;
 using Genbox.FastData.Enums;
 using Genbox.FastData.Library.Testing.Helpers;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Genbox.FastData.Generator.CSharp.TestHarness;
 
@@ -10,6 +12,15 @@ public class BackendApiTests
     private static readonly int[] Keys = [2, 5, 9];
     private static readonly int[] Values = [20, 50, 90];
     private static readonly int[] EnumKeys = [2, 5];
+    private static readonly string[] TextValues = ["two", "five", "nine"];
+
+    private static Diagnostic[] GetWarnings(string source)
+    {
+        CSharpCompilation compilation = CompilationHelper.CreateCompilation(source, true);
+        return compilation.WithOptions(compilation.Options.WithWarningLevel(9999))
+                          .GetDiagnostics(TestContext.Current.CancellationToken)
+                          .Where(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning).ToArray();
+    }
 
     [Theory]
     [InlineData(ClassType.Static, ClassVisibility.Public)]
@@ -78,5 +89,31 @@ public class BackendApiTests
         string source = FastDataGenerator.Generate(Keys, new NumericDataConfig(), generator).Source;
 
         Assert.NotNull(CompilationHelper.GetAssembly(source, true).GetType("Lookup"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Generated.System")] // Hides the System namespace
+    public void Generate_ReferenceValuesWithoutNulls_RaisesNoNullWarnings(string? ns)
+    {
+        CSharpCodeGenerator generator = new CSharpCodeGenerator(new CSharpCodeGeneratorConfig("Lookup") { Namespace = ns });
+        string source = FastDataGenerator.GenerateKeyed(Keys, TextValues,
+            new NumericDataConfig { StructureTypeOverride = StructureType.Array }, generator).Source;
+
+        const string caller = """
+
+                              internal static class Caller
+                              {
+                                  public static int Length()
+                                  {
+                                      int length = Lookup.TryLookup(5, out var value) ? value.Length : 0;
+                                      foreach (var item in Lookup.Values) length += item.Length;
+                                      foreach (var item in Lookup.ValueSpan) length += item.Length;
+                                      return length;
+                                  }
+                              }
+                              """;
+
+        Assert.Empty(GetWarnings(source + caller));
     }
 }
