@@ -11,9 +11,17 @@ namespace Genbox.FastData.Generator.CPlusPlus.Internal;
 
 internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionContext context) : SourceEmitter(context, new CPlusPlusLiterals(context.Lookup.Records, context.Lookup.Encoding, context.Plan.Reference, "::" + config.ClassName + "::"))
 {
+    // A template takes no braced list, and the second condition leaves every call that a u8 view accepts to the overload for it.
+    private const string CharKeyTemplate = "template<class fdKey> requires (std::is_convertible_v<const fdKey&, std::string_view> && !std::is_convertible_v<const fdKey&, std::u8string_view>)";
     private readonly string _recordPrefix = "::" + config.ClassName + "::";
 
     private readonly CPlusPlusText _text = new CPlusPlusText(context.Lookup.Encoding);
+
+    // Only generated lookups take plain keys. Custom lookups keep the stored text type because their keys may be null.
+    private bool AcceptsCharKeys => !Lookup.KeysMayBeNull && Lookup.Lookup.KeyType == IrType.String && _text.KeyHelpers != null;
+
+    // Both overloads turn their argument into this local, so neither passes a view by reference.
+    protected override string ApiKey => AcceptsCharKeys ? "text" : "key";
 
     protected override SourceEmitter CreateEmitter(EmissionContext context) => new CPlusPlusEmitter(config, context);
 
@@ -30,6 +38,7 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
                                                 #include <optional>
                                                 #include <span>
                                                 #include <string_view>
+                                                #include <type_traits>
 
                                                 class {{config.ClassName}}
                                                 {
@@ -38,12 +47,14 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
                                                 {{JoinLines(Lookup.Records.Select(Record), 1)}}
                                                     private:
                                                 {{DataDeclarations(1)}}
-                                                {{FunctionDeclarations(1)}}
+                                                {{Functions()}}
                                                     public:
                                                 {{Indent(PublicApi())}}
                                                 };
                                                 {{JoinLines(Lookup.Records.Select(RecordEquality))}}
                                                 """;
+
+    private string Functions() => AcceptsCharKeys ? JoinLines([_text.KeyHelpers!, FunctionDeclarations()], 1) : FunctionDeclarations(1);
 
     private string Record(PreparedRecord record) => $$"""
                                                       struct {{record.Name}}
@@ -115,21 +126,20 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
     {
         CancellationToken.ThrowIfCancellationRequested();
         IrLiteral element = array.ElementAt(i);
-        return InlineText(element) ?? Literal(element);
+        return element is IrStringLiteral literal && LiteralReference(literal) is null ? _text.View(literal.Value) : Literal(element);
     }), array.Count, 8);
 
     // Frontend lookups never receive null text, so their functions take plain views; only stored elements are optional.
-    protected override string Parameter(string name, IrType type) => type == IrType.String && !Lookup.KeysMayBeNull ? $"{_text.Type} {name}" : base.Parameter(name, type);
+    protected override string Parameter(string name, IrType type) => type == IrType.String && !Lookup.KeysMayBeNull ? $"{_text.KeyType} {name}" : base.Parameter(name, type);
 
     protected override string FunctionCall(PreparedFunction function, IrFunctionCallExpression call, Func<IrExpression, string> render) => base.FunctionCall(function, call, Lookup.KeysMayBeNull ? render : argument => argument.Type == IrType.String ? View(function, argument, render) : render(argument));
 
     private string View(PreparedFunction function, IrExpression text, Func<IrExpression, string> render) => text switch
     {
         IrVariableExpression variable when variable.VariableId.Value < function.Function.Parameters.Count => render(variable),
-        _ => InlineText(text) ?? $"*({render(text)})"
+        IrStringLiteral literal when LiteralReference(literal) is null => _text.KeyLiteral(literal.Value),
+        _ => _text.KeyView($"*({render(text)})")
     };
-
-    private string? InlineText(IrExpression text) => text is IrStringLiteral literal && LiteralReference(literal) is null ? _text.View(literal.Value) : null;
 
     protected override string Local(string name, IrType type) => $"{Type(type)} {name}{{}};";
 
@@ -142,21 +152,42 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
 
     protected override string PublicKeyType(IrType type) => type == IrType.String ? _text.Type : Type(type);
 
-    protected override string Contains(RenderedLookupApi api) => $"static bool Contains({api.KeyType} key) {{ return {api.Contains}; }}";
+    protected override string Contains(RenderedLookupApi api) => AcceptsCharKeys
+        ? $$"""
+            {{CharKeyTemplate}}
+            static bool Contains(const fdKey& key)
+            {
+                std::string_view text = key;
+                return {{api.Contains}};
+            }
+            static bool Contains({{api.KeyType}} key)
+            {
+                std::string_view text = fdChars(key);
+                return {{api.Contains}};
+            }
+            """
+        : $"static bool Contains({api.KeyType} key) {{ return {api.Contains}; }}";
 
-    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value) => $$"""
-                                                                                               static bool TryLookup({{api.KeyType}} key, {{value.Type}}& value)
-                                                                                               {
-                                                                                                   auto slot = {{api.Find}};
-                                                                                                   if ({{api.Found}})
-                                                                                                   {
-                                                                                                       value = {{value.Expression}};
-                                                                                                       return true;
-                                                                                                   }
-                                                                                                   value = {};
-                                                                                                   return false;
-                                                                                               }
-                                                                                               """;
+    protected override string TryLookup(RenderedLookupApi api, RenderedLookupValue value)
+    {
+        return AcceptsCharKeys
+            ? JoinLines([CharKeyTemplate, Method("const fdKey&", "std::string_view text = key;"), Method(api.KeyType, "std::string_view text = fdChars(key);")])
+            : Method(api.KeyType);
+
+        string Method(string keyType, string? conversion = null) => $$"""
+                                                                      static bool TryLookup({{keyType}} key, {{value.Type}}& value)
+                                                                      {
+                                                                      {{Indent((conversion == null ? "" : conversion + "\n") + $"auto slot = {api.Find};")}}
+                                                                          if ({{api.Found}})
+                                                                          {
+                                                                              value = {{value.Expression}};
+                                                                              return true;
+                                                                          }
+                                                                          value = {};
+                                                                          return false;
+                                                                      }
+                                                                      """;
+    }
 
     protected override string Slice(bool keys, RenderedLookupValue slice) => $"static auto {(keys ? "KeySpan" : "ValueSpan")}() {{ return *({slice.Expression}); }}";
 
@@ -218,11 +249,17 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
         IrConversionExpression { Conversion: ConversionKind.BitCast } cast => $"std::bit_cast<{Type(cast.Type)}>({render(cast.Operand)})",
         IrConversionExpression conversion => $"static_cast<{Type(conversion.Type)}>({render(conversion.Operand)})",
         IrBinaryExpression binary when binary.Left.Type != IrType.String => Arithmetic(binary, render),
-        IrBinaryExpression comparison => _text.Comparison(comparison.Operation, TextOperand(comparison.Left, render), TextOperand(comparison.Right, render)),
+        IrBinaryExpression comparison => _text.Comparison(comparison.Operation, KeyOperand(comparison.Left, comparison.Right, render), KeyOperand(comparison.Right, comparison.Left, render)),
         _ => throw new NotSupportedException($"Unsupported expression '{expression.GetType().Name}'.")
     };
 
-    private string TextOperand(IrExpression text, Func<IrExpression, string> render) => (Lookup.KeysMayBeNull ? null : InlineText(text)) ?? render(text);
+    // Stored text converts only when it meets a key; two stored views already share a type.
+    private string KeyOperand(IrExpression text, IrExpression other, Func<IrExpression, string> render) => text switch
+    {
+        _ when Lookup.KeysMayBeNull || text is IrVariableExpression || other is not IrVariableExpression => render(text),
+        IrStringLiteral literal when LiteralReference(literal) is null => _text.KeyLiteral(literal.Value),
+        _ => _text.KeyView(render(text))
+    };
 
     private string Arithmetic(IrBinaryExpression arithmetic, Func<IrExpression, string> render)
     {

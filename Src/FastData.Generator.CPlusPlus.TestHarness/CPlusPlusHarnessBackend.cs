@@ -1,3 +1,4 @@
+using Genbox.FastData.Enums;
 using Genbox.FastData.Generator.Emission;
 using Genbox.FastData.Generator.Harness;
 using Genbox.FastData.Generator.Harness.Programs;
@@ -87,6 +88,11 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
         string keyType = emitter.Type(lookup.KeyType);
         bool keyed = lookup.Contract.Values != null;
 
+        // Generated UTF-8 lookups also take char text, which must find the same keys.
+        bool charKeys = lookup.KeyType == IrType.String && !emitter.Lookup.KeysMayBeNull && emitter.Lookup.Encoding == GeneratorEncoding.Utf8Bytes;
+        string charHit = charKeys ? " && LookupTable::Contains(std::string(key->begin(), key->end()))" : "";
+        string charMiss = charKeys ? " && !LookupTable::Contains(std::string(key->begin(), key->end()))" : "";
+
         if (keyed)
         {
             string valueType = emitter.Type(lookup.ValueType!);
@@ -98,12 +104,12 @@ public sealed class CPlusPlusHarnessBackend : HarnessBackend
                           static bool Matches({{keyType}} key, {{valueType}} expected)
                           {
                               {{valueType}} value{};
-                              return LookupTable::TryLookup({{Key(lookup.KeyType, "key")}}, value) && {{equals}};
+                              return LookupTable::TryLookup({{Key(lookup.KeyType, "key")}}, value) && {{equals}}{{charHit}};
                           }
                           static bool Miss({{keyType}} key)
                           {
                               {{valueType}} value{};
-                              return !LookupTable::TryLookup({{Key(lookup.KeyType, "key")}}, value);
+                              return !LookupTable::TryLookup({{Key(lookup.KeyType, "key")}}, value){{charMiss}};
                           }
                           """);
 

@@ -19,6 +19,23 @@ public sealed class CPlusPlusText(GeneratorEncoding encoding)
         _ => throw new NotSupportedException($"Unsupported C++ text encoding '{encoding}'.")
     };
 
+    /// <summary>The view type of keys inside generated functions; UTF-8 keys use char because callers may pass char text.</summary>
+    internal string KeyType => encoding == GeneratorEncoding.Utf8Bytes ? "std::string_view" : Type;
+
+    /// <summary>Declares the conversions behind <see cref="KeyView" />, or null when keys and stored text share a type.</summary>
+    internal string? KeyHelpers => encoding != GeneratorEncoding.Utf8Bytes
+        ? null
+        : """
+          // char may read char8_t text, but char8_t may not read char text.
+          static std::string_view fdChars(std::u8string_view text) { return { reinterpret_cast<const char*>(text.data()), text.size() }; }
+          static std::optional<std::string_view> fdChars(const std::optional<std::u8string_view>& text)
+          {
+              if (!text)
+                  return std::nullopt;
+              return fdChars(*text);
+          }
+          """;
+
     /// <summary>Formats comparison of optional text views by content, ordering null before non-null.</summary>
     public string Comparison(BinaryOperation operation, string left, string right)
     {
@@ -36,6 +53,12 @@ public sealed class CPlusPlusText(GeneratorEncoding encoding)
                  }({{left}}, {{right}}) {{symbol}} 0)
                  """;
     }
+
+    /// <summary>Converts stored text, optional or not, for use with a key.</summary>
+    internal string KeyView(string stored) => encoding == GeneratorEncoding.Utf8Bytes ? $"fdChars({stored})" : stored;
+
+    /// <summary>Formats a literal for use with a key.</summary>
+    internal string KeyLiteral(ReadOnlySpan<char> value) => encoding == GeneratorEncoding.Utf8Bytes ? $"{KeyType}{{{Quote(EncodeBytes(value, encoding))}}}" : View(value);
 
     /// <summary>Formats a stored string literal.</summary>
     internal string Literal(ReadOnlySpan<char> value) => $"std::optional<{Type}>{{{View(value)}}}";
@@ -65,11 +88,16 @@ public sealed class CPlusPlusText(GeneratorEncoding encoding)
                      """;
         }
 
-        StringBuilder text = new StringBuilder(bytes.Length * 4);
+        return $"{Type}{{u8{Quote(bytes)}}}";
+    }
+
+    private static string Quote(byte[] bytes)
+    {
+        StringBuilder text = new StringBuilder((bytes.Length * 4) + 16).Append('"');
         foreach (byte item in bytes)
             text.Append("\\x").Append(item.ToString("X2", CultureInfo.InvariantCulture));
 
-        return $"{Type}{{u8\"{text}\", {bytes.Length}}}";
+        return text.Append("\", ").Append(InvariantNumber(bytes.Length)).ToString();
     }
 
     /// <summary>Formats native text length and code-unit access.</summary>

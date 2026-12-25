@@ -12,6 +12,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <type_traits>
 
 class FastData
 {
@@ -43,13 +44,21 @@ class FastData
     public:
     inline static bool const HasWhitespace = false;
     private:
-    static std::int32_t fdFunction0(std::u8string_view fdArg0)
+    // char may read char8_t text, but char8_t may not read char text.
+    static std::string_view fdChars(std::u8string_view text) { return { reinterpret_cast<const char*>(text.data()), text.size() }; }
+    static std::optional<std::string_view> fdChars(const std::optional<std::u8string_view>& text)
     {
-        if ((fdArg0 == std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}))
+        if (!text)
+            return std::nullopt;
+        return fdChars(*text);
+    }
+    static std::int32_t fdFunction0(std::string_view fdArg0)
+    {
+        if ((fdArg0 == std::string_view{"\x74\x65\x73\x74\x31", 5}))
         {
             return static_cast<std::int32_t>(0);
         }
-        if ((fdArg0 == std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}))
+        if ((fdArg0 == std::string_view{"\x74\x65\x73\x74\x32", 5}))
         {
             return static_cast<std::int32_t>(1);
         }
@@ -76,7 +85,17 @@ class FastData
         return std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}};
     }
     public:
-    static bool Contains(std::u8string_view key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    template<class fdKey> requires (std::is_convertible_v<const fdKey&, std::string_view> && !std::is_convertible_v<const fdKey&, std::u8string_view>)
+    static bool Contains(const fdKey& key)
+    {
+        std::string_view text = key;
+        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+    }
+    static bool Contains(std::u8string_view key)
+    {
+        std::string_view text = fdChars(key);
+        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+    }
     struct KeysRange
     {
         struct Iterator

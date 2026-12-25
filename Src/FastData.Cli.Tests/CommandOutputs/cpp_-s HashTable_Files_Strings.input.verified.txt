@@ -12,6 +12,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <type_traits>
 
 class FastData
 {
@@ -64,7 +65,15 @@ class FastData
     public:
     inline static bool const HasWhitespace = false;
     private:
-    static std::int32_t fdFunction0(std::u8string_view fdArg0)
+    // char may read char8_t text, but char8_t may not read char text.
+    static std::string_view fdChars(std::u8string_view text) { return { reinterpret_cast<const char*>(text.data()), text.size() }; }
+    static std::optional<std::string_view> fdChars(const std::optional<std::u8string_view>& text)
+    {
+        if (!text)
+            return std::nullopt;
+        return fdChars(*text);
+    }
+    static std::int32_t fdFunction0(std::string_view fdArg0)
     {
         std::uint64_t fdVar0{};
         std::int32_t fdVar1{};
@@ -72,7 +81,7 @@ class FastData
         fdVar1 = (static_cast<std::int32_t>((*(fdData1))[static_cast<std::int32_t>((fdVar0 % 2ULL))]) - static_cast<std::int32_t>(1));
         while ((fdVar1 >= static_cast<std::int32_t>(0)))
         {
-            if (((((*(fdData0))[fdVar1])->fdField2 == fdVar0) && (((*(fdData0))[fdVar1])->fdField0 == fdArg0)))
+            if (((((*(fdData0))[fdVar1])->fdField2 == fdVar0) && (fdChars(((*(fdData0))[fdVar1])->fdField0) == fdArg0)))
             {
                 return fdVar1;
             }
@@ -92,7 +101,7 @@ class FastData
     {
         return ((*(fdData0))[static_cast<std::int32_t>(fdArg0)])->fdField0;
     }
-    static std::uint64_t fdFunction3(std::u8string_view fdArg0, std::int32_t fdArg1)
+    static std::uint64_t fdFunction3(std::string_view fdArg0, std::int32_t fdArg1)
     {
         std::int32_t fdVar0{};
         std::uint64_t fdVar1{};
@@ -128,12 +137,22 @@ class FastData
         fdVar1 = ((fdVar1 * 1566083941ULL) + 352654597ULL);
         return fdVar1;
     }
-    static std::uint32_t fdFunctionBuiltin0(std::u8string_view fdArg0, std::int32_t fdArg1)
+    static std::uint32_t fdFunctionBuiltin0(std::string_view fdArg0, std::int32_t fdArg1)
     {
         return static_cast<std::uint32_t>(static_cast<std::uint8_t>((fdArg0)[static_cast<std::int32_t>(static_cast<std::uint32_t>(fdArg1))]));
     }
     public:
-    static bool Contains(std::u8string_view key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    template<class fdKey> requires (std::is_convertible_v<const fdKey&, std::string_view> && !std::is_convertible_v<const fdKey&, std::u8string_view>)
+    static bool Contains(const fdKey& key)
+    {
+        std::string_view text = key;
+        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+    }
+    static bool Contains(std::u8string_view key)
+    {
+        std::string_view text = fdChars(key);
+        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+    }
     struct KeysRange
     {
         struct Iterator
