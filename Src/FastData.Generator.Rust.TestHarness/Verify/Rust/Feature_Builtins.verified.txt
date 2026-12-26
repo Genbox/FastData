@@ -102,7 +102,7 @@ impl LookupTable
         }
         if ((fdArg0 == 11i32))
         {
-            if (((Self::fdFunction24(Some("prefix-TOKEN"), 7i32, Some("Token")) && (Self::fdFunction24(Some("prefix-["), 7i32, Some("{")) == false)) && (Self::fdFunction24(Some("\u{e9}"), 0i32, Some("\u{e9}")) == false)))
+            if (((Self::fdFunction24(Some("prefix-TOKEN"), 7i32, Some("Token")) && (Self::fdFunction24(Some("prefix-["), 7i32, Some("{")) == false)) && (Self::fdFunction24(Some("\u{e9}"), 0i32, Some("e")) == false)))
             {
                 return 11i32;
             }
@@ -173,7 +173,7 @@ impl LookupTable
     {
         return {
             let (text, offset, fragment) = (fdArg0.unwrap().as_bytes(), (fdArg1) as usize, (fdArg2).unwrap().as_bytes());
-            fragment.is_ascii() && text[offset..offset + fragment.len()].eq_ignore_ascii_case(fragment)
+            text[offset..offset + fragment.len()].eq_ignore_ascii_case(fragment)
         };
     }
 }

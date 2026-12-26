@@ -39,7 +39,7 @@ internal sealed class RustText(GeneratorEncoding encoding)
             IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase => $$"""
                                                                 {
                                                                     let (text, offset, fragment) = ({{units}}, ({{arguments[1]}}) as usize, ({{arguments[2]}}).unwrap(){{UnitsSuffix}});
-                                                                    fragment.is_ascii() && text[offset..offset + fragment.len()].eq_ignore_ascii_case(fragment)
+                                                                    text[offset..offset + fragment.len()].eq_ignore_ascii_case(fragment)
                                                                 }
                                                                 """,
             IrBuiltinOperation.ReadU8 => $"({units}[({arguments[1]}) as usize] as u32)",

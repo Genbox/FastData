@@ -430,7 +430,7 @@ internal static class FeaturePrograms
                 case IrBuiltinOperation.TextEqualsAtAsciiIgnoreCase:
                     calls.Add(function, new IrStringLiteral("prefix-TOKEN"), I32(7), new IrStringLiteral("Token"));
                     calls.Add(function, new IrStringLiteral("prefix-["), I32(7), new IrStringLiteral("{"));
-                    calls.Add(function, new IrStringLiteral("é"), I32(0), new IrStringLiteral("é"));
+                    calls.Add(function, new IrStringLiteral("é"), I32(0), new IrStringLiteral("e"));
                     break;
                 case IrBuiltinOperation.TextIsAscii:
                     calls.Add(function, new IrStringLiteral("plain"));

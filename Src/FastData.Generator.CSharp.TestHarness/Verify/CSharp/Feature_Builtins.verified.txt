@@ -111,7 +111,7 @@ internal static class LookupTable
             }
             if ((fdArg0 == 11))
             {
-                if (((fdFunction24("prefix-TOKEN", 7, "Token") && (fdFunction24("prefix-[", 7, "{") == false)) && (fdFunction24("\u00E9", 0, "\u00E9") == false)))
+                if (((fdFunction24("prefix-TOKEN", 7, "Token") && (fdFunction24("prefix-[", 7, "{") == false)) && (fdFunction24("\u00E9", 0, "e") == false)))
                 {
                     return 11;
                 }
