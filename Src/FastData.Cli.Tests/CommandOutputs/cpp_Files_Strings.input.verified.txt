@@ -28,11 +28,11 @@ class FastData
     }
     static std::int32_t fdFunction0(std::string_view fdArg0)
     {
-        if ((fdArg0 == std::string_view{"\x74\x65\x73\x74\x31", 5}))
+        if (fdArg0 == std::string_view{"\x74\x65\x73\x74\x31", 5})
         {
             return static_cast<std::int32_t>(0);
         }
-        if ((fdArg0 == std::string_view{"\x74\x65\x73\x74\x32", 5}))
+        if (fdArg0 == std::string_view{"\x74\x65\x73\x74\x32", 5})
         {
             return static_cast<std::int32_t>(1);
         }
@@ -40,9 +40,9 @@ class FastData
     }
     static std::int64_t fdFunction1(std::int64_t fdArg0)
     {
-        if ((fdArg0 < 1LL))
+        if (fdArg0 < 1LL)
         {
-            return (fdArg0 + 1LL);
+            return fdArg0 + 1LL;
         }
         return -1LL;
     }
@@ -52,7 +52,7 @@ class FastData
     }
     static std::optional<std::u8string_view> fdFunction3(std::int32_t fdArg0)
     {
-        if ((fdArg0 == static_cast<std::int32_t>(0)))
+        if (fdArg0 == static_cast<std::int32_t>(0))
         {
             return std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x31", 5}};
         }
@@ -71,12 +71,12 @@ class FastData
     static bool Contains(const fdKey& key)
     {
         std::string_view text = key;
-        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+        return fdFunction0(text) >= static_cast<std::int32_t>(0);
     }
     static bool Contains(std::u8string_view key)
     {
         std::string_view text = fdChars(key);
-        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+        return fdFunction0(text) >= static_cast<std::int32_t>(0);
     }
     struct KeysRange
     {

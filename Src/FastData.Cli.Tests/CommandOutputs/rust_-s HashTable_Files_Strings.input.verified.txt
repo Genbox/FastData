@@ -38,13 +38,13 @@ impl FastData
     pub const HAS_LOWERCASE: bool = true;
     pub const HAS_SYMBOL: bool = false;
     pub const HAS_WHITESPACE: bool = false;
-    pub fn contains(key: &str) -> bool { (Self::fdFunction0(Some(key)) >= 0i32) }
+    pub fn contains(key: &str) -> bool { Self::fdFunction0(Some(key)) >= 0i32 }
     pub fn keys() -> impl Iterator<Item = &'static str>
     {
         let mut position = -1i64;
         core::iter::from_fn(move || {
             position = Self::fdFunction1(position);
-            if (position >= 0i64) { Some((Self::fdFunction2(position)).unwrap()) } else { None }
+            if position >= 0i64 { Some((Self::fdFunction2(position)).unwrap()) } else { None }
         }).fuse()
     }
     fn fdFunction0<'a>(mut fdArg0: Option<&'a str>) -> i32
@@ -52,23 +52,23 @@ impl FastData
         let mut fdVar0: u64 = Default::default();
         let mut fdVar1: i32 = Default::default();
         fdVar0 = Self::fdFunction3(fdArg0, (fdArg0.unwrap().len() as i32));
-        fdVar1 = ((FastData_fdData1[(((fdVar0 % 2u64) as i32)) as usize] as i32) - 1i32);
-        while ((fdVar1 >= 0i32))
+        fdVar1 = (FastData_fdData1[(((fdVar0 % 2u64) as i32)) as usize] as i32) - 1i32;
+        while (fdVar1 >= 0i32)
         {
-            if ((((FastData_fdData0[(fdVar1) as usize]).unwrap().fdField2 == fdVar0) && ((FastData_fdData0[(fdVar1) as usize]).unwrap().fdField0 == fdArg0)))
+            if (((FastData_fdData0[(fdVar1) as usize]).unwrap().fdField2 == fdVar0) && ((FastData_fdData0[(fdVar1) as usize]).unwrap().fdField0 == fdArg0))
             {
                 return fdVar1;
             }
-            fdVar1 = ((FastData_fdData0[(fdVar1) as usize]).unwrap().fdField1 as i32);
+            fdVar1 = (FastData_fdData0[(fdVar1) as usize]).unwrap().fdField1 as i32;
         }
         return -1i32;
     }
     #[inline(always)]
     fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdArg0 < 1i64))
+        if (fdArg0 < 1i64)
         {
-            return (fdArg0 + 1i64);
+            return fdArg0 + 1i64;
         }
         return -1i64;
     }
@@ -86,29 +86,29 @@ impl FastData
         let mut fdVar3: i32 = Default::default();
         fdVar0 = 0i32;
         fdVar1 = 352654597u64;
-        if ((fdArg1 >= 4i32))
+        if (fdArg1 >= 4i32)
         {
-            fdVar2 = (((fdArg1 as u32)).wrapping_sub(4u32) as i32);
-            while ((fdVar0 <= fdVar2))
+            fdVar2 = ((fdArg1 as u32)).wrapping_sub(4u32) as i32;
+            while (fdVar0 <= fdVar2)
             {
-                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[(fdVar0) as usize] as u32) as u64));
-                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64));
-                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64));
-                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(3u32) as i32)) as usize] as u32) as u64));
-                fdVar0 = (((fdVar0 as u32)).wrapping_add(4u32) as i32);
+                fdVar1 = (((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[(fdVar0) as usize] as u32) as u64);
+                fdVar1 = (((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64);
+                fdVar1 = (((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64);
+                fdVar1 = (((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(3u32) as i32)) as usize] as u32) as u64);
+                fdVar0 = ((fdVar0 as u32)).wrapping_add(4u32) as i32;
             }
         }
-        if ((fdVar0 < fdArg1))
+        if (fdVar0 < fdArg1)
         {
-            fdVar3 = (((fdArg1 as u32)).wrapping_sub((fdVar0 as u32)) as i32);
-            fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[(fdVar0) as usize] as u32) as u64));
-            if ((fdVar3 > 1i32))
+            fdVar3 = ((fdArg1 as u32)).wrapping_sub((fdVar0 as u32)) as i32;
+            fdVar1 = (((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[(fdVar0) as usize] as u32) as u64);
+            if (fdVar3 > 1i32)
             {
-                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64));
+                fdVar1 = (((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(1u32) as i32)) as usize] as u32) as u64);
             }
-            if ((fdVar3 > 2i32))
+            if (fdVar3 > 2i32)
             {
-                fdVar1 = ((((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64));
+                fdVar1 = (((fdVar1 << 5i32) | (fdVar1 >> 27i32))).wrapping_add(fdVar1) ^ ((fdArg0.unwrap().as_bytes()[((((fdVar0 as u32)).wrapping_add(2u32) as i32)) as usize] as u32) as u64);
             }
         }
         fdVar1 = ((fdVar1).wrapping_mul(1566083941u64)).wrapping_add(352654597u64);

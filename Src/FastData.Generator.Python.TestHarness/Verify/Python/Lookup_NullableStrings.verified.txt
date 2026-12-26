@@ -65,14 +65,14 @@ _fd_LookupTable_MaxKey = 11
 
 def _fd_LookupTable_fdFunction0(fdArg0):
     fdVar0 = 0
-    while (fdVar0 < 3):
-        if (_fd_LookupTable_fdData0[fdVar0] == fdArg0):
+    while fdVar0 < 3:
+        if _fd_LookupTable_fdData0[fdVar0] == fdArg0:
             return fdVar0
-        fdVar0 = (fdVar0 + 1)
+        fdVar0 = fdVar0 + 1
     return -1
 def _fd_LookupTable_fdFunction1(fdArg0):
-    if (fdArg0 < 2):
-        return (fdArg0 + 1)
+    if fdArg0 < 2:
+        return fdArg0 + 1
     return -1
 def _fd_LookupTable_fdFunction2(fdArg0):
     return _fd_LookupTable_fdData0[(((fdArg0 & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)]
@@ -87,13 +87,13 @@ class LookupTable:
     def contains(key):
         if not -2147483648 <= key < 2147483648:
             return False
-        return (_fd_LookupTable_fdFunction0(key) >= 0)
+        return _fd_LookupTable_fdFunction0(key) >= 0
     @_fd_staticmethod
     def try_lookup(key):
         if not -2147483648 <= key < 2147483648:
             return (False, None)
         slot = _fd_LookupTable_fdFunction0(key)
-        return (True, _fd_LookupTable_fdData1[slot]) if (slot >= 0) else (False, None)
+        return (True, _fd_LookupTable_fdData1[slot]) if slot >= 0 else (False, None)
     @_fd_staticmethod
     def key_slice():
         return _fd_LookupTable_fdData0
@@ -105,7 +105,7 @@ class LookupTable:
         position = -1
         while True:
             position = _fd_LookupTable_fdFunction1(position)
-            if not (position >= 0):
+            if not position >= 0:
                 return
             yield _fd_LookupTable_fdFunction2(position)
     @_fd_staticmethod
@@ -113,6 +113,6 @@ class LookupTable:
         position = -1
         while True:
             position = _fd_LookupTable_fdFunction1(position)
-            if not (position >= 0):
+            if not position >= 0:
                 return
             yield _fd_LookupTable_fdFunction3(position)

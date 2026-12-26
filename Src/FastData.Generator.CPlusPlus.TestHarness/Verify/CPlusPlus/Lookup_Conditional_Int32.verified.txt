@@ -32,9 +32,9 @@ class LookupTable
     }
     static std::int64_t fdFunction1(std::int64_t fdArg0)
     {
-        if ((fdArg0 < 2LL))
+        if (fdArg0 < 2LL)
         {
-            return (fdArg0 + 1LL);
+            return fdArg0 + 1LL;
         }
         return -1LL;
     }
@@ -44,11 +44,11 @@ class LookupTable
     }
     static std::int32_t fdFunction3(std::int32_t fdArg0)
     {
-        if ((fdArg0 == static_cast<std::int32_t>(0)))
+        if (fdArg0 == static_cast<std::int32_t>(0))
         {
             return static_cast<std::int32_t>(3);
         }
-        if ((fdArg0 == static_cast<std::int32_t>(1)))
+        if (fdArg0 == static_cast<std::int32_t>(1))
         {
             return static_cast<std::int32_t>(7);
         }
@@ -62,11 +62,11 @@ class LookupTable
     inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
     inline static std::int32_t const MinKey = static_cast<std::int32_t>(3);
     inline static std::int32_t const MaxKey = static_cast<std::int32_t>(11);
-    static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    static bool Contains(std::int32_t key) { return fdFunction0(key) >= static_cast<std::int32_t>(0); }
     static bool TryLookup(std::int32_t key, std::int32_t& value)
     {
         auto slot = fdFunction0(key);
-        if ((slot >= static_cast<std::int32_t>(0)))
+        if (slot >= static_cast<std::int32_t>(0))
         {
             value = (*(fdData0))[slot];
             return true;

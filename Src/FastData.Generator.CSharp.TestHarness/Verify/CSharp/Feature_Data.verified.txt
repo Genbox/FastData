@@ -76,167 +76,167 @@ internal static class LookupTable
     private static readonly fdRecord1 fdLiteral3 = new fdRecord1(fdLiteral4, 0);
     private static readonly fdRecord1?[] fdData12 = new fdRecord1?[] { fdLiteral0, null, fdLiteral2, fdLiteral3 };
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(int key) => (fdFunction0(key) >= 0);
+    public static bool Contains(int key) => fdFunction0(key) >= 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            if ((fdArg0 == 0))
+            if (fdArg0 == 0)
             {
-                if ((((fdFunction1(0) == ((sbyte)-128)) && (fdFunction1(1) == ((sbyte)-1))) && (fdFunction1(2) == ((sbyte)127))))
+                if (((fdFunction1(0) == ((sbyte)-128)) && (fdFunction1(1) == ((sbyte)-1))) && (fdFunction1(2) == ((sbyte)127)))
                 {
                     return 0;
                 }
                 return -1;
             }
-            if ((fdArg0 == 1))
+            if (fdArg0 == 1)
             {
-                if ((((fdFunction2(0) == ((byte)0)) && (fdFunction2(1) == ((byte)127))) && (fdFunction2(2) == ((byte)255))))
+                if (((fdFunction2(0) == ((byte)0)) && (fdFunction2(1) == ((byte)127))) && (fdFunction2(2) == ((byte)255)))
                 {
                     return 1;
                 }
                 return -1;
             }
-            if ((fdArg0 == 2))
+            if (fdArg0 == 2)
             {
-                if ((((fdFunction3(0) == ((short)-32768)) && (fdFunction3(1) == ((short)-1))) && (fdFunction3(2) == ((short)32767))))
+                if (((fdFunction3(0) == ((short)-32768)) && (fdFunction3(1) == ((short)-1))) && (fdFunction3(2) == ((short)32767)))
                 {
                     return 2;
                 }
                 return -1;
             }
-            if ((fdArg0 == 3))
+            if (fdArg0 == 3)
             {
-                if ((((fdFunction4(0) == ((ushort)0)) && (fdFunction4(1) == ((ushort)32768))) && (fdFunction4(2) == ((ushort)65535))))
+                if (((fdFunction4(0) == ((ushort)0)) && (fdFunction4(1) == ((ushort)32768))) && (fdFunction4(2) == ((ushort)65535)))
                 {
                     return 3;
                 }
                 return -1;
             }
-            if ((fdArg0 == 4))
+            if (fdArg0 == 4)
             {
-                if ((((fdFunction5(0) == int.MinValue) && (fdFunction5(1) == -1)) && (fdFunction5(2) == 2147483647)))
+                if (((fdFunction5(0) == int.MinValue) && (fdFunction5(1) == -1)) && (fdFunction5(2) == 2147483647))
                 {
                     return 4;
                 }
                 return -1;
             }
-            if ((fdArg0 == 5))
+            if (fdArg0 == 5)
             {
-                if ((((fdFunction6(0) == 0U) && (fdFunction6(1) == 2147483648U)) && (fdFunction6(2) == 4294967295U)))
+                if (((fdFunction6(0) == 0U) && (fdFunction6(1) == 2147483648U)) && (fdFunction6(2) == 4294967295U))
                 {
                     return 5;
                 }
                 return -1;
             }
-            if ((fdArg0 == 6))
+            if (fdArg0 == 6)
             {
-                if ((((fdFunction7(0) == long.MinValue) && (fdFunction7(1) == -1L)) && (fdFunction7(2) == 9223372036854775807L)))
+                if (((fdFunction7(0) == long.MinValue) && (fdFunction7(1) == -1L)) && (fdFunction7(2) == 9223372036854775807L))
                 {
                     return 6;
                 }
                 return -1;
             }
-            if ((fdArg0 == 7))
+            if (fdArg0 == 7)
             {
-                if ((((fdFunction8(0) == 0UL) && (fdFunction8(1) == 9223372036854775808UL)) && (fdFunction8(2) == 18446744073709551615UL)))
+                if (((fdFunction8(0) == 0UL) && (fdFunction8(1) == 9223372036854775808UL)) && (fdFunction8(2) == 18446744073709551615UL))
                 {
                     return 7;
                 }
                 return -1;
             }
-            if ((fdArg0 == 8))
+            if (fdArg0 == 8)
             {
-                if ((((BitConverter.SingleToUInt32Bits(fdFunction9(0)) == 2147483648U) && (BitConverter.SingleToUInt32Bits(fdFunction9(1)) == 2143289410U)) && ((BitConverter.SingleToUInt32Bits(fdFunction9(2)) == 4286578688U) && (BitConverter.SingleToUInt32Bits(fdFunction9(3)) == 1U))))
+                if (((BitConverter.SingleToUInt32Bits(fdFunction9(0)) == 2147483648U) && (BitConverter.SingleToUInt32Bits(fdFunction9(1)) == 2143289410U)) && ((BitConverter.SingleToUInt32Bits(fdFunction9(2)) == 4286578688U) && (BitConverter.SingleToUInt32Bits(fdFunction9(3)) == 1U)))
                 {
                     return 8;
                 }
                 return -1;
             }
-            if ((fdArg0 == 9))
+            if (fdArg0 == 9)
             {
-                if ((((BitConverter.DoubleToUInt64Bits(fdFunction10(0)) == 9223372036854775808UL) && (BitConverter.DoubleToUInt64Bits(fdFunction10(1)) == 9221120237041090626UL)) && ((BitConverter.DoubleToUInt64Bits(fdFunction10(2)) == 18442240474082181120UL) && (BitConverter.DoubleToUInt64Bits(fdFunction10(3)) == 1UL))))
+                if (((BitConverter.DoubleToUInt64Bits(fdFunction10(0)) == 9223372036854775808UL) && (BitConverter.DoubleToUInt64Bits(fdFunction10(1)) == 9221120237041090626UL)) && ((BitConverter.DoubleToUInt64Bits(fdFunction10(2)) == 18442240474082181120UL) && (BitConverter.DoubleToUInt64Bits(fdFunction10(3)) == 1UL)))
                 {
                     return 9;
                 }
                 return -1;
             }
-            if ((fdArg0 == 10))
+            if (fdArg0 == 10)
             {
-                if (((fdFunction11(0) && (fdFunction11(1) == false)) && fdFunction11(2)))
+                if ((fdFunction11(0) && (fdFunction11(1) == false)) && fdFunction11(2))
                 {
                     return 10;
                 }
                 return -1;
             }
-            if ((fdArg0 == 11))
+            if (fdArg0 == 11)
             {
-                if ((((fdFunction12(0) == "alpha") && (fdFunction12(2) == "")) && (fdFunction12(3) == "\uD83D\uDE00")))
+                if (((fdFunction12(0) == "alpha") && (fdFunction12(2) == "")) && (fdFunction12(3) == "\uD83D\uDE00"))
                 {
                     return 11;
                 }
                 return -1;
             }
-            if ((fdArg0 == 12))
+            if (fdArg0 == 12)
             {
-                if ((((fdFunction13(0) == false) && fdFunction13(1)) && ((fdFunction13(2) == false) && (fdFunction13(3) == false))))
+                if (((fdFunction13(0) == false) && fdFunction13(1)) && ((fdFunction13(2) == false) && (fdFunction13(3) == false)))
                 {
                     return 12;
                 }
                 return -1;
             }
-            if ((fdArg0 == 13))
+            if (fdArg0 == 13)
             {
-                if ((((fdFunction14(0) == false) && fdFunction14(1)) && ((fdFunction14(2) == false) && (fdFunction14(3) == false))))
+                if (((fdFunction14(0) == false) && fdFunction14(1)) && ((fdFunction14(2) == false) && (fdFunction14(3) == false)))
                 {
                     return 13;
                 }
                 return -1;
             }
-            if ((fdArg0 == 14))
+            if (fdArg0 == 14)
             {
-                if ((((fdFunction15(0) == ((ushort)3)) && (fdFunction15(2) == ((ushort)65535))) && (fdFunction15(3) == ((ushort)0))))
+                if (((fdFunction15(0) == ((ushort)3)) && (fdFunction15(2) == ((ushort)65535))) && (fdFunction15(3) == ((ushort)0)))
                 {
                     return 14;
                 }
                 return -1;
             }
-            if ((fdArg0 == 15))
+            if (fdArg0 == 15)
             {
-                if ((((fdFunction16(0) == false) && fdFunction16(2)) && (fdFunction16(3) == false)))
+                if (((fdFunction16(0) == false) && fdFunction16(2)) && (fdFunction16(3) == false))
                 {
                     return 15;
                 }
                 return -1;
             }
-            if ((fdArg0 == 16))
+            if (fdArg0 == 16)
             {
-                if (((fdFunction17(0) == 7) && (fdFunction17(3) == -1)))
+                if ((fdFunction17(0) == 7) && (fdFunction17(3) == -1))
                 {
                     return 16;
                 }
                 return -1;
             }
-            if ((fdArg0 == 17))
+            if (fdArg0 == 17)
             {
-                if (((fdFunction18(0) == false) && fdFunction18(3)))
+                if ((fdFunction18(0) == false) && fdFunction18(3))
                 {
                     return 17;
                 }
                 return -1;
             }
-            if ((fdArg0 == 18))
+            if (fdArg0 == 18)
             {
-                if (((BitConverter.DoubleToUInt64Bits(fdFunction19(0)) == 4602678819172646912UL) && (BitConverter.DoubleToUInt64Bits(fdFunction19(3)) == 9223372036854775808UL)))
+                if ((BitConverter.DoubleToUInt64Bits(fdFunction19(0)) == 4602678819172646912UL) && (BitConverter.DoubleToUInt64Bits(fdFunction19(3)) == 9223372036854775808UL))
                 {
                     return 18;
                 }
                 return -1;
             }
-            if ((fdArg0 == 19))
+            if (fdArg0 == 19)
             {
-                if ((fdFunction20(0) && (fdFunction20(3) == false)))
+                if (fdFunction20(0) && (fdFunction20(3) == false))
                 {
                     return 19;
                 }
@@ -346,7 +346,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ((fdData11)[fdArg0] == null);
+            return (fdData11)[fdArg0] == null;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -354,7 +354,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ((fdData12)[fdArg0] == null);
+            return (fdData12)[fdArg0] == null;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -370,7 +370,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return (((fdData12)[fdArg0]!).fdField0 == null);
+            return ((fdData12)[fdArg0]!).fdField0 == null;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -386,7 +386,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return ((((fdData12)[fdArg0]!).fdField0!).fdField1 == null);
+            return (((fdData12)[fdArg0]!).fdField0!).fdField1 == null;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

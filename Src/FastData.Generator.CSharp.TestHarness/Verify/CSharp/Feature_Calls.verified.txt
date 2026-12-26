@@ -16,39 +16,39 @@ internal static class LookupTable
 
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(int key) => (fdFunction0(key) >= 0);
+    public static bool Contains(int key) => fdFunction0(key) >= 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            if ((fdArg0 == 0))
+            if (fdArg0 == 0)
             {
-                if ((fdFunction1(-9L) == 81L))
+                if (fdFunction1(-9L) == 81L)
                 {
                     return 0;
                 }
                 return -1;
             }
-            if ((fdArg0 == 1))
+            if (fdArg0 == 1)
             {
-                if ((fdFunction2(3L, 4L) == 25L))
+                if (fdFunction2(3L, 4L) == 25L)
                 {
                     return 1;
                 }
                 return -1;
             }
-            if ((fdArg0 == 2))
+            if (fdArg0 == 2)
             {
-                if ((fdFunction3("hello", 5) && (fdFunction3("hi", 5) == false)))
+                if (fdFunction3("hello", 5) && (fdFunction3("hi", 5) == false))
                 {
                     return 2;
                 }
                 return -1;
             }
-            if ((fdArg0 == 3))
+            if (fdArg0 == 3)
             {
-                if ((((fdFunction5(7, 100UL, true, "text") == 107UL) && (fdFunction5(7, 100UL, false, "text") == 100UL)) && (fdFunction5(-1, 1UL, true, "ab") == 1UL)))
+                if (((fdFunction5(7, 100UL, true, "text") == 107UL) && (fdFunction5(7, 100UL, false, "text") == 100UL)) && (fdFunction5(-1, 1UL, true, "ab") == 1UL))
                 {
                     return 3;
                 }
@@ -62,7 +62,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return (fdArg0 * fdArg0);
+            return fdArg0 * fdArg0;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -70,7 +70,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return (fdFunction1(fdArg0) + fdFunction1(fdArg1));
+            return fdFunction1(fdArg0) + fdFunction1(fdArg1);
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -78,7 +78,7 @@ internal static class LookupTable
     {
         unchecked
         {
-            return (fdArg0!.Length >= fdArg1);
+            return fdArg0!.Length >= fdArg1;
         }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -86,9 +86,9 @@ internal static class LookupTable
     {
         unchecked
         {
-            if ((fdArg2 && fdFunction3(fdArg3, 3)))
+            if (fdArg2 && fdFunction3(fdArg3, 3))
             {
-                return (fdArg1 + ((ulong)((uint)fdArg0)));
+                return fdArg1 + ((ulong)((uint)fdArg0));
             }
             return fdArg1;
         }

@@ -69,19 +69,19 @@ _fd_FastData_HasSymbol = False
 _fd_FastData_HasWhitespace = False
 
 def _fd_FastData_fdFunction0(fdArg0):
-    if (fdArg0 == b'test1'):
+    if fdArg0 == b'test1':
         return 0
-    if (fdArg0 == b'test2'):
+    if fdArg0 == b'test2':
         return 1
     return -1
 def _fd_FastData_fdFunction1(fdArg0):
-    if (fdArg0 < 1):
-        return (fdArg0 + 1)
+    if fdArg0 < 1:
+        return fdArg0 + 1
     return -1
 def _fd_FastData_fdFunction2(fdArg0):
     return _fd_FastData_fdFunction3((((fdArg0 & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000))
 def _fd_FastData_fdFunction3(fdArg0):
-    if (fdArg0 == 0):
+    if fdArg0 == 0:
         return b'test1'
     return b'test2'
 
@@ -104,13 +104,13 @@ class FastData:
                     return False
             elif _fd_isinstance(key, (_fd_bytearray, _fd_memoryview)):
                 key = _fd_bytes(key)
-        return (_fd_FastData_fdFunction0(key) >= 0)
+        return _fd_FastData_fdFunction0(key) >= 0
     @_fd_staticmethod
     def keys():
         position = -1
         while True:
             position = _fd_FastData_fdFunction1(position)
-            if not (position >= 0):
+            if not position >= 0:
                 return
             yield _fd_FastData_fdFunction2(position)
 ,

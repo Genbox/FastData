@@ -16,39 +16,39 @@ internal static class LookupTable
 
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(int key) => (fdFunction0(key) >= 0);
+    public static bool Contains(int key) => fdFunction0(key) >= 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            if ((fdArg0 == 0))
+            if (fdArg0 == 0)
             {
-                if (((((fdFunction1(-1) == 0) && (fdFunction1(0) == 0)) && ((fdFunction1(1) == 1) && (fdFunction1(4) == 4))) && (fdFunction1(20) == 16)))
+                if ((((fdFunction1(-1) == 0) && (fdFunction1(0) == 0)) && ((fdFunction1(1) == 1) && (fdFunction1(4) == 4))) && (fdFunction1(20) == 16))
                 {
                     return 0;
                 }
                 return -1;
             }
-            if ((fdArg0 == 1))
+            if (fdArg0 == 1)
             {
-                if ((((fdFunction2(-5) == -1) && (fdFunction2(0) == 0)) && ((fdFunction2(5) == 1) && (fdFunction2(500) == 2))))
+                if (((fdFunction2(-5) == -1) && (fdFunction2(0) == 0)) && ((fdFunction2(5) == 1) && (fdFunction2(500) == 2)))
                 {
                     return 1;
                 }
                 return -1;
             }
-            if ((fdArg0 == 2))
+            if (fdArg0 == 2)
             {
-                if (((fdFunction3(10, 3U) == 3) && (fdFunction3(2, 5U) == -1)))
+                if ((fdFunction3(10, 3U) == 3) && (fdFunction3(2, 5U) == -1))
                 {
                     return 2;
                 }
                 return -1;
             }
-            if ((fdArg0 == 3))
+            if (fdArg0 == 3)
             {
-                if (((fdFunction4(-3) == 3) && (fdFunction4(4) == 4)))
+                if ((fdFunction4(-3) == 3) && (fdFunction4(4) == 4))
                 {
                     return 3;
                 }
@@ -66,15 +66,15 @@ internal static class LookupTable
             int fdVar1 = default!;
             fdVar0 = 0;
             fdVar1 = 0;
-            while ((fdVar0 < fdArg0))
+            while (fdVar0 < fdArg0)
             {
-                fdVar0 = (fdVar0 + 1);
-                if (((fdVar0 & 1) == 0))
+                fdVar0 = fdVar0 + 1;
+                if ((fdVar0 & 1) == 0)
                 {
                     continue;
                 }
-                fdVar1 = (fdVar1 + fdVar0);
-                if ((fdVar1 > 10))
+                fdVar1 = fdVar1 + fdVar0;
+                if (fdVar1 > 10)
                 {
                     break;
                 }
@@ -87,19 +87,19 @@ internal static class LookupTable
     {
         unchecked
         {
-            if ((fdArg0 < 0))
+            if (fdArg0 < 0)
             {
                 return -1;
             }
             else
             {
-                if ((fdArg0 == 0))
+                if (fdArg0 == 0)
                 {
                     return 0;
                 }
                 else
                 {
-                    if ((fdArg0 > 100))
+                    if (fdArg0 > 100)
                     {
                         return 2;
                     }
@@ -115,13 +115,13 @@ internal static class LookupTable
         {
             int fdVar0 = default!;
             fdVar0 = 1;
-            while ((fdVar0 <= fdArg0))
+            while (fdVar0 <= fdArg0)
             {
-                if (((((uint)fdVar0) % fdArg1) == 0U))
+                if ((((uint)fdVar0) % fdArg1) == 0U)
                 {
                     return fdVar0;
                 }
-                fdVar0 = (fdVar0 + 1);
+                fdVar0 = fdVar0 + 1;
             }
             return -1;
         }
@@ -132,13 +132,13 @@ internal static class LookupTable
         unchecked
         {
             int fdVar0 = default!;
-            if ((fdArg0 > 0))
+            if (fdArg0 > 0)
             {
                 fdVar0 = fdArg0;
             }
             else
             {
-                fdVar0 = (0 - fdArg0);
+                fdVar0 = 0 - fdArg0;
             }
             return fdVar0;
         }

@@ -24,21 +24,21 @@ class LookupTable
     {
         std::int32_t fdVar0{};
         fdVar0 = static_cast<std::int32_t>(0);
-        while ((fdVar0 < static_cast<std::int32_t>(3)))
+        while (fdVar0 < static_cast<std::int32_t>(3))
         {
-            if (((*(fdData0))[fdVar0] == fdArg0))
+            if ((*(fdData0))[fdVar0] == fdArg0)
             {
                 return fdVar0;
             }
-            fdVar0 = (fdVar0 + static_cast<std::int32_t>(1));
+            fdVar0 = fdVar0 + static_cast<std::int32_t>(1);
         }
         return static_cast<std::int32_t>(-1);
     }
     static std::int64_t fdFunction1(std::int64_t fdArg0)
     {
-        if ((fdArg0 < 2LL))
+        if (fdArg0 < 2LL)
         {
-            return (fdArg0 + 1LL);
+            return fdArg0 + 1LL;
         }
         return -1LL;
     }
@@ -50,7 +50,7 @@ class LookupTable
     inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
     inline static std::int32_t const MinKey = static_cast<std::int32_t>(3);
     inline static std::int32_t const MaxKey = static_cast<std::int32_t>(11);
-    static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
+    static bool Contains(std::int32_t key) { return fdFunction0(key) >= static_cast<std::int32_t>(0); }
     static auto KeySpan() { return *(fdData0); }
     struct KeysRange
     {

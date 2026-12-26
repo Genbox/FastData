@@ -81,8 +81,11 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
             return value;
         }
 
+        // The parentheses of an aggregate are part of its tuple.
+        string Statement(IrExpression expression) => expression is IrRecordLiteral or IrArrayLiteralBase ? Render(expression) : CStyleOperators.Unwrap(Render(expression));
+
         SourceWriter body = new SourceWriter();
-        WriteStatements(body, function.Function.Body, function.VariableNames, Render);
+        WriteStatements(body, function.Function.Body, function.VariableNames, Statement);
         if (deferred.Count == 0)
             return body.ToString();
 
@@ -90,7 +93,7 @@ internal sealed class PythonEmitter(CodeGeneratorConfig config, PythonVariant va
         // Rendering a helper can enqueue more work, keeping the renderer's own stack bounded as well.
         SourceWriter helpers = new SourceWriter();
         for (int i = 0; i < deferred.Count; i++)
-            helpers.Line($"def fdExpr{InvariantNumber(i + 1)}():\n    return {Render(deferred[i])}");
+            helpers.Line($"def fdExpr{InvariantNumber(i + 1)}():\n    return {Statement(deferred[i])}");
 
         return $"{helpers}\n{body}";
     }

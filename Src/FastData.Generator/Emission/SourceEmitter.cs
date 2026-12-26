@@ -62,7 +62,7 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
                 writer.Line(local);
         }
 
-        WriteStatements(writer, definition.Body, function.VariableNames, BindExpressions(function));
+        WriteStatements(writer, definition.Body, function.VariableNames, BindStatementExpressions(function));
         return writer.ToString();
     }
 
@@ -126,7 +126,7 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
         LookupContract contract = Lookup.Lookup.Contract;
         string find = $"{MemberReference(Lookup.FunctionName(contract.FindFunctionId))}({ApiKey})";
         string zero = Literal(I32(0));
-        RenderedLookupApi api = new RenderedLookupApi(PublicKeyType(Lookup.Lookup.KeyType), $"({find} >= {zero})", find, $"(slot >= {zero})");
+        RenderedLookupApi api = new RenderedLookupApi(PublicKeyType(Lookup.Lookup.KeyType), $"{find} >= {zero}", find, $"slot >= {zero}");
         SourceWriter writer = new SourceWriter();
         writer.Line(Contains(api));
         if (contract.Values is {} value)
@@ -153,7 +153,7 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
             string next = MemberReference(Lookup.FunctionName(nextId));
             string element = MemberReference(Lookup.FunctionName(elementId));
             return Enumeration(new RenderedEnumeration(name, Type(elementId.ReturnType), initial,
-                $"{next}({initial})", $"{next}(position)", $"(position >= {Literal(I64(0))})", $"{element}(position)"));
+                $"{next}({initial})", $"{next}(position)", $"position >= {Literal(I64(0))}", $"{element}(position)"));
         }
 
         RenderedLookupValue RenderValue(LookupValues val)
@@ -193,6 +193,13 @@ public abstract class SourceEmitter(EmissionContext context, LiteralFormatter li
         Func<IrExpression, string>? renderChildren = null;
         string Render(IrExpression expression) => RenderExpression(function, expression, names, renderChildren ??= Render);
         return Render;
+    }
+
+    /// <summary>Binds a renderer for whole expressions in statements, which need no parentheses around them.</summary>
+    protected Func<IrExpression, string> BindStatementExpressions(PreparedFunction function, IReadOnlyList<string>? variables = null)
+    {
+        Func<IrExpression, string> render = BindExpressions(function, variables);
+        return expression => CStyleOperators.Unwrap(render(expression));
     }
 
     /// <summary>Renders one node, delegating child expressions to the backend's scoped renderer.</summary>

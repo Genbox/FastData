@@ -18,22 +18,22 @@ impl FastData
     pub const HAS_LOWERCASE: bool = true;
     pub const HAS_SYMBOL: bool = false;
     pub const HAS_WHITESPACE: bool = false;
-    pub fn contains(key: &str) -> bool { (Self::fdFunction0(Some(key)) >= 0i32) }
+    pub fn contains(key: &str) -> bool { Self::fdFunction0(Some(key)) >= 0i32 }
     pub fn keys() -> impl Iterator<Item = &'static str>
     {
         let mut position = -1i64;
         core::iter::from_fn(move || {
             position = Self::fdFunction1(position);
-            if (position >= 0i64) { Some((Self::fdFunction2(position)).unwrap()) } else { None }
+            if position >= 0i64 { Some((Self::fdFunction2(position)).unwrap()) } else { None }
         }).fuse()
     }
     fn fdFunction0<'a>(mut fdArg0: Option<&'a str>) -> i32
     {
-        if ((fdArg0 == Some("test1")))
+        if (fdArg0 == Some("test1"))
         {
             return 0i32;
         }
-        if ((fdArg0 == Some("test2")))
+        if (fdArg0 == Some("test2"))
         {
             return 1i32;
         }
@@ -42,9 +42,9 @@ impl FastData
     #[inline(always)]
     fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdArg0 < 1i64))
+        if (fdArg0 < 1i64)
         {
-            return (fdArg0 + 1i64);
+            return fdArg0 + 1i64;
         }
         return -1i64;
     }
@@ -56,7 +56,7 @@ impl FastData
     #[inline(always)]
     fn fdFunction3<'a>(mut fdArg0: i32) -> Option<&'a str>
     {
-        if ((fdArg0 == 0i32))
+        if (fdArg0 == 0i32)
         {
             return Some("test1");
         }

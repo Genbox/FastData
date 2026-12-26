@@ -60,180 +60,180 @@ def _fd_equals_at_ignore_case(text, offset, fragment):
 
 
 def _fd_LookupTable_fdFunction0(fdArg0):
-    if (fdArg0 == 0):
+    if fdArg0 == 0:
         if _fd_LookupTable_fdFunction1():
             return 0
         return -1
-    if (fdArg0 == 1):
-        if (_fd_LookupTable_fdFunction2() == False):
+    if fdArg0 == 1:
+        if _fd_LookupTable_fdFunction2() == False:
             return 1
         return -1
-    if (fdArg0 == 2):
-        if (_fd_LookupTable_fdFunction3() == 65):
+    if fdArg0 == 2:
+        if _fd_LookupTable_fdFunction3() == 65:
             return 2
         return -1
-    if (fdArg0 == 3):
-        if (_fd_LookupTable_fdFunction4() == 92):
+    if fdArg0 == 3:
+        if _fd_LookupTable_fdFunction4() == 92:
             return 3
         return -1
-    if (fdArg0 == 4):
-        if (_fd_LookupTable_fdFunction5() == 39):
+    if fdArg0 == 4:
+        if _fd_LookupTable_fdFunction5() == 39:
             return 4
         return -1
-    if (fdArg0 == 5):
-        if (_fd_LookupTable_fdFunction6() == 34):
+    if fdArg0 == 5:
+        if _fd_LookupTable_fdFunction6() == 34:
             return 5
         return -1
-    if (fdArg0 == 6):
-        if (_fd_LookupTable_fdFunction7() == 57344):
+    if fdArg0 == 6:
+        if _fd_LookupTable_fdFunction7() == 57344:
             return 6
         return -1
-    if (fdArg0 == 7):
-        if (_fd_LookupTable_fdFunction8() == -128):
+    if fdArg0 == 7:
+        if _fd_LookupTable_fdFunction8() == -128:
             return 7
         return -1
-    if (fdArg0 == 8):
-        if (_fd_LookupTable_fdFunction9() == 127):
+    if fdArg0 == 8:
+        if _fd_LookupTable_fdFunction9() == 127:
             return 8
         return -1
-    if (fdArg0 == 9):
-        if (_fd_LookupTable_fdFunction10() == 255):
+    if fdArg0 == 9:
+        if _fd_LookupTable_fdFunction10() == 255:
             return 9
         return -1
-    if (fdArg0 == 10):
-        if (_fd_LookupTable_fdFunction11() == -32768):
+    if fdArg0 == 10:
+        if _fd_LookupTable_fdFunction11() == -32768:
             return 10
         return -1
-    if (fdArg0 == 11):
-        if (_fd_LookupTable_fdFunction12() == 32767):
+    if fdArg0 == 11:
+        if _fd_LookupTable_fdFunction12() == 32767:
             return 11
         return -1
-    if (fdArg0 == 12):
-        if (_fd_LookupTable_fdFunction13() == 65535):
+    if fdArg0 == 12:
+        if _fd_LookupTable_fdFunction13() == 65535:
             return 12
         return -1
-    if (fdArg0 == 13):
-        if (_fd_LookupTable_fdFunction14() == -2147483648):
+    if fdArg0 == 13:
+        if _fd_LookupTable_fdFunction14() == -2147483648:
             return 13
         return -1
-    if (fdArg0 == 14):
-        if (_fd_LookupTable_fdFunction15() == 2147483647):
+    if fdArg0 == 14:
+        if _fd_LookupTable_fdFunction15() == 2147483647:
             return 14
         return -1
-    if (fdArg0 == 15):
-        if (_fd_LookupTable_fdFunction16() == 4294967295):
+    if fdArg0 == 15:
+        if _fd_LookupTable_fdFunction16() == 4294967295:
             return 15
         return -1
-    if (fdArg0 == 16):
-        if (_fd_LookupTable_fdFunction17() == -9223372036854775808):
+    if fdArg0 == 16:
+        if _fd_LookupTable_fdFunction17() == -9223372036854775808:
             return 16
         return -1
-    if (fdArg0 == 17):
-        if (_fd_LookupTable_fdFunction18() == 9223372036854775807):
+    if fdArg0 == 17:
+        if _fd_LookupTable_fdFunction18() == 9223372036854775807:
             return 17
         return -1
-    if (fdArg0 == 18):
-        if (_fd_LookupTable_fdFunction19() == 18446744073709551615):
+    if fdArg0 == 18:
+        if _fd_LookupTable_fdFunction19() == 18446744073709551615:
             return 18
         return -1
-    if (fdArg0 == 19):
-        if (_fd_bits32(_fd_LookupTable_fdFunction20()) == 0):
+    if fdArg0 == 19:
+        if _fd_bits32(_fd_LookupTable_fdFunction20()) == 0:
             return 19
         return -1
-    if (fdArg0 == 20):
-        if (_fd_bits32(_fd_LookupTable_fdFunction21()) == 2147483648):
+    if fdArg0 == 20:
+        if _fd_bits32(_fd_LookupTable_fdFunction21()) == 2147483648:
             return 20
         return -1
-    if (fdArg0 == 21):
-        if (_fd_bits32(_fd_LookupTable_fdFunction22()) == 2143289410):
+    if fdArg0 == 21:
+        if _fd_bits32(_fd_LookupTable_fdFunction22()) == 2143289410:
             return 21
         return -1
-    if (fdArg0 == 22):
-        if (_fd_bits32(_fd_LookupTable_fdFunction23()) == 2139095040):
+    if fdArg0 == 22:
+        if _fd_bits32(_fd_LookupTable_fdFunction23()) == 2139095040:
             return 22
         return -1
-    if (fdArg0 == 23):
-        if (_fd_bits32(_fd_LookupTable_fdFunction24()) == 4286578688):
+    if fdArg0 == 23:
+        if _fd_bits32(_fd_LookupTable_fdFunction24()) == 4286578688:
             return 23
         return -1
-    if (fdArg0 == 24):
-        if (_fd_bits32(_fd_LookupTable_fdFunction25()) == 1):
+    if fdArg0 == 24:
+        if _fd_bits32(_fd_LookupTable_fdFunction25()) == 1:
             return 24
         return -1
-    if (fdArg0 == 25):
-        if (_fd_bits32(_fd_LookupTable_fdFunction26()) == 2139095039):
+    if fdArg0 == 25:
+        if _fd_bits32(_fd_LookupTable_fdFunction26()) == 2139095039:
             return 25
         return -1
-    if (fdArg0 == 26):
-        if (_fd_bits32(_fd_LookupTable_fdFunction27()) == 1069547520):
+    if fdArg0 == 26:
+        if _fd_bits32(_fd_LookupTable_fdFunction27()) == 1069547520:
             return 26
         return -1
-    if (fdArg0 == 27):
-        if (_fd_bits64(_fd_LookupTable_fdFunction28()) == 0):
+    if fdArg0 == 27:
+        if _fd_bits64(_fd_LookupTable_fdFunction28()) == 0:
             return 27
         return -1
-    if (fdArg0 == 28):
-        if (_fd_bits64(_fd_LookupTable_fdFunction29()) == 9223372036854775808):
+    if fdArg0 == 28:
+        if _fd_bits64(_fd_LookupTable_fdFunction29()) == 9223372036854775808:
             return 28
         return -1
-    if (fdArg0 == 29):
-        if (_fd_bits64(_fd_LookupTable_fdFunction30()) == 9221120237041090626):
+    if fdArg0 == 29:
+        if _fd_bits64(_fd_LookupTable_fdFunction30()) == 9221120237041090626:
             return 29
         return -1
-    if (fdArg0 == 30):
-        if (_fd_bits64(_fd_LookupTable_fdFunction31()) == 9218868437227405312):
+    if fdArg0 == 30:
+        if _fd_bits64(_fd_LookupTable_fdFunction31()) == 9218868437227405312:
             return 30
         return -1
-    if (fdArg0 == 31):
-        if (_fd_bits64(_fd_LookupTable_fdFunction32()) == 18442240474082181120):
+    if fdArg0 == 31:
+        if _fd_bits64(_fd_LookupTable_fdFunction32()) == 18442240474082181120:
             return 31
         return -1
-    if (fdArg0 == 32):
-        if (_fd_bits64(_fd_LookupTable_fdFunction33()) == 1):
+    if fdArg0 == 32:
+        if _fd_bits64(_fd_LookupTable_fdFunction33()) == 1:
             return 32
         return -1
-    if (fdArg0 == 33):
-        if (_fd_bits64(_fd_LookupTable_fdFunction34()) == 9218868437227405311):
+    if fdArg0 == 33:
+        if _fd_bits64(_fd_LookupTable_fdFunction34()) == 9218868437227405311:
             return 33
         return -1
-    if (fdArg0 == 34):
-        if (_fd_bits64(_fd_LookupTable_fdFunction35()) == 4591870180066957722):
+    if fdArg0 == 34:
+        if _fd_bits64(_fd_LookupTable_fdFunction35()) == 4591870180066957722:
             return 34
         return -1
-    if (fdArg0 == 35):
-        if (_fd_LookupTable_fdFunction36() == b''):
+    if fdArg0 == 35:
+        if _fd_LookupTable_fdFunction36() == b'':
             return 35
         return -1
-    if (fdArg0 == 36):
-        if (_fd_LookupTable_fdFunction37() == b'plain'):
+    if fdArg0 == 36:
+        if _fd_LookupTable_fdFunction37() == b'plain':
             return 36
         return -1
-    if (fdArg0 == 37):
-        if (_fd_LookupTable_fdFunction38() == b'quote"key'):
+    if fdArg0 == 37:
+        if _fd_LookupTable_fdFunction38() == b'quote"key':
             return 37
         return -1
-    if (fdArg0 == 38):
-        if (_fd_LookupTable_fdFunction39() == b'back\\slash'):
+    if fdArg0 == 38:
+        if _fd_LookupTable_fdFunction39() == b'back\\slash':
             return 38
         return -1
-    if (fdArg0 == 39):
-        if (_fd_LookupTable_fdFunction40() == b'line\x0afeed\x09tab\x0dreturn'):
+    if fdArg0 == 39:
+        if _fd_LookupTable_fdFunction40() == b'line\x0afeed\x09tab\x0dreturn':
             return 39
         return -1
-    if (fdArg0 == 40):
-        if (_fd_LookupTable_fdFunction41() == b'nul\x00byte'):
+    if fdArg0 == 40:
+        if _fd_LookupTable_fdFunction41() == b'nul\x00byte':
             return 40
         return -1
-    if (fdArg0 == 41):
-        if (_fd_LookupTable_fdFunction42() == b'\xf0\x9f\x98\x80'):
+    if fdArg0 == 41:
+        if _fd_LookupTable_fdFunction42() == b'\xf0\x9f\x98\x80':
             return 41
         return -1
-    if (fdArg0 == 42):
-        if (_fd_LookupTable_fdFunction43() == b'\xee\x80\x80'):
+    if fdArg0 == 42:
+        if _fd_LookupTable_fdFunction43() == b'\xee\x80\x80':
             return 42
         return -1
-    if (fdArg0 == 43):
-        if (_fd_LookupTable_fdFunction44() == b'{braces} $dollar #hash %d'):
+    if fdArg0 == 43:
+        if _fd_LookupTable_fdFunction44() == b'{braces} $dollar #hash %d':
             return 43
         return -1
     return -1
@@ -332,4 +332,4 @@ class LookupTable:
     def contains(key):
         if not -2147483648 <= key < 2147483648:
             return False
-        return (_fd_LookupTable_fdFunction0(key) >= 0)
+        return _fd_LookupTable_fdFunction0(key) >= 0

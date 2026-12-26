@@ -37,21 +37,21 @@ class LookupTable
     {
         std::int32_t fdVar0{};
         fdVar0 = static_cast<std::int32_t>(0);
-        while ((fdVar0 < static_cast<std::int32_t>(3)))
+        while (fdVar0 < static_cast<std::int32_t>(3))
         {
-            if ((fdChars((*(fdData0))[fdVar0]) == fdArg0))
+            if (fdChars((*(fdData0))[fdVar0]) == fdArg0)
             {
                 return fdVar0;
             }
-            fdVar0 = (fdVar0 + static_cast<std::int32_t>(1));
+            fdVar0 = fdVar0 + static_cast<std::int32_t>(1);
         }
         return static_cast<std::int32_t>(-1);
     }
     static std::int64_t fdFunction1(std::int64_t fdArg0)
     {
-        if ((fdArg0 < 2LL))
+        if (fdArg0 < 2LL)
         {
-            return (fdArg0 + 1LL);
+            return fdArg0 + 1LL;
         }
         return -1LL;
     }
@@ -76,19 +76,19 @@ class LookupTable
     static bool Contains(const fdKey& key)
     {
         std::string_view text = key;
-        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+        return fdFunction0(text) >= static_cast<std::int32_t>(0);
     }
     static bool Contains(std::u8string_view key)
     {
         std::string_view text = fdChars(key);
-        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+        return fdFunction0(text) >= static_cast<std::int32_t>(0);
     }
     template<class fdKey> requires (std::is_convertible_v<const fdKey&, std::string_view> && !std::is_convertible_v<const fdKey&, std::u8string_view>)
     static bool TryLookup(const fdKey& key, std::int32_t& value)
     {
         std::string_view text = key;
         auto slot = fdFunction0(text);
-        if ((slot >= static_cast<std::int32_t>(0)))
+        if (slot >= static_cast<std::int32_t>(0))
         {
             value = (*(fdData1))[slot];
             return true;
@@ -100,7 +100,7 @@ class LookupTable
     {
         std::string_view text = fdChars(key);
         auto slot = fdFunction0(text);
-        if ((slot >= static_cast<std::int32_t>(0)))
+        if (slot >= static_cast<std::int32_t>(0))
         {
             value = (*(fdData1))[slot];
             return true;

@@ -42,14 +42,14 @@ internal static class FastData
     public const bool HasSymbol = false;
     public const bool HasWhitespace = false;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(string? key) => key is not null && (fdFunction0(key) >= 0);
+    public static bool Contains(string? key) => key is not null && fdFunction0(key) >= 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(ReadOnlySpan<char> key) => (fdFunction0(key) >= 0);
+    public static bool Contains(ReadOnlySpan<char> key) => fdFunction0(key) >= 0;
     public static IEnumerable<string> Keys
     {
         get
         {
-            for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
+            for (long position = fdFunction1(-1L); position >= 0L; position = fdFunction1(position))
                 yield return fdFunction2(position)!;
         }
     }
@@ -61,14 +61,14 @@ internal static class FastData
             ulong fdVar0 = default!;
             int fdVar1 = default!;
             fdVar0 = fdFunction3(fdArg0, (fdArg0.Length * 2));
-            fdVar1 = (((int)(fdData1)[((int)(fdVar0 % 2UL))]) - 1);
-            while ((fdVar1 >= 0))
+            fdVar1 = ((int)(fdData1)[((int)(fdVar0 % 2UL))]) - 1;
+            while (fdVar1 >= 0)
             {
-                if (((((fdData0)[fdVar1]!).fdField2 == fdVar0) && (EqualsText(((fdData0)[fdVar1]!).fdField0, fdArg0))))
+                if ((((fdData0)[fdVar1]!).fdField2 == fdVar0) && (EqualsText(((fdData0)[fdVar1]!).fdField0, fdArg0)))
                 {
                     return fdVar1;
                 }
-                fdVar1 = ((int)((fdData0)[fdVar1]!).fdField1);
+                fdVar1 = (int)((fdData0)[fdVar1]!).fdField1;
             }
             return -1;
         }
@@ -78,9 +78,9 @@ internal static class FastData
     {
         unchecked
         {
-            if ((fdArg0 < 1L))
+            if (fdArg0 < 1L)
             {
-                return (fdArg0 + 1L);
+                return fdArg0 + 1L;
             }
             return -1L;
         }
@@ -104,26 +104,26 @@ internal static class FastData
             int fdVar3 = default!;
             fdVar0 = 0;
             fdVar1 = 352654597UL;
-            if ((fdArg1 >= 4))
+            if (fdArg1 >= 4)
             {
-                fdVar3 = ((int)(((uint)fdArg1) - 4U));
-                while ((fdVar0 <= fdVar3))
+                fdVar3 = (int)(((uint)fdArg1) - 4U);
+                while (fdVar0 <= fdVar3)
                 {
-                    fdVar2 = ((ulong)ReadU32(fdArg0, fdVar0));
-                    fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ (fdVar2 & 65535UL));
-                    fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ (fdVar2 >> 16));
-                    fdVar0 = ((int)(((uint)fdVar0) + 4U));
+                    fdVar2 = (ulong)ReadU32(fdArg0, fdVar0);
+                    fdVar1 = (((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ (fdVar2 & 65535UL);
+                    fdVar1 = (((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ (fdVar2 >> 16);
+                    fdVar0 = (int)(((uint)fdVar0) + 4U);
                 }
             }
-            if ((fdVar0 < fdArg1))
+            if (fdVar0 < fdArg1)
             {
-                fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0, fdVar0)));
-                if ((((int)(((uint)fdArg1) - ((uint)fdVar0))) > 2))
+                fdVar1 = (((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0, fdVar0));
+                if (((int)(((uint)fdArg1) - ((uint)fdVar0))) > 2)
                 {
-                    fdVar1 = ((((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0, ((int)(((uint)fdVar0) + 2U)))));
+                    fdVar1 = (((fdVar1 << 5) | (fdVar1 >> 27)) + fdVar1) ^ ((ulong)ReadU16(fdArg0, ((int)(((uint)fdVar0) + 2U))));
                 }
             }
-            fdVar1 = ((fdVar1 * 1566083941UL) + 352654597UL);
+            fdVar1 = (fdVar1 * 1566083941UL) + 352654597UL;
             return fdVar1;
         }
     }

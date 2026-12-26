@@ -19,11 +19,11 @@ public partial class LookupTable
     public const int MinKey = 3;
     public const int MaxKey = 11;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Contains(int key) => (fdFunction0(key) >= 0);
+    public bool Contains(int key) => fdFunction0(key) >= 0;
     public bool TryLookup(int key, out int value)
     {
         int slot = fdFunction0(key);
-        if ((slot >= 0))
+        if (slot >= 0)
         {
             value = (fdData0)[slot];
             return true;
@@ -37,7 +37,7 @@ public partial class LookupTable
     {
         get
         {
-            for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
+            for (long position = fdFunction1(-1L); position >= 0L; position = fdFunction1(position))
                 yield return fdFunction2(position);
         }
     }
@@ -45,7 +45,7 @@ public partial class LookupTable
     {
         get
         {
-            for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
+            for (long position = fdFunction1(-1L); position >= 0L; position = fdFunction1(position))
                 yield return fdFunction4(position);
         }
     }
@@ -68,9 +68,9 @@ public partial class LookupTable
     {
         unchecked
         {
-            if ((fdArg0 < 2L))
+            if (fdArg0 < 2L)
             {
-                return (fdArg0 + 1L);
+                return fdArg0 + 1L;
             }
             return -1L;
         }
@@ -88,11 +88,11 @@ public partial class LookupTable
     {
         unchecked
         {
-            if ((fdArg0 == 0))
+            if (fdArg0 == 0)
             {
                 return 3;
             }
-            if ((fdArg0 == 1))
+            if (fdArg0 == 1)
             {
                 return 7;
             }

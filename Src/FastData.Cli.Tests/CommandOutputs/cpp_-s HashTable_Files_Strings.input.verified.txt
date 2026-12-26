@@ -54,10 +54,10 @@ class FastData
         std::uint64_t fdVar0{};
         std::int32_t fdVar1{};
         fdVar0 = fdFunction3(fdArg0, static_cast<std::int32_t>((fdArg0).size()));
-        fdVar1 = (static_cast<std::int32_t>((*(fdData1))[static_cast<std::int32_t>((fdVar0 % 2ULL))]) - static_cast<std::int32_t>(1));
-        while ((fdVar1 >= static_cast<std::int32_t>(0)))
+        fdVar1 = static_cast<std::int32_t>((*(fdData1))[static_cast<std::int32_t>((fdVar0 % 2ULL))]) - static_cast<std::int32_t>(1);
+        while (fdVar1 >= static_cast<std::int32_t>(0))
         {
-            if (((((*(fdData0))[fdVar1])->fdField2 == fdVar0) && (fdChars(((*(fdData0))[fdVar1])->fdField0) == fdArg0)))
+            if ((((*(fdData0))[fdVar1])->fdField2 == fdVar0) && (fdChars(((*(fdData0))[fdVar1])->fdField0) == fdArg0))
             {
                 return fdVar1;
             }
@@ -67,9 +67,9 @@ class FastData
     }
     static std::int64_t fdFunction1(std::int64_t fdArg0)
     {
-        if ((fdArg0 < 1LL))
+        if (fdArg0 < 1LL)
         {
-            return (fdArg0 + 1LL);
+            return fdArg0 + 1LL;
         }
         return -1LL;
     }
@@ -85,32 +85,32 @@ class FastData
         std::int32_t fdVar3{};
         fdVar0 = static_cast<std::int32_t>(0);
         fdVar1 = 352654597ULL;
-        if ((fdArg1 >= static_cast<std::int32_t>(4)))
+        if (fdArg1 >= static_cast<std::int32_t>(4))
         {
             fdVar2 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) - 4U));
-            while ((fdVar0 <= fdVar2))
+            while (fdVar0 <= fdVar2)
             {
-                fdVar1 = ((((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, fdVar0)));
-                fdVar1 = ((((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 1U)))));
-                fdVar1 = ((((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 2U)))));
-                fdVar1 = ((((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 3U)))));
+                fdVar1 = (((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, fdVar0));
+                fdVar1 = (((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 1U))));
+                fdVar1 = (((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 2U))));
+                fdVar1 = (((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 3U))));
                 fdVar0 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 4U));
             }
         }
-        if ((fdVar0 < fdArg1))
+        if (fdVar0 < fdArg1)
         {
             fdVar3 = static_cast<std::int32_t>((static_cast<std::uint32_t>(fdArg1) - static_cast<std::uint32_t>(fdVar0)));
-            fdVar1 = ((((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, fdVar0)));
-            if ((fdVar3 > static_cast<std::int32_t>(1)))
+            fdVar1 = (((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, fdVar0));
+            if (fdVar3 > static_cast<std::int32_t>(1))
             {
-                fdVar1 = ((((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 1U)))));
+                fdVar1 = (((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 1U))));
             }
-            if ((fdVar3 > static_cast<std::int32_t>(2)))
+            if (fdVar3 > static_cast<std::int32_t>(2))
             {
-                fdVar1 = ((((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 2U)))));
+                fdVar1 = (((fdVar1 << static_cast<std::int32_t>(5)) | (fdVar1 >> static_cast<std::int32_t>(27))) + fdVar1) ^ static_cast<std::uint64_t>(fdFunctionBuiltin0(fdArg0, static_cast<std::int32_t>((static_cast<std::uint32_t>(fdVar0) + 2U))));
             }
         }
-        fdVar1 = ((fdVar1 * 1566083941ULL) + 352654597ULL);
+        fdVar1 = (fdVar1 * 1566083941ULL) + 352654597ULL;
         return fdVar1;
     }
     static std::uint32_t fdFunctionBuiltin0(std::string_view fdArg0, std::int32_t fdArg1)
@@ -130,12 +130,12 @@ class FastData
     static bool Contains(const fdKey& key)
     {
         std::string_view text = key;
-        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+        return fdFunction0(text) >= static_cast<std::int32_t>(0);
     }
     static bool Contains(std::u8string_view key)
     {
         std::string_view text = fdChars(key);
-        return (fdFunction0(text) >= static_cast<std::int32_t>(0));
+        return fdFunction0(text) >= static_cast<std::int32_t>(0);
     }
     struct KeysRange
     {

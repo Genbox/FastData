@@ -12,36 +12,36 @@ impl LookupTable
     pub const ITEM_COUNT: usize = (3i32) as usize;
     pub const MIN_KEY: i32 = 3i32;
     pub const MAX_KEY: i32 = 11i32;
-    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    pub fn contains(key: i32) -> bool { Self::fdFunction0(key) >= 0i32 }
     pub fn key_slice() -> &'static [i32] { &LookupTable_fdData0 }
     pub fn keys() -> impl Iterator<Item = i32>
     {
         let mut position = -1i64;
         core::iter::from_fn(move || {
             position = Self::fdFunction1(position);
-            if (position >= 0i64) { Some(Self::fdFunction2(position)) } else { None }
+            if position >= 0i64 { Some(Self::fdFunction2(position)) } else { None }
         }).fuse()
     }
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
         let mut fdVar0: i32 = Default::default();
         fdVar0 = 0i32;
-        while ((fdVar0 < 3i32))
+        while (fdVar0 < 3i32)
         {
-            if ((LookupTable_fdData0[(fdVar0) as usize] == fdArg0))
+            if (LookupTable_fdData0[(fdVar0) as usize] == fdArg0)
             {
                 return fdVar0;
             }
-            fdVar0 = (fdVar0 + 1i32);
+            fdVar0 = fdVar0 + 1i32;
         }
         return -1i32;
     }
     #[inline(always)]
     fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdArg0 < 2i64))
+        if (fdArg0 < 2i64)
         {
-            return (fdArg0 + 1i64);
+            return fdArg0 + 1i64;
         }
         return -1i64;
     }

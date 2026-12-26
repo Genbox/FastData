@@ -24,15 +24,15 @@ internal static class StaticData
     public const bool HasSymbol = false;
     public const bool HasWhitespace = false;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(string? key) => key is not null && (fdFunction0(key) >= 0);
+    public static bool Contains(string? key) => key is not null && fdFunction0(key) >= 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(ReadOnlySpan<char> key) => (fdFunction0(key) >= 0);
+    public static bool Contains(ReadOnlySpan<char> key) => fdFunction0(key) >= 0;
     public static ReadOnlySpan<string> KeySpan => fdData0!;
     public static IEnumerable<string> Keys
     {
         get
         {
-            for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
+            for (long position = fdFunction1(-1L); position >= 0L; position = fdFunction1(position))
                 yield return fdFunction2(position)!;
         }
     }
@@ -43,13 +43,13 @@ internal static class StaticData
         {
             int fdVar0 = default!;
             fdVar0 = 0;
-            while ((fdVar0 < 3))
+            while (fdVar0 < 3)
             {
-                if ((EqualsText((fdData0)[fdVar0], fdArg0)))
+                if (EqualsText((fdData0)[fdVar0], fdArg0))
                 {
                     return fdVar0;
                 }
-                fdVar0 = (fdVar0 + 1);
+                fdVar0 = fdVar0 + 1;
             }
             return -1;
         }
@@ -59,9 +59,9 @@ internal static class StaticData
     {
         unchecked
         {
-            if ((fdArg0 < 2L))
+            if (fdArg0 < 2L)
             {
-                return (fdArg0 + 1L);
+                return fdArg0 + 1L;
             }
             return -1L;
         }

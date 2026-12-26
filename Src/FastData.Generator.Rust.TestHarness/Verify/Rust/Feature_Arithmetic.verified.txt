@@ -9,516 +9,516 @@ pub struct LookupTable;
 impl LookupTable
 {
 
-    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    pub fn contains(key: i32) -> bool { Self::fdFunction0(key) >= 0i32 }
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdArg0 == 0i32))
+        if (fdArg0 == 0i32)
         {
-            if ((((Self::fdFunction1(-1i8, 3i8) == 2i8) && (Self::fdFunction1(127i8, -1i8) == 126i8)) && (Self::fdFunction1(-91i8, 3i8) == -88i8)))
+            if (((Self::fdFunction1(-1i8, 3i8) == 2i8) && (Self::fdFunction1(127i8, -1i8) == 126i8)) && (Self::fdFunction1(-91i8, 3i8) == -88i8))
             {
                 return 0i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 1i32))
+        if (fdArg0 == 1i32)
         {
-            if (((Self::fdFunction2(-1i8, 3i8) == -4i8) && (Self::fdFunction2(-91i8, 3i8) == -94i8)))
+            if ((Self::fdFunction2(-1i8, 3i8) == -4i8) && (Self::fdFunction2(-91i8, 3i8) == -94i8))
             {
                 return 1i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 2i32))
+        if (fdArg0 == 2i32)
         {
-            if (((Self::fdFunction3(-1i8, 3i8) == -3i8) && (Self::fdFunction3(127i8, -1i8) == -127i8)))
+            if ((Self::fdFunction3(-1i8, 3i8) == -3i8) && (Self::fdFunction3(127i8, -1i8) == -127i8))
             {
                 return 2i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 3i32))
+        if (fdArg0 == 3i32)
         {
-            if ((((Self::fdFunction4(-1i8, 3i8) == 3i8) && (Self::fdFunction4(127i8, -1i8) == 127i8)) && (Self::fdFunction4(-91i8, 3i8) == 1i8)))
+            if (((Self::fdFunction4(-1i8, 3i8) == 3i8) && (Self::fdFunction4(127i8, -1i8) == 127i8)) && (Self::fdFunction4(-91i8, 3i8) == 1i8))
             {
                 return 3i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 4i32))
+        if (fdArg0 == 4i32)
         {
-            if ((((Self::fdFunction5(-1i8, 3i8) == -1i8) && (Self::fdFunction5(127i8, -1i8) == -1i8)) && (Self::fdFunction5(-91i8, 3i8) == -89i8)))
+            if (((Self::fdFunction5(-1i8, 3i8) == -1i8) && (Self::fdFunction5(127i8, -1i8) == -1i8)) && (Self::fdFunction5(-91i8, 3i8) == -89i8))
             {
                 return 4i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 5i32))
+        if (fdArg0 == 5i32)
         {
-            if ((((Self::fdFunction6(-1i8, 3i8) == -4i8) && (Self::fdFunction6(127i8, -1i8) == -128i8)) && (Self::fdFunction6(-91i8, 3i8) == -90i8)))
+            if (((Self::fdFunction6(-1i8, 3i8) == -4i8) && (Self::fdFunction6(127i8, -1i8) == -128i8)) && (Self::fdFunction6(-91i8, 3i8) == -90i8))
             {
                 return 5i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 6i32))
+        if (fdArg0 == 6i32)
         {
-            if ((((Self::fdFunction7(255u8, 3u8) == 2u8) && (Self::fdFunction7(127u8, 255u8) == 126u8)) && (Self::fdFunction7(165u8, 3u8) == 168u8)))
+            if (((Self::fdFunction7(255u8, 3u8) == 2u8) && (Self::fdFunction7(127u8, 255u8) == 126u8)) && (Self::fdFunction7(165u8, 3u8) == 168u8))
             {
                 return 6i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 7i32))
+        if (fdArg0 == 7i32)
         {
-            if ((((Self::fdFunction8(255u8, 3u8) == 252u8) && (Self::fdFunction8(127u8, 255u8) == 128u8)) && (Self::fdFunction8(165u8, 3u8) == 162u8)))
+            if (((Self::fdFunction8(255u8, 3u8) == 252u8) && (Self::fdFunction8(127u8, 255u8) == 128u8)) && (Self::fdFunction8(165u8, 3u8) == 162u8))
             {
                 return 7i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 8i32))
+        if (fdArg0 == 8i32)
         {
-            if ((((Self::fdFunction9(255u8, 3u8) == 253u8) && (Self::fdFunction9(127u8, 255u8) == 129u8)) && (Self::fdFunction9(165u8, 3u8) == 239u8)))
+            if (((Self::fdFunction9(255u8, 3u8) == 253u8) && (Self::fdFunction9(127u8, 255u8) == 129u8)) && (Self::fdFunction9(165u8, 3u8) == 239u8))
             {
                 return 8i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 9i32))
+        if (fdArg0 == 9i32)
         {
-            if ((((Self::fdFunction10(255u8, 3u8) == 85u8) && (Self::fdFunction10(127u8, 255u8) == 0u8)) && (Self::fdFunction10(165u8, 3u8) == 55u8)))
+            if (((Self::fdFunction10(255u8, 3u8) == 85u8) && (Self::fdFunction10(127u8, 255u8) == 0u8)) && (Self::fdFunction10(165u8, 3u8) == 55u8))
             {
                 return 9i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 10i32))
+        if (fdArg0 == 10i32)
         {
-            if ((((Self::fdFunction11(255u8, 3u8) == 0u8) && (Self::fdFunction11(127u8, 255u8) == 127u8)) && (Self::fdFunction11(165u8, 3u8) == 0u8)))
+            if (((Self::fdFunction11(255u8, 3u8) == 0u8) && (Self::fdFunction11(127u8, 255u8) == 127u8)) && (Self::fdFunction11(165u8, 3u8) == 0u8))
             {
                 return 10i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 11i32))
+        if (fdArg0 == 11i32)
         {
-            if ((((Self::fdFunction12(255u8, 3u8) == 3u8) && (Self::fdFunction12(127u8, 255u8) == 127u8)) && (Self::fdFunction12(165u8, 3u8) == 1u8)))
+            if (((Self::fdFunction12(255u8, 3u8) == 3u8) && (Self::fdFunction12(127u8, 255u8) == 127u8)) && (Self::fdFunction12(165u8, 3u8) == 1u8))
             {
                 return 11i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 12i32))
+        if (fdArg0 == 12i32)
         {
-            if ((((Self::fdFunction13(255u8, 3u8) == 255u8) && (Self::fdFunction13(127u8, 255u8) == 255u8)) && (Self::fdFunction13(165u8, 3u8) == 167u8)))
+            if (((Self::fdFunction13(255u8, 3u8) == 255u8) && (Self::fdFunction13(127u8, 255u8) == 255u8)) && (Self::fdFunction13(165u8, 3u8) == 167u8))
             {
                 return 12i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 13i32))
+        if (fdArg0 == 13i32)
         {
-            if ((((Self::fdFunction14(255u8, 3u8) == 252u8) && (Self::fdFunction14(127u8, 255u8) == 128u8)) && (Self::fdFunction14(165u8, 3u8) == 166u8)))
+            if (((Self::fdFunction14(255u8, 3u8) == 252u8) && (Self::fdFunction14(127u8, 255u8) == 128u8)) && (Self::fdFunction14(165u8, 3u8) == 166u8))
             {
                 return 13i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 14i32))
+        if (fdArg0 == 14i32)
         {
-            if ((((Self::fdFunction15(165u8, 0i32) == 165u8) && (Self::fdFunction15(165u8, 1i32) == 74u8)) && (Self::fdFunction15(165u8, 7i32) == 128u8)))
+            if (((Self::fdFunction15(165u8, 0i32) == 165u8) && (Self::fdFunction15(165u8, 1i32) == 74u8)) && (Self::fdFunction15(165u8, 7i32) == 128u8))
             {
                 return 14i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 15i32))
+        if (fdArg0 == 15i32)
         {
-            if ((((Self::fdFunction16(165u8, 0i32) == 165u8) && (Self::fdFunction16(165u8, 1i32) == 82u8)) && (Self::fdFunction16(165u8, 7i32) == 1u8)))
+            if (((Self::fdFunction16(165u8, 0i32) == 165u8) && (Self::fdFunction16(165u8, 1i32) == 82u8)) && (Self::fdFunction16(165u8, 7i32) == 1u8))
             {
                 return 15i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 16i32))
+        if (fdArg0 == 16i32)
         {
-            if ((((Self::fdFunction17(-1i16, 3i16) == 2i16) && (Self::fdFunction17(32767i16, -1i16) == 32766i16)) && (Self::fdFunction17(-23131i16, 3i16) == -23128i16)))
+            if (((Self::fdFunction17(-1i16, 3i16) == 2i16) && (Self::fdFunction17(32767i16, -1i16) == 32766i16)) && (Self::fdFunction17(-23131i16, 3i16) == -23128i16))
             {
                 return 16i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 17i32))
+        if (fdArg0 == 17i32)
         {
-            if (((Self::fdFunction18(-1i16, 3i16) == -4i16) && (Self::fdFunction18(-23131i16, 3i16) == -23134i16)))
+            if ((Self::fdFunction18(-1i16, 3i16) == -4i16) && (Self::fdFunction18(-23131i16, 3i16) == -23134i16))
             {
                 return 17i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 18i32))
+        if (fdArg0 == 18i32)
         {
-            if (((Self::fdFunction19(-1i16, 3i16) == -3i16) && (Self::fdFunction19(32767i16, -1i16) == -32767i16)))
+            if ((Self::fdFunction19(-1i16, 3i16) == -3i16) && (Self::fdFunction19(32767i16, -1i16) == -32767i16))
             {
                 return 18i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 19i32))
+        if (fdArg0 == 19i32)
         {
-            if ((((Self::fdFunction20(-1i16, 3i16) == 3i16) && (Self::fdFunction20(32767i16, -1i16) == 32767i16)) && (Self::fdFunction20(-23131i16, 3i16) == 1i16)))
+            if (((Self::fdFunction20(-1i16, 3i16) == 3i16) && (Self::fdFunction20(32767i16, -1i16) == 32767i16)) && (Self::fdFunction20(-23131i16, 3i16) == 1i16))
             {
                 return 19i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 20i32))
+        if (fdArg0 == 20i32)
         {
-            if ((((Self::fdFunction21(-1i16, 3i16) == -1i16) && (Self::fdFunction21(32767i16, -1i16) == -1i16)) && (Self::fdFunction21(-23131i16, 3i16) == -23129i16)))
+            if (((Self::fdFunction21(-1i16, 3i16) == -1i16) && (Self::fdFunction21(32767i16, -1i16) == -1i16)) && (Self::fdFunction21(-23131i16, 3i16) == -23129i16))
             {
                 return 20i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 21i32))
+        if (fdArg0 == 21i32)
         {
-            if ((((Self::fdFunction22(-1i16, 3i16) == -4i16) && (Self::fdFunction22(32767i16, -1i16) == -32768i16)) && (Self::fdFunction22(-23131i16, 3i16) == -23130i16)))
+            if (((Self::fdFunction22(-1i16, 3i16) == -4i16) && (Self::fdFunction22(32767i16, -1i16) == -32768i16)) && (Self::fdFunction22(-23131i16, 3i16) == -23130i16))
             {
                 return 21i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 22i32))
+        if (fdArg0 == 22i32)
         {
-            if ((((Self::fdFunction23(65535u16, 3u16) == 2u16) && (Self::fdFunction23(32767u16, 65535u16) == 32766u16)) && (Self::fdFunction23(42405u16, 3u16) == 42408u16)))
+            if (((Self::fdFunction23(65535u16, 3u16) == 2u16) && (Self::fdFunction23(32767u16, 65535u16) == 32766u16)) && (Self::fdFunction23(42405u16, 3u16) == 42408u16))
             {
                 return 22i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 23i32))
+        if (fdArg0 == 23i32)
         {
-            if ((((Self::fdFunction24(65535u16, 3u16) == 65532u16) && (Self::fdFunction24(32767u16, 65535u16) == 32768u16)) && (Self::fdFunction24(42405u16, 3u16) == 42402u16)))
+            if (((Self::fdFunction24(65535u16, 3u16) == 65532u16) && (Self::fdFunction24(32767u16, 65535u16) == 32768u16)) && (Self::fdFunction24(42405u16, 3u16) == 42402u16))
             {
                 return 23i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 24i32))
+        if (fdArg0 == 24i32)
         {
-            if ((((Self::fdFunction25(65535u16, 3u16) == 65533u16) && (Self::fdFunction25(32767u16, 65535u16) == 32769u16)) && (Self::fdFunction25(42405u16, 3u16) == 61679u16)))
+            if (((Self::fdFunction25(65535u16, 3u16) == 65533u16) && (Self::fdFunction25(32767u16, 65535u16) == 32769u16)) && (Self::fdFunction25(42405u16, 3u16) == 61679u16))
             {
                 return 24i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 25i32))
+        if (fdArg0 == 25i32)
         {
-            if ((((Self::fdFunction26(65535u16, 3u16) == 21845u16) && (Self::fdFunction26(32767u16, 65535u16) == 0u16)) && (Self::fdFunction26(42405u16, 3u16) == 14135u16)))
+            if (((Self::fdFunction26(65535u16, 3u16) == 21845u16) && (Self::fdFunction26(32767u16, 65535u16) == 0u16)) && (Self::fdFunction26(42405u16, 3u16) == 14135u16))
             {
                 return 25i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 26i32))
+        if (fdArg0 == 26i32)
         {
-            if ((((Self::fdFunction27(65535u16, 3u16) == 0u16) && (Self::fdFunction27(32767u16, 65535u16) == 32767u16)) && (Self::fdFunction27(42405u16, 3u16) == 0u16)))
+            if (((Self::fdFunction27(65535u16, 3u16) == 0u16) && (Self::fdFunction27(32767u16, 65535u16) == 32767u16)) && (Self::fdFunction27(42405u16, 3u16) == 0u16))
             {
                 return 26i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 27i32))
+        if (fdArg0 == 27i32)
         {
-            if ((((Self::fdFunction28(65535u16, 3u16) == 3u16) && (Self::fdFunction28(32767u16, 65535u16) == 32767u16)) && (Self::fdFunction28(42405u16, 3u16) == 1u16)))
+            if (((Self::fdFunction28(65535u16, 3u16) == 3u16) && (Self::fdFunction28(32767u16, 65535u16) == 32767u16)) && (Self::fdFunction28(42405u16, 3u16) == 1u16))
             {
                 return 27i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 28i32))
+        if (fdArg0 == 28i32)
         {
-            if ((((Self::fdFunction29(65535u16, 3u16) == 65535u16) && (Self::fdFunction29(32767u16, 65535u16) == 65535u16)) && (Self::fdFunction29(42405u16, 3u16) == 42407u16)))
+            if (((Self::fdFunction29(65535u16, 3u16) == 65535u16) && (Self::fdFunction29(32767u16, 65535u16) == 65535u16)) && (Self::fdFunction29(42405u16, 3u16) == 42407u16))
             {
                 return 28i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 29i32))
+        if (fdArg0 == 29i32)
         {
-            if ((((Self::fdFunction30(65535u16, 3u16) == 65532u16) && (Self::fdFunction30(32767u16, 65535u16) == 32768u16)) && (Self::fdFunction30(42405u16, 3u16) == 42406u16)))
+            if (((Self::fdFunction30(65535u16, 3u16) == 65532u16) && (Self::fdFunction30(32767u16, 65535u16) == 32768u16)) && (Self::fdFunction30(42405u16, 3u16) == 42406u16))
             {
                 return 29i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 30i32))
+        if (fdArg0 == 30i32)
         {
-            if ((((Self::fdFunction31(42405u16, 0i32) == 42405u16) && (Self::fdFunction31(42405u16, 1i32) == 19274u16)) && (Self::fdFunction31(42405u16, 15i32) == 32768u16)))
+            if (((Self::fdFunction31(42405u16, 0i32) == 42405u16) && (Self::fdFunction31(42405u16, 1i32) == 19274u16)) && (Self::fdFunction31(42405u16, 15i32) == 32768u16))
             {
                 return 30i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 31i32))
+        if (fdArg0 == 31i32)
         {
-            if ((((Self::fdFunction32(42405u16, 0i32) == 42405u16) && (Self::fdFunction32(42405u16, 1i32) == 21202u16)) && (Self::fdFunction32(42405u16, 15i32) == 1u16)))
+            if (((Self::fdFunction32(42405u16, 0i32) == 42405u16) && (Self::fdFunction32(42405u16, 1i32) == 21202u16)) && (Self::fdFunction32(42405u16, 15i32) == 1u16))
             {
                 return 31i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 32i32))
+        if (fdArg0 == 32i32)
         {
-            if ((((Self::fdFunction33(-1i32, 3i32) == 2i32) && (Self::fdFunction33(2147483647i32, -1i32) == 2147483646i32)) && (Self::fdFunction33(-1515870811i32, 3i32) == -1515870808i32)))
+            if (((Self::fdFunction33(-1i32, 3i32) == 2i32) && (Self::fdFunction33(2147483647i32, -1i32) == 2147483646i32)) && (Self::fdFunction33(-1515870811i32, 3i32) == -1515870808i32))
             {
                 return 32i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 33i32))
+        if (fdArg0 == 33i32)
         {
-            if (((Self::fdFunction34(-1i32, 3i32) == -4i32) && (Self::fdFunction34(-1515870811i32, 3i32) == -1515870814i32)))
+            if ((Self::fdFunction34(-1i32, 3i32) == -4i32) && (Self::fdFunction34(-1515870811i32, 3i32) == -1515870814i32))
             {
                 return 33i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 34i32))
+        if (fdArg0 == 34i32)
         {
-            if (((Self::fdFunction35(-1i32, 3i32) == -3i32) && (Self::fdFunction35(2147483647i32, -1i32) == -2147483647i32)))
+            if ((Self::fdFunction35(-1i32, 3i32) == -3i32) && (Self::fdFunction35(2147483647i32, -1i32) == -2147483647i32))
             {
                 return 34i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 35i32))
+        if (fdArg0 == 35i32)
         {
-            if ((((Self::fdFunction36(-1i32, 3i32) == 3i32) && (Self::fdFunction36(2147483647i32, -1i32) == 2147483647i32)) && (Self::fdFunction36(-1515870811i32, 3i32) == 1i32)))
+            if (((Self::fdFunction36(-1i32, 3i32) == 3i32) && (Self::fdFunction36(2147483647i32, -1i32) == 2147483647i32)) && (Self::fdFunction36(-1515870811i32, 3i32) == 1i32))
             {
                 return 35i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 36i32))
+        if (fdArg0 == 36i32)
         {
-            if ((((Self::fdFunction37(-1i32, 3i32) == -1i32) && (Self::fdFunction37(2147483647i32, -1i32) == -1i32)) && (Self::fdFunction37(-1515870811i32, 3i32) == -1515870809i32)))
+            if (((Self::fdFunction37(-1i32, 3i32) == -1i32) && (Self::fdFunction37(2147483647i32, -1i32) == -1i32)) && (Self::fdFunction37(-1515870811i32, 3i32) == -1515870809i32))
             {
                 return 36i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 37i32))
+        if (fdArg0 == 37i32)
         {
-            if ((((Self::fdFunction38(-1i32, 3i32) == -4i32) && (Self::fdFunction38(2147483647i32, -1i32) == -2147483648i32)) && (Self::fdFunction38(-1515870811i32, 3i32) == -1515870810i32)))
+            if (((Self::fdFunction38(-1i32, 3i32) == -4i32) && (Self::fdFunction38(2147483647i32, -1i32) == -2147483648i32)) && (Self::fdFunction38(-1515870811i32, 3i32) == -1515870810i32))
             {
                 return 37i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 38i32))
+        if (fdArg0 == 38i32)
         {
-            if ((((Self::fdFunction39(4294967295u32, 3u32) == 2u32) && (Self::fdFunction39(2147483647u32, 4294967295u32) == 2147483646u32)) && (Self::fdFunction39(2779096485u32, 3u32) == 2779096488u32)))
+            if (((Self::fdFunction39(4294967295u32, 3u32) == 2u32) && (Self::fdFunction39(2147483647u32, 4294967295u32) == 2147483646u32)) && (Self::fdFunction39(2779096485u32, 3u32) == 2779096488u32))
             {
                 return 38i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 39i32))
+        if (fdArg0 == 39i32)
         {
-            if ((((Self::fdFunction40(4294967295u32, 3u32) == 4294967292u32) && (Self::fdFunction40(2147483647u32, 4294967295u32) == 2147483648u32)) && (Self::fdFunction40(2779096485u32, 3u32) == 2779096482u32)))
+            if (((Self::fdFunction40(4294967295u32, 3u32) == 4294967292u32) && (Self::fdFunction40(2147483647u32, 4294967295u32) == 2147483648u32)) && (Self::fdFunction40(2779096485u32, 3u32) == 2779096482u32))
             {
                 return 39i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 40i32))
+        if (fdArg0 == 40i32)
         {
-            if ((((Self::fdFunction41(4294967295u32, 3u32) == 4294967293u32) && (Self::fdFunction41(2147483647u32, 4294967295u32) == 2147483649u32)) && (Self::fdFunction41(2779096485u32, 3u32) == 4042322159u32)))
+            if (((Self::fdFunction41(4294967295u32, 3u32) == 4294967293u32) && (Self::fdFunction41(2147483647u32, 4294967295u32) == 2147483649u32)) && (Self::fdFunction41(2779096485u32, 3u32) == 4042322159u32))
             {
                 return 40i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 41i32))
+        if (fdArg0 == 41i32)
         {
-            if ((((Self::fdFunction42(4294967295u32, 3u32) == 1431655765u32) && (Self::fdFunction42(2147483647u32, 4294967295u32) == 0u32)) && (Self::fdFunction42(2779096485u32, 3u32) == 926365495u32)))
+            if (((Self::fdFunction42(4294967295u32, 3u32) == 1431655765u32) && (Self::fdFunction42(2147483647u32, 4294967295u32) == 0u32)) && (Self::fdFunction42(2779096485u32, 3u32) == 926365495u32))
             {
                 return 41i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 42i32))
+        if (fdArg0 == 42i32)
         {
-            if ((((Self::fdFunction43(4294967295u32, 3u32) == 0u32) && (Self::fdFunction43(2147483647u32, 4294967295u32) == 2147483647u32)) && (Self::fdFunction43(2779096485u32, 3u32) == 0u32)))
+            if (((Self::fdFunction43(4294967295u32, 3u32) == 0u32) && (Self::fdFunction43(2147483647u32, 4294967295u32) == 2147483647u32)) && (Self::fdFunction43(2779096485u32, 3u32) == 0u32))
             {
                 return 42i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 43i32))
+        if (fdArg0 == 43i32)
         {
-            if ((((Self::fdFunction44(4294967295u32, 3u32) == 3u32) && (Self::fdFunction44(2147483647u32, 4294967295u32) == 2147483647u32)) && (Self::fdFunction44(2779096485u32, 3u32) == 1u32)))
+            if (((Self::fdFunction44(4294967295u32, 3u32) == 3u32) && (Self::fdFunction44(2147483647u32, 4294967295u32) == 2147483647u32)) && (Self::fdFunction44(2779096485u32, 3u32) == 1u32))
             {
                 return 43i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 44i32))
+        if (fdArg0 == 44i32)
         {
-            if ((((Self::fdFunction45(4294967295u32, 3u32) == 4294967295u32) && (Self::fdFunction45(2147483647u32, 4294967295u32) == 4294967295u32)) && (Self::fdFunction45(2779096485u32, 3u32) == 2779096487u32)))
+            if (((Self::fdFunction45(4294967295u32, 3u32) == 4294967295u32) && (Self::fdFunction45(2147483647u32, 4294967295u32) == 4294967295u32)) && (Self::fdFunction45(2779096485u32, 3u32) == 2779096487u32))
             {
                 return 44i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 45i32))
+        if (fdArg0 == 45i32)
         {
-            if ((((Self::fdFunction46(4294967295u32, 3u32) == 4294967292u32) && (Self::fdFunction46(2147483647u32, 4294967295u32) == 2147483648u32)) && (Self::fdFunction46(2779096485u32, 3u32) == 2779096486u32)))
+            if (((Self::fdFunction46(4294967295u32, 3u32) == 4294967292u32) && (Self::fdFunction46(2147483647u32, 4294967295u32) == 2147483648u32)) && (Self::fdFunction46(2779096485u32, 3u32) == 2779096486u32))
             {
                 return 45i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 46i32))
+        if (fdArg0 == 46i32)
         {
-            if ((((Self::fdFunction47(2779096485u32, 0i32) == 2779096485u32) && (Self::fdFunction47(2779096485u32, 1i32) == 1263225674u32)) && (Self::fdFunction47(2779096485u32, 31i32) == 2147483648u32)))
+            if (((Self::fdFunction47(2779096485u32, 0i32) == 2779096485u32) && (Self::fdFunction47(2779096485u32, 1i32) == 1263225674u32)) && (Self::fdFunction47(2779096485u32, 31i32) == 2147483648u32))
             {
                 return 46i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 47i32))
+        if (fdArg0 == 47i32)
         {
-            if ((((Self::fdFunction48(2779096485u32, 0i32) == 2779096485u32) && (Self::fdFunction48(2779096485u32, 1i32) == 1389548242u32)) && (Self::fdFunction48(2779096485u32, 31i32) == 1u32)))
+            if (((Self::fdFunction48(2779096485u32, 0i32) == 2779096485u32) && (Self::fdFunction48(2779096485u32, 1i32) == 1389548242u32)) && (Self::fdFunction48(2779096485u32, 31i32) == 1u32))
             {
                 return 47i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 48i32))
+        if (fdArg0 == 48i32)
         {
-            if ((((Self::fdFunction49(-1i64, 3i64) == 2i64) && (Self::fdFunction49(9223372036854775807i64, -1i64) == 9223372036854775806i64)) && (Self::fdFunction49(-6510615555426900571i64, 3i64) == -6510615555426900568i64)))
+            if (((Self::fdFunction49(-1i64, 3i64) == 2i64) && (Self::fdFunction49(9223372036854775807i64, -1i64) == 9223372036854775806i64)) && (Self::fdFunction49(-6510615555426900571i64, 3i64) == -6510615555426900568i64))
             {
                 return 48i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 49i32))
+        if (fdArg0 == 49i32)
         {
-            if (((Self::fdFunction50(-1i64, 3i64) == -4i64) && (Self::fdFunction50(-6510615555426900571i64, 3i64) == -6510615555426900574i64)))
+            if ((Self::fdFunction50(-1i64, 3i64) == -4i64) && (Self::fdFunction50(-6510615555426900571i64, 3i64) == -6510615555426900574i64))
             {
                 return 49i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 50i32))
+        if (fdArg0 == 50i32)
         {
-            if (((Self::fdFunction51(-1i64, 3i64) == -3i64) && (Self::fdFunction51(9223372036854775807i64, -1i64) == -9223372036854775807i64)))
+            if ((Self::fdFunction51(-1i64, 3i64) == -3i64) && (Self::fdFunction51(9223372036854775807i64, -1i64) == -9223372036854775807i64))
             {
                 return 50i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 51i32))
+        if (fdArg0 == 51i32)
         {
-            if ((((Self::fdFunction52(-1i64, 3i64) == 3i64) && (Self::fdFunction52(9223372036854775807i64, -1i64) == 9223372036854775807i64)) && (Self::fdFunction52(-6510615555426900571i64, 3i64) == 1i64)))
+            if (((Self::fdFunction52(-1i64, 3i64) == 3i64) && (Self::fdFunction52(9223372036854775807i64, -1i64) == 9223372036854775807i64)) && (Self::fdFunction52(-6510615555426900571i64, 3i64) == 1i64))
             {
                 return 51i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 52i32))
+        if (fdArg0 == 52i32)
         {
-            if ((((Self::fdFunction53(-1i64, 3i64) == -1i64) && (Self::fdFunction53(9223372036854775807i64, -1i64) == -1i64)) && (Self::fdFunction53(-6510615555426900571i64, 3i64) == -6510615555426900569i64)))
+            if (((Self::fdFunction53(-1i64, 3i64) == -1i64) && (Self::fdFunction53(9223372036854775807i64, -1i64) == -1i64)) && (Self::fdFunction53(-6510615555426900571i64, 3i64) == -6510615555426900569i64))
             {
                 return 52i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 53i32))
+        if (fdArg0 == 53i32)
         {
-            if ((((Self::fdFunction54(-1i64, 3i64) == -4i64) && (Self::fdFunction54(9223372036854775807i64, -1i64) == -9223372036854775808i64)) && (Self::fdFunction54(-6510615555426900571i64, 3i64) == -6510615555426900570i64)))
+            if (((Self::fdFunction54(-1i64, 3i64) == -4i64) && (Self::fdFunction54(9223372036854775807i64, -1i64) == -9223372036854775808i64)) && (Self::fdFunction54(-6510615555426900571i64, 3i64) == -6510615555426900570i64))
             {
                 return 53i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 54i32))
+        if (fdArg0 == 54i32)
         {
-            if ((((Self::fdFunction55(18446744073709551615u64, 3u64) == 2u64) && (Self::fdFunction55(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775806u64)) && (Self::fdFunction55(11936128518282651045u64, 3u64) == 11936128518282651048u64)))
+            if (((Self::fdFunction55(18446744073709551615u64, 3u64) == 2u64) && (Self::fdFunction55(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775806u64)) && (Self::fdFunction55(11936128518282651045u64, 3u64) == 11936128518282651048u64))
             {
                 return 54i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 55i32))
+        if (fdArg0 == 55i32)
         {
-            if ((((Self::fdFunction56(18446744073709551615u64, 3u64) == 18446744073709551612u64) && (Self::fdFunction56(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775808u64)) && (Self::fdFunction56(11936128518282651045u64, 3u64) == 11936128518282651042u64)))
+            if (((Self::fdFunction56(18446744073709551615u64, 3u64) == 18446744073709551612u64) && (Self::fdFunction56(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775808u64)) && (Self::fdFunction56(11936128518282651045u64, 3u64) == 11936128518282651042u64))
             {
                 return 55i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 56i32))
+        if (fdArg0 == 56i32)
         {
-            if ((((Self::fdFunction57(18446744073709551615u64, 3u64) == 18446744073709551613u64) && (Self::fdFunction57(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775809u64)) && (Self::fdFunction57(11936128518282651045u64, 3u64) == 17361641481138401519u64)))
+            if (((Self::fdFunction57(18446744073709551615u64, 3u64) == 18446744073709551613u64) && (Self::fdFunction57(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775809u64)) && (Self::fdFunction57(11936128518282651045u64, 3u64) == 17361641481138401519u64))
             {
                 return 56i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 57i32))
+        if (fdArg0 == 57i32)
         {
-            if ((((Self::fdFunction58(18446744073709551615u64, 3u64) == 6148914691236517205u64) && (Self::fdFunction58(9223372036854775807u64, 18446744073709551615u64) == 0u64)) && (Self::fdFunction58(11936128518282651045u64, 3u64) == 3978709506094217015u64)))
+            if (((Self::fdFunction58(18446744073709551615u64, 3u64) == 6148914691236517205u64) && (Self::fdFunction58(9223372036854775807u64, 18446744073709551615u64) == 0u64)) && (Self::fdFunction58(11936128518282651045u64, 3u64) == 3978709506094217015u64))
             {
                 return 57i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 58i32))
+        if (fdArg0 == 58i32)
         {
-            if ((((Self::fdFunction59(18446744073709551615u64, 3u64) == 0u64) && (Self::fdFunction59(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775807u64)) && (Self::fdFunction59(11936128518282651045u64, 3u64) == 0u64)))
+            if (((Self::fdFunction59(18446744073709551615u64, 3u64) == 0u64) && (Self::fdFunction59(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775807u64)) && (Self::fdFunction59(11936128518282651045u64, 3u64) == 0u64))
             {
                 return 58i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 59i32))
+        if (fdArg0 == 59i32)
         {
-            if ((((Self::fdFunction60(18446744073709551615u64, 3u64) == 3u64) && (Self::fdFunction60(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775807u64)) && (Self::fdFunction60(11936128518282651045u64, 3u64) == 1u64)))
+            if (((Self::fdFunction60(18446744073709551615u64, 3u64) == 3u64) && (Self::fdFunction60(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775807u64)) && (Self::fdFunction60(11936128518282651045u64, 3u64) == 1u64))
             {
                 return 59i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 60i32))
+        if (fdArg0 == 60i32)
         {
-            if ((((Self::fdFunction61(18446744073709551615u64, 3u64) == 18446744073709551615u64) && (Self::fdFunction61(9223372036854775807u64, 18446744073709551615u64) == 18446744073709551615u64)) && (Self::fdFunction61(11936128518282651045u64, 3u64) == 11936128518282651047u64)))
+            if (((Self::fdFunction61(18446744073709551615u64, 3u64) == 18446744073709551615u64) && (Self::fdFunction61(9223372036854775807u64, 18446744073709551615u64) == 18446744073709551615u64)) && (Self::fdFunction61(11936128518282651045u64, 3u64) == 11936128518282651047u64))
             {
                 return 60i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 61i32))
+        if (fdArg0 == 61i32)
         {
-            if ((((Self::fdFunction62(18446744073709551615u64, 3u64) == 18446744073709551612u64) && (Self::fdFunction62(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775808u64)) && (Self::fdFunction62(11936128518282651045u64, 3u64) == 11936128518282651046u64)))
+            if (((Self::fdFunction62(18446744073709551615u64, 3u64) == 18446744073709551612u64) && (Self::fdFunction62(9223372036854775807u64, 18446744073709551615u64) == 9223372036854775808u64)) && (Self::fdFunction62(11936128518282651045u64, 3u64) == 11936128518282651046u64))
             {
                 return 61i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 62i32))
+        if (fdArg0 == 62i32)
         {
-            if ((((Self::fdFunction63(11936128518282651045u64, 0i32) == 11936128518282651045u64) && (Self::fdFunction63(11936128518282651045u64, 1i32) == 5425512962855750474u64)) && (Self::fdFunction63(11936128518282651045u64, 63i32) == 9223372036854775808u64)))
+            if (((Self::fdFunction63(11936128518282651045u64, 0i32) == 11936128518282651045u64) && (Self::fdFunction63(11936128518282651045u64, 1i32) == 5425512962855750474u64)) && (Self::fdFunction63(11936128518282651045u64, 63i32) == 9223372036854775808u64))
             {
                 return 62i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 63i32))
+        if (fdArg0 == 63i32)
         {
-            if ((((Self::fdFunction64(11936128518282651045u64, 0i32) == 11936128518282651045u64) && (Self::fdFunction64(11936128518282651045u64, 1i32) == 5968064259141325522u64)) && (Self::fdFunction64(11936128518282651045u64, 63i32) == 1u64)))
+            if (((Self::fdFunction64(11936128518282651045u64, 0i32) == 11936128518282651045u64) && (Self::fdFunction64(11936128518282651045u64, 1i32) == 5968064259141325522u64)) && (Self::fdFunction64(11936128518282651045u64, 63i32) == 1u64))
             {
                 return 63i32;
             }
@@ -529,32 +529,32 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction1<'a>(mut fdArg0: i8, mut fdArg1: i8) -> i8
     {
-        return (fdArg0 + fdArg1);
+        return fdArg0 + fdArg1;
     }
     #[inline(always)]
     fn fdFunction2<'a>(mut fdArg0: i8, mut fdArg1: i8) -> i8
     {
-        return (fdArg0 - fdArg1);
+        return fdArg0 - fdArg1;
     }
     #[inline(always)]
     fn fdFunction3<'a>(mut fdArg0: i8, mut fdArg1: i8) -> i8
     {
-        return (fdArg0 * fdArg1);
+        return fdArg0 * fdArg1;
     }
     #[inline(always)]
     fn fdFunction4<'a>(mut fdArg0: i8, mut fdArg1: i8) -> i8
     {
-        return (fdArg0 & fdArg1);
+        return fdArg0 & fdArg1;
     }
     #[inline(always)]
     fn fdFunction5<'a>(mut fdArg0: i8, mut fdArg1: i8) -> i8
     {
-        return (fdArg0 | fdArg1);
+        return fdArg0 | fdArg1;
     }
     #[inline(always)]
     fn fdFunction6<'a>(mut fdArg0: i8, mut fdArg1: i8) -> i8
     {
-        return (fdArg0 ^ fdArg1);
+        return fdArg0 ^ fdArg1;
     }
     #[inline(always)]
     fn fdFunction7<'a>(mut fdArg0: u8, mut fdArg1: u8) -> u8
@@ -574,67 +574,67 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction10<'a>(mut fdArg0: u8, mut fdArg1: u8) -> u8
     {
-        return (fdArg0 / fdArg1);
+        return fdArg0 / fdArg1;
     }
     #[inline(always)]
     fn fdFunction11<'a>(mut fdArg0: u8, mut fdArg1: u8) -> u8
     {
-        return (fdArg0 % fdArg1);
+        return fdArg0 % fdArg1;
     }
     #[inline(always)]
     fn fdFunction12<'a>(mut fdArg0: u8, mut fdArg1: u8) -> u8
     {
-        return (fdArg0 & fdArg1);
+        return fdArg0 & fdArg1;
     }
     #[inline(always)]
     fn fdFunction13<'a>(mut fdArg0: u8, mut fdArg1: u8) -> u8
     {
-        return (fdArg0 | fdArg1);
+        return fdArg0 | fdArg1;
     }
     #[inline(always)]
     fn fdFunction14<'a>(mut fdArg0: u8, mut fdArg1: u8) -> u8
     {
-        return (fdArg0 ^ fdArg1);
+        return fdArg0 ^ fdArg1;
     }
     #[inline(always)]
     fn fdFunction15<'a>(mut fdArg0: u8, mut fdArg1: i32) -> u8
     {
-        return (fdArg0 << fdArg1);
+        return fdArg0 << fdArg1;
     }
     #[inline(always)]
     fn fdFunction16<'a>(mut fdArg0: u8, mut fdArg1: i32) -> u8
     {
-        return (fdArg0 >> fdArg1);
+        return fdArg0 >> fdArg1;
     }
     #[inline(always)]
     fn fdFunction17<'a>(mut fdArg0: i16, mut fdArg1: i16) -> i16
     {
-        return (fdArg0 + fdArg1);
+        return fdArg0 + fdArg1;
     }
     #[inline(always)]
     fn fdFunction18<'a>(mut fdArg0: i16, mut fdArg1: i16) -> i16
     {
-        return (fdArg0 - fdArg1);
+        return fdArg0 - fdArg1;
     }
     #[inline(always)]
     fn fdFunction19<'a>(mut fdArg0: i16, mut fdArg1: i16) -> i16
     {
-        return (fdArg0 * fdArg1);
+        return fdArg0 * fdArg1;
     }
     #[inline(always)]
     fn fdFunction20<'a>(mut fdArg0: i16, mut fdArg1: i16) -> i16
     {
-        return (fdArg0 & fdArg1);
+        return fdArg0 & fdArg1;
     }
     #[inline(always)]
     fn fdFunction21<'a>(mut fdArg0: i16, mut fdArg1: i16) -> i16
     {
-        return (fdArg0 | fdArg1);
+        return fdArg0 | fdArg1;
     }
     #[inline(always)]
     fn fdFunction22<'a>(mut fdArg0: i16, mut fdArg1: i16) -> i16
     {
-        return (fdArg0 ^ fdArg1);
+        return fdArg0 ^ fdArg1;
     }
     #[inline(always)]
     fn fdFunction23<'a>(mut fdArg0: u16, mut fdArg1: u16) -> u16
@@ -654,67 +654,67 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction26<'a>(mut fdArg0: u16, mut fdArg1: u16) -> u16
     {
-        return (fdArg0 / fdArg1);
+        return fdArg0 / fdArg1;
     }
     #[inline(always)]
     fn fdFunction27<'a>(mut fdArg0: u16, mut fdArg1: u16) -> u16
     {
-        return (fdArg0 % fdArg1);
+        return fdArg0 % fdArg1;
     }
     #[inline(always)]
     fn fdFunction28<'a>(mut fdArg0: u16, mut fdArg1: u16) -> u16
     {
-        return (fdArg0 & fdArg1);
+        return fdArg0 & fdArg1;
     }
     #[inline(always)]
     fn fdFunction29<'a>(mut fdArg0: u16, mut fdArg1: u16) -> u16
     {
-        return (fdArg0 | fdArg1);
+        return fdArg0 | fdArg1;
     }
     #[inline(always)]
     fn fdFunction30<'a>(mut fdArg0: u16, mut fdArg1: u16) -> u16
     {
-        return (fdArg0 ^ fdArg1);
+        return fdArg0 ^ fdArg1;
     }
     #[inline(always)]
     fn fdFunction31<'a>(mut fdArg0: u16, mut fdArg1: i32) -> u16
     {
-        return (fdArg0 << fdArg1);
+        return fdArg0 << fdArg1;
     }
     #[inline(always)]
     fn fdFunction32<'a>(mut fdArg0: u16, mut fdArg1: i32) -> u16
     {
-        return (fdArg0 >> fdArg1);
+        return fdArg0 >> fdArg1;
     }
     #[inline(always)]
     fn fdFunction33<'a>(mut fdArg0: i32, mut fdArg1: i32) -> i32
     {
-        return (fdArg0 + fdArg1);
+        return fdArg0 + fdArg1;
     }
     #[inline(always)]
     fn fdFunction34<'a>(mut fdArg0: i32, mut fdArg1: i32) -> i32
     {
-        return (fdArg0 - fdArg1);
+        return fdArg0 - fdArg1;
     }
     #[inline(always)]
     fn fdFunction35<'a>(mut fdArg0: i32, mut fdArg1: i32) -> i32
     {
-        return (fdArg0 * fdArg1);
+        return fdArg0 * fdArg1;
     }
     #[inline(always)]
     fn fdFunction36<'a>(mut fdArg0: i32, mut fdArg1: i32) -> i32
     {
-        return (fdArg0 & fdArg1);
+        return fdArg0 & fdArg1;
     }
     #[inline(always)]
     fn fdFunction37<'a>(mut fdArg0: i32, mut fdArg1: i32) -> i32
     {
-        return (fdArg0 | fdArg1);
+        return fdArg0 | fdArg1;
     }
     #[inline(always)]
     fn fdFunction38<'a>(mut fdArg0: i32, mut fdArg1: i32) -> i32
     {
-        return (fdArg0 ^ fdArg1);
+        return fdArg0 ^ fdArg1;
     }
     #[inline(always)]
     fn fdFunction39<'a>(mut fdArg0: u32, mut fdArg1: u32) -> u32
@@ -734,67 +734,67 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction42<'a>(mut fdArg0: u32, mut fdArg1: u32) -> u32
     {
-        return (fdArg0 / fdArg1);
+        return fdArg0 / fdArg1;
     }
     #[inline(always)]
     fn fdFunction43<'a>(mut fdArg0: u32, mut fdArg1: u32) -> u32
     {
-        return (fdArg0 % fdArg1);
+        return fdArg0 % fdArg1;
     }
     #[inline(always)]
     fn fdFunction44<'a>(mut fdArg0: u32, mut fdArg1: u32) -> u32
     {
-        return (fdArg0 & fdArg1);
+        return fdArg0 & fdArg1;
     }
     #[inline(always)]
     fn fdFunction45<'a>(mut fdArg0: u32, mut fdArg1: u32) -> u32
     {
-        return (fdArg0 | fdArg1);
+        return fdArg0 | fdArg1;
     }
     #[inline(always)]
     fn fdFunction46<'a>(mut fdArg0: u32, mut fdArg1: u32) -> u32
     {
-        return (fdArg0 ^ fdArg1);
+        return fdArg0 ^ fdArg1;
     }
     #[inline(always)]
     fn fdFunction47<'a>(mut fdArg0: u32, mut fdArg1: i32) -> u32
     {
-        return (fdArg0 << fdArg1);
+        return fdArg0 << fdArg1;
     }
     #[inline(always)]
     fn fdFunction48<'a>(mut fdArg0: u32, mut fdArg1: i32) -> u32
     {
-        return (fdArg0 >> fdArg1);
+        return fdArg0 >> fdArg1;
     }
     #[inline(always)]
     fn fdFunction49<'a>(mut fdArg0: i64, mut fdArg1: i64) -> i64
     {
-        return (fdArg0 + fdArg1);
+        return fdArg0 + fdArg1;
     }
     #[inline(always)]
     fn fdFunction50<'a>(mut fdArg0: i64, mut fdArg1: i64) -> i64
     {
-        return (fdArg0 - fdArg1);
+        return fdArg0 - fdArg1;
     }
     #[inline(always)]
     fn fdFunction51<'a>(mut fdArg0: i64, mut fdArg1: i64) -> i64
     {
-        return (fdArg0 * fdArg1);
+        return fdArg0 * fdArg1;
     }
     #[inline(always)]
     fn fdFunction52<'a>(mut fdArg0: i64, mut fdArg1: i64) -> i64
     {
-        return (fdArg0 & fdArg1);
+        return fdArg0 & fdArg1;
     }
     #[inline(always)]
     fn fdFunction53<'a>(mut fdArg0: i64, mut fdArg1: i64) -> i64
     {
-        return (fdArg0 | fdArg1);
+        return fdArg0 | fdArg1;
     }
     #[inline(always)]
     fn fdFunction54<'a>(mut fdArg0: i64, mut fdArg1: i64) -> i64
     {
-        return (fdArg0 ^ fdArg1);
+        return fdArg0 ^ fdArg1;
     }
     #[inline(always)]
     fn fdFunction55<'a>(mut fdArg0: u64, mut fdArg1: u64) -> u64
@@ -814,36 +814,36 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction58<'a>(mut fdArg0: u64, mut fdArg1: u64) -> u64
     {
-        return (fdArg0 / fdArg1);
+        return fdArg0 / fdArg1;
     }
     #[inline(always)]
     fn fdFunction59<'a>(mut fdArg0: u64, mut fdArg1: u64) -> u64
     {
-        return (fdArg0 % fdArg1);
+        return fdArg0 % fdArg1;
     }
     #[inline(always)]
     fn fdFunction60<'a>(mut fdArg0: u64, mut fdArg1: u64) -> u64
     {
-        return (fdArg0 & fdArg1);
+        return fdArg0 & fdArg1;
     }
     #[inline(always)]
     fn fdFunction61<'a>(mut fdArg0: u64, mut fdArg1: u64) -> u64
     {
-        return (fdArg0 | fdArg1);
+        return fdArg0 | fdArg1;
     }
     #[inline(always)]
     fn fdFunction62<'a>(mut fdArg0: u64, mut fdArg1: u64) -> u64
     {
-        return (fdArg0 ^ fdArg1);
+        return fdArg0 ^ fdArg1;
     }
     #[inline(always)]
     fn fdFunction63<'a>(mut fdArg0: u64, mut fdArg1: i32) -> u64
     {
-        return (fdArg0 << fdArg1);
+        return fdArg0 << fdArg1;
     }
     #[inline(always)]
     fn fdFunction64<'a>(mut fdArg0: u64, mut fdArg1: i32) -> u64
     {
-        return (fdArg0 >> fdArg1);
+        return fdArg0 >> fdArg1;
     }
 }

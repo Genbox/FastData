@@ -19,13 +19,13 @@ internal static class LookupTable
     public const int MinKey = 3;
     public const int MaxKey = 11;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(int key) => (fdFunction0(key) >= 0);
+    public static bool Contains(int key) => fdFunction0(key) >= 0;
     public static ReadOnlySpan<int> KeySpan => fdData0;
     public static IEnumerable<int> Keys
     {
         get
         {
-            for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
+            for (long position = fdFunction1(-1L); position >= 0L; position = fdFunction1(position))
                 yield return fdFunction2(position);
         }
     }
@@ -36,13 +36,13 @@ internal static class LookupTable
         {
             int fdVar0 = default!;
             fdVar0 = 0;
-            while ((fdVar0 < 3))
+            while (fdVar0 < 3)
             {
-                if (((fdData0)[fdVar0] == fdArg0))
+                if ((fdData0)[fdVar0] == fdArg0)
                 {
                     return fdVar0;
                 }
-                fdVar0 = (fdVar0 + 1);
+                fdVar0 = fdVar0 + 1;
             }
             return -1;
         }
@@ -52,9 +52,9 @@ internal static class LookupTable
     {
         unchecked
         {
-            if ((fdArg0 < 2L))
+            if (fdArg0 < 2L)
             {
-                return (fdArg0 + 1L);
+                return fdArg0 + 1L;
             }
             return -1L;
         }

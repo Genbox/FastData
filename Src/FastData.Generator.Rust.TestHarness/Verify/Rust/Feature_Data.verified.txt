@@ -69,164 +69,164 @@ pub struct LookupTable;
 impl LookupTable
 {
 
-    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    pub fn contains(key: i32) -> bool { Self::fdFunction0(key) >= 0i32 }
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdArg0 == 0i32))
+        if (fdArg0 == 0i32)
         {
-            if ((((Self::fdFunction1(0i32) == -128i8) && (Self::fdFunction1(1i32) == -1i8)) && (Self::fdFunction1(2i32) == 127i8)))
+            if (((Self::fdFunction1(0i32) == -128i8) && (Self::fdFunction1(1i32) == -1i8)) && (Self::fdFunction1(2i32) == 127i8))
             {
                 return 0i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 1i32))
+        if (fdArg0 == 1i32)
         {
-            if ((((Self::fdFunction2(0i32) == 0u8) && (Self::fdFunction2(1i32) == 127u8)) && (Self::fdFunction2(2i32) == 255u8)))
+            if (((Self::fdFunction2(0i32) == 0u8) && (Self::fdFunction2(1i32) == 127u8)) && (Self::fdFunction2(2i32) == 255u8))
             {
                 return 1i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 2i32))
+        if (fdArg0 == 2i32)
         {
-            if ((((Self::fdFunction3(0i32) == -32768i16) && (Self::fdFunction3(1i32) == -1i16)) && (Self::fdFunction3(2i32) == 32767i16)))
+            if (((Self::fdFunction3(0i32) == -32768i16) && (Self::fdFunction3(1i32) == -1i16)) && (Self::fdFunction3(2i32) == 32767i16))
             {
                 return 2i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 3i32))
+        if (fdArg0 == 3i32)
         {
-            if ((((Self::fdFunction4(0i32) == 0u16) && (Self::fdFunction4(1i32) == 32768u16)) && (Self::fdFunction4(2i32) == 65535u16)))
+            if (((Self::fdFunction4(0i32) == 0u16) && (Self::fdFunction4(1i32) == 32768u16)) && (Self::fdFunction4(2i32) == 65535u16))
             {
                 return 3i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 4i32))
+        if (fdArg0 == 4i32)
         {
-            if ((((Self::fdFunction5(0i32) == -2147483648i32) && (Self::fdFunction5(1i32) == -1i32)) && (Self::fdFunction5(2i32) == 2147483647i32)))
+            if (((Self::fdFunction5(0i32) == -2147483648i32) && (Self::fdFunction5(1i32) == -1i32)) && (Self::fdFunction5(2i32) == 2147483647i32))
             {
                 return 4i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 5i32))
+        if (fdArg0 == 5i32)
         {
-            if ((((Self::fdFunction6(0i32) == 0u32) && (Self::fdFunction6(1i32) == 2147483648u32)) && (Self::fdFunction6(2i32) == 4294967295u32)))
+            if (((Self::fdFunction6(0i32) == 0u32) && (Self::fdFunction6(1i32) == 2147483648u32)) && (Self::fdFunction6(2i32) == 4294967295u32))
             {
                 return 5i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 6i32))
+        if (fdArg0 == 6i32)
         {
-            if ((((Self::fdFunction7(0i32) == -9223372036854775808i64) && (Self::fdFunction7(1i32) == -1i64)) && (Self::fdFunction7(2i32) == 9223372036854775807i64)))
+            if (((Self::fdFunction7(0i32) == -9223372036854775808i64) && (Self::fdFunction7(1i32) == -1i64)) && (Self::fdFunction7(2i32) == 9223372036854775807i64))
             {
                 return 6i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 7i32))
+        if (fdArg0 == 7i32)
         {
-            if ((((Self::fdFunction8(0i32) == 0u64) && (Self::fdFunction8(1i32) == 9223372036854775808u64)) && (Self::fdFunction8(2i32) == 18446744073709551615u64)))
+            if (((Self::fdFunction8(0i32) == 0u64) && (Self::fdFunction8(1i32) == 9223372036854775808u64)) && (Self::fdFunction8(2i32) == 18446744073709551615u64))
             {
                 return 7i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 8i32))
+        if (fdArg0 == 8i32)
         {
-            if ((((((Self::fdFunction9(0i32)).to_bits() as u32) == 2147483648u32) && (((Self::fdFunction9(1i32)).to_bits() as u32) == 2143289410u32)) && ((((Self::fdFunction9(2i32)).to_bits() as u32) == 4286578688u32) && (((Self::fdFunction9(3i32)).to_bits() as u32) == 1u32))))
+            if (((((Self::fdFunction9(0i32)).to_bits() as u32) == 2147483648u32) && (((Self::fdFunction9(1i32)).to_bits() as u32) == 2143289410u32)) && ((((Self::fdFunction9(2i32)).to_bits() as u32) == 4286578688u32) && (((Self::fdFunction9(3i32)).to_bits() as u32) == 1u32)))
             {
                 return 8i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 9i32))
+        if (fdArg0 == 9i32)
         {
-            if ((((((Self::fdFunction10(0i32)).to_bits() as u64) == 9223372036854775808u64) && (((Self::fdFunction10(1i32)).to_bits() as u64) == 9221120237041090626u64)) && ((((Self::fdFunction10(2i32)).to_bits() as u64) == 18442240474082181120u64) && (((Self::fdFunction10(3i32)).to_bits() as u64) == 1u64))))
+            if (((((Self::fdFunction10(0i32)).to_bits() as u64) == 9223372036854775808u64) && (((Self::fdFunction10(1i32)).to_bits() as u64) == 9221120237041090626u64)) && ((((Self::fdFunction10(2i32)).to_bits() as u64) == 18442240474082181120u64) && (((Self::fdFunction10(3i32)).to_bits() as u64) == 1u64)))
             {
                 return 9i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 10i32))
+        if (fdArg0 == 10i32)
         {
-            if (((Self::fdFunction11(0i32) && (Self::fdFunction11(1i32) == false)) && Self::fdFunction11(2i32)))
+            if ((Self::fdFunction11(0i32) && (Self::fdFunction11(1i32) == false)) && Self::fdFunction11(2i32))
             {
                 return 10i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 11i32))
+        if (fdArg0 == 11i32)
         {
-            if ((((Self::fdFunction12(0i32) == Some("alpha")) && (Self::fdFunction12(2i32) == Some(""))) && (Self::fdFunction12(3i32) == Some("\u{1f600}"))))
+            if (((Self::fdFunction12(0i32) == Some("alpha")) && (Self::fdFunction12(2i32) == Some(""))) && (Self::fdFunction12(3i32) == Some("\u{1f600}")))
             {
                 return 11i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 12i32))
+        if (fdArg0 == 12i32)
         {
-            if ((((Self::fdFunction13(0i32) == false) && Self::fdFunction13(1i32)) && ((Self::fdFunction13(2i32) == false) && (Self::fdFunction13(3i32) == false))))
+            if (((Self::fdFunction13(0i32) == false) && Self::fdFunction13(1i32)) && ((Self::fdFunction13(2i32) == false) && (Self::fdFunction13(3i32) == false)))
             {
                 return 12i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 13i32))
+        if (fdArg0 == 13i32)
         {
-            if ((((Self::fdFunction14(0i32) == false) && Self::fdFunction14(1i32)) && ((Self::fdFunction14(2i32) == false) && (Self::fdFunction14(3i32) == false))))
+            if (((Self::fdFunction14(0i32) == false) && Self::fdFunction14(1i32)) && ((Self::fdFunction14(2i32) == false) && (Self::fdFunction14(3i32) == false)))
             {
                 return 13i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 14i32))
+        if (fdArg0 == 14i32)
         {
-            if ((((Self::fdFunction15(0i32) == 3u16) && (Self::fdFunction15(2i32) == 65535u16)) && (Self::fdFunction15(3i32) == 0u16)))
+            if (((Self::fdFunction15(0i32) == 3u16) && (Self::fdFunction15(2i32) == 65535u16)) && (Self::fdFunction15(3i32) == 0u16))
             {
                 return 14i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 15i32))
+        if (fdArg0 == 15i32)
         {
-            if ((((Self::fdFunction16(0i32) == false) && Self::fdFunction16(2i32)) && (Self::fdFunction16(3i32) == false)))
+            if (((Self::fdFunction16(0i32) == false) && Self::fdFunction16(2i32)) && (Self::fdFunction16(3i32) == false))
             {
                 return 15i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 16i32))
+        if (fdArg0 == 16i32)
         {
-            if (((Self::fdFunction17(0i32) == 7i32) && (Self::fdFunction17(3i32) == -1i32)))
+            if ((Self::fdFunction17(0i32) == 7i32) && (Self::fdFunction17(3i32) == -1i32))
             {
                 return 16i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 17i32))
+        if (fdArg0 == 17i32)
         {
-            if (((Self::fdFunction18(0i32) == false) && Self::fdFunction18(3i32)))
+            if ((Self::fdFunction18(0i32) == false) && Self::fdFunction18(3i32))
             {
                 return 17i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 18i32))
+        if (fdArg0 == 18i32)
         {
-            if (((((Self::fdFunction19(0i32)).to_bits() as u64) == 4602678819172646912u64) && (((Self::fdFunction19(3i32)).to_bits() as u64) == 9223372036854775808u64)))
+            if ((((Self::fdFunction19(0i32)).to_bits() as u64) == 4602678819172646912u64) && (((Self::fdFunction19(3i32)).to_bits() as u64) == 9223372036854775808u64))
             {
                 return 18i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 19i32))
+        if (fdArg0 == 19i32)
         {
-            if ((Self::fdFunction20(0i32) && (Self::fdFunction20(3i32) == false)))
+            if (Self::fdFunction20(0i32) && (Self::fdFunction20(3i32) == false))
             {
                 return 19i32;
             }

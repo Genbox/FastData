@@ -24,15 +24,15 @@ internal static class StaticData
     public const bool HasSymbol = false;
     public const bool HasWhitespace = false;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(string? key) => key is not null && (fdFunction0(key) >= 0);
+    public static bool Contains(string? key) => key is not null && fdFunction0(key) >= 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(ReadOnlySpan<char> key) => (fdFunction0(key) >= 0);
+    public static bool Contains(ReadOnlySpan<char> key) => fdFunction0(key) >= 0;
     public static ReadOnlySpan<string> KeySpan => fdData0!;
     public static IEnumerable<string> Keys
     {
         get
         {
-            for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
+            for (long position = fdFunction1(-1L); position >= 0L; position = fdFunction1(position))
                 yield return fdFunction2(position)!;
         }
     }
@@ -46,19 +46,19 @@ internal static class StaticData
             int fdVar2 = default!;
             fdVar0 = 0;
             fdVar1 = 3;
-            while ((fdVar0 < fdVar1))
+            while (fdVar0 < fdVar1)
             {
-                fdVar2 = (fdVar0 + ((int)(((uint)(fdVar1 - fdVar0)) >> 1)));
-                if ((string.CompareOrdinal((fdData0)[fdVar2], fdArg0) < 0))
+                fdVar2 = fdVar0 + ((int)(((uint)(fdVar1 - fdVar0)) >> 1));
+                if (string.CompareOrdinal((fdData0)[fdVar2], fdArg0) < 0)
                 {
-                    fdVar0 = (fdVar2 + 1);
+                    fdVar0 = fdVar2 + 1;
                 }
                 else
                 {
                     fdVar1 = fdVar2;
                 }
             }
-            if (((fdVar0 < 3) && ((fdData0)[fdVar0] == fdArg0)))
+            if ((fdVar0 < 3) && ((fdData0)[fdVar0] == fdArg0))
             {
                 return fdVar0;
             }
@@ -75,19 +75,19 @@ internal static class StaticData
             int fdVar2 = default!;
             fdVar0 = 0;
             fdVar1 = 3;
-            while ((fdVar0 < fdVar1))
+            while (fdVar0 < fdVar1)
             {
-                fdVar2 = (fdVar0 + ((int)(((uint)(fdVar1 - fdVar0)) >> 1)));
-                if ((CompareText((fdData0)[fdVar2], fdArg0) < 0))
+                fdVar2 = fdVar0 + ((int)(((uint)(fdVar1 - fdVar0)) >> 1));
+                if (CompareText((fdData0)[fdVar2], fdArg0) < 0)
                 {
-                    fdVar0 = (fdVar2 + 1);
+                    fdVar0 = fdVar2 + 1;
                 }
                 else
                 {
                     fdVar1 = fdVar2;
                 }
             }
-            if (((fdVar0 < 3) && (EqualsText((fdData0)[fdVar0], fdArg0))))
+            if ((fdVar0 < 3) && (EqualsText((fdData0)[fdVar0], fdArg0)))
             {
                 return fdVar0;
             }
@@ -99,9 +99,9 @@ internal static class StaticData
     {
         unchecked
         {
-            if ((fdArg0 < 2L))
+            if (fdArg0 < 2L)
             {
-                return (fdArg0 + 1L);
+                return fdArg0 + 1L;
             }
             return -1L;
         }

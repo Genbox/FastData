@@ -64,29 +64,29 @@ _fd_FastData_MinKey = 42
 _fd_FastData_MaxKey = 100
 
 def _fd_FastData_fdFunction0(fdArg0):
-    if (((((fdArg0 - 42) & 0xFFFFFFFF) > 58) or ((fdArg0 & 129) != 0)) or ((((fdArg0 - 43) & 0xFFFFFFFF) <= 56) and ((((1 << (((((fdArg0 - 43) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000) & 63)) & 0xFFFFFFFFFFFFFFFF) & 144115050636378111) != 0))):
+    if ((((fdArg0 - 42) & 0xFFFFFFFF) > 58) or ((fdArg0 & 129) != 0)) or ((((fdArg0 - 43) & 0xFFFFFFFF) <= 56) and ((((1 << (((((fdArg0 - 43) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000) & 63)) & 0xFFFFFFFFFFFFFFFF) & 144115050636378111) != 0)):
         return -1
-    if (fdArg0 == 42):
+    if fdArg0 == 42:
         return 0
-    if (fdArg0 == 62):
+    if fdArg0 == 62:
         return 1
-    if (fdArg0 == 80):
+    if fdArg0 == 80:
         return 2
-    if (fdArg0 == 100):
+    if fdArg0 == 100:
         return 3
     return -1
 def _fd_FastData_fdFunction1(fdArg0):
-    if (fdArg0 < 3):
-        return (fdArg0 + 1)
+    if fdArg0 < 3:
+        return fdArg0 + 1
     return -1
 def _fd_FastData_fdFunction2(fdArg0):
     return _fd_FastData_fdFunction3((((fdArg0 & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000))
 def _fd_FastData_fdFunction3(fdArg0):
-    if (fdArg0 == 0):
+    if fdArg0 == 0:
         return 42
-    if (fdArg0 == 1):
+    if fdArg0 == 1:
         return 62
-    if (fdArg0 == 2):
+    if fdArg0 == 2:
         return 80
     return 100
 
@@ -98,13 +98,13 @@ class FastData:
     def contains(key):
         if not 0 <= key < 256:
             return False
-        return (_fd_FastData_fdFunction0(key) >= 0)
+        return _fd_FastData_fdFunction0(key) >= 0
     @_fd_staticmethod
     def keys():
         position = -1
         while True:
             position = _fd_FastData_fdFunction1(position)
-            if not (position >= 0):
+            if not position >= 0:
                 return
             yield _fd_FastData_fdFunction2(position)
 ,

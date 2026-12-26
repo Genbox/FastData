@@ -60,55 +60,55 @@ def _fd_equals_at_ignore_case(text, offset, fragment):
 
 
 def _fd_LookupTable_fdFunction0(fdArg0):
-    if (fdArg0 == 0):
-        if ((((_fd_LookupTable_fdFunction1(-1) == 0) and (_fd_LookupTable_fdFunction1(0) == 0)) and ((_fd_LookupTable_fdFunction1(1) == 1) and (_fd_LookupTable_fdFunction1(4) == 4))) and (_fd_LookupTable_fdFunction1(20) == 16)):
+    if fdArg0 == 0:
+        if (((_fd_LookupTable_fdFunction1(-1) == 0) and (_fd_LookupTable_fdFunction1(0) == 0)) and ((_fd_LookupTable_fdFunction1(1) == 1) and (_fd_LookupTable_fdFunction1(4) == 4))) and (_fd_LookupTable_fdFunction1(20) == 16):
             return 0
         return -1
-    if (fdArg0 == 1):
-        if (((_fd_LookupTable_fdFunction2(-5) == -1) and (_fd_LookupTable_fdFunction2(0) == 0)) and ((_fd_LookupTable_fdFunction2(5) == 1) and (_fd_LookupTable_fdFunction2(500) == 2))):
+    if fdArg0 == 1:
+        if ((_fd_LookupTable_fdFunction2(-5) == -1) and (_fd_LookupTable_fdFunction2(0) == 0)) and ((_fd_LookupTable_fdFunction2(5) == 1) and (_fd_LookupTable_fdFunction2(500) == 2)):
             return 1
         return -1
-    if (fdArg0 == 2):
-        if ((_fd_LookupTable_fdFunction3(10, 3) == 3) and (_fd_LookupTable_fdFunction3(2, 5) == -1)):
+    if fdArg0 == 2:
+        if (_fd_LookupTable_fdFunction3(10, 3) == 3) and (_fd_LookupTable_fdFunction3(2, 5) == -1):
             return 2
         return -1
-    if (fdArg0 == 3):
-        if ((_fd_LookupTable_fdFunction4(-3) == 3) and (_fd_LookupTable_fdFunction4(4) == 4)):
+    if fdArg0 == 3:
+        if (_fd_LookupTable_fdFunction4(-3) == 3) and (_fd_LookupTable_fdFunction4(4) == 4):
             return 3
         return -1
     return -1
 def _fd_LookupTable_fdFunction1(fdArg0):
     fdVar0 = 0
     fdVar1 = 0
-    while (fdVar0 < fdArg0):
-        fdVar0 = (fdVar0 + 1)
-        if ((fdVar0 & 1) == 0):
+    while fdVar0 < fdArg0:
+        fdVar0 = fdVar0 + 1
+        if (fdVar0 & 1) == 0:
             continue
-        fdVar1 = (fdVar1 + fdVar0)
-        if (fdVar1 > 10):
+        fdVar1 = fdVar1 + fdVar0
+        if fdVar1 > 10:
             break
     return fdVar1
 def _fd_LookupTable_fdFunction2(fdArg0):
-    if (fdArg0 < 0):
+    if fdArg0 < 0:
         return -1
-    elif (fdArg0 == 0):
+    elif fdArg0 == 0:
         return 0
     else:
-        if (fdArg0 > 100):
+        if fdArg0 > 100:
             return 2
         return 1
 def _fd_LookupTable_fdFunction3(fdArg0, fdArg1):
     fdVar0 = 1
-    while (fdVar0 <= fdArg0):
-        if (((fdVar0 & 0xFFFFFFFF) % fdArg1) == 0):
+    while fdVar0 <= fdArg0:
+        if ((fdVar0 & 0xFFFFFFFF) % fdArg1) == 0:
             return fdVar0
-        fdVar0 = (fdVar0 + 1)
+        fdVar0 = fdVar0 + 1
     return -1
 def _fd_LookupTable_fdFunction4(fdArg0):
-    if (fdArg0 > 0):
+    if fdArg0 > 0:
         fdVar0 = fdArg0
     else:
-        fdVar0 = (0 - fdArg0)
+        fdVar0 = 0 - fdArg0
     return fdVar0
 
 class LookupTable:
@@ -117,4 +117,4 @@ class LookupTable:
     def contains(key):
         if not -2147483648 <= key < 2147483648:
             return False
-        return (_fd_LookupTable_fdFunction0(key) >= 0)
+        return _fd_LookupTable_fdFunction0(key) >= 0

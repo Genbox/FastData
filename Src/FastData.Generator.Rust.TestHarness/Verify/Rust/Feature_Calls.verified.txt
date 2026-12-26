@@ -9,36 +9,36 @@ pub struct LookupTable;
 impl LookupTable
 {
 
-    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    pub fn contains(key: i32) -> bool { Self::fdFunction0(key) >= 0i32 }
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdArg0 == 0i32))
+        if (fdArg0 == 0i32)
         {
-            if ((Self::fdFunction1(-9i64) == 81i64))
+            if (Self::fdFunction1(-9i64) == 81i64)
             {
                 return 0i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 1i32))
+        if (fdArg0 == 1i32)
         {
-            if ((Self::fdFunction2(3i64, 4i64) == 25i64))
+            if (Self::fdFunction2(3i64, 4i64) == 25i64)
             {
                 return 1i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 2i32))
+        if (fdArg0 == 2i32)
         {
-            if ((Self::fdFunction3(Some("hello"), 5i32) && (Self::fdFunction3(Some("hi"), 5i32) == false)))
+            if (Self::fdFunction3(Some("hello"), 5i32) && (Self::fdFunction3(Some("hi"), 5i32) == false))
             {
                 return 2i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 3i32))
+        if (fdArg0 == 3i32)
         {
-            if ((((Self::fdFunction5(7i32, 100u64, true, Some("text")) == 107u64) && (Self::fdFunction5(7i32, 100u64, false, Some("text")) == 100u64)) && (Self::fdFunction5(-1i32, 1u64, true, Some("ab")) == 1u64)))
+            if (((Self::fdFunction5(7i32, 100u64, true, Some("text")) == 107u64) && (Self::fdFunction5(7i32, 100u64, false, Some("text")) == 100u64)) && (Self::fdFunction5(-1i32, 1u64, true, Some("ab")) == 1u64))
             {
                 return 3i32;
             }
@@ -49,22 +49,22 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        return (fdArg0 * fdArg0);
+        return fdArg0 * fdArg0;
     }
     #[inline(always)]
     fn fdFunction2<'a>(mut fdArg0: i64, mut fdArg1: i64) -> i64
     {
-        return (Self::fdFunction1(fdArg0) + Self::fdFunction1(fdArg1));
+        return Self::fdFunction1(fdArg0) + Self::fdFunction1(fdArg1);
     }
     #[inline(always)]
     fn fdFunction3<'a>(mut fdArg0: Option<&'a str>, mut fdArg1: i32) -> bool
     {
-        return ((fdArg0.unwrap().len() as i32) >= fdArg1);
+        return (fdArg0.unwrap().len() as i32) >= fdArg1;
     }
     #[inline(always)]
     fn fdFunction5<'a>(mut fdArg0: i32, mut fdArg1: u64, mut fdArg2: bool, mut fdArg3: Option<&'a str>) -> u64
     {
-        if ((fdArg2 && Self::fdFunction3(fdArg3, 3i32)))
+        if (fdArg2 && Self::fdFunction3(fdArg3, 3i32))
         {
             return (fdArg1).wrapping_add(((fdArg0 as u32) as u64));
         }

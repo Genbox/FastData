@@ -16,103 +16,103 @@ internal static class LookupTable
 
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(int key) => (fdFunction0(key) >= 0);
+    public static bool Contains(int key) => fdFunction0(key) >= 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int fdFunction0(int fdArg0)
     {
         unchecked
         {
-            if ((fdArg0 == 0))
+            if (fdArg0 == 0)
             {
-                if ((((fdFunction2("A\u00E9\uD83D\uDE00z", 0) == ((ushort)65)) && (fdFunction2("A\u00E9\uD83D\uDE00z", 1) == ((ushort)233))) && (fdFunction2("A\u00E9\uD83D\uDE00z", 3) == ((ushort)56832))))
+                if (((fdFunction2("A\u00E9\uD83D\uDE00z", 0) == ((ushort)65)) && (fdFunction2("A\u00E9\uD83D\uDE00z", 1) == ((ushort)233))) && (fdFunction2("A\u00E9\uD83D\uDE00z", 3) == ((ushort)56832)))
                 {
                     return 0;
                 }
                 return -1;
             }
-            if ((fdArg0 == 1))
+            if (fdArg0 == 1)
             {
-                if ((((fdFunction4("") == 0) && (fdFunction4("plain") == 5)) && (fdFunction4("A\u00E9\uD83D\uDE00z") == 5)))
+                if (((fdFunction4("") == 0) && (fdFunction4("plain") == 5)) && (fdFunction4("A\u00E9\uD83D\uDE00z") == 5))
                 {
                     return 1;
                 }
                 return -1;
             }
-            if ((fdArg0 == 2))
+            if (fdArg0 == 2)
             {
-                if (((fdFunction6("A\u00E9\uD83D\uDE00z", 0, "A") && fdFunction6("A\u00E9\uD83D\uDE00z", 1, "\u00E9")) && (fdFunction6("prefix-suffix", 7, "suffix") && (fdFunction6("A\u00E9\uD83D\uDE00z", 0, "B") == false))))
+                if ((fdFunction6("A\u00E9\uD83D\uDE00z", 0, "A") && fdFunction6("A\u00E9\uD83D\uDE00z", 1, "\u00E9")) && (fdFunction6("prefix-suffix", 7, "suffix") && (fdFunction6("A\u00E9\uD83D\uDE00z", 0, "B") == false)))
                 {
                     return 2;
                 }
                 return -1;
             }
-            if ((fdArg0 == 3))
+            if (fdArg0 == 3)
             {
-                if ((fdFunction8("plain") && (fdFunction8("A\u00E9\uD83D\uDE00z") == false)))
+                if (fdFunction8("plain") && (fdFunction8("A\u00E9\uD83D\uDE00z") == false))
                 {
                     return 3;
                 }
                 return -1;
             }
-            if ((fdArg0 == 4))
+            if (fdArg0 == 4)
             {
-                if (((fdFunction10("0123456789abcdef", 0) == 48U) && (fdFunction10("0123456789abcdef", 3) == 0U)))
+                if ((fdFunction10("0123456789abcdef", 0) == 48U) && (fdFunction10("0123456789abcdef", 3) == 0U))
                 {
                     return 4;
                 }
                 return -1;
             }
-            if ((fdArg0 == 5))
+            if (fdArg0 == 5)
             {
-                if (((fdFunction12("0123456789abcdef", 0) == 48U) && (fdFunction12("0123456789abcdef", 3) == 12800U)))
+                if ((fdFunction12("0123456789abcdef", 0) == 48U) && (fdFunction12("0123456789abcdef", 3) == 12800U))
                 {
                     return 5;
                 }
                 return -1;
             }
-            if ((fdArg0 == 6))
+            if (fdArg0 == 6)
             {
-                if (((fdFunction14("0123456789abcdef", 0) == 3211312U) && (fdFunction14("0123456789abcdef", 3) == 855650816U)))
+                if ((fdFunction14("0123456789abcdef", 0) == 3211312U) && (fdFunction14("0123456789abcdef", 3) == 855650816U))
                 {
                     return 6;
                 }
                 return -1;
             }
-            if ((fdArg0 == 7))
+            if (fdArg0 == 7)
             {
-                if (((fdFunction16("0123456789abcdef", 0) == 14355438563819568UL) && (fdFunction16("0123456789abcdef", 3) == 3819109659470475776UL)))
+                if ((fdFunction16("0123456789abcdef", 0) == 14355438563819568UL) && (fdFunction16("0123456789abcdef", 3) == 3819109659470475776UL))
                 {
                     return 7;
                 }
                 return -1;
             }
-            if ((fdArg0 == 8))
+            if (fdArg0 == 8)
             {
-                if ((((fdFunction18(18446744073709551615UL, 18446744073709551615UL) == 18446744073709551614UL) && (fdFunction18(9223372036854775808UL, 4UL) == 2UL)) && (fdFunction18(12345UL, 678UL) == 0UL)))
+                if (((fdFunction18(18446744073709551615UL, 18446744073709551615UL) == 18446744073709551614UL) && (fdFunction18(9223372036854775808UL, 4UL) == 2UL)) && (fdFunction18(12345UL, 678UL) == 0UL))
                 {
                     return 8;
                 }
                 return -1;
             }
-            if ((fdArg0 == 9))
+            if (fdArg0 == 9)
             {
-                if (((((fdFunction20(0UL) == 0) && (fdFunction20(1UL) == 1)) && ((fdFunction20(240UL) == 4) && (fdFunction20(9223372036854775808UL) == 1))) && (fdFunction20(18446744073709551615UL) == 64)))
+                if ((((fdFunction20(0UL) == 0) && (fdFunction20(1UL) == 1)) && ((fdFunction20(240UL) == 4) && (fdFunction20(9223372036854775808UL) == 1))) && (fdFunction20(18446744073709551615UL) == 64))
                 {
                     return 9;
                 }
                 return -1;
             }
-            if ((fdArg0 == 10))
+            if (fdArg0 == 10)
             {
-                if (((((fdFunction22(0UL) == 64) && (fdFunction22(1UL) == 0)) && ((fdFunction22(240UL) == 4) && (fdFunction22(9223372036854775808UL) == 63))) && (fdFunction22(18446744073709551615UL) == 0)))
+                if ((((fdFunction22(0UL) == 64) && (fdFunction22(1UL) == 0)) && ((fdFunction22(240UL) == 4) && (fdFunction22(9223372036854775808UL) == 63))) && (fdFunction22(18446744073709551615UL) == 0))
                 {
                     return 10;
                 }
                 return -1;
             }
-            if ((fdArg0 == 11))
+            if (fdArg0 == 11)
             {
-                if (((fdFunction24("prefix-TOKEN", 7, "Token") && (fdFunction24("prefix-[", 7, "{") == false)) && (fdFunction24("\u00E9", 0, "e") == false)))
+                if ((fdFunction24("prefix-TOKEN", 7, "Token") && (fdFunction24("prefix-[", 7, "{") == false)) && (fdFunction24("\u00E9", 0, "e") == false))
                 {
                     return 11;
                 }

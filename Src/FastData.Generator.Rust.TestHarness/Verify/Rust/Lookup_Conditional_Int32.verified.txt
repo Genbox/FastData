@@ -12,11 +12,11 @@ impl LookupTable
     pub const ITEM_COUNT: usize = (3i32) as usize;
     pub const MIN_KEY: i32 = 3i32;
     pub const MAX_KEY: i32 = 11i32;
-    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    pub fn contains(key: i32) -> bool { Self::fdFunction0(key) >= 0i32 }
     pub fn try_lookup(key: i32) -> Option<i32>
     {
         let slot = Self::fdFunction0(key);
-        if (slot >= 0i32) { Some(LookupTable_fdData0[(slot) as usize]) } else { None }
+        if slot >= 0i32 { Some(LookupTable_fdData0[(slot) as usize]) } else { None }
     }
     pub fn value_slice() -> &'static [i32] { &LookupTable_fdData0 }
     pub fn keys() -> impl Iterator<Item = i32>
@@ -24,7 +24,7 @@ impl LookupTable
         let mut position = -1i64;
         core::iter::from_fn(move || {
             position = Self::fdFunction1(position);
-            if (position >= 0i64) { Some(Self::fdFunction2(position)) } else { None }
+            if position >= 0i64 { Some(Self::fdFunction2(position)) } else { None }
         }).fuse()
     }
     pub fn values() -> impl Iterator<Item = i32>
@@ -32,7 +32,7 @@ impl LookupTable
         let mut position = -1i64;
         core::iter::from_fn(move || {
             position = Self::fdFunction1(position);
-            if (position >= 0i64) { Some(Self::fdFunction4(position)) } else { None }
+            if position >= 0i64 { Some(Self::fdFunction4(position)) } else { None }
         }).fuse()
     }
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
@@ -49,9 +49,9 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdArg0 < 2i64))
+        if (fdArg0 < 2i64)
         {
-            return (fdArg0 + 1i64);
+            return fdArg0 + 1i64;
         }
         return -1i64;
     }
@@ -63,11 +63,11 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction3<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdArg0 == 0i32))
+        if (fdArg0 == 0i32)
         {
             return 3i32;
         }
-        if ((fdArg0 == 1i32))
+        if (fdArg0 == 1i32)
         {
             return 7i32;
         }

@@ -20,12 +20,12 @@ internal static class FastData
     public const byte MinKey = ((byte)42);
     public const byte MaxKey = ((byte)100);
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Contains(byte key) => (fdFunction0(key) >= 0);
+    public static bool Contains(byte key) => fdFunction0(key) >= 0;
     public static IEnumerable<byte> Keys
     {
         get
         {
-            for (long position = fdFunction1(-1L); (position >= 0L); position = fdFunction1(position))
+            for (long position = fdFunction1(-1L); position >= 0L; position = fdFunction1(position))
                 yield return fdFunction2(position);
         }
     }
@@ -34,16 +34,16 @@ internal static class FastData
     {
         unchecked
         {
-            if (((((((uint)fdArg0) - 42U) > 58U) || (((byte)(fdArg0 & ((byte)129))) != ((byte)0))) || (((((uint)fdArg0) - 43U) <= 56U) && (((1UL << (((int)(((uint)fdArg0) - 43U)) & 63)) & 144115050636378111UL) != 0UL))))
+            if ((((((uint)fdArg0) - 42U) > 58U) || (((byte)(fdArg0 & ((byte)129))) != ((byte)0))) || (((((uint)fdArg0) - 43U) <= 56U) && (((1UL << (((int)(((uint)fdArg0) - 43U)) & 63)) & 144115050636378111UL) != 0UL)))
             {
                 return -1;
             }
             switch (fdArg0)
             {
-                case ((byte)42): return 0;
-                case ((byte)62): return 1;
-                case ((byte)80): return 2;
-                case ((byte)100): return 3;
+                case (byte)42: return 0;
+                case (byte)62: return 1;
+                case (byte)80: return 2;
+                case (byte)100: return 3;
             }
             return -1;
         }
@@ -53,9 +53,9 @@ internal static class FastData
     {
         unchecked
         {
-            if ((fdArg0 < 3L))
+            if (fdArg0 < 3L)
             {
-                return (fdArg0 + 1L);
+                return fdArg0 + 1L;
             }
             return -1L;
         }
@@ -75,11 +75,11 @@ internal static class FastData
         {
             switch (fdArg0)
             {
-                case 0: return ((byte)42);
-                case 1: return ((byte)62);
-                case 2: return ((byte)80);
+                case 0: return (byte)42;
+                case 1: return (byte)62;
+                case 2: return (byte)80;
             }
-            return ((byte)100);
+            return (byte)100;
         }
     }
 

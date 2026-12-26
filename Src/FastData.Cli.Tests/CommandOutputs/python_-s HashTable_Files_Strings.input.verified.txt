@@ -74,37 +74,37 @@ _fd_FastData_HasWhitespace = False
 
 def _fd_FastData_fdFunction0(fdArg0):
     fdVar0 = _fd_FastData_fdFunction3(fdArg0, _fd_len(fdArg0))
-    fdVar1 = (_fd_FastData_fdData1[((((fdVar0 % 2) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)] - 1)
-    while (fdVar1 >= 0):
-        if ((_fd_FastData_fdData0[fdVar1][2] == fdVar0) and (_fd_FastData_fdData0[fdVar1][0] == fdArg0)):
+    fdVar1 = _fd_FastData_fdData1[((((fdVar0 % 2) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)] - 1
+    while fdVar1 >= 0:
+        if (_fd_FastData_fdData0[fdVar1][2] == fdVar0) and (_fd_FastData_fdData0[fdVar1][0] == fdArg0):
             return fdVar1
         fdVar1 = _fd_FastData_fdData0[fdVar1][1]
     return -1
 def _fd_FastData_fdFunction1(fdArg0):
-    if (fdArg0 < 1):
-        return (fdArg0 + 1)
+    if fdArg0 < 1:
+        return fdArg0 + 1
     return -1
 def _fd_FastData_fdFunction2(fdArg0):
     return _fd_FastData_fdData0[(((fdArg0 & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)][0]
 def _fd_FastData_fdFunction3(fdArg0, fdArg1):
     fdVar0 = 0
     fdVar1 = 352654597
-    if (fdArg1 >= 4):
-        fdVar2 = (((((fdArg1 & 0xFFFFFFFF) - 4) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)
-        while (fdVar0 <= fdVar2):
-            fdVar1 = ((((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[fdVar0])
-            fdVar1 = ((((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 1) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)])
-            fdVar1 = ((((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 2) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)])
-            fdVar1 = ((((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 3) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)])
-            fdVar0 = (((((fdVar0 & 0xFFFFFFFF) + 4) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)
-    if (fdVar0 < fdArg1):
-        fdVar3 = (((((fdArg1 & 0xFFFFFFFF) - (fdVar0 & 0xFFFFFFFF)) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)
-        fdVar1 = ((((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[fdVar0])
-        if (fdVar3 > 1):
-            fdVar1 = ((((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 1) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)])
-        if (fdVar3 > 2):
-            fdVar1 = ((((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 2) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)])
-    fdVar1 = ((((fdVar1 * 1566083941) & 0xFFFFFFFFFFFFFFFF) + 352654597) & 0xFFFFFFFFFFFFFFFF)
+    if fdArg1 >= 4:
+        fdVar2 = ((((fdArg1 & 0xFFFFFFFF) - 4) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000
+        while fdVar0 <= fdVar2:
+            fdVar1 = (((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[fdVar0]
+            fdVar1 = (((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 1) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)]
+            fdVar1 = (((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 2) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)]
+            fdVar1 = (((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 3) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)]
+            fdVar0 = ((((fdVar0 & 0xFFFFFFFF) + 4) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000
+    if fdVar0 < fdArg1:
+        fdVar3 = ((((fdArg1 & 0xFFFFFFFF) - (fdVar0 & 0xFFFFFFFF)) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000
+        fdVar1 = (((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[fdVar0]
+        if fdVar3 > 1:
+            fdVar1 = (((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 1) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)]
+        if fdVar3 > 2:
+            fdVar1 = (((((fdVar1 << 5) & 0xFFFFFFFFFFFFFFFF) | (fdVar1 >> 27)) + fdVar1) & 0xFFFFFFFFFFFFFFFF) ^ fdArg0[(((((fdVar0 & 0xFFFFFFFF) + 2) & 0xFFFFFFFF) ^ 0x80000000) - 0x80000000)]
+    fdVar1 = (((fdVar1 * 1566083941) & 0xFFFFFFFFFFFFFFFF) + 352654597) & 0xFFFFFFFFFFFFFFFF
     return fdVar1
 
 class FastData:
@@ -126,13 +126,13 @@ class FastData:
                     return False
             elif _fd_isinstance(key, (_fd_bytearray, _fd_memoryview)):
                 key = _fd_bytes(key)
-        return (_fd_FastData_fdFunction0(key) >= 0)
+        return _fd_FastData_fdFunction0(key) >= 0
     @_fd_staticmethod
     def keys():
         position = -1
         while True:
             position = _fd_FastData_fdFunction1(position)
-            if not (position >= 0):
+            if not position >= 0:
                 return
             yield _fd_FastData_fdFunction2(position)
 ,

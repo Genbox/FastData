@@ -9,36 +9,36 @@ pub struct LookupTable;
 impl LookupTable
 {
 
-    pub fn contains(key: i32) -> bool { (Self::fdFunction0(key) >= 0i32) }
+    pub fn contains(key: i32) -> bool { Self::fdFunction0(key) >= 0i32 }
     fn fdFunction0<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdArg0 == 0i32))
+        if (fdArg0 == 0i32)
         {
-            if (((((Self::fdFunction1(-1i32) == 0i32) && (Self::fdFunction1(0i32) == 0i32)) && ((Self::fdFunction1(1i32) == 1i32) && (Self::fdFunction1(4i32) == 4i32))) && (Self::fdFunction1(20i32) == 16i32)))
+            if ((((Self::fdFunction1(-1i32) == 0i32) && (Self::fdFunction1(0i32) == 0i32)) && ((Self::fdFunction1(1i32) == 1i32) && (Self::fdFunction1(4i32) == 4i32))) && (Self::fdFunction1(20i32) == 16i32))
             {
                 return 0i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 1i32))
+        if (fdArg0 == 1i32)
         {
-            if ((((Self::fdFunction2(-5i32) == -1i32) && (Self::fdFunction2(0i32) == 0i32)) && ((Self::fdFunction2(5i32) == 1i32) && (Self::fdFunction2(500i32) == 2i32))))
+            if (((Self::fdFunction2(-5i32) == -1i32) && (Self::fdFunction2(0i32) == 0i32)) && ((Self::fdFunction2(5i32) == 1i32) && (Self::fdFunction2(500i32) == 2i32)))
             {
                 return 1i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 2i32))
+        if (fdArg0 == 2i32)
         {
-            if (((Self::fdFunction3(10i32, 3u32) == 3i32) && (Self::fdFunction3(2i32, 5u32) == -1i32)))
+            if ((Self::fdFunction3(10i32, 3u32) == 3i32) && (Self::fdFunction3(2i32, 5u32) == -1i32))
             {
                 return 2i32;
             }
             return -1i32;
         }
-        if ((fdArg0 == 3i32))
+        if (fdArg0 == 3i32)
         {
-            if (((Self::fdFunction4(-3i32) == 3i32) && (Self::fdFunction4(4i32) == 4i32)))
+            if ((Self::fdFunction4(-3i32) == 3i32) && (Self::fdFunction4(4i32) == 4i32))
             {
                 return 3i32;
             }
@@ -53,15 +53,15 @@ impl LookupTable
         let mut fdVar1: i32 = Default::default();
         fdVar0 = 0i32;
         fdVar1 = 0i32;
-        while ((fdVar0 < fdArg0))
+        while (fdVar0 < fdArg0)
         {
-            fdVar0 = (fdVar0 + 1i32);
-            if (((fdVar0 & 1i32) == 0i32))
+            fdVar0 = fdVar0 + 1i32;
+            if ((fdVar0 & 1i32) == 0i32)
             {
                 continue;
             }
-            fdVar1 = (fdVar1 + fdVar0);
-            if ((fdVar1 > 10i32))
+            fdVar1 = fdVar1 + fdVar0;
+            if (fdVar1 > 10i32)
             {
                 break;
             }
@@ -71,19 +71,19 @@ impl LookupTable
     #[inline(always)]
     fn fdFunction2<'a>(mut fdArg0: i32) -> i32
     {
-        if ((fdArg0 < 0i32))
+        if (fdArg0 < 0i32)
         {
             return -1i32;
         }
         else
         {
-            if ((fdArg0 == 0i32))
+            if (fdArg0 == 0i32)
             {
                 return 0i32;
             }
             else
             {
-                if ((fdArg0 > 100i32))
+                if (fdArg0 > 100i32)
                 {
                     return 2i32;
                 }
@@ -96,13 +96,13 @@ impl LookupTable
     {
         let mut fdVar0: i32 = Default::default();
         fdVar0 = 1i32;
-        while ((fdVar0 <= fdArg0))
+        while (fdVar0 <= fdArg0)
         {
-            if ((((fdVar0 as u32) % fdArg1) == 0u32))
+            if (((fdVar0 as u32) % fdArg1) == 0u32)
             {
                 return fdVar0;
             }
-            fdVar0 = (fdVar0 + 1i32);
+            fdVar0 = fdVar0 + 1i32;
         }
         return -1i32;
     }
@@ -110,13 +110,13 @@ impl LookupTable
     fn fdFunction4<'a>(mut fdArg0: i32) -> i32
     {
         let mut fdVar0: i32 = Default::default();
-        if ((fdArg0 > 0i32))
+        if (fdArg0 > 0i32)
         {
             fdVar0 = fdArg0;
         }
         else
         {
-            fdVar0 = (0i32 - fdArg0);
+            fdVar0 = 0i32 - fdArg0;
         }
         return fdVar0;
     }

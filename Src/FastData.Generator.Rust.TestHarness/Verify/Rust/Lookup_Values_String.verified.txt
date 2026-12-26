@@ -19,11 +19,11 @@ impl LookupTable
     pub const HAS_LOWERCASE: bool = true;
     pub const HAS_SYMBOL: bool = false;
     pub const HAS_WHITESPACE: bool = false;
-    pub fn contains(key: &str) -> bool { (Self::fdFunction0(Some(key)) >= 0i32) }
+    pub fn contains(key: &str) -> bool { Self::fdFunction0(Some(key)) >= 0i32 }
     pub fn try_lookup(key: &str) -> Option<i32>
     {
         let slot = Self::fdFunction0(Some(key));
-        if (slot >= 0i32) { Some(LookupTable_fdData1[(slot) as usize]) } else { None }
+        if slot >= 0i32 { Some(LookupTable_fdData1[(slot) as usize]) } else { None }
     }
     pub fn key_slice() -> &'static [&'static str] { &LookupTable_fdData0 }
     pub fn value_slice() -> &'static [i32] { &LookupTable_fdData1 }
@@ -32,7 +32,7 @@ impl LookupTable
         let mut position = -1i64;
         core::iter::from_fn(move || {
             position = Self::fdFunction1(position);
-            if (position >= 0i64) { Some((Self::fdFunction2(position)).unwrap()) } else { None }
+            if position >= 0i64 { Some((Self::fdFunction2(position)).unwrap()) } else { None }
         }).fuse()
     }
     pub fn values() -> impl Iterator<Item = i32>
@@ -40,29 +40,29 @@ impl LookupTable
         let mut position = -1i64;
         core::iter::from_fn(move || {
             position = Self::fdFunction1(position);
-            if (position >= 0i64) { Some(Self::fdFunction3(position)) } else { None }
+            if position >= 0i64 { Some(Self::fdFunction3(position)) } else { None }
         }).fuse()
     }
     fn fdFunction0<'a>(mut fdArg0: Option<&'a str>) -> i32
     {
         let mut fdVar0: i32 = Default::default();
         fdVar0 = 0i32;
-        while ((fdVar0 < 3i32))
+        while (fdVar0 < 3i32)
         {
-            if ((Some(LookupTable_fdData0[(fdVar0) as usize]) == fdArg0))
+            if (Some(LookupTable_fdData0[(fdVar0) as usize]) == fdArg0)
             {
                 return fdVar0;
             }
-            fdVar0 = (fdVar0 + 1i32);
+            fdVar0 = fdVar0 + 1i32;
         }
         return -1i32;
     }
     #[inline(always)]
     fn fdFunction1<'a>(mut fdArg0: i64) -> i64
     {
-        if ((fdArg0 < 2i64))
+        if (fdArg0 < 2i64)
         {
-            return (fdArg0 + 1i64);
+            return fdArg0 + 1i64;
         }
         return -1i64;
     }
