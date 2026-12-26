@@ -16,6 +16,12 @@ For cancellable generation, set `CancellationToken` on a new generator instance.
 
 Custom CLR values are captured from public readable properties into named IR records, including nested records and null references. Internal entry records are marked separately for inline value storage. Value nullability comes from core source-value metadata, excluding padded storage slots.
 
+## Names
+
+The caller chooses names that are valid in the target language. Generators do not check class, package, namespace, model, or field names against the reserved words, keywords, or built-in names of the target language, such as `undefined` in JavaScript, and do not reject, rename, or escape a name because of them. Do not add lists of such names to a generator.
+
+A generator may change the casing of a name to follow the conventions of the language, as Java and Go do, and the caller accounts for the result: a Java record component named `Default` becomes `default`. Otherwise it may rename only to keep names in its own output apart, such as two models with the same name, or a model named like a generated helper or constant.
+
 ## Requirements
 
 Generator libraries target .NET 10. The Roslyn entry point and its attribute assembly retain .NET Standard 2.0 for compiler-host compatibility; generation runs in a bundled .NET 10 worker. The build machine must have the .NET 10 runtime available through `DOTNET_HOST_PATH` or `dotnet` on PATH. The worker is embedded in the analyzer package, extracted once into a content-addressed temporary directory, and reused by later requests. Cancellation stops the worker. PowerShell requires version 7.6 or newer.
