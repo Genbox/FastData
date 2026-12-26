@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
 
@@ -7,6 +8,8 @@ public class IrWalker
 {
     public virtual void Visit(IrExpression expression)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         switch (expression)
         {
             case IrLiteral literal:

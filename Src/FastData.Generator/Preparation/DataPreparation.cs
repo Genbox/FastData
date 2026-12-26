@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Genbox.FastData.Generator.Prepared;
 using Genbox.FastData.Library.Ir.Model;
 using Genbox.FastData.Library.Ir.Model.Abstracts;
@@ -69,7 +68,6 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
         if (expression is IrVariableExpression or IrDataExpression or IrLiteral and not (IrArrayLiteralBase or IrRecordLiteral or IrStringLiteral { Value.Length: > InlineTextLimit }) || !_visited.Add(expression))
             return;
 
-        RuntimeHelpers.EnsureSufficientExecutionStack();
         base.Visit(expression);
     }
 
