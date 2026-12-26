@@ -97,13 +97,8 @@ internal sealed class LoweringContext<TKey, TValue>
 
         IrExpression KeyAt(IrExpression position) => Index(Read(data), position);
 
-        // Padding may repeat a real key; only its canonical lookup slot belongs to enumeration.
-        IrExpression Occupied(IrExpression position)
-        {
-            IrExpression key = KeyAt(position);
-            IrExpression canonical = Equal(Call(Builder.FindFunctionId, key), position);
-            return KeyType == IrType.String ? AndAlso(NotEqual(key, new IrNullLiteral(IrType.String)), canonical) : canonical;
-        }
+        // Padding repeats a real key; only its canonical lookup slot belongs to enumeration.
+        IrExpression Occupied(IrExpression position) => Equal(Call(Builder.FindFunctionId, KeyAt(position)), position);
 
         Enumeration.AddCursor(keys.Length, KeyAt, Builder.Values == null ? null : ValueAt, sparse ? Occupied : null);
 
