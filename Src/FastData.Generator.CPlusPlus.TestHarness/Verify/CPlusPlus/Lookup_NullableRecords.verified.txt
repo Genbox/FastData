@@ -42,15 +42,6 @@ class LookupTable
         fdLiteral1
     };
     inline static std::optional<std::span<const ::LookupTable::Item* const>> const fdData1 = std::span{fdData1Storage};
-    public:
-    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
-    private:
-    public:
-    inline static std::int32_t const MinKey = static_cast<std::int32_t>(3);
-    private:
-    public:
-    inline static std::int32_t const MaxKey = static_cast<std::int32_t>(11);
-    private:
     static std::int32_t fdFunction0(std::int32_t fdArg0)
     {
         std::int32_t fdVar0{};
@@ -82,6 +73,9 @@ class LookupTable
         return (*(fdData1))[static_cast<std::int32_t>(fdArg0)];
     }
     public:
+    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(3);
+    inline static std::int32_t const MinKey = static_cast<std::int32_t>(3);
+    inline static std::int32_t const MaxKey = static_cast<std::int32_t>(11);
     static bool Contains(std::int32_t key) { return (fdFunction0(key) >= static_cast<std::int32_t>(0)); }
     static bool TryLookup(std::int32_t key, const ::LookupTable::Item*& value)
     {

@@ -16,34 +16,8 @@
 
 class FastData
 {
-    public:
+    private:
 
-
-    private:
-    public:
-    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(2);
-    private:
-    public:
-    inline static std::int32_t const MinKeyLength = static_cast<std::int32_t>(5);
-    private:
-    public:
-    inline static std::int32_t const MaxKeyLength = static_cast<std::int32_t>(5);
-    private:
-    public:
-    inline static bool const HasNumber = true;
-    private:
-    public:
-    inline static bool const HasUppercase = false;
-    private:
-    public:
-    inline static bool const HasLowercase = true;
-    private:
-    public:
-    inline static bool const HasSymbol = false;
-    private:
-    public:
-    inline static bool const HasWhitespace = false;
-    private:
     // char may read char8_t text, but char8_t may not read char text.
     static std::string_view fdChars(std::u8string_view text) { return { reinterpret_cast<const char*>(text.data()), text.size() }; }
     static std::optional<std::string_view> fdChars(const std::optional<std::u8string_view>& text)
@@ -85,6 +59,14 @@ class FastData
         return std::optional<std::u8string_view>{std::u8string_view{u8"\x74\x65\x73\x74\x32", 5}};
     }
     public:
+    inline static std::int32_t const ItemCount = static_cast<std::int32_t>(2);
+    inline static std::int32_t const MinKeyLength = static_cast<std::int32_t>(5);
+    inline static std::int32_t const MaxKeyLength = static_cast<std::int32_t>(5);
+    inline static bool const HasNumber = true;
+    inline static bool const HasUppercase = false;
+    inline static bool const HasLowercase = true;
+    inline static bool const HasSymbol = false;
+    inline static bool const HasWhitespace = false;
     template<class fdKey> requires (std::is_convertible_v<const fdKey&, std::string_view> && !std::is_convertible_v<const fdKey&, std::u8string_view>)
     static bool Contains(const fdKey& key)
     {

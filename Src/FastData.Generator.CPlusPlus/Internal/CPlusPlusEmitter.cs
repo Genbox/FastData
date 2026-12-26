@@ -42,19 +42,14 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
 
                                                 class {{config.ClassName}}
                                                 {
-                                                    public:
-                                                {{JoinLines(Lookup.Records.Select(record => $"struct {record.Name};"), 1)}}
-                                                {{JoinLines(Lookup.Records.Select(Record), 1)}}
-                                                    private:
-                                                {{DataDeclarations(1)}}
-                                                {{Functions()}}
-                                                    public:
-                                                {{Indent(PublicApi())}}
+                                                {{JoinLines([.. RecordDeclarations(), "private:", DataDeclarations(), Functions(), "public:", .. Lookup.EmissionPlan.Data.Where(x => x.Exported).Select(Data), PublicApi()], 1)}}
                                                 };
                                                 {{JoinLines(Lookup.Records.Select(RecordEquality))}}
                                                 """;
 
-    private string Functions() => AcceptsCharKeys ? JoinLines([_text.KeyHelpers!, FunctionDeclarations()], 1) : FunctionDeclarations(1);
+    private string Functions() => AcceptsCharKeys ? JoinLines([_text.KeyHelpers!, FunctionDeclarations()]) : FunctionDeclarations();
+
+    private IEnumerable<string> RecordDeclarations() => Lookup.Records.Count == 0 ? [] : ["public:", .. Lookup.Records.Select(record => $"struct {record.Name};"), .. Lookup.Records.Select(Record)];
 
     private string Record(PreparedRecord record) => $$"""
                                                       struct {{record.Name}}
@@ -87,38 +82,41 @@ internal sealed class CPlusPlusEmitter(CodeGeneratorConfig config, EmissionConte
         return $"({left} == {right})";
     }
 
+    protected override IEnumerable<string> RenderDataDeclarations(IReadOnlyList<PreparedData> data)
+    {
+        foreach (PreparedData item in data)
+        {
+            if (Storage(item) is {} storage)
+                yield return storage;
+
+            if (!item.Exported)
+                yield return Data(item);
+        }
+    }
+
+    // Backing storage stays private; only the named value can be exported.
+    private string? Storage(PreparedData data) => data.Value switch
+    {
+        IrArrayLiteralBase array => $$"""
+                                      inline static const std::array<{{Type(array.ElementType)}}, {{array.Count}}> {{data.Name}}Storage =
+                                      {
+                                      {{(array.ElementType == IrType.String ? TextElements(array) : Elements(array))}}
+                                      };
+                                      """,
+        IrRecordLiteral record => $"inline static const {_recordPrefix + Lookup.Records[record.RecordId.Value].Name} {data.Name}Storage = {Initializer(record)};",
+        _ => null
+    };
+
     protected override string Data(PreparedData data)
     {
-        (string storage, string initializer) = data.Value switch
+        string initializer = data.Value switch
         {
-            IrArrayLiteralBase array => ($$"""
-                                           inline static const std::array<{{Type(array.ElementType)}}, {{array.Count}}> {{data.Name}}Storage =
-                                           {
-                                           {{(array.ElementType == IrType.String ? TextElements(array) : Elements(array))}}
-                                           };
-                                           """, $"std::span{{{data.Name}Storage}}"),
-            IrRecordLiteral record => ($"inline static const {_recordPrefix + Lookup.Records[record.RecordId.Value].Name} {data.Name}Storage = {Initializer(record)};", $"&{data.Name}Storage"),
-            _ => ("", Initializer(data))
+            IrArrayLiteralBase => $"std::span{{{data.Name}Storage}}",
+            IrRecordLiteral => $"&{data.Name}Storage",
+            _ => Initializer(data)
         };
 
-        string declaration = $"inline static {Type(data.Type)} const {data.Name} = {initializer};";
-
-        // Backing storage stays private; only the named value can be exported.
-        if (data.Exported)
-        {
-            declaration = $"""
-                           public:
-                           {declaration}
-                           private:
-                           """;
-        }
-
-        return storage.Length == 0
-            ? declaration
-            : $"""
-               {storage}
-               {declaration}
-               """;
+        return $"inline static {Type(data.Type)} const {data.Name} = {initializer};";
     }
 
     // Array elements convert to the optional element type implicitly, and spelling the wrapper out doubles the time compilers need for large tables.

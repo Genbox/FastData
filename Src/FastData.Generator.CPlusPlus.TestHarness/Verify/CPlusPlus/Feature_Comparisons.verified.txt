@@ -14,9 +14,6 @@
 
 class LookupTable
 {
-    public:
-
-
     private:
 
     static std::int32_t fdFunction0(std::int32_t fdArg0)

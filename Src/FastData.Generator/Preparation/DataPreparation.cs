@@ -33,7 +33,8 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
             base.VisitLiteral(data.Value);
 
         // The first name is the canonical reference; each explicitly named declaration is still emitted.
-        if (data.Value is IrArrayLiteralBase or IrRecordLiteral)
+        // Exports are never referenced, so backends can declare them after all private data.
+        if (!data.Exported && data.Value is IrArrayLiteralBase or IrRecordLiteral)
             _names.TryAdd(data.Value, data.Name);
 
         _declarations.Add(data);
@@ -51,7 +52,7 @@ internal sealed class DataPreparation(Func<IrArrayLiteral, bool>? inlineElements
         // Embedded text owns private storage. Otherwise the first named declaration owns the payload.
         foreach (PreparedData declaration in data)
         {
-            if (declaration.Value is IrStringLiteral { Value.Length: > InlineTextLimit } text)
+            if (!declaration.Exported && declaration.Value is IrStringLiteral { Value.Length: > InlineTextLimit } text)
                 preparation.BindText(text, declaration.Name);
         }
 
