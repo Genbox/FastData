@@ -77,7 +77,6 @@
     <Project Path="Src/FastData.Library.Analysis.Tests/FastData.Library.Analysis.Tests.csproj" />
     <Project Path="Src/FastData.Library.Benchmarking/FastData.Library.Benchmarking.csproj" />
     <Project Path="Src/FastData.Library.Benchmarking.Tests/FastData.Library.Benchmarking.Tests.csproj" />
-    <Project Path="Src/FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
     <Project Path="Src/FastData.Library.Import/FastData.Library.Import.csproj" />
     <Project Path="Src/FastData.Library.Import.Benchmarks/FastData.Library.Import.Benchmarks.csproj" />
     <Project Path="Src/FastData.Library.Import.Tests/FastData.Library.Import.Tests.csproj" />

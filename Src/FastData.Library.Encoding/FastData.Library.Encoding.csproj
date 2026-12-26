@@ -1,8 +1,0 @@
-<Project Sdk="Genbox.Sdk.Library">
-
-  <PropertyGroup>
-    <Description>Integer codecs and signed integer transforms.</Description>
-    <PackageTags>integer encoding;varint;zigzag;compression;codec</PackageTags>
-  </PropertyGroup>
-
-</Project>

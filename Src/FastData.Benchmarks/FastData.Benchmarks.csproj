@@ -11,7 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="..\FastData.Generator.CSharp\FastData.Generator.CSharp.csproj" />
     <ProjectReference Include="..\FastData.Library.Testing\FastData.Library.Testing.csproj" />
-    <ProjectReference Include="../FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
   </ItemGroup>
 
 </Project>

@@ -2,7 +2,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FastData.Library.Testing\FastData.Library.Testing.csproj" />
-    <ProjectReference Include="../FastData.Library.Encoding/FastData.Library.Encoding.csproj" />
     <ProjectReference Include="../FastData.Generator/FastData.Generator.csproj" />
   </ItemGroup>
 
