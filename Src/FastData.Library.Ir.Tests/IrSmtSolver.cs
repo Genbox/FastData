@@ -15,6 +15,15 @@ internal static class IrSmtSolver
         return solver;
     }
 
+    // For easy queries that come in large numbers: creating the default solver takes longer than solving most of them.
+    // Whole functions and inductive obligations need the default solver, since this one can run out of time on them.
+    internal static Solver CreateSimple(Context context, uint? timeout = null)
+    {
+        Solver solver = context.MkSimpleSolver();
+        Configure(context, solver, timeout);
+        return solver;
+    }
+
     internal static void Configure(Context context, Solver solver, uint? timeout = null)
     {
         using Params parameters = context.MkParams();

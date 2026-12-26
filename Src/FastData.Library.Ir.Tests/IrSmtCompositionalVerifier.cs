@@ -797,7 +797,7 @@ internal sealed class IrSmtCompositionalVerifier
         {
             // A failed earlier operand/argument must not execute or require a proof of
             // an unreachable callee. Loop-free wrappers still execute in private frames.
-            using Solver reachable = IrSmtSolver.Create(_context);
+            using Solver reachable = IrSmtSolver.CreateSimple(_context);
             reachable.Assert([.. Inputs.Assumptions, Premise, path]);
             if (((BoolExpr)path.Simplify()).IsFalse || reachable.Check() == Status.UNSATISFIABLE)
                 return new IrSmtFunctionEncoder.CallOutcome(new IrSmtEncoder.Value(Inputs.Encode(IrFactory.Default(id.ReturnType)).Result, _context.MkInt(0)), effects);

@@ -74,10 +74,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
         IrProgram program = new IrProgram([before]);
 
         foreach (ulong bits in RepresentativeBits(type))
-        {
-            foreach (uint count in new[] { 0U, 1U, 3U })
-                IrSmtVerifier.AssertMatchesInterpreter(program, new IrFunctionId(0, type), [Literal(type, bits), U32(count)], 3);
-        }
+            IrSmtVerifier.AssertMatchesInterpreterCases(program, new IrFunctionId(0, type), new[] { 0U, 1U, 3U }.Select(count => new IrLiteral[] { Literal(type, bits), U32(count) }).ToArray(), 3);
     }
 
     [Theory]
@@ -95,8 +92,7 @@ public sealed class IrOptimizerFloatingPointSmtTests
             OrElse(Less(x, y), GreaterOrEqual(x, y)), AndAlso(LessOrEqual(x, y), GreaterOrEqual(x, y))
         ];
 
-        foreach (IrExpression expression in expressions)
-            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
+        IrSmtVerifier.AssertSimplifiedEquivalent(expressions);
     }
 
     [Theory]
@@ -108,20 +104,18 @@ public sealed class IrOptimizerFloatingPointSmtTests
     {
         IrType floating = IrType.Scalar(floatKind);
         IrType integer = IrType.Scalar(integerKind);
+        IrLiteral[] floats = RepresentativeBits(floating).Select(bits => Literal(floating, bits)).ToArray();
+        IrLiteral[] integers = RepresentativeBits(floating).Select(bits => IntegerBits(integer, bits)).ToArray();
+        (IrExpression, IrExpression)[] pairs =
+        [
+            .. floats.Zip(integers, (f, i) => ((IrExpression)BitCast(integer, f), (IrExpression)i)),
+            .. floats.Zip(integers, (f, i) => ((IrExpression)BitCast(floating, i), (IrExpression)f))
+        ];
 
-        foreach (ulong bits in RepresentativeBits(floating))
-        {
-            IrLiteral f = Literal(floating, bits);
-            IrLiteral i = IntegerBits(integer, bits);
-            IrExpression asInteger = BitCast(integer, f);
-            IrExpression asFloating = BitCast(floating, i);
-            IrSmtVerifier.AssertEquivalent(asInteger, i);
-            IrSmtVerifier.AssertEquivalent(asFloating, f);
-            IrSmtVerifier.AssertEquivalent(asInteger, IrOptimizer.Simplify(asInteger));
-            IrSmtVerifier.AssertEquivalent(asFloating, IrOptimizer.Simplify(asFloating));
-            AssertConcrete(asInteger);
-            AssertConcrete(asFloating);
-        }
+        IrSmtVerifier.AssertEquivalent(pairs);
+        IrSmtVerifier.AssertSimplifiedEquivalent(pairs.Select(pair => pair.Item1));
+        AssertConcrete([floating], integer, arguments => BitCast(integer, arguments[0]), floats.Select(f => new[] { f }));
+        AssertConcrete([integer], floating, arguments => BitCast(floating, arguments[0]), integers.Select(i => new[] { i }));
     }
 
     [Theory]
@@ -180,11 +174,9 @@ public sealed class IrOptimizerFloatingPointSmtTests
         IrSmtVerifier.AssertEquivalent(before.Resolve(root.Id), after.Resolve(root.Id), before, after);
         ulong[] samples = RepresentativeBits(type);
 
-        foreach (ulong bits in samples)
-        {
-            foreach (bool select in new[] { false, true })
-                IrSmtVerifier.AssertMatchesInterpreter(before, root.Id, [Literal(type, bits), Literal(type, samples[14]), Bool(select)]);
-        }
+        IrSmtVerifier.AssertMatchesInterpreterCases(before, root.Id, (from bits in samples
+                                                                      from choice in new[] { false, true }
+                                                                      select new IrLiteral[] { Literal(type, bits), Literal(type, samples[14]), Bool(choice) }).ToArray());
     }
 
     [Theory]
@@ -197,25 +189,23 @@ public sealed class IrOptimizerFloatingPointSmtTests
         // Compare each partition with both zeros, one, infinity, and quiet/signaling NaNs.
         int[] otherIndices = [0, 1, 6, 10, 12, 15];
 
-        foreach (ulong bits in samples)
-        {
-            foreach (int index in otherIndices)
-            {
-                IrExpression expression = Binary(operation, Literal(type, bits), Literal(type, samples[index]));
-                AssertConcrete(expression);
-                IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
-            }
-        }
+        IrLiteral[][] cases = (from bits in samples
+                               from index in otherIndices
+                               select new IrLiteral[] { Literal(type, bits), Literal(type, samples[index]) }).ToArray();
+
+        AssertConcrete([type, type], IrType.Bool, arguments => Binary(operation, arguments[0], arguments[1]), cases);
+        IrSmtVerifier.AssertSimplifiedEquivalent(cases.Select(operands => Binary(operation, operands[0], operands[1])));
     }
 
     private static IrConversionExpression BitCast(IrType target, IrExpression operand) => new IrConversionExpression(target, ConversionKind.BitCast, operand);
 
     private static IrLiteral Literal(IrType type, ulong bits) => type == IrType.F32 ? new IrF32Literal((uint)bits) : new IrF64Literal(bits);
 
-    private static void AssertConcrete(IrExpression expression)
+    private static void AssertConcrete(IrType[] parameters, IrType result, Func<IrExpression[], IrExpression> body, IEnumerable<IrLiteral[]> cases)
     {
-        IrFunction function = new IrFunction("Evaluate", expression.Type, [], [], Block(Return(expression)));
-        IrSmtVerifier.AssertMatchesInterpreter(new IrProgram([function]), new IrFunctionId(0, expression.Type), []);
+        IrExpression[] arguments = parameters.Select((type, index) => (IrExpression)Read(new IrVariableId(index, type))).ToArray();
+        IrFunction function = new IrFunction("Evaluate", result, parameters.Select((type, index) => new IrVariable("p" + index, type)).ToArray(), [], Block(Return(body(arguments))));
+        IrSmtVerifier.AssertMatchesInterpreterCases(new IrProgram([function]), new IrFunctionId(0, result), cases.ToArray());
     }
 
     private static ulong[] RepresentativeBits(IrType type) => type == IrType.F32

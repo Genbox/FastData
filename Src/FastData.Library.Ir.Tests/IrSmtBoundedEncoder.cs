@@ -98,7 +98,7 @@ internal sealed class IrSmtBoundedEncoder(
             return true;
         }
 
-        using Solver solver = IrSmtSolver.Create(context);
+        using Solver solver = IrSmtSolver.CreateSimple(context);
         int domainBits = 0;
 
         // Only exact definitions in the query dependency cone are needed. Omitting

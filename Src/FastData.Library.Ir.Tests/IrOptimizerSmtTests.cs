@@ -52,11 +52,9 @@ public sealed class IrOptimizerSmtTests
         IrExpression c = Read(new IrVariableId(1, character));
         IrExpression[] expressions = [Convert(unit, Convert(character, x)), Convert(character, Convert(unit, c))];
 
-        foreach (IrExpression expression in expressions)
-            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
+        IrSmtVerifier.AssertSimplifiedEquivalent(expressions);
 
-        foreach (ulong bits in new[] { 0UL, 127UL, 128UL, 255UL })
-            AssertMatchesInterpreter(Convert(character, IntegerBits(unit, bits)));
+        AssertMatchesInterpreter(new[] { 0UL, 127UL, 128UL, 255UL }.Select(bits => Convert(character, IntegerBits(unit, bits))));
     }
 
     [Fact]
@@ -108,8 +106,7 @@ public sealed class IrOptimizerSmtTests
             Multiply(a, b), Multiply(x, one), Or(a, b), Xor(a, b), Or(x, y), Xor(x, y)
         ];
 
-        foreach (IrExpression expression in expressions)
-            IrSmtVerifier.AssertRangeSound(expression);
+        IrSmtVerifier.AssertRangeSound(expressions);
 
         if (type.IsUnsignedIntegral)
         {
@@ -121,8 +118,7 @@ public sealed class IrOptimizerSmtTests
                 ShiftRight(x, I32(type.BitWidth - 1)), ShiftLeft(a, Read(new IrVariableId(2, IrType.I32)))
             ];
 
-            foreach (IrExpression expression in unsigned)
-                IrSmtVerifier.AssertRangeSound(expression);
+            IrSmtVerifier.AssertRangeSound(unsigned);
         }
     }
 
@@ -149,8 +145,7 @@ public sealed class IrOptimizerSmtTests
             Less(And(x, three), IntegerBits(type, 4))
         ];
 
-        foreach (IrExpression expression in expressions)
-            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
+        IrSmtVerifier.AssertSimplifiedEquivalent(expressions);
 
         if (type.IsUnsignedIntegral)
         {
@@ -163,8 +158,7 @@ public sealed class IrOptimizerSmtTests
                 ShiftLeft(zero, bounded), ShiftRight(zero, bounded)
             ];
 
-            foreach (IrExpression expression in unsigned)
-                IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
+            IrSmtVerifier.AssertSimplifiedEquivalent(unsigned);
         }
     }
 
@@ -177,16 +171,13 @@ public sealed class IrOptimizerSmtTests
         IrExpression x = Read(new IrVariableId(0, source));
         IrExpression converted = Convert(target, x);
         IrExpression roundTrip = Convert(source, converted);
-        IrSmtVerifier.AssertEquivalent(converted, IrOptimizer.Simplify(converted));
-        IrSmtVerifier.AssertEquivalent(roundTrip, IrOptimizer.Simplify(roundTrip));
-        IrSmtVerifier.AssertRangeSound(converted);
-        IrSmtVerifier.AssertRangeSound(Convert(target, And(x, IntegerBits(source, 7))));
+        IrSmtVerifier.AssertSimplifiedEquivalent([converted, roundTrip]);
+        IrSmtVerifier.AssertRangeSound(converted, Convert(target, And(x, IntegerBits(source, 7))));
 
         // Check the independent encoding against concrete interpreter outcomes at sign and width boundaries.
         ulong sign = 1UL << (source.BitWidth - 1);
 
-        foreach (ulong bits in new[] { 0UL, 1UL, sign - 1, sign, ulong.MaxValue })
-            AssertMatchesInterpreter(Convert(target, IntegerBits(source, bits)));
+        AssertMatchesInterpreter(new[] { 0UL, 1UL, sign - 1, sign, ulong.MaxValue }.Select(bits => Convert(target, IntegerBits(source, bits))));
     }
 
     [Theory]
@@ -204,23 +195,25 @@ public sealed class IrOptimizerSmtTests
             BinaryOperation.LessThanOrEqual, BinaryOperation.GreaterThan, BinaryOperation.GreaterThanOrEqual
         ];
 
+        List<IrExpression> expressions = [];
+
         for (int i = 0; i < inputs.Length; i++)
         {
+            IrLiteral next = inputs[(i + 1) % inputs.Length];
+
             foreach (BinaryOperation operation in operations)
-                AssertMatchesInterpreter(Binary(operation, inputs[i], inputs[(i + 1) % inputs.Length]));
+                expressions.Add(Binary(operation, inputs[i], next));
 
             if (type.IsUnsignedIntegral)
             {
-                AssertMatchesInterpreter(Divide(inputs[i], inputs[(i + 1) % inputs.Length]));
-                AssertMatchesInterpreter(Mod(inputs[i], inputs[(i + 1) % inputs.Length]));
+                expressions.AddRange([Divide(inputs[i], next), Mod(inputs[i], next)]);
 
                 foreach (int count in new[] { -1, 0, type.BitWidth - 1, type.BitWidth, 256 })
-                {
-                    AssertMatchesInterpreter(ShiftLeft(inputs[i], I32(count)));
-                    AssertMatchesInterpreter(ShiftRight(inputs[i], I32(count)));
-                }
+                    expressions.AddRange([ShiftLeft(inputs[i], I32(count)), ShiftRight(inputs[i], I32(count))]);
             }
         }
+
+        AssertMatchesInterpreter(expressions);
     }
 
     [Fact]
@@ -240,8 +233,7 @@ public sealed class IrOptimizerSmtTests
             AndAlso(AndAlso(condition, partial), condition)
         ];
 
-        foreach (IrExpression expression in expressions)
-            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression));
+        IrSmtVerifier.AssertSimplifiedEquivalent(expressions);
 
         IrExpression zeroDivision = Divide(U32(1), U32(0));
         IrExpression failedComparison = Equal(zeroDivision, U32(0));
@@ -257,7 +249,14 @@ public sealed class IrOptimizerSmtTests
         AssertMatchesInterpreter(Add(zeroDivision, invalidShift));
     }
 
-    private static void AssertMatchesInterpreter(IrExpression expression)
+    private static void AssertMatchesInterpreter(params IEnumerable<IrExpression> expressions)
+    {
+        using Context context = new Context();
+        foreach (IrExpression expression in expressions)
+            AssertMatchesInterpreter(context, expression);
+    }
+
+    private static void AssertMatchesInterpreter(Context context, IrExpression expression)
     {
         IrFunction function = new IrFunction("Evaluate", expression.Type, [], [], Block(Return(expression)));
         IrInterpreter interpreter = new IrInterpreter(new IrProgram([function]));
@@ -271,14 +270,13 @@ public sealed class IrOptimizerSmtTests
         catch (IrExecutionException) { trap = 1; }
         catch (DivideByZeroException) { trap = 2; }
 
-        using Context context = new Context();
         IrSmtEncoder encoder = new IrSmtEncoder(context);
         IrSmtEncoder.Value actual = encoder.Encode(expression);
-        using Solver solver = context.MkSolver();
         BoolExpr different = context.MkNot(context.MkEq(actual.Trap, context.MkInt(trap)));
         if (expected != null)
             different = context.MkOr(different, context.MkNot(context.MkEq(actual.Result, encoder.Encode(expected).Result)));
 
+        using Solver solver = IrSmtSolver.CreateSimple(context);
         solver.Assert(different);
         Assert.Equal(Status.UNSATISFIABLE, solver.Check());
     }

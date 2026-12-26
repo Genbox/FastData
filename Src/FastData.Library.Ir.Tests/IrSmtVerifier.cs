@@ -32,6 +32,21 @@ internal static class IrSmtVerifier
         Assert.True(result.Status == Status.UNSATISFIABLE, result.Diagnostic);
     }
 
+    // Small queries take less time than creating a context, so they share one. Every pair still gets its own encoder and solver.
+    internal static void AssertEquivalent(IEnumerable<(IrExpression Before, IrExpression After)> pairs, IrTextEncoding encoding = IrTextEncoding.Utf16)
+    {
+        using Context context = new Context();
+
+        foreach ((IrExpression before, IrExpression after) in pairs)
+        {
+            Result result = GuardSetup(() => CheckEquivalentCore(context, before, after, encoding, null));
+            Assert.True(result.Status == Status.UNSATISFIABLE, result.Diagnostic);
+        }
+    }
+
+    internal static void AssertSimplifiedEquivalent(IEnumerable<IrExpression> expressions, IrTextEncoding encoding = IrTextEncoding.Utf16)
+        => AssertEquivalent(expressions.Select(expression => (expression, IrOptimizer.Simplify(expression, encoding: encoding))), encoding);
+
     internal static void AssertEquivalent(IrFunction before, IrFunction after, IrProgram? beforeProgram = null, IrProgram? afterProgram = null, IrOptimizerOptions? options = null)
     {
         Result result = CheckEquivalent(before, after, beforeProgram, afterProgram, options);
@@ -166,7 +181,7 @@ internal static class IrSmtVerifier
             IrSmtFunctionEncoder.Outcome actual = shared ?? new IrSmtBoundedEncoder(context, inputs, maxLoopIterations!.Value, program, externals, assumeSourceReadStability)
                 .Encode(function, arguments.Select(argument => inputs.Encode(argument).Result).ToArray());
 
-            using Solver solver = IrSmtSolver.Create(context);
+            using Solver solver = IrSmtSolver.CreateSimple(context);
 
             for (int i = 0; i < arguments.Length; i++)
             {
@@ -207,9 +222,15 @@ internal static class IrSmtVerifier
         }
     }
 
-    internal static void AssertRangeSound(IrExpression expression)
+    internal static void AssertRangeSound(params IEnumerable<IrExpression> expressions)
     {
         using Context context = new Context();
+        foreach (IrExpression expression in expressions)
+            AssertRangeSound(context, expression);
+    }
+
+    private static void AssertRangeSound(Context context, IrExpression expression)
+    {
         IrSmtEncoder encoder = new IrSmtEncoder(context);
         IrSmtEncoder.Value value = encoder.Encode(expression);
         IrOptimizationContext analysis = new IrOptimizationContext(new IrOptimizerOptions(), IrTextEncoding.Utf16);
@@ -264,10 +285,15 @@ internal static class IrSmtVerifier
 
     private static Result CheckEquivalentCore(IrExpression before, IrExpression after, IrTextEncoding encoding, IrProgram? program)
     {
+        using Context context = new Context();
+        return CheckEquivalentCore(context, before, after, encoding, program);
+    }
+
+    private static Result CheckEquivalentCore(Context context, IrExpression before, IrExpression after, IrTextEncoding encoding, IrProgram? program)
+    {
         if (before.Type != after.Type)
             throw new InvalidOperationException("SMT expression equivalence requires matching result types.");
 
-        using Context context = new Context();
         IrSmtEncoder encoder = new IrSmtEncoder(context, aggregates: new IrSmtAggregateModel(context, encoding, program), program: program);
         IrSmtEncoder.Value a = encoder.Encode(before);
         IrSmtEncoder.Value b = encoder.Encode(after);
@@ -346,7 +372,7 @@ internal static class IrSmtVerifier
 
             // Prove a constant over ALL valuations of these symbols, without
             // input constraints, inferred ranges or external-call contracts.
-            using Solver solver = IrSmtSolver.Create(context, 100);
+            using Solver solver = IrSmtSolver.CreateSimple(context, 100);
             solver.Push();
             solver.Assert(predicate);
             Status positive = solver.Check();
@@ -508,7 +534,7 @@ internal static class IrSmtVerifier
             {
                 foreach (string? tactic in BoundedTactics)
                 {
-                    result = CheckCases(context, inputs, goal, description, witness, controls, tactic, true, a.Value, b.Value);
+                    result = CheckCases(context, inputs, goal, description, witness, controls, tactic, preprocessUnknown: true, simple: false, a.Value, b.Value);
                     if (result.Status != Status.UNKNOWN)
                         return result;
                 }
@@ -643,20 +669,20 @@ internal static class IrSmtVerifier
 
     private static Result Check(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, params IrSmtEncoder.Value[] values) => Check(context, encoder, counterexample, description, "SMT counterexample", values);
 
-    private static Result Check(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, params IrSmtEncoder.Value[] values) => Check(context, encoder, counterexample, description, witnessLabel, [], values);
+    private static Result Check(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, params IrSmtEncoder.Value[] values) => CheckCases(context, encoder, counterexample, description, witnessLabel, [], null, preprocessUnknown: false, simple: true, values);
 
     private static Result Check(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, params IrSmtEncoder.Value[] values) => CheckCases(context, encoder, counterexample, description, witnessLabel, controls, null, values);
 
-    private static Result CheckCases(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, string? tactic, params IrSmtEncoder.Value[] values) => CheckCases(context, encoder, counterexample, description, witnessLabel, controls, tactic, false, values);
+    private static Result CheckCases(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, string? tactic, params IrSmtEncoder.Value[] values) => CheckCases(context, encoder, counterexample, description, witnessLabel, controls, tactic, preprocessUnknown: false, simple: false, values);
 
-    private static Result CheckCases(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, string? tactic, bool preprocessUnknown, params IrSmtEncoder.Value[] values)
+    private static Result CheckCases(Context context, IrSmtEncoder encoder, BoolExpr counterexample, string description, string witnessLabel, BoolExpr[] controls, string? tactic, bool preprocessUnknown, bool simple, params IrSmtEncoder.Value[] values)
     {
         Expr[] symbols = controls;
         Result? inconclusive = null;
 
         for (int mask = 0; mask < 1 << controls.Length; mask++)
         {
-            using Solver solver = IrSmtSolver.Create(context, tactic: tactic);
+            using Solver solver = simple ? IrSmtSolver.CreateSimple(context) : IrSmtSolver.Create(context, tactic: tactic);
 
             if (controls.Length == 0)
             {

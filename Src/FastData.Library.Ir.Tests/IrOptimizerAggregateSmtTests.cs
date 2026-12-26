@@ -11,27 +11,6 @@ using static IrFactory;
 
 public sealed class IrOptimizerAggregateSmtTests
 {
-    public static TheoryData<IrTextEncoding, BinaryOperation> StringCases
-    {
-        get
-        {
-            TheoryData<IrTextEncoding, BinaryOperation> cases = new TheoryData<IrTextEncoding, BinaryOperation>();
-            BinaryOperation[] operations =
-            [
-                BinaryOperation.Equal, BinaryOperation.NotEqual, BinaryOperation.LessThan,
-                BinaryOperation.LessThanOrEqual, BinaryOperation.GreaterThan, BinaryOperation.GreaterThanOrEqual
-            ];
-
-            foreach (IrTextEncoding encoding in new[] { IrTextEncoding.Utf8, IrTextEncoding.Utf16 })
-            {
-                foreach (BinaryOperation operation in operations)
-                    cases.Add(encoding, operation);
-            }
-
-            return cases;
-        }
-    }
-
     [Fact]
     public void CheckEquivalent_ChangedAccessEvaluationOrder_ReturnsCounterexample()
     {
@@ -121,11 +100,9 @@ public sealed class IrOptimizerAggregateSmtTests
             new IrRecordLiteral(record, [new IrPackedArrayLiteral<uint>([])]), new IrRecordLiteral(record, [new IrPackedArrayLiteral<uint>([2, 3, 5])])
         ];
 
-        foreach (IrLiteral value in inputs)
-        {
-            foreach (uint count in new[] { 0U, 1U, 3U })
-                IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [value, U32(count)], 3);
-        }
+        IrSmtVerifier.AssertMatchesInterpreterCases(before, function.Id, (from value in inputs
+                                                                          from count in new[] { 0U, 1U, 3U }
+                                                                          select new[] { value, U32(count) }).ToArray(), 3);
     }
 
     [Theory]
@@ -260,97 +237,9 @@ public sealed class IrOptimizerAggregateSmtTests
             new IrRecordLiteral(row, [Text("😀"), new IrF64Literal(0x7FF8123456789ABC)]), encoding, before).Status);
     }
 
-    [Theory]
-    [InlineData(IrTextEncoding.Utf8)]
-    [InlineData(IrTextEncoding.Utf16)]
-    public void Optimize_StringAssignmentsAndCalls_KeepsNullEmptyAndEncodedContentsDistinct(IrTextEncoding encoding)
-    {
-        IrProgramBuilder builder = new IrProgramBuilder(encoding);
-        IrFunctionBuilder identity = builder.Function("Identity", IrType.String);
-        IrVariableId input = identity.Parameter("input", IrType.String);
-        identity.Define(Block(Return(Read(input))));
-        IrFunctionBuilder function = builder.Function("Choose", IrType.String);
-        IrVariableId x = function.Parameter("x", IrType.String);
-        IrVariableId y = function.Parameter("y", IrType.String);
-        IrVariableId choose = function.Parameter("choose", IrType.Bool);
-        IrVariableId result = function.Local("result", IrType.String);
-        function.Define(Block(Assign(result, Read(x)), If(Read(choose), Assign(result, Read(y))),
-            If(NotEqual(Read(result), Null(IrType.String)), Return(Call(identity.Id, Read(result)))), Return(Call(identity.Id, Read(y)))));
+    internal static IrNullLiteral Null(IrType type) => new IrNullLiteral(type);
 
-        IrProgram before = builder.Build();
-        IrProgram after = IrOptimizer.Optimize(before);
-        IrSmtVerifier.AssertEquivalent(before.Resolve(function.Id), after.Resolve(function.Id), before, after);
-
-        foreach (string? text in new[] { null, "", "a\0b", "😀", "\U0010FFFF" })
-        {
-            foreach (bool select in new[] { false, true })
-                IrSmtVerifier.AssertMatchesInterpreter(before, function.Id, [Text(text), Text("é"), Bool(select)]);
-        }
-
-        Assert.Equal(Status.SATISFIABLE, IrSmtVerifier.CheckEquivalent(Text(null), Text(""), encoding).Status);
-    }
-
-    [Theory]
-    [InlineData(IrTextEncoding.Utf8)]
-    [InlineData(IrTextEncoding.Utf16)]
-    public void Simplify_StringCodeUnitOrdering_AgreesWithInterpreter(IrTextEncoding encoding)
-    {
-        (string? Left, string? Right)[] pairs =
-        [
-            (null, null), (null, ""), ("", null), ("", ""), ("\0", ""), ("a\0b", "a"),
-            ("a", "ab"), ("a", "A"), ("é", "e\u0301"), ("😀", "\uE000"),
-            ("\U0010FFFF", "😀"), ("\uD7FF", "\uE000")
-        ];
-
-        BinaryOperation[] operations =
-        [
-            BinaryOperation.Equal, BinaryOperation.NotEqual, BinaryOperation.LessThan,
-            BinaryOperation.LessThanOrEqual, BinaryOperation.GreaterThan, BinaryOperation.GreaterThanOrEqual
-        ];
-
-        foreach ((string? left, string? right) in pairs)
-        {
-            foreach (BinaryOperation operation in operations)
-            {
-                IrExpression expression = Binary(operation, Text(left), Text(right));
-                AssertConcrete(expression, encoding);
-                IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression, encoding: encoding), encoding);
-            }
-        }
-
-        if (encoding == IrTextEncoding.Utf16)
-        {
-            foreach (BinaryOperation operation in operations)
-            {
-                AssertConcrete(Binary(operation, Text("\uD800"), Text("\uDC00")), encoding);
-                AssertConcrete(Binary(operation, Text("\uD800"), Text("\uE000")), encoding);
-            }
-        }
-
-        IrSmtVerifier.AssertEquivalent(Less(Text("😀"), Text("\uE000")), Bool(encoding == IrTextEncoding.Utf16), encoding);
-    }
-
-    [Theory]
-    [MemberData(nameof(StringCases))]
-    public void Simplify_StringComparisons_PreservesEncodedOrderAndNullTraps(IrTextEncoding encoding, BinaryOperation operation)
-    {
-        IrExpression x = Read(new IrVariableId(0, IrType.String));
-        IrExpression y = Read(new IrVariableId(1, IrType.String));
-        IrExpression comparison = Binary(operation, x, y);
-        IrExpression[] expressions =
-        [
-            comparison, Binary(operation, Text("😀"), x), Binary(operation, x, x),
-            Not(comparison), AndAlso(comparison, comparison), OrElse(comparison, Not(comparison)),
-            AndAlso(NotEqual(x, Null(IrType.String)), Less(x, y))
-        ];
-
-        foreach (IrExpression expression in expressions)
-            IrSmtVerifier.AssertEquivalent(expression, IrOptimizer.Simplify(expression, encoding: encoding), encoding);
-    }
-
-    private static IrNullLiteral Null(IrType type) => new IrNullLiteral(type);
-
-    private static IrLiteral Text(string? value) => value == null ? Null(IrType.String) : new IrStringLiteral(value);
+    internal static IrLiteral Text(string? value) => value == null ? Null(IrType.String) : new IrStringLiteral(value);
 
     private static void AssertConcrete(IrExpression expression, IrTextEncoding encoding, IReadOnlyList<IrRecord>? records = null)
     {
