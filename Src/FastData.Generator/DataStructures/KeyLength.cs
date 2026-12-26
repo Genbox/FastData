@@ -23,8 +23,10 @@ internal static class KeyLength<TKey, TValue>
             lowering.AddValues(values);
         }
 
+        // Lengths without a key leave null slots.
+        bool padded = lengths.Contains(null);
         IrFunctionId next = lowering.Enumeration.AddNext(lengths.Length - 1,
-            p => NotEqual(Index(Read(keys), Convert(IrType.I32, p)), new IrNullLiteral(IrType.String)));
+            padded ? p => NotEqual(Index(Read(keys), Convert(IrType.I32, p)), new IrNullLiteral(IrType.String)) : null);
 
         lowering.Enumeration.AddEnumeration(next, p => Index(Read(keys), Convert(IrType.I32, p)),
             offsets == null ? null : p => lowering.ValueAt(Index(Read(offsets.Value), Convert(IrType.I32, p))));
@@ -33,9 +35,12 @@ internal static class KeyLength<TKey, TValue>
         IrExpression stored = Index(Read(keys), Read(index));
 
         // The structure's mandatory exits have already rejected lengths outside the stored range.
+        lowering.Body.Add(Assign(index, Subtract(lowering.Builder.Text.Length(lowering.Key), I32(context.MinLength))));
+
+        if (padded)
+            lowering.Body.Add(If(Equal(stored, new IrNullLiteral(IrType.String)), Return(I32(-1))));
+
         lowering.Body.AddRange([
-            Assign(index, Subtract(lowering.Builder.Text.Length(lowering.Key), I32(context.MinLength))),
-            If(Equal(stored, new IrNullLiteral(IrType.String)), Return(I32(-1))),
             If(lowering.Builder.Keys.Equal(stored, lowering.Key), Return(offsets == null ? Read(index) : Index(Read(offsets.Value), Read(index)))),
             Return(I32(-1))
         ]);
