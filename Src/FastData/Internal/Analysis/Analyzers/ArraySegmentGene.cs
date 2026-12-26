@@ -1,6 +1,5 @@
 using Genbox.FastData.Internal.Misc;
 using Genbox.FastGenetics.Abstracts;
-using Genbox.FastGenetics.Engine.Abstracts;
 
 namespace Genbox.FastData.Internal.Analysis.Analyzers;
 

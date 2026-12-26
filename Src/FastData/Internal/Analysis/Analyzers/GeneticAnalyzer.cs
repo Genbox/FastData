@@ -10,6 +10,7 @@ using Genbox.FastData.Internal.Helpers;
 using Genbox.FastData.Internal.Misc;
 using Genbox.FastGenetics.CrossOver;
 using Genbox.FastGenetics.Engine;
+using Genbox.FastGenetics.Genes;
 using Genbox.FastGenetics.Misc;
 using Genbox.FastGenetics.Mutation;
 using Genbox.FastGenetics.Reinsertion;
@@ -91,10 +92,6 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
     {
         _simulationCache.Clear();
 
-        GeneticEngineConfig cfg = new GeneticEngineConfig();
-        cfg.PopulationSize = geneticConfig.PopulationSize;
-        cfg.ShuffleParents = geneticConfig.ShuffleParents;
-
         ArraySegment[] segments = SegmentManager.Generate(props, generatorConfig).ToArray();
         LogSegmentCount(logger, segments.Length);
 
@@ -102,7 +99,18 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
         if (segments.Length == 0)
             return [];
 
-        GeneticEngine engine = new GeneticEngine(cfg, [
+        EvolutionOptions options = new EvolutionOptions
+        {
+            PopulationSize = geneticConfig.PopulationSize,
+            ShuffleParents = geneticConfig.ShuffleParents,
+            Selection = new TournamentSelection(4),
+            CrossOver = new OnePointCrossOver(),
+            Mutation = new UniformMutation(0.05),
+            Reinsertion = new EliteReinsertion(0.1),
+            Termination = new AnyTermination(new MaxGenerationsTermination(geneticConfig.MaxGenerations), new FitnessThresholdTermination(1))
+        };
+
+        GeneticEngine engine = new GeneticEngine(options, [
             new ArraySegmentGene(nameof(GeneticStringHash.Segment), segments),
             new IntGene(nameof(GeneticStringHash.MixerSeed), 1, 0, 1000),
             new IntGene(nameof(GeneticStringHash.MixerIterations), 1, 0, 3),
@@ -110,29 +118,13 @@ internal sealed partial class GeneticAnalyzer(StringKeyProperties props, Genetic
             new IntGene(nameof(GeneticStringHash.AvalancheIterations), 1, 0, 3)
         ], logger);
 
-        DefaultRandom random = new DefaultRandom(geneticConfig.RandomSeed);
+        OptimizationResult<Entity> result = engine.Optimize(data, Simulation, new DefaultRandom(geneticConfig.RandomSeed));
+        Candidate[] candidates = result.Candidates.Select(entity => _simulationCache[GetSimulationKey(entity)].CreateCandidate()).ToArray();
 
-        TournamentSelection selection = new TournamentSelection(4, random);
-        OnePointCrossOver crossOver = new OnePointCrossOver(random);
-        UniformMutation mutation = new UniformMutation(0.05, random);
-        EliteReinsertion reinsertion = new EliteReinsertion(0.1);
-        MaxGenerationsTermination termination = new MaxGenerationsTermination(geneticConfig.MaxGenerations);
+        if (candidates is [var best, ..] && logger.IsEnabled(LogLevel.Debug))
+            LogBetterCandidate(logger, best.Fitness, best.Collisions, HashPrinter.Print(best.Program));
 
-        MinHeap<Candidate> heap = new MinHeap<Candidate>(10);
-
-        foreach (Entity entity in engine.Evolve(data, Simulation, selection, crossOver, mutation, reinsertion, termination, random))
-        {
-            GeneticSimulationKey key = GetSimulationKey(entity);
-            Candidate candidate = _simulationCache[key].CreateCandidate();
-
-            if (heap.Add(candidate.Fitness, candidate) && logger.IsEnabled(LogLevel.Debug))
-                LogBetterCandidate(logger, candidate.Fitness, candidate.Collisions, HashPrinter.Print(candidate.Program));
-
-            if (heap.HasMaxFitness)
-                break;
-        }
-
-        return heap.Items.Select(x => x.Item2);
+        return candidates;
     }
 
     private void Simulation(ReadOnlySpan<string> data, ref Entity entity)
